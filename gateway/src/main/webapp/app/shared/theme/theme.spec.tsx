@@ -14,6 +14,61 @@ const clearThemeCookie = () => {
   document.cookie = `${THEME_COOKIE_NAME}=; Max-Age=0; Path=/`;
 };
 
+type CookieOverrides = { get?: () => string; set?: (value: string) => void };
+
+// happy-dom exposes `cookie` through the document's prototype chain, so the accessor is not always
+// reachable from `Object.getOwnPropertyDescriptor(document, ...)` or the immediate prototype.
+const findCookieDescriptor = (): PropertyDescriptor | undefined => {
+  let target: object | null = document;
+  while (target) {
+    const descriptor = Object.getOwnPropertyDescriptor(target, 'cookie');
+    if (descriptor) {
+      return descriptor;
+    }
+    target = Object.getPrototypeOf(target) as object | null;
+  }
+  return undefined;
+};
+
+// Override the accessor on the instance and hand back a restore fn. Installing on the instance is
+// what makes the override effective (spying on the prototype is bypassed); restore deletes the own
+// property so the original chain takes over again.
+const overrideCookie = (overrides: CookieOverrides): (() => void) => {
+  const ownDescriptor = Object.getOwnPropertyDescriptor(document, 'cookie');
+  const original = findCookieDescriptor();
+
+  let originalGet: (() => string) | undefined;
+  let originalSet: ((value: string) => void) | undefined;
+  if (original && original.get) {
+    const get = original.get;
+    originalGet = () => get.call(document) as string;
+  }
+  if (original && original.set) {
+    const set = original.set;
+    originalSet = (value: string) => set.call(document, value);
+  }
+
+  let stored = '';
+  Object.defineProperty(document, 'cookie', {
+    configurable: true,
+    get: overrides.get ?? originalGet ?? (() => stored),
+    set:
+      overrides.set ??
+      originalSet ??
+      ((value: string) => {
+        stored = value;
+      }),
+  });
+
+  return () => {
+    if (ownDescriptor) {
+      Object.defineProperty(document, 'cookie', ownDescriptor);
+    } else if (!Reflect.deleteProperty(document, 'cookie') && original) {
+      Object.defineProperty(document, 'cookie', original);
+    }
+  };
+};
+
 const listeners = new Set<MediaQueryListEventListener>();
 
 let matchMediaMock: ReturnType<typeof vi.fn>;
@@ -105,6 +160,41 @@ describe('theme', () => {
 
     expect(screen.getByRole('button').textContent).toBe('system:dark');
     expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark');
+  });
+
+  it('setTheme still applies when cookie write throws', () => {
+    const restoreCookie = overrideCookie({
+      set() {
+        throw new Error('blocked');
+      },
+    });
+
+    try {
+      const { getByRole } = renderProbe();
+
+      fireEvent.click(getByRole('button'));
+
+      expect(getByRole('button').textContent).toBe('dark:dark');
+      expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark');
+    } finally {
+      restoreCookie();
+    }
+  });
+
+  it('falls back to system when the cookie cannot be read', () => {
+    const restoreCookie = overrideCookie({
+      get(): string {
+        throw new Error('blocked');
+      },
+    });
+
+    try {
+      renderProbe();
+
+      expect(screen.getByRole('button').textContent).toBe('system:light');
+    } finally {
+      restoreCookie();
+    }
   });
 
   it('useTheme throws outside provider', () => {
