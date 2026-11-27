@@ -18,6 +18,12 @@
         "logout": "Sign out",
         "register": "Register"
       },
+      "theme": {
+        "main": "Theme",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      },
       "admin": {
         "main": "Administration",
         "userManagement": "User management",
