@@ -23,6 +23,7 @@ import getStore from 'app/config/store';
 import { registerLocale } from 'app/config/translation';
 import ErrorBoundary from 'app/shared/error/error-boundary';
 import { clearAuthentication } from 'app/shared/reducers/authentication';
+import { ThemeProvider } from 'app/shared/theme/theme';
 
 const store = getStore();
 // Load the translations before rendering.
@@ -39,7 +40,9 @@ const root = createRoot(rootEl!);
 root.render(
   <ErrorBoundary>
     <Provider store={store}>
-      <AppComponent />
+      <ThemeProvider>
+        <AppComponent />
+      </ThemeProvider>
     </Provider>
   </ErrorBoundary>,
 );
