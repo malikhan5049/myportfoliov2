@@ -76,8 +76,8 @@ describe('Header', () => {
     expect(html).toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
     // Brand title and version badge are not rendered in the rail
     expect(html).not.toContain('brand-title');
     expect(html).not.toContain('navbar-version');
@@ -94,8 +94,8 @@ describe('Header', () => {
     expect(html).toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
     // No Ribbon
     expect(html).not.toContain('ribbon');
   });
@@ -109,8 +109,8 @@ describe('Header', () => {
     expect(html).not.toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
   });
 
   it('should render a Header component in prod profile with no logged-in User', () => {
@@ -122,8 +122,10 @@ describe('Header', () => {
     expect(html).not.toContain('admin-menu');
     // Not find EntitiesMenu component
     expect(html).not.toContain('entity-menu');
-    // Find AccountMenu component
+    // Find AccountMenu component (sign in only for guests)
     expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
   });
 
   it('navbar has no hardcoded data-bs-theme', () => {

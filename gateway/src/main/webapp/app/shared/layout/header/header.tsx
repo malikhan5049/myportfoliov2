@@ -8,7 +8,7 @@ import LoadingBar, { LoadingBarRef } from 'react-top-loading-bar';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { setLocale } from 'app/shared/reducers/locale';
-import { AccountMenu, AdminMenu, EntitiesMenu, LocaleMenu, ThemeMenu } from '../menus';
+import { AccountMenu, AdminMenu, EntitiesMenu, LocaleMenu, SettingsMenu } from '../menus';
 
 import { Brand, Home } from './header-components';
 
@@ -65,8 +65,8 @@ const Header = (props: IHeaderProps) => {
             {props.isAuthenticated && <EntitiesMenu />}
             {props.isAuthenticated && props.isAdmin && <AdminMenu showOpenAPI={props.isOpenAPIEnabled} />}
             <LocaleMenu currentLocale={props.currentLocale} onClick={handleLocaleChange} />
-            <ThemeMenu />
-            <AccountMenu isAuthenticated={props.isAuthenticated} />
+            <SettingsMenu isAuthenticated={props.isAuthenticated} />
+            {!props.isAuthenticated && <AccountMenu />}
           </Nav>
         </div>
       </nav>
