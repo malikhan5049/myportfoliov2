@@ -3,6 +3,7 @@ import React from 'react';
 import { TranslatorContext } from 'react-jhipster';
 
 import { fireEvent, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 
 import { registerTranslations } from 'app/shared/reducers/locale';
 import { THEME_COOKIE_NAME, ThemeProvider } from 'app/shared/theme/theme';
@@ -16,9 +17,11 @@ const clearThemeCookie = () => {
 const renderSettingsMenu = (props = {}) => {
   clearThemeCookie();
   return render(
-    <ThemeProvider>
-      <SettingsMenu {...props} />
-    </ThemeProvider>,
+    <MemoryRouter>
+      <ThemeProvider>
+        <SettingsMenu {...props} />
+      </ThemeProvider>
+    </MemoryRouter>,
   );
 };
 
@@ -76,5 +79,15 @@ describe('SettingsMenu', () => {
     const { container } = renderSettingsMenu();
     fireEvent.click(container.querySelector('[data-cy="theme-light"]')!);
     expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light');
+  });
+
+  it('renders the sign out item when authenticated', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true });
+    expect(container.querySelector('[data-cy="logout"]')).not.toBeNull();
+  });
+
+  it('does not render the sign out item when unauthenticated', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: false });
+    expect(container.querySelector('[data-cy="logout"]')).toBeNull();
   });
 });

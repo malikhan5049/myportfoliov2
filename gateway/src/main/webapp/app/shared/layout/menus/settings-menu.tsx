@@ -1,10 +1,12 @@
 import React from 'react';
+import { Dropdown } from 'react-bootstrap';
 import { Translate, translate } from 'react-jhipster';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import { useTheme } from 'app/shared/theme/theme';
 
 import { NavDropdown } from './menu-components';
+import MenuItem from './menu-item';
 
 const themeOptions = [
   { value: 'dark', icon: 'moon', key: 'global.menu.theme.dark' },
@@ -14,9 +16,6 @@ const themeOptions = [
 
 export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
   const { theme, setTheme } = useTheme();
-
-  // `isAuthenticated` is consumed by the logout item added in Task 2; the prop stays in the contract meanwhile.
-  void props;
 
   return (
     <NavDropdown icon="cog" name={translate('global.menu.settings.main')} id="settings-menu" data-cy="settingsMenu">
@@ -40,6 +39,12 @@ export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
           ))}
         </div>
       </div>
+      <Dropdown.Divider />
+      {props.isAuthenticated && (
+        <MenuItem icon="sign-out-alt" to="/logout" data-cy="logout">
+          <Translate contentKey="global.menu.account.logout">Sign out</Translate>
+        </MenuItem>
+      )}
     </NavDropdown>
   );
 };
