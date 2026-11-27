@@ -26,6 +26,9 @@
         "dark": "Dark",
         "system": "System"
       },
+      "settings": {
+        "main": "Settings"
+      },
       "admin": {
         "main": "Administration",
         "userManagement": "User management",
