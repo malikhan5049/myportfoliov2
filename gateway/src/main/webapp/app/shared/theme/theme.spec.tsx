@@ -2,9 +2,17 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { THEME_STORAGE_KEY, ThemeProvider, useTheme } from './theme';
+import { THEME_COOKIE_NAME, ThemeProvider, useTheme } from './theme';
 
 type MediaQueryListEventListener = (event: MediaQueryListEvent) => void;
+
+const setThemeCookie = (value: string) => {
+  document.cookie = `${THEME_COOKIE_NAME}=${value}; Path=/`;
+};
+
+const clearThemeCookie = () => {
+  document.cookie = `${THEME_COOKIE_NAME}=; Max-Age=0; Path=/`;
+};
 
 const listeners = new Set<MediaQueryListEventListener>();
 
@@ -31,7 +39,7 @@ const renderProbe = () =>
 
 describe('theme', () => {
   beforeEach(() => {
-    localStorage.clear();
+    clearThemeCookie();
     listeners.clear();
     matchMediaMock = vi.fn().mockImplementation(createMatchMedia(false));
     vi.stubGlobal('matchMedia', matchMediaMock);
@@ -59,7 +67,7 @@ describe('theme', () => {
   });
 
   it('falls back to system for unknown stored values', () => {
-    localStorage.setItem(THEME_STORAGE_KEY, 'banana');
+    setThemeCookie('banana');
 
     renderProbe();
 
@@ -67,13 +75,12 @@ describe('theme', () => {
   });
 
   it('honors stored light/dark choices', () => {
-    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    setThemeCookie('dark');
     const darkRender = renderProbe();
     expect(darkRender.getByRole('button').textContent).toBe('dark:dark');
     darkRender.unmount();
 
-    localStorage.clear();
-    localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    setThemeCookie('light');
     const lightRender = renderProbe();
     expect(lightRender.getByRole('button').textContent).toBe('light:light');
   });
@@ -83,7 +90,7 @@ describe('theme', () => {
 
     fireEvent.click(getByRole('button'));
 
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    expect(document.cookie).toContain(`${THEME_COOKIE_NAME}=dark`);
     expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark');
     expect(getByRole('button').textContent).toBe('dark:dark');
   });
@@ -104,17 +111,5 @@ describe('theme', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(() => render(<Probe />)).toThrow('useTheme must be used within a ThemeProvider');
-  });
-
-  it('falls back to system when localStorage access throws', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-
-    const { getByRole } = renderProbe();
-    expect(getByRole('button').textContent).toBe('system:light');
-
-    fireEvent.click(getByRole('button'));
-    expect(getByRole('button').textContent).toBe('dark:dark');
   });
 });

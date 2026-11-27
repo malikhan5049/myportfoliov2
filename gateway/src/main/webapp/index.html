@@ -13,8 +13,16 @@
     <link rel="stylesheet" href="/content/css/loading.css" />
     <script>
       (function () {
-        var stored = null;
-        try { stored = localStorage.getItem('portfolio-theme'); } catch (e) {}
+        var match = document.cookie.match(/(?:^|; )portfolio-theme=([^;]*)/);
+        var stored = match ? match[1] : null;
+        if (!stored) {
+          var legacy = null;
+          try { legacy = localStorage.getItem('portfolio-theme'); } catch (e) {}
+          if (legacy === 'light' || legacy === 'dark' || legacy === 'system') {
+            document.cookie = 'portfolio-theme=' + legacy + '; Path=/; Max-Age=31536000; SameSite=Lax';
+            stored = legacy;
+          }
+        }
         var dark =
           stored === 'dark' ||
           ((!stored || stored === 'system') &&

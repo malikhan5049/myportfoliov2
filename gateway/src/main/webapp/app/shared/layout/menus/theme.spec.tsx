@@ -8,7 +8,7 @@ import { Provider } from 'react-redux';
 
 import initStore from 'app/config/store';
 import { registerTranslations } from 'app/shared/reducers/locale';
-import { THEME_STORAGE_KEY, ThemeProvider } from 'app/shared/theme/theme';
+import { THEME_COOKIE_NAME, ThemeProvider } from 'app/shared/theme/theme';
 
 import { ThemeMenu } from './theme';
 
@@ -30,7 +30,7 @@ describe('ThemeMenu', () => {
   });
 
   beforeEach(() => {
-    localStorage.clear();
+    document.cookie = `${THEME_COOKIE_NAME}=; Max-Age=0; Path=/`;
     vi.stubGlobal(
       'matchMedia',
       vi.fn().mockImplementation((query: string) => ({
@@ -71,6 +71,6 @@ describe('ThemeMenu', () => {
     fireEvent.click(screen.getByText('Dark'));
 
     expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark');
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    expect(document.cookie).toContain(`${THEME_COOKIE_NAME}=dark`);
   });
 });
