@@ -3,7 +3,7 @@ import React, { createContext, use, useCallback, useEffect, useMemo, useState } 
 export type Theme = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'portfolio-theme';
+export const THEME_COOKIE_NAME = 'portfolio-theme';
 
 export interface IThemeContextValue {
   theme: Theme;
@@ -15,9 +15,20 @@ const isTheme = (value: unknown): value is Theme => value === 'light' || value =
 
 const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 
+const COOKIE_ATTRIBUTES = 'Path=/; Max-Age=31536000; SameSite=Lax';
+
+const readThemeCookie = (): string | null => {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${THEME_COOKIE_NAME}=([^;]*)`));
+  return match ? match[1] : null;
+};
+
+const writeThemeCookie = (value: Theme): void => {
+  document.cookie = `${THEME_COOKIE_NAME}=${value}; ${COOKIE_ATTRIBUTES}`;
+};
+
 const readStoredTheme = (): Theme => {
   try {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    const stored = readThemeCookie();
     return isTheme(stored) ? stored : 'system';
   } catch {
     return 'system';
@@ -62,7 +73,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       return;
     }
     try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      writeThemeCookie(nextTheme);
     } catch {
       // storage can be unavailable (private mode, blocked cookies); the in-memory theme still applies
     }
