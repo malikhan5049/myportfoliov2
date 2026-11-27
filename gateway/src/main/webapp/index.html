@@ -20,17 +20,20 @@
         }
         if (!stored) {
           var legacy = null;
-          try { legacy = localStorage.getItem('portfolio-theme'); } catch (e) {}
+          try {
+            legacy = localStorage.getItem('portfolio-theme');
+          } catch (e) {}
           if (legacy === 'light' || legacy === 'dark' || legacy === 'system') {
             document.cookie = 'portfolio-theme=' + legacy + '; Path=/; Max-Age=31536000; SameSite=Lax';
             stored = legacy;
           }
         }
-        var dark =
-          stored === 'dark' ||
-          ((!stored || stored === 'system') &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var dark = stored === 'dark' || ((!stored || stored === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+        var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeColorMeta) {
+          themeColorMeta.setAttribute('content', dark ? '#212529' : '#fafafa');
+        }
       })();
     </script>
     <!-- Load react main -->
@@ -39,18 +42,24 @@
   </head>
   <body>
     <div id="root">
-      <div class="app-loading">
-        <div class="lds-pacman">
-          <div>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
-          <div>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
+      <div class="app-loading-screen" role="status" aria-label="Loading">
+        <div class="app-loading-screen__spinner">
+          <span class="app-loading-screen__ring"></span>
+          <svg class="app-loading-screen__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="mas-loader-tile" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="var(--mas-tile-start, #312e81)" />
+                <stop offset="1" stop-color="#7c3aed" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#mas-loader-tile)" />
+            <rect x="18" y="16" width="19" height="21" rx="3" fill="#a78bfa" opacity="0.55" />
+            <rect x="13" y="10" width="19" height="23" rx="3" fill="#f8fafc" />
+            <circle cx="18" cy="16.5" r="3.2" fill="#7c3aed" />
+            <rect x="16" y="23" width="13" height="1.6" rx="0.8" fill="#8b5cf6" />
+            <rect x="16" y="27" width="11" height="1.6" rx="0.8" fill="#8b5cf6" />
+            <rect x="16" y="30.5" width="9" height="1.6" rx="0.8" fill="#8b5cf6" />
+          </svg>
         </div>
       </div>
       <div class="app-loading">
@@ -65,12 +74,10 @@
             </li>
             <li>
               You had a network error while running <code style="color: red">npm install</code>. If you are behind a corporate proxy, it is
-              likely that this error was caused by your proxy. Have a look at the application error logs, they will probably show the cause of
-              the error.
+              likely that this error was caused by your proxy. Have a look at the application error logs, they will probably show the cause
+              of the error.
             </li>
-            <li>
-              You installed a Node.js version that is not supported: please use an LTS (long-term support) version.
-            </li>
+            <li>You installed a Node.js version that is not supported: please use an LTS (long-term support) version.</li>
           </ol>
           <h2>Building the client side code again</h2>
           <p>If you want to go fast, run <code style="color: red">./npmw run app:start</code> to build and run everything.</p>
@@ -99,6 +106,10 @@
         setTimeout(showError, 4000);
       };
       function showError() {
+        const loaderElm = document.querySelector('.app-loading-screen');
+        if (loaderElm?.style) {
+          loaderElm.style.display = 'none';
+        }
         const errorElm = document.getElementById('app-error');
         if (errorElm?.style) {
           errorElm.style.display = 'block';
