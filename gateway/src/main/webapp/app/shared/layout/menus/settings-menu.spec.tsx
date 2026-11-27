@@ -1,11 +1,9 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { TranslatorContext } from 'react-jhipster';
 
 import { fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-import { registerTranslations } from 'app/shared/reducers/locale';
 import { THEME_COOKIE_NAME, ThemeProvider } from 'app/shared/theme/theme';
 
 import { SettingsMenu } from './settings-menu';
@@ -26,11 +24,6 @@ const renderSettingsMenu = (props = {}) => {
 };
 
 describe('SettingsMenu', () => {
-  beforeAll(async () => {
-    TranslatorContext.setDefaultLocale('en');
-    await registerTranslations('en');
-  });
-
   beforeEach(() => {
     vi.stubGlobal(
       'matchMedia',

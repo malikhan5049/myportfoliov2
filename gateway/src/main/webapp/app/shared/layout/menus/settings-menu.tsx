@@ -39,11 +39,13 @@ export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
           ))}
         </div>
       </div>
-      <Dropdown.Divider />
       {props.isAuthenticated && (
-        <MenuItem icon="sign-out-alt" to="/logout" data-cy="logout">
-          <Translate contentKey="global.menu.account.logout">Sign out</Translate>
-        </MenuItem>
+        <>
+          <Dropdown.Divider />
+          <MenuItem icon="sign-out-alt" to="/logout" data-cy="logout">
+            <Translate contentKey="global.menu.account.logout">Sign out</Translate>
+          </MenuItem>
+        </>
       )}
     </NavDropdown>
   );
