@@ -3,6 +3,7 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { TranslatorContext } from 'react-jhipster';
 
 import { THEME_COOKIE_NAME, ThemeProvider } from 'app/shared/theme/theme';
 
@@ -25,6 +26,13 @@ const renderSettingsMenu = (props = {}) => {
 
 describe('SettingsMenu', () => {
   beforeEach(() => {
+    TranslatorContext.setDefaultLocale('en');
+    TranslatorContext.setLocale('en');
+    TranslatorContext.registerTranslations('en', {
+      'global.menu.theme.dark': 'Dark',
+      'global.menu.theme.light': 'Light',
+      'global.menu.theme.system': 'System',
+    });
     vi.stubGlobal(
       'matchMedia',
       vi.fn().mockImplementation((query: string) => ({
@@ -59,6 +67,9 @@ describe('SettingsMenu', () => {
     expect(dark!.getAttribute('aria-pressed')).toBe('false');
     expect(light!.getAttribute('aria-pressed')).toBe('false');
     expect(system!.getAttribute('aria-pressed')).toBe('true'); // default theme is 'system'
+    expect(dark!.getAttribute('title')).toBe('Dark');
+    expect(light!.getAttribute('title')).toBe('Light');
+    expect(system!.getAttribute('title')).toBe('System');
   });
 
   it('clicking the dark option applies the dark theme', () => {

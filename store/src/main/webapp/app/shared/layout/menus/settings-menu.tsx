@@ -32,6 +32,7 @@ export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
               className={theme === option.value ? 'active' : undefined}
               aria-pressed={theme === option.value}
               aria-label={translate(option.key)}
+              title={translate(option.key)}
               onClick={() => setTheme(option.value)}
             >
               <FontAwesomeIcon icon={option.icon} />
