@@ -159,6 +159,7 @@ git commit -m "feat(gateway): persist theme choice in shared domain cookie"
 **Files:**
 - Modify: `blog/src/main/webapp/app/shared/theme/theme.tsx`
 - Modify: `blog/src/main/webapp/app/shared/theme/theme.spec.tsx`
+- Modify: `blog/src/main/webapp/app/shared/layout/menus/theme.spec.tsx` (imports the removed `THEME_STORAGE_KEY` — same minimal change as gateway's)
 - Modify: `blog/src/main/webapp/index.html` (inline script)
 
 **Interfaces:**
@@ -182,7 +183,7 @@ Expected: PASS — same green set as Task 1.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add blog/src/main/webapp/app/shared/theme/theme.tsx blog/src/main/webapp/app/shared/theme/theme.spec.tsx blog/src/main/webapp/index.html
+git add blog/src/main/webapp/app/shared/theme/theme.tsx blog/src/main/webapp/app/shared/theme/theme.spec.tsx blog/src/main/webapp/app/shared/layout/menus/theme.spec.tsx blog/src/main/webapp/index.html
 git commit -m "feat(blog): persist theme choice in shared domain cookie"
 ```
 
@@ -195,6 +196,7 @@ Identical to Task 2 with `blog` → `store` everywhere.
 **Files:**
 - Modify: `store/src/main/webapp/app/shared/theme/theme.tsx`
 - Modify: `store/src/main/webapp/app/shared/theme/theme.spec.tsx`
+- Modify: `store/src/main/webapp/app/shared/layout/menus/theme.spec.tsx` (imports the removed `THEME_STORAGE_KEY` — same minimal change as gateway's)
 - Modify: `store/src/main/webapp/index.html` (inline script)
 
 **Interfaces:**
@@ -216,7 +218,7 @@ Expected: PASS.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add store/src/main/webapp/app/shared/theme/theme.tsx store/src/main/webapp/app/shared/theme/theme.spec.tsx store/src/main/webapp/index.html
+git add store/src/main/webapp/app/shared/theme/theme.tsx store/src/main/webapp/app/shared/theme/theme.spec.tsx store/src/main/webapp/app/shared/layout/menus/theme.spec.tsx store/src/main/webapp/index.html
 git commit -m "feat(store): persist theme choice in shared domain cookie"
 ```
 
