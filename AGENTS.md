@@ -61,3 +61,9 @@ For every non-trivial request, ask clarifying questions before starting any work
 - Per-service guidance: `gateway/AGENTS.md`, `blog/AGENTS.md`, `store/AGENTS.md`.
 - Infrastructure docs: `docker-compose/README-DOCKER-COMPOSE.md`, `kubernetes/K8S-README.md`.
 - Kubernetes uses raw manifests with kustomize and skaffold — no Helm.
+
+## Retrospectives
+
+- The retrospective record for this repo is `docs/superpowers/retrospectives.md` (newest entries first, `## Archive` for older ones). Never create a second retro file, and never delete entries.
+- The `plan-retrospectives` skill is installed at `.opencode/skills/plan-retrospectives/SKILL.md`. Before writing a design or plan under `docs/superpowers/plans|specs/`, read the retro file and name the open Continue/Stop items you are applying. When work is verified, append one terse entry (`## YYYY-MM-DD · Plan <n> · <slug>`, headline, Went well / Continue / Stop), subject to the skill's consent gate; if the file carries the opt-out marker, never record.
+- One data file for the whole monorepo — do not install per-app copies in `gateway/`, `blog/`, `store/`.
