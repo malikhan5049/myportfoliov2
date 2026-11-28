@@ -6,6 +6,7 @@ import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 
 import initStore from 'app/config/store';
+import { ThemeProvider } from 'app/shared/theme/theme';
 
 import Header from './header';
 
@@ -16,6 +17,7 @@ vi.mock('@module-federation/runtime', () => ({
 
 describe('Header', () => {
   let mountedWrapper;
+  let mountedContainer;
   const devProps = {
     isAuthenticated: true,
     isAdmin: true,
@@ -46,17 +48,21 @@ describe('Header', () => {
       const { container } = render(
         <Provider store={store}>
           <MemoryRouter>
-            <Header {...props} />
+            <ThemeProvider>
+              <Header {...props} />
+            </ThemeProvider>
           </MemoryRouter>
         </Provider>,
       );
       mountedWrapper = container.innerHTML;
+      mountedContainer = container;
     }
     return mountedWrapper;
   };
 
   beforeEach(() => {
     mountedWrapper = undefined;
+    mountedContainer = undefined;
   });
 
   it('should render a Header component in dev profile with LoadingBar, Navbar, Nav and dev ribbon', () => {
@@ -70,8 +76,8 @@ describe('Header', () => {
     expect(html).toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
     // Brand title and version badge are not rendered in the rail
     expect(html).not.toContain('brand-title');
     expect(html).not.toContain('navbar-version');
@@ -88,8 +94,8 @@ describe('Header', () => {
     expect(html).toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
     // No Ribbon
     expect(html).not.toContain('ribbon');
   });
@@ -103,8 +109,8 @@ describe('Header', () => {
     expect(html).not.toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
   });
 
   it('should render a Header component in prod profile with no logged-in User', () => {
@@ -116,7 +122,15 @@ describe('Header', () => {
     expect(html).not.toContain('admin-menu');
     // Not find EntitiesMenu component
     expect(html).not.toContain('entity-menu');
-    // Find AccountMenu component
+    // Find AccountMenu component (sign in only for guests)
     expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
+  });
+
+  it('navbar has no hardcoded data-bs-theme', () => {
+    wrapper();
+
+    expect(mountedContainer.querySelector('nav[data-cy="navbar"]').getAttribute('data-bs-theme')).toBeNull();
   });
 });

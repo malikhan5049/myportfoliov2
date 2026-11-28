@@ -7,6 +7,10 @@ body {
   margin: 0;
 }
 
+html[data-bs-theme='dark'] body {
+  background: var(--bs-body-bg);
+}
+
 a {
   color: #533f03;
   font-weight: bold;
