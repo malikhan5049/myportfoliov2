@@ -96,14 +96,34 @@ const readOverlay = (cardId: string): EngagementOverlay => {
 const writeOverlay = (cardId: string, overlay: EngagementOverlay) => {
   try {
     window.localStorage.setItem(engagementStorageKey(cardId), JSON.stringify(overlay));
+    // Deferred out of React's state updater so subscribers' setState never runs during a render phase.
+    setTimeout(notifyBookmarksChanged, 0);
   } catch {
     // Optimistic UI keeps working for this session even when the delta cannot be persisted.
+  }
+};
+
+/** Event fired after an overlay write; widgets that read bookmarks re-read the ids on it. */
+export const BOOKMARKS_CHANGED_EVENT = 'portfolio-bookmarks-changed';
+
+/** Subscribes to overlay changes; returns the unsubscribe function. */
+export const subscribeBookmarks = (listener: () => void): (() => void) => {
+  window.addEventListener(BOOKMARKS_CHANGED_EVENT, listener);
+  return () => window.removeEventListener(BOOKMARKS_CHANGED_EVENT, listener);
+};
+
+const notifyBookmarksChanged = () => {
+  try {
+    window.dispatchEvent(new Event(BOOKMARKS_CHANGED_EVENT));
+  } catch {
+    // Without a usable event target the subscribing widgets simply keep their last render.
   }
 };
 
 /**
  * Ids of every bookmarked service, read from the engagement overlays. Used by the Bookmarks widget:
  * storage is the only place bookmarks live in this phase, so the widget must not invent another source.
+ * The result is sorted so the widget's order never depends on `localStorage` iteration order.
  */
 export const listBookmarkedCardIds = (): string[] => {
   try {
@@ -117,16 +137,22 @@ export const listBookmarkedCardIds = (): string[] => {
         continue;
       }
       const cardId = key.slice(prefix.length);
-      if (!cardId || cardId.startsWith('impressions:') || cardId.startsWith('explainer:')) {
+      if (!cardId) {
         continue;
       }
-      const parsed: unknown = JSON.parse(storage.getItem(key) ?? 'null');
+      // One corrupt overlay must not hide every other bookmark: skip the entry and keep scanning.
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(storage.getItem(key) ?? 'null');
+      } catch {
+        continue;
+      }
       if (isRecord(parsed) && parsed.bookmarked === true) {
         ids.push(cardId);
       }
     }
 
-    return ids;
+    return ids.sort((left, right) => left.localeCompare(right, undefined, { numeric: true }));
   } catch {
     return [];
   }

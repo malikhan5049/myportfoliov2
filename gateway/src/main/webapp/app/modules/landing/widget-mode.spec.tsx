@@ -11,8 +11,19 @@ vi.mock('react-infinite-scroll-component', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div data-testid="infinite-scroll">{children}</div>,
 }));
 
+import { buildGridEntries, type GridEntry } from './app-card-grid';
 import { WidgetBoard } from './widget-mode';
-import type { WidgetKind, WidgetPlacement, WidgetRailState } from './widget-rail';
+import {
+  WIDGET_KINDS,
+  emptyWidgetRail,
+  persistWidgetRail,
+  placeWidget,
+  readWidgetRail,
+  visibleWidgets,
+  type WidgetKind,
+  type WidgetPlacement,
+  type WidgetRailState,
+} from './widget-rail';
 
 const translations = {
   'landing.card.open': 'Open service',
@@ -72,6 +83,8 @@ const card: IAppCard = {
   addedDate: '2026-01-01T00:00:00Z',
 };
 
+const secondCard: IAppCard = { ...card, id: 2, title: 'Service 2', targetUrl: '/service-2' };
+
 const placement = (id: string, kind: WidgetKind, slot: number): WidgetPlacement => ({ id, kind, size: 'small', slot });
 
 const oneWidgetRail = (): WidgetRailState => ({ version: 1, widgets: [placement('w1', 'quickLinks', 0)] });
@@ -83,7 +96,28 @@ function Harness({ initialRail = oneWidgetRail(), initialEditing = true }: { ini
   return (
     <MemoryRouter>
       <WidgetBoard
-        cards={[card]}
+        cards={[card, secondCard]}
+        hasMore={false}
+        loadMore={() => {}}
+        rail={rail}
+        isEditing={editing}
+        onRailChange={setRail}
+        onEditingChange={setEditing}
+      />
+      <ToastContainer />
+    </MemoryRouter>
+  );
+}
+
+/** Starts from the rail a reload would read back, so the id counter has to survive a persisted placement. */
+function ReloadHarness() {
+  const [rail, setRail] = useState<WidgetRailState>(() => readWidgetRail());
+  const [editing, setEditing] = useState(true);
+
+  return (
+    <MemoryRouter>
+      <WidgetBoard
+        cards={[card, secondCard]}
         hasMore={false}
         loadMore={() => {}}
         rail={rail}
@@ -129,7 +163,7 @@ describe('WidgetBoard customize mode', () => {
     render(<Harness />);
     expect(widgetCells()).toBe(1);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Service 1' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Service 2' }));
 
     expect(await screen.findByRole('dialog', { name: 'Add a widget' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add another' }));
@@ -151,7 +185,7 @@ describe('WidgetBoard customize mode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Widget options' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Move to end' }));
 
-    await waitFor(() => expect(document.querySelector('[data-cy="landingWidget"]')?.getAttribute('data-slot')).toBe('1'));
+    await waitFor(() => expect(document.querySelector('[data-cy="landingWidget"]')?.getAttribute('data-slot')).toBe('2'));
   });
 
   it('removes a widget and offers an undo toast', async () => {
@@ -186,5 +220,64 @@ describe('WidgetBoard customize mode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hide widgets' }));
 
     await waitFor(() => expect(widgetCells()).toBe(0));
+  });
+
+  it('resizes a widget from the widget menu', async () => {
+    render(<Harness />);
+    expect(document.querySelector('[data-cy="landingWidget"]')?.className).not.toContain('landing-widget--wide');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Widget options' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Wide' }));
+
+    await waitFor(() => expect(document.querySelector('[data-cy="landingWidget"]')?.className).toContain('landing-widget--wide'));
+  });
+
+  it('keeps an id added after a reload apart from the persisted rail', async () => {
+    persistWidgetRail({ version: 1, widgets: [{ id: 'bookmarks-1', kind: 'bookmarks', size: 'tall', slot: 0 }] });
+
+    render(<ReloadHarness />);
+    expect(widgetCells()).toBe(1);
+
+    // Card 0 is consumed by the stored widget, so the next pick is the second card.
+    fireEvent.click(screen.getByRole('link', { name: 'Service 2' }));
+    await screen.findByRole('dialog', { name: 'Add a widget' });
+
+    fireEvent.click(document.querySelector('[data-cy="widgetTile-bookmarks"]') as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Add widget' }));
+
+    await waitFor(() => expect(widgetCells()).toBe(2));
+
+    const widgets = [...document.querySelectorAll('[data-cy="landingWidget"]')];
+    expect(widgets.map(widget => widget.getAttribute('data-widget-kind'))).toEqual(['bookmarks', 'bookmarks']);
+    // The persisted widget survives with its own size; the new one is the requested `small`.
+    expect(widgets[0].className).toContain('landing-widget--tall');
+    expect(widgets[1].className).toContain('landing-widget--small');
+  });
+});
+
+describe('buildGridEntries', () => {
+  const cardAt = (index: number): IAppCard => ({ ...card, id: index, title: `c${index}` });
+  const label = (entry: GridEntry): string => (entry.type === 'widget' ? `w:${entry.placement.id}` : `c:${entry.card.title}`);
+
+  it('lets the widget take the place of the picked card instead of stacking on top of it', () => {
+    const entries = buildGridEntries([cardAt(0), cardAt(1), cardAt(2)], [placement('w', 'quickLinks', 1)]);
+
+    expect(entries.map(label)).toEqual(['c:c0', 'w:w', 'c:c2']);
+  });
+
+  it('keeps every later widget on the slot the rail stored for it', () => {
+    // A at 3, then B at 1: the rail shifts A to 4, so the grid must not drift it in front of card 4.
+    let rail = placeWidget(emptyWidgetRail(), placement('a', 'bookmarks', 3), 3);
+    rail = placeWidget(rail, placement('b', 'quickLinks', 1), 1);
+
+    const entries = buildGridEntries([0, 1, 2, 3, 4, 5].map(cardAt), visibleWidgets(rail, WIDGET_KINDS));
+
+    expect(entries.map(label)).toEqual(['c:c0', 'w:b', 'c:c2', 'c:c3', 'w:a', 'c:c5']);
+  });
+
+  it('clamps a slot past the end of a shorter feed to the tail', () => {
+    const entries = buildGridEntries([cardAt(0), cardAt(1)], [placement('w', 'quickLinks', 9)]);
+
+    expect(entries.map(label)).toEqual(['c:c0', 'c:c1', 'w:w']);
   });
 });

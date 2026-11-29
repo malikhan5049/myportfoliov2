@@ -10,7 +10,7 @@
   }
 
   .landing-subtitle {
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--bs-secondary-color);
     margin-bottom: 0;
   }
 
@@ -40,7 +40,7 @@
   }
 
   .landing-chip {
-    border: 1px solid var(--bs-border-color, #dee2e6);
+    border: 1px solid var(--bs-border-color);
     background: transparent;
     border-radius: 999px;
     padding: 0.25rem 0.75rem;
@@ -50,8 +50,8 @@
   }
 
   .landing-chip--active {
-    background: var(--bs-primary, #0d6efd);
-    border-color: var(--bs-primary, #0d6efd);
+    background: var(--bs-primary);
+    border-color: var(--bs-primary);
     color: var(--bs-white);
   }
 
@@ -74,13 +74,13 @@
   .landing-feed-loader {
     margin: 1rem 0;
     text-align: center;
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--bs-secondary-color);
   }
 
   .landing-empty {
     margin: 2rem 0;
     text-align: center;
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--bs-secondary-color);
   }
 
   // Customize mode: the card cell advertises that clicking it picks the widget's place.

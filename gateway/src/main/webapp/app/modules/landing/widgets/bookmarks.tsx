@@ -1,14 +1,27 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { translate } from 'react-jhipster';
 import { Link } from 'react-router';
 
-import { listBookmarkedCardIds } from '../engagement';
+import { listBookmarkedCardIds, subscribeBookmarks } from '../engagement';
 
 import type { WidgetBodyProps } from './types';
 
 /** The services the user bookmarked, resolved against the loaded feed when possible. */
 export default function BookmarksWidget({ cards }: WidgetBodyProps) {
-  const ids = listBookmarkedCardIds();
+  const [ids, setIds] = useState<string[]>(() => listBookmarkedCardIds());
+
+  useEffect(() => {
+    // Bookmarks live in the per-card overlays: re-read when one is written here, or from another tab.
+    const refresh = () => setIds(listBookmarkedCardIds());
+    refresh();
+    const unsubscribe = subscribeBookmarks(refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
+
   const byId = new Map(cards.map(card => [String(card.id), card]));
 
   if (ids.length === 0) {

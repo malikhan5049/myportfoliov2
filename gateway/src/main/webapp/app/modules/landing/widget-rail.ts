@@ -156,8 +156,12 @@ const normalizeRail = (value: unknown): WidgetRailState => {
   const seen = new Set<string>();
   const widgets: WidgetPlacement[] = [];
   for (const candidate of value.widgets) {
-    if (widgets.length >= MAX_WIDGETS || !isRecord(candidate)) {
+    if (widgets.length >= MAX_WIDGETS) {
       break;
+    }
+    if (!isRecord(candidate)) {
+      // One malformed entry (hand-edited payload, retired shape) must not drop the widgets stored after it.
+      continue;
     }
     const { id, kind, size } = candidate;
     if (typeof id !== 'string' || !id || seen.has(id) || !isWidgetKind(kind) || !isWidgetSize(size)) {

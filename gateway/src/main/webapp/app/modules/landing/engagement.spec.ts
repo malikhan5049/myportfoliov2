@@ -9,7 +9,7 @@ vi.mock('axios', () => ({
 
 const writeTextMock = vi.fn(() => Promise.resolve());
 
-import { engagementStorageKey, impressionsStorageKey, useEngagement, type EngagementCounts } from './engagement';
+import { engagementStorageKey, impressionsStorageKey, listBookmarkedCardIds, useEngagement, type EngagementCounts } from './engagement';
 
 const cardId = '7';
 const initial: EngagementCounts = { upvotes: 5, downvotes: 1, commentCount: 2, impressions: 10 };
@@ -180,5 +180,24 @@ describe('useEngagement', () => {
     });
 
     expect(requestMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('listBookmarkedCardIds', () => {
+  it('skips a corrupt overlay instead of aborting the whole scan', () => {
+    window.localStorage.setItem(engagementStorageKey('7'), JSON.stringify({ version: 1, bookmarked: true }));
+    window.localStorage.setItem(engagementStorageKey('8'), '{not json');
+    window.localStorage.setItem(engagementStorageKey('9'), JSON.stringify({ version: 1, bookmarked: true }));
+
+    expect(listBookmarkedCardIds()).toEqual(['7', '9']);
+  });
+
+  it('sorts the ids deterministically and ignores cards that are not bookmarked', () => {
+    for (const id of ['10', '2', '1']) {
+      window.localStorage.setItem(engagementStorageKey(id), JSON.stringify({ version: 1, bookmarked: true }));
+    }
+    window.localStorage.setItem(engagementStorageKey('3'), JSON.stringify({ version: 1, bookmarked: false }));
+
+    expect(listBookmarkedCardIds()).toEqual(['1', '2', '10']);
   });
 });

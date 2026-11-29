@@ -25,13 +25,19 @@ export interface AppCardGridProps {
   renderWidget?: (placement: WidgetPlacement) => React.ReactNode;
 }
 
-type GridEntry = { type: 'card'; card: IAppCard; index: number } | { type: 'widget'; placement: WidgetPlacement; index: number };
+export type GridEntry = { type: 'card'; card: IAppCard; index: number } | { type: 'widget'; placement: WidgetPlacement; index: number };
 
-/** Flattens cards and widget slots into one render list; a widget occupies the position of its slot's card. */
+/**
+ * Flattens cards and widget slots into one render list.
+ *
+ * A widget **replaces** the card at its slot: the card is consumed, not pushed after the widget, so the card
+ * really does hand its place over and every later widget keeps the slot the rail stored for it. Slots past the
+ * end of a (shorter) feed clamp to the tail so a placement never disappears when the filter shrinks the list.
+ */
 export const buildGridEntries = (cards: IAppCard[], widgets: WidgetPlacement[] = []): GridEntry[] => {
   const bySlot = new Map<number, WidgetPlacement[]>();
   for (const widget of widgets) {
-    const slot = Math.min(Math.max(0, widget.slot ?? 0), cards.length);
+    const slot = Math.min(Math.max(0, Math.trunc(widget.slot ?? 0)), cards.length);
     const bucket = bySlot.get(slot);
     if (bucket) {
       bucket.push(widget);
@@ -42,10 +48,12 @@ export const buildGridEntries = (cards: IAppCard[], widgets: WidgetPlacement[] =
 
   const entries: GridEntry[] = [];
   for (let index = 0; index <= cards.length; index += 1) {
-    for (const placement of bySlot.get(index) ?? []) {
+    const occupants = bySlot.get(index) ?? [];
+    for (const placement of occupants) {
       entries.push({ type: 'widget', placement, index });
     }
-    if (index < cards.length) {
+    // The card at an occupied slot is consumed by the widget(s) that took its place.
+    if (index < cards.length && occupants.length === 0) {
       entries.push({ type: 'card', card: cards[index], index });
     }
   }

@@ -122,6 +122,15 @@ describe('widget-rail', () => {
     expect(readWidgetRail().widgets).toEqual([]);
   });
 
+  it('skips a malformed stored entry and keeps the widgets after it', () => {
+    window.localStorage.setItem(
+      WIDGET_RAIL_STORAGE_KEY,
+      JSON.stringify({ version: 1, widgets: [placement('a', 0), 'nonsense', placement('c', 2)] }),
+    );
+
+    expect(readWidgetRail().widgets.map(widget => widget.id)).toEqual(['a', 'c']);
+  });
+
   it('computes Bootstrap spans and collapses a wide widget that cannot fill its row', () => {
     const spans = widgetSpans([{ type: 'card' }, { type: 'card' }, { type: 'widget', size: 'wide' }, { type: 'card' }]);
 

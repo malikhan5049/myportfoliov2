@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { translate } from 'react-jhipster';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Dropdown } from 'react-bootstrap';
@@ -36,6 +36,20 @@ const WIDGET_BODIES: Record<WidgetKind, React.LazyExoticComponent<React.Componen
 };
 
 const sizeLabel = (size: WidgetSize) => translate(`landing.widget.size${size.charAt(0).toUpperCase()}${size.slice(1)}`);
+
+/**
+ * A widget id that cannot collide with a persisted placement.
+ *
+ * A per-mount counter is not safe here: the rail is rehydrated from `localStorage`, so the first widget of a
+ * session would be `${kind}-1` again and `placeWidget` would replace the stored one instead of adding it.
+ */
+const createWidgetId = (kind: WidgetKind): string => {
+  const cryptoApi = typeof globalThis.crypto === 'undefined' ? undefined : globalThis.crypto;
+  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
+    return `${kind}-${cryptoApi.randomUUID()}`;
+  }
+  return `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+};
 
 export interface WidgetShellProps {
   placement: WidgetPlacement;
@@ -169,7 +183,6 @@ export function WidgetBoard({
 }: WidgetBoardProps) {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [pickedSlot, setPickedSlot] = useState(0);
-  const nextIdRef = useRef(0);
 
   useEffect(() => {
     if (!isEditing) {
@@ -201,8 +214,7 @@ export function WidgetBoard({
 
   const handleAdd = useCallback(
     (kind: WidgetKind, size: WidgetSize, keepOpen: boolean) => {
-      nextIdRef.current += 1;
-      const placement: WidgetPlacement = { id: `${kind}-${nextIdRef.current}`, kind, size };
+      const placement: WidgetPlacement = { id: createWidgetId(kind), kind, size };
       onRailChange(placeWidget(rail, placement, pickedSlot));
 
       if (keepOpen) {
