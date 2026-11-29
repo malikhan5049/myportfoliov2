@@ -118,7 +118,11 @@ const byCy = (selector: string): HTMLElement => {
   return node as HTMLElement;
 };
 
-describe('Landing', () => {
+// Every test here renders twelve full cards, which costs 1-4s per test even in isolation. Under the
+// full suite's parallel load the 5s default budget is routinely exceeded by whichever test happens to
+// run slowest, so the allowance is raised for the whole suite instead of one test at a time: the
+// assertions are unchanged, only the wall-clock budget is.
+describe('Landing', { timeout: 20_000 }, () => {
   beforeEach(() => {
     TranslatorContext.setDefaultLocale('en');
     TranslatorContext.setLocale('en');
@@ -216,6 +220,23 @@ describe('Landing', () => {
     expect(JSON.parse(window.localStorage.getItem('portfolio-landing-settings') ?? '{}').hiddenClassifications).toEqual(['External']);
   });
 
+  it('hides a classification the feed stores with stray whitespace', async () => {
+    // The drawer persists a trimmed value, so a card whose classification arrives untrimmed must
+    // still be matched and hidden; otherwise "hide External" silently leaves those cards visible.
+    const padded = [buildCard(1, 'Productivity', true), buildCard(2, ' External ', false), buildCard(3, 'Productivity', false)];
+    getMock.mockImplementation(() => ({ data: padded, headers: { 'x-total-count': '3' } }));
+
+    const { container } = renderLanding();
+    await waitFor(() => expect(cardCount(container)).toBe(3));
+
+    fireEvent.click(byCy('[data-cy="landingSettings"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsHidden-External"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsSave"]'));
+
+    await waitFor(() => expect(cardCount(container)).toBe(2));
+    expect(screen.queryByRole('button', { name: 'External' })).toBeNull();
+  });
+
   it('keeps the current settings when the drawer is cancelled', async () => {
     const { container } = renderLanding();
     await waitFor(() => expect(cardCount(container)).toBe(12));
@@ -251,9 +272,7 @@ describe('Landing', () => {
     await waitFor(() => expect(cardCount(container)).toBe(12));
     expect(screen.getByRole('button', { name: 'External' })).toBeTruthy();
     expect(JSON.parse(window.localStorage.getItem('portfolio-landing-settings') ?? '{}').hiddenClassifications).toEqual([]);
-    // Six drawer interactions plus three waits: under the full suite's parallel load this comfortably
-    // exceeds the 5s default budget. The assertions are unchanged — only the wall-clock allowance is.
-  }, 20000);
+  });
 
   it('hides and restores the engagement footer from the show-engagement switch', async () => {
     const { container } = renderLanding();

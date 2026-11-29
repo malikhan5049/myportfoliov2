@@ -142,7 +142,10 @@ export function Landing() {
   const visibleCards = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return cards.filter(card => {
-      if (card.classification && settings.hiddenClassifications.includes(card.classification)) {
+      // The stored settings value is trimmed, so an untrimmed classification must be trimmed before
+      // comparison or a hidden classification silently keeps its whitespace-padded cards visible.
+      const classification = card.classification?.trim();
+      if (classification && settings.hiddenClassifications.includes(classification)) {
         return false;
       }
       if (active !== ALL_CLASSIFICATIONS && card.classification !== active) {

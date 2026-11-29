@@ -64,7 +64,10 @@ const isWholeNumber = (value: unknown): boolean => {
 };
 
 const wholeNumberMessage = (value: unknown): string => {
-  if (typeof value === 'string' && /^-\d+$/.test(value.trim())) {
+  // A negative value is always the "too small" case, whole number or not. Matching a leading minus
+  // first keeps `-1.5` from being reported as a malformed integer.
+  const isNegative = typeof value === 'number' ? value < 0 : typeof value === 'string' && /^-/.test(value.trim());
+  if (isNegative) {
     return translate('landing.admin.errors.negative');
   }
   return translate('landing.admin.errors.number');

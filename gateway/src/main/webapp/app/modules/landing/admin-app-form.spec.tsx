@@ -191,6 +191,19 @@ describe('AdminAppForm', () => {
     expect(postMock).not.toHaveBeenCalled();
   });
 
+  it('reports a negative decimal counter as below zero rather than as a malformed integer', async () => {
+    renderForm();
+
+    fillRequiredFields('https://example.com/tools');
+    type('Upvotes', '-1.5');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    await waitFor(() => expect(screen.getByText('Enter zero or more')).toBeTruthy());
+    expect(screen.queryByText('Enter a whole number')).toBeNull();
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
   it('closes the dialog without creating anything when cancelled', () => {
     const onClose = vi.fn();
     const onCreated = vi.fn();
