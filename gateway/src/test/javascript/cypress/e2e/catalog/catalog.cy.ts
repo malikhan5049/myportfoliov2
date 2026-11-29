@@ -17,7 +17,10 @@ describe('service catalog', () => {
   afterEach(() => {
     // The catalog e2e run must not leave the external sample behind for the next run.
     if (createdCardId != null) {
-      cy.authenticatedRequest({ method: 'DELETE', url: `/api/app-cards/${createdCardId}` });
+      // Assert the cleanup: a silent 401/403/404 would leave the sample card behind without failing the run.
+      cy.authenticatedRequest({ method: 'DELETE', url: `/api/app-cards/${createdCardId}` })
+        .its('status')
+        .should('be.oneOf', [200, 204]);
       createdCardId = undefined;
     }
   });
@@ -43,10 +46,18 @@ describe('service catalog', () => {
   });
 
   it('lets an admin add an external app, filter to it and place a widget', () => {
+    // A rail persisted by an earlier run would make the single-widget slot assertions below see several
+    // elements, so start from an empty rail. This runs before `cy.login`, whose `cy.session` restore replays
+    // only the login-time snapshot (taken before any widget is placed).
+    cy.clearAllLocalStorage();
+
+    cy.login(adminUsername, adminPassword);
+
+    // Register the catalog aliases AFTER login: `cy.login` ends with its own `cy.visit('/')`, and an alias
+    // registered earlier would let that login-time request satisfy the post-create wait below.
     cy.intercept('GET', '/api/app-cards+(?*|)').as('catalogRequest');
     cy.intercept('POST', '/api/app-cards').as('createAppCard');
 
-    cy.login(adminUsername, adminPassword);
     cy.visit('/');
     cy.wait('@catalogRequest');
 
@@ -71,9 +82,10 @@ describe('service catalog', () => {
     cy.get('[data-cy="adminAppSubmit"]').click();
 
     cy.wait('@createAppCard').then(({ response }) => {
+      // Capture the id before asserting: if an expectation throws, `afterEach` can still delete the card.
+      createdCardId = response?.body.id;
       expect(response?.statusCode).to.equal(201);
       expect(response?.body.targetUrl).to.equal(externalUrl);
-      createdCardId = response?.body.id;
     });
     // After create the feed rewinds to page 0 so the new card is visible immediately (R32).
     cy.wait('@catalogRequest');
@@ -87,10 +99,10 @@ describe('service catalog', () => {
     cy.contains('[data-cy="appCard"]', 'Store').should('not.exist');
     cy.get(`[data-cy="appCard"] [data-cy="appCard-sourceBadge"]`).should('contain', 'External');
 
-    // Place a widget in the first card slot, then leave customize mode with the toolbar's Done action.
+    // Place a widget in card slot 0, then re-enter customize mode and close it with the toolbar's Done action.
     cy.get('[data-cy="landingCustomizeWidgets"]').click();
     cy.get('[data-cy="widgetToolbar"]').should('be.visible');
-    cy.get('[data-cy="landingCardSlot"]').first().click();
+    cy.get('[data-cy="landingCardSlot"][data-slot="0"]').click();
     cy.get('[data-cy="widgetTile-recentlyAdded"]').should('be.visible');
     cy.get('[data-cy="widgetGalleryAdd"]').click();
     cy.get('[data-cy="landingWidget"]').should('have.attr', 'data-widget-kind', 'recentlyAdded');
