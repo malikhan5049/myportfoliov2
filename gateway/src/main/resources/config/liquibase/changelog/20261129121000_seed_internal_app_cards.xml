@@ -7,11 +7,20 @@
     <!--
         Seeds the internal service cards (blog, store) shown on the signed-in catalog.
         Fixed ids and idempotent preconditions keep reruns from duplicating rows.
+
+        The dev profile also loads generator faker rows (liquibase context "faker"), whose ids 1 and 2
+        would collide with the fixed seed ids. The first changeset clears the table before inserting,
+        so a fresh dev database ends up with exactly the two internal cards. The delete is skipped by
+        the precondition on every later run, so it never touches cards created after the seed.
+
+        added_date uses a raw timestamp literal (not valueDate) because Liquibase's valueDate goes
+        through JDBC setTimestamp in the JVM timezone, while R2DBC stores and reads Instant as UTC.
     -->
     <changeSet id="20261129121000-1" author="jhipster">
-        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+        <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">SELECT COUNT(*) FROM app_card WHERE service_key = 'blog'</sqlCheck>
         </preConditions>
+        <delete tableName="app_card"/>
         <insert tableName="app_card">
             <column name="id" valueNumeric="1"/>
             <column name="title" value="Blog"/>
@@ -32,7 +41,7 @@
     </changeSet>
 
     <changeSet id="20261129121000-2" author="jhipster">
-        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+        <preConditions onFail="MARK_RAN">
             <sqlCheck expectedResult="0">SELECT COUNT(*) FROM app_card WHERE service_key = 'store'</sqlCheck>
         </preConditions>
         <insert tableName="app_card">

@@ -233,7 +233,6 @@ public class AppCardResource {
         LOG.debug("REST request to delete AppCard : {}", id);
         return appCardRepository
             .deleteById(id)
-
             .then(
                 Mono.just(
                     ResponseEntity.noContent()

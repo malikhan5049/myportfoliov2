@@ -18,7 +18,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
-import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -102,9 +101,6 @@ class AppCardResourceIT {
     private AppCardRepository appCardRepository;
 
     @Autowired
-    private R2dbcEntityTemplate template;
-
-    @Autowired
     private WebTestClient webTestClient;
 
     private AppCard appCard;
@@ -167,14 +163,6 @@ class AppCardResourceIT {
             .downvotes(UPDATED_DOWNVOTES)
             .commentCount(UPDATED_COMMENT_COUNT)
             .impressions(UPDATED_IMPRESSIONS);
-    }
-
-    public static void deleteEntities(R2dbcEntityTemplate template) {
-        try {
-            template.delete(AppCard.class).all().block();
-        } catch (Exception e) {
-            // It can fail, if other entities are still referring this - it will be removed later.
-        }
     }
 
     @BeforeEach
