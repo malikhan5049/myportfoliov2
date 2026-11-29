@@ -1,0 +1,57 @@
+{
+  "landing": {
+    "title": "Service catalog",
+    "subtitle": "Every service your account can reach, in one place",
+    "bar": {
+      "search": "Search",
+      "searchPlaceholder": "Search by name, tag or developer",
+      "classification": "Classification",
+      "allClassifications": "All classifications",
+      "view": "View",
+      "viewCards": "Cards",
+      "viewTable": "Table",
+      "settings": "Display settings",
+      "refresh": "Refresh",
+      "clearFilters": "Clear filters",
+      "empty": "No service matches your filters"
+    },
+    "card": {
+      "internal": "Internal",
+      "external": "External",
+      "open": "Open service",
+      "details": "Details",
+      "repository": "Repository",
+      "appStore": "App store",
+      "setupTime": "{{ minutes }} min setup",
+      "addedOn": "Added {{ date }}",
+      "tags": "Tags",
+      "noTags": "No tags",
+      "menuLinks": "Menu",
+      "noMenuLinks": "No menu links"
+    },
+    "engagement": {
+      "upvote": "Upvote",
+      "downvote": "Downvote",
+      "comments": "Comments",
+      "impressions": "Views",
+      "share": "Copy link",
+      "copied": "Link copied"
+    },
+    "settings": {
+      "title": "Display settings",
+      "defaultClassification": "Default classification",
+      "density": "Density",
+      "densityComfortable": "Comfortable",
+      "densityCompact": "Compact",
+      "hiddenClassifications": "Hidden classifications",
+      "showEngagement": "Show engagement",
+      "reset": "Reset to defaults",
+      "close": "Close"
+    },
+    "widget": {
+      "title": "My services",
+      "empty": "You have not pinned any service yet",
+      "count": "{{ count }} services"
+    }
+  }
+}
