@@ -5,6 +5,7 @@ import { translate } from 'react-jhipster';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 
 import { AppCard } from './app-card';
+import { CardMenu } from './card-menu';
 
 export interface AppCardGridProps {
   items: IAppCard[];
@@ -26,7 +27,7 @@ export function AppCardGrid({ items, hasMore, loadMore }: AppCardGridProps) {
     >
       <div className="landing-grid" data-cy="landingGrid">
         {items.map(card => (
-          <AppCard key={card.id} card={card} />
+          <AppCard key={card.id} card={card} menu={<CardMenu card={card} />} />
         ))}
         {/* Task 10 replaces this inert container with the real widget rail. */}
         <div className="landing-widget-placeholder" data-cy="landingWidgetPlaceholder" aria-hidden="true" />
