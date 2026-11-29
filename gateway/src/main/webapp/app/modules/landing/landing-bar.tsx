@@ -9,7 +9,7 @@ export interface LandingBarProps {
   active: string;
   onSelect: (classification: string) => void;
   isAdmin: boolean;
-  onAddApp?: () => void;
+  onAddApp: () => void;
   query?: string;
   onQuery?: (value: string) => void;
 }
@@ -51,7 +51,13 @@ export function LandingBar({ classifications, active, onSelect, isAdmin, onAddAp
       </div>
 
       {isAdmin ? (
-        <button type="button" className="btn btn-primary landing-bar-add" onClick={onAddApp} data-cy="landingAddService">
+        <button
+          type="button"
+          className="btn btn-primary landing-bar-add"
+          onClick={onAddApp}
+          aria-haspopup="dialog"
+          data-cy="landingAddService"
+        >
           <FontAwesomeIcon icon="plus" aria-hidden="true" />
           <span>{translate('landing.bar.addService')}</span>
         </button>

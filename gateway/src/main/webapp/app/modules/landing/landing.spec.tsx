@@ -59,6 +59,7 @@ const translations = {
   'landing.card.tags': 'Tags',
   'landing.card.noTags': 'No tags',
   'landing.widget.title': 'My services',
+  'landing.admin.title': 'Add a service',
 };
 
 const buildCard = (id: number, classification: string, internal: boolean): IAppCard => ({
@@ -161,6 +162,18 @@ describe('Landing', () => {
     await waitFor(() => expect(cardCount(container)).toBe(12));
 
     expect(screen.getByText('Add service')).toBeTruthy();
+  });
+
+  it('opens the admin dialog from the add-service action', async () => {
+    const { container } = renderLanding(['ROLE_USER', 'ROLE_ADMIN']);
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    const addButton = container.querySelector('[data-cy="landingAddService"]') as HTMLElement;
+    expect(addButton.getAttribute('aria-haspopup')).toBe('dialog');
+
+    fireEvent.click(addButton);
+
+    expect(await screen.findByRole('dialog', { name: 'Add a service' })).toBeTruthy();
   });
 
   it('keeps the feed paginating when the active classification matches nothing yet', async () => {

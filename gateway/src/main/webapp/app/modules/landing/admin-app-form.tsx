@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
-import { Translate, ValidatedField, ValidatedForm, isNumber, translate } from 'react-jhipster';
+import { Translate, ValidatedField, ValidatedForm, translate } from 'react-jhipster';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
@@ -48,7 +48,26 @@ const isMenuLinksJson = (value: unknown): boolean => {
 
 const toCount = (value: unknown): number => {
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
+};
+
+/** Counters are stored as non-negative integers; anything else is rejected before submitting. */
+const isWholeNumber = (value: unknown): boolean => {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) && value >= 0;
+  }
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const candidate = value.trim();
+  return /^\d+$/.test(candidate);
+};
+
+const wholeNumberMessage = (value: unknown): string => {
+  if (typeof value === 'string' && /^-\d+$/.test(value.trim())) {
+    return translate('landing.admin.errors.negative');
+  }
+  return translate('landing.admin.errors.number');
 };
 
 const buildDefaultValues = () => ({
@@ -69,16 +88,18 @@ const buildDefaultValues = () => ({
 
 const requiredRule = () => ({ value: true, message: translate('landing.admin.errors.required') });
 
-const numberRule = () => ({
+const wholeNumberRule = () => ({
   required: requiredRule(),
-  validate: (value: unknown) => isNumber(value) || translate('landing.admin.errors.number'),
+  validate: (value: unknown) => isWholeNumber(value) || wholeNumberMessage(value),
 });
 
 export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
   const dispatch = useAppDispatch();
   const account = useAppSelector(state => state.authentication.account);
+  const errorMessage = useAppSelector(state => state.appCard.errorMessage);
   // Freeze the starting values: ValidatedForm resets whenever the defaultValues identity changes.
   const [defaultValues] = useState(buildDefaultValues);
+  const [createFailed, setCreateFailed] = useState(false);
 
   const isAdmin = account?.authorities?.includes(Authority.ADMIN) ?? false;
   if (!isAdmin) {
@@ -107,18 +128,29 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
       impressions: toCount(values.impressions),
     };
 
+    setCreateFailed(false);
     const result = await dispatch(createEntity(entity));
     if (createEntity.fulfilled.match(result)) {
       onCreated();
+    } else if (createEntity.rejected.match(result)) {
+      // The generated slice stores the serialized server error; the dialog stays open so the
+      // admin can correct the fields and retry.
+      setCreateFailed(true);
     }
   };
 
   return (
-    <Modal show onHide={onClose} centered data-cy="adminAppForm">
+    <Modal show onHide={onClose} centered aria-labelledby="landing-admin-dialog-title" data-cy="adminAppForm">
       <Modal.Header closeButton>
-        <Modal.Title>{translate('landing.admin.title')}</Modal.Title>
+        <Modal.Title id="landing-admin-dialog-title">{translate('landing.admin.title')}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
+        {createFailed ? (
+          <div className="alert alert-danger" role="alert" data-cy="adminAppError">
+            {translate('landing.admin.errors.createFailed')}
+            {errorMessage ? ` ${errorMessage}` : null}
+          </div>
+        ) : null}
         {/* ValidatedForm only registers its direct children, so every field sits at this level. */}
         <ValidatedForm mode="all" defaultValues={defaultValues} onSubmit={saveEntity}>
           <p className="text-muted">{translate('landing.admin.subtitle')}</p>
@@ -193,7 +225,7 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             data-cy="adminAppSetupMinutes"
             type="text"
             validate={{
-              validate: (value: unknown) => !value || isNumber(value) || translate('landing.admin.errors.number'),
+              validate: (value: unknown) => !value || isWholeNumber(value) || wholeNumberMessage(value),
             }}
           />
           <ValidatedField
@@ -210,7 +242,7 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             name="upvotes"
             data-cy="adminAppUpvotes"
             type="text"
-            validate={numberRule()}
+            validate={wholeNumberRule()}
           />
           <ValidatedField
             label={translate('landing.admin.fields.downvotes')}
@@ -218,7 +250,7 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             name="downvotes"
             data-cy="adminAppDownvotes"
             type="text"
-            validate={numberRule()}
+            validate={wholeNumberRule()}
           />
           <ValidatedField
             label={translate('landing.admin.fields.commentCount')}
@@ -226,7 +258,7 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             name="commentCount"
             data-cy="adminAppCommentCount"
             type="text"
-            validate={numberRule()}
+            validate={wholeNumberRule()}
           />
           <ValidatedField
             label={translate('landing.admin.fields.impressions')}
@@ -234,7 +266,7 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             name="impressions"
             data-cy="adminAppImpressions"
             type="text"
-            validate={numberRule()}
+            validate={wholeNumberRule()}
           />
 
           <div className="d-flex justify-content-end gap-2 mt-3">

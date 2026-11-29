@@ -9,7 +9,11 @@ import appCardReducer from 'app/entities/app-card/app-card.reducer';
 
 const { getMock, postMock } = vi.hoisted(() => ({ getMock: vi.fn(), postMock: vi.fn() }));
 
-vi.mock('axios', () => ({ default: { get: getMock, post: postMock } }));
+vi.mock('axios', () => ({
+  default: { get: getMock, post: postMock },
+  // serializeAxiosError (reducer.utils) calls the named axios export on every rejected action.
+  isAxiosError: (value: unknown) => Boolean((value as { isAxiosError?: boolean } | null)?.isAxiosError),
+}));
 
 import { AdminAppForm } from './admin-app-form';
 
@@ -32,6 +36,8 @@ const translations = {
   'landing.admin.errors.targetUrl': 'Enter an absolute URL, for example https://example.com',
   'landing.admin.errors.menuLinks': 'Menu links must be a JSON array or object',
   'landing.admin.errors.number': 'Enter a whole number',
+  'landing.admin.errors.negative': 'Enter zero or more',
+  'landing.admin.errors.createFailed': 'Could not create the service. Review the fields and try again.',
   'landing.admin.submit': 'Create service',
   'landing.admin.cancel': 'Cancel',
 };
@@ -130,6 +136,52 @@ describe('AdminAppForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
 
     await waitFor(() => expect(screen.getByText('Menu links must be a JSON array or object')).toBeTruthy());
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it('surfaces the failure and does not report success when the API rejects the create', async () => {
+    const onCreated = vi.fn();
+    postMock.mockRejectedValue(
+      Object.assign(new Error('Request failed with status code 400'), {
+        isAxiosError: true,
+        response: { status: 400, data: { message: 'error.http.400' } },
+      }),
+    );
+    renderForm(['ROLE_USER', 'ROLE_ADMIN'], { onCreated });
+
+    fillRequiredFields('https://example.com/tools');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.getAttribute('data-cy')).toBe('adminAppError');
+    expect(alert.textContent).toContain('Could not create the service');
+    expect(onCreated).not.toHaveBeenCalled();
+    // The dialog stays open so the admin can fix the input and retry.
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('rejects fractional counters instead of silently clamping them', async () => {
+    renderForm();
+
+    fillRequiredFields('https://example.com/tools');
+    type('Upvotes', '2.5');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    await waitFor(() => expect(screen.getByText('Enter a whole number')).toBeTruthy());
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects negative counters with their own message', async () => {
+    renderForm();
+
+    fillRequiredFields('https://example.com/tools');
+    type('Downvotes', '-3');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    await waitFor(() => expect(screen.getByText('Enter zero or more')).toBeTruthy());
     expect(postMock).not.toHaveBeenCalled();
   });
 

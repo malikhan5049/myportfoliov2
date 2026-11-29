@@ -146,13 +146,17 @@ export function Landing() {
 
   const closeAddApp = useCallback(() => setAddingApp(false), []);
 
-  // The new card must reach the feed immediately, so rewind and reload page 0.
+  // The new card must reach the feed immediately, so rewind and reload page 0. `mergeCards` is
+  // append-only, so the cleared feed and the generated slice's `reset()` both have to happen
+  // before the reload, otherwise the new card (sorted `addedDate,desc` by the API) lands last.
   const handleAppCreated = useCallback(() => {
     setAddingApp(false);
+    setCards([]);
+    dispatch(reset());
     nextPageRef.current = 0;
     setHasMore(false);
     void loadPage(0);
-  }, [loadPage]);
+  }, [dispatch, loadPage]);
 
   return (
     <AppShell>

@@ -39,7 +39,9 @@
         "maxLength": "Keep this under {{ max }} characters",
         "targetUrl": "Enter an absolute URL, for example https://example.com",
         "menuLinks": "Menu links must be a JSON array or object",
-        "number": "Enter a whole number"
+        "number": "Enter a whole number",
+        "negative": "Enter zero or more",
+        "createFailed": "Could not create the service. Review the fields and try again."
       },
       "cancel": "Cancel",
       "submit": "Create service"
