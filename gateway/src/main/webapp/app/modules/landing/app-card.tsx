@@ -1,0 +1,126 @@
+import React from 'react';
+import { Translate, translate } from 'react-jhipster';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import dayjs from 'dayjs';
+
+import type { IAppCard } from 'app/shared/model/app-card.model';
+
+import defaultAvatar from '/content/images/landing-default-avatar.svg';
+import defaultCover from '/content/images/landing-default-cover.svg';
+
+import './app-card.scss';
+
+/** Resolved asset urls used when the entity has no avatar/cover of its own. */
+export const DEFAULT_AVATAR_SRC = defaultAvatar;
+export const DEFAULT_COVER_SRC = defaultCover;
+
+export interface AppCardProps {
+  card: IAppCard;
+  bookmark?: React.ReactNode;
+  menu?: React.ReactNode;
+  footer?: React.ReactNode;
+}
+
+const parseTags = (tags?: string | null): string[] =>
+  (tags ?? '')
+    .split(',')
+    .map(tag => tag.trim())
+    .filter(Boolean);
+
+const linkRel = (internal?: boolean) => (internal ? undefined : 'noopener noreferrer');
+
+export function AppCard({ card, bookmark, menu, footer }: AppCardProps) {
+  const tags = parseTags(card.tags);
+  const href = card.targetUrl || '#';
+  const rel = linkRel(card.internal);
+
+  const metadata: React.ReactNode[] = [];
+  if (card.addedDate) {
+    metadata.push(
+      <span className="app-card-meta-item" key="added">
+        {translate('landing.card.addedOn', { date: dayjs(card.addedDate).format('LL') })}
+      </span>,
+    );
+  }
+  if (card.setupMinutes) {
+    metadata.push(
+      <span className="app-card-meta-item" key="setup">
+        {translate('landing.card.setupTime', { minutes: card.setupMinutes })}
+      </span>,
+    );
+  } else if (card.classification) {
+    metadata.push(
+      <span className="app-card-meta-item" key="classification">
+        {card.classification}
+      </span>,
+    );
+  }
+
+  return (
+    <article className="app-card" data-cy="appCard">
+      <header className="app-card-header">
+        <img className="app-card-avatar" src={card.developerAvatarUrl || DEFAULT_AVATAR_SRC} alt="" />
+        <span
+          className={`app-card-source-badge app-card-source-badge--${card.internal ? 'internal' : 'external'}`}
+          data-cy="appCard-sourceBadge"
+        >
+          <FontAwesomeIcon icon={card.internal ? 'lock' : 'cloud'} aria-hidden="true" />
+          <Translate contentKey={card.internal ? 'landing.card.internal' : 'landing.card.external'}>Internal</Translate>
+        </span>
+        <div className="app-card-actions">
+          <a className="app-card-open" href={href} target="_blank" rel={rel} data-cy="appCard-open">
+            <Translate contentKey="landing.card.open">Open service</Translate>
+            <FontAwesomeIcon icon="link" aria-hidden="true" />
+          </a>
+          {bookmark ? <span className="app-card-bookmark">{bookmark}</span> : null}
+          {menu ? <span className="app-card-menu">{menu}</span> : null}
+        </div>
+      </header>
+
+      <div className="app-card-title-band">
+        <h3 className="app-card-title">
+          <a className="app-card-title-link" href={href} target="_blank" rel={rel}>
+            {card.title}
+          </a>
+        </h3>
+      </div>
+
+      <div className="app-card-tags-block">
+        {tags.length > 0 ? (
+          <ul className="app-card-tags" aria-label={translate('landing.card.tags')}>
+            {tags.map(tag => (
+              <li className="app-card-tag" key={tag}>
+                #{tag}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="app-card-tags-empty">{translate('landing.card.noTags')}</p>
+        )}
+      </div>
+
+      {metadata.length > 0 && (
+        <p className="app-card-meta">
+          {metadata.map((item, index) => (
+            <React.Fragment key={index}>
+              {index > 0 && (
+                <span className="app-card-meta-separator" aria-hidden="true">
+                  ·
+                </span>
+              )}
+              {item}
+            </React.Fragment>
+          ))}
+        </p>
+      )}
+
+      <div className="app-card-cover-wrap">
+        <img className="app-card-cover" src={card.coverImageUrl || DEFAULT_COVER_SRC} alt="" />
+      </div>
+
+      {footer ? <footer className="app-card-footer">{footer}</footer> : null}
+    </article>
+  );
+}
+
+export default AppCard;
