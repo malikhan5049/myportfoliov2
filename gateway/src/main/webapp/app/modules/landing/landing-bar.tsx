@@ -10,6 +10,7 @@ export interface LandingBarProps {
   onSelect: (classification: string) => void;
   isAdmin: boolean;
   onAddApp: () => void;
+  onOpenSettings: () => void;
   query?: string;
   onQuery?: (value: string) => void;
 }
@@ -17,7 +18,7 @@ export interface LandingBarProps {
 const classificationLabel = (classification: string) =>
   classification === ALL_CLASSIFICATIONS ? translate('landing.bar.allClassifications') : classification;
 
-export function LandingBar({ classifications, active, onSelect, isAdmin, onAddApp, query, onQuery }: LandingBarProps) {
+export function LandingBar({ classifications, active, onSelect, isAdmin, onAddApp, onOpenSettings, query, onQuery }: LandingBarProps) {
   return (
     <div className="landing-bar" data-cy="landingBar">
       <div className="landing-bar-search">
@@ -49,6 +50,16 @@ export function LandingBar({ classifications, active, onSelect, isAdmin, onAddAp
           </button>
         ))}
       </div>
+
+      <button
+        type="button"
+        className="btn btn-outline-secondary landing-bar-settings"
+        onClick={onOpenSettings}
+        aria-haspopup="dialog"
+        data-cy="landingSettings"
+      >
+        <span>{translate('landing.bar.settings')}</span>
+      </button>
 
       {isAdmin ? (
         <button

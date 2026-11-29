@@ -101,11 +101,21 @@ const renderLanding = (authorities: string[] = ['ROLE_USER']) => renderWithStore
 
 const cardCount = (container: HTMLElement) => container.querySelectorAll('[data-cy="appCard"]').length;
 
+/** The settings drawer is portalled to `document.body`, so queries must not be scoped to the render container. */
+const byCy = (selector: string): HTMLElement => {
+  const node = document.querySelector(selector);
+  if (!node) {
+    throw new Error(`${selector} is not rendered`);
+  }
+  return node as HTMLElement;
+};
+
 describe('Landing', () => {
   beforeEach(() => {
     TranslatorContext.setDefaultLocale('en');
     TranslatorContext.setLocale('en');
     TranslatorContext.registerTranslations('en', translations);
+    window.localStorage.clear();
 
     getMock.mockReset();
     getMock.mockImplementation((url: string) => {
@@ -174,6 +184,33 @@ describe('Landing', () => {
     fireEvent.click(addButton);
 
     expect(await screen.findByRole('dialog', { name: 'Add a service' })).toBeTruthy();
+  });
+
+  it('applies the saved display settings to the feed and hides the classification', async () => {
+    const { container } = renderLanding();
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    fireEvent.click(byCy('[data-cy="landingSettings"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsHidden-External"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsSave"]'));
+
+    await waitFor(() => expect(cardCount(container)).toBe(10));
+    expect(screen.queryByRole('button', { name: 'External' })).toBeNull();
+    expect(document.querySelector('[data-cy="landingSettingsDrawer"]')).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem('portfolio-landing-settings') ?? '{}').hiddenClassifications).toEqual(['External']);
+  });
+
+  it('keeps the current settings when the drawer is cancelled', async () => {
+    const { container } = renderLanding();
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    fireEvent.click(byCy('[data-cy="landingSettings"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsHidden-External"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsCancel"]'));
+
+    await waitFor(() => expect(document.querySelector('[data-cy="landingSettingsDrawer"]')).toBeNull());
+    expect(cardCount(container)).toBe(12);
+    expect(window.localStorage.getItem('portfolio-landing-settings')).toBeNull();
   });
 
   it('keeps the feed paginating when the active classification matches nothing yet', async () => {

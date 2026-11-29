@@ -87,8 +87,11 @@
       "densityComfortable": "Comfortable",
       "densityCompact": "Compact",
       "hiddenClassifications": "Hidden classifications",
+      "hiddenEmpty": "No classifications loaded yet",
       "showEngagement": "Show engagement",
       "reset": "Reset to defaults",
+      "save": "Save",
+      "cancel": "Cancel",
       "close": "Close"
     },
     "widget": {

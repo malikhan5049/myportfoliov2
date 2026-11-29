@@ -9,6 +9,7 @@ import { Authority } from 'app/shared/jhipster/constants';
 import { AppCardGrid } from './app-card-grid';
 import { AdminAppForm } from './admin-app-form';
 import { LandingBar } from './landing-bar';
+import { SettingsDrawer, readStoredLandingSettings } from './settings-drawer';
 import { AppShell } from './landing-shell';
 import { ALL_CLASSIFICATIONS, DEFAULT_LANDING_SETTINGS, LANDING_PAGE_SIZE, type LandingSettings } from './landing-settings';
 
@@ -58,15 +59,20 @@ export function Landing() {
   const entities = useAppSelector(state => state.appCard.entities);
   const loading = useAppSelector(state => state.appCard.loading);
   const account = useAppSelector(state => state.authentication.account);
-  const settings = useAppSelector(
-    state =>
-      (state as typeof state & { landingSettings?: { settings?: LandingSettings } }).landingSettings?.settings ?? DEFAULT_LANDING_SETTINGS,
+  // R26: the feed reads the optional `landingSettings.settings` slice. The drawer persists the same
+  // contract to `portfolio-landing-settings`, so overlay the stored values on that slice instead of
+  // introducing a second settings store.
+  const providedSettings = useAppSelector(
+    state => (state as typeof state & { landingSettings?: { settings?: LandingSettings } }).landingSettings?.settings,
   );
+  const [storedSettings, setStoredSettings] = useState<LandingSettings | null>(readStoredLandingSettings);
+  const settings = storedSettings ?? providedSettings ?? DEFAULT_LANDING_SETTINGS;
 
   const [cards, setCards] = useState<IAppCard[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [query, setQuery] = useState('');
   const [addingApp, setAddingApp] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const nextPageRef = useRef(0);
   // The appCard slice outlives navigation, so the entities present on the first render belong
   // to the previous visit. Remember that exact array and never merge it into a fresh feed.
@@ -158,6 +164,23 @@ export function Landing() {
     void loadPage(0);
   }, [dispatch, loadPage]);
 
+  const openSettings = useCallback(() => setSettingsOpen(true), []);
+  const cancelSettings = useCallback(() => setSettingsOpen(false), []);
+
+  // Saving applies the drawer's draft to the feed. `'all'` is the no-filter sentinel (R23), and a
+  // saved default that is itself hidden would open an empty feed, so fall back to it.
+  const handleSettingsSaved = useCallback((next: LandingSettings) => {
+    setStoredSettings(next);
+    setSettingsOpen(false);
+    setActive(
+      !next.defaultClassification ||
+        next.defaultClassification === ALL_CLASSIFICATIONS ||
+        next.hiddenClassifications.includes(next.defaultClassification)
+        ? ALL_CLASSIFICATIONS
+        : next.defaultClassification,
+    );
+  }, []);
+
   return (
     <AppShell>
       <section className={`landing landing--${settings.density}`} data-cy="landing">
@@ -172,8 +195,17 @@ export function Landing() {
           onSelect={setActive}
           isAdmin={isAdmin}
           onAddApp={() => setAddingApp(true)}
+          onOpenSettings={openSettings}
           query={query}
           onQuery={setQuery}
+        />
+
+        <SettingsDrawer
+          open={settingsOpen}
+          settings={settings}
+          classifications={classifications}
+          onCancel={cancelSettings}
+          onSave={handleSettingsSaved}
         />
 
         {addingApp ? <AdminAppForm onClose={closeAddApp} onCreated={handleAppCreated} /> : null}
