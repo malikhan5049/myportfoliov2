@@ -8,6 +8,7 @@ import type { InjectableStore } from 'app/config/store';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
 import PageNotFound from 'app/shared/error/page-not-found';
 
+import AppCard from './app-card';
 import entitiesReducers from './reducers';
 
 /* jhipster-needle-add-route-import - JHipster will add routes here */
@@ -20,6 +21,7 @@ export default () => {
     <div>
       <ErrorBoundaryRoutes>
         {/* prettier-ignore */}
+        <Route path="/app-card/*" element={<AppCard />} />
         {/* jhipster-needle-add-route-path - JHipster will add routes here */}
         <Route path="*" element={<PageNotFound />} />
       </ErrorBoundaryRoutes>

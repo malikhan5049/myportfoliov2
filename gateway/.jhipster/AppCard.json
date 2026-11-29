@@ -1,0 +1,102 @@
+{
+  "applications": ["gateway"],
+  "databaseType": "sql",
+  "name": "AppCard",
+  "annotations": {
+    "changelogDate": "20261129120000"
+  },
+  "pagination": "pagination",
+  "service": "no",
+  "dto": "no",
+  "searchEngine": "no",
+  "fields": [
+    {
+      "fieldName": "title",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "description",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": 280
+    },
+    {
+      "fieldName": "classification",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "tags",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "internal",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "serviceKey",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "developerName",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "developerAvatarUrl",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "coverImageUrl",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "targetUrl",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "repoUrl",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "appStoreUrl",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "menuLinks",
+      "fieldType": "TextBlob"
+    },
+    {
+      "fieldName": "addedDate",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "setupMinutes",
+      "fieldType": "Integer"
+    },
+    {
+      "fieldName": "upvotes",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "downvotes",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "commentCount",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "impressions",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "relationships": []
+}
