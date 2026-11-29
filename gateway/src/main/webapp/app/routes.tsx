@@ -4,7 +4,7 @@ import { Route } from 'react-router';
 import { loadRemote } from '@module-federation/runtime';
 
 import EntitiesRoutes from 'app/entities/routes';
-import LandingShell from 'app/modules/landing/landing-shell';
+import Landing from 'app/modules/landing/landing';
 import LoginRedirect from 'app/modules/login/login-redirect';
 import Logout from 'app/modules/login/logout';
 import PrivateRoute from 'app/shared/auth/private-route';
@@ -29,7 +29,7 @@ const AppRoutes = () => {
             index
             element={
               <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
-                <LandingShell />
+                <Landing />
               </PrivateRoute>
             }
           />

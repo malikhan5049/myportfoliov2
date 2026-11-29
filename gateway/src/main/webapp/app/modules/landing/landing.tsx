@@ -1,0 +1,163 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { translate } from 'react-jhipster';
+
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { getEntities } from 'app/entities/app-card/app-card.reducer';
+import type { IAppCard } from 'app/shared/model/app-card.model';
+import { Authority } from 'app/shared/jhipster/constants';
+
+import { AppCardGrid } from './app-card-grid';
+import { LandingBar } from './landing-bar';
+import { AppShell } from './landing-shell';
+import { ALL_CLASSIFICATIONS, DEFAULT_LANDING_SETTINGS, LANDING_PAGE_SIZE, type LandingSettings } from './landing-settings';
+
+import './landing.scss';
+
+// Keep the settings contract reachable from the module path other landing tasks import.
+export { ALL_CLASSIFICATIONS, DEFAULT_LANDING_SETTINGS, LANDING_PAGE_SIZE } from './landing-settings';
+export type { LandingDensity, LandingSettings } from './landing-settings';
+
+const FEED_SORT = 'addedDate,desc';
+
+/** Merges freshly loaded entities into the loaded feed, de-duplicating by id. */
+const mergeCards = (current: IAppCard[], incoming: IAppCard[]): IAppCard[] => {
+  if (incoming.length === 0) {
+    return current;
+  }
+  const merged = new Map<number, IAppCard>();
+  for (const card of [...current, ...incoming]) {
+    if (card.id != null) {
+      merged.set(card.id, card);
+    }
+  }
+  return [...merged.values()];
+};
+
+/** Reads the `rel="next"` page number out of the generated API's Link header. */
+const parseNextPage = (linkHeader?: string | null): number | null => {
+  if (!linkHeader) {
+    return null;
+  }
+  for (const part of linkHeader.split(',')) {
+    const match = part.match(/<([^>]+)>\s*;\s*rel="?next"?/);
+    if (match) {
+      try {
+        const page = new URL(match[1], 'http://localhost').searchParams.get('page');
+        return page === null ? null : Number(page);
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+};
+
+export function Landing() {
+  const dispatch = useAppDispatch();
+  const entities = useAppSelector(state => state.appCard.entities);
+  const loading = useAppSelector(state => state.appCard.loading);
+  const account = useAppSelector(state => state.authentication.account);
+  const settings = useAppSelector(
+    state =>
+      (state as typeof state & { landingSettings?: { settings?: LandingSettings } }).landingSettings?.settings ?? DEFAULT_LANDING_SETTINGS,
+  );
+
+  const [cards, setCards] = useState<IAppCard[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [query, setQuery] = useState('');
+  const nextPageRef = useRef(0);
+
+  const initialClassification =
+    settings.defaultClassification && settings.defaultClassification !== ALL_CLASSIFICATIONS
+      ? settings.defaultClassification
+      : ALL_CLASSIFICATIONS;
+  const [active, setActive] = useState(initialClassification);
+
+  const loadPage = useCallback(
+    async (page: number) => {
+      try {
+        const response = await dispatch(getEntities({ page, size: LANDING_PAGE_SIZE, sort: FEED_SORT })).unwrap();
+        const nextPage = parseNextPage(response.headers?.['link'] ?? response.headers?.['Link']);
+        nextPageRef.current = nextPage ?? page;
+        setHasMore(nextPage !== null);
+      } catch {
+        setHasMore(false);
+      }
+    },
+    [dispatch],
+  );
+
+  useEffect(() => {
+    void loadPage(0);
+  }, [loadPage]);
+
+  useEffect(() => {
+    setCards(current => mergeCards(current, entities));
+  }, [entities]);
+
+  const isAdmin = account?.authorities?.includes(Authority.ADMIN) ?? false;
+
+  const classifications = useMemo(() => {
+    const seen = new Set<string>();
+    for (const card of cards) {
+      const classification = card.classification?.trim();
+      if (classification && !settings.hiddenClassifications.includes(classification)) {
+        seen.add(classification);
+      }
+    }
+    return [...seen].sort((left, right) => left.localeCompare(right));
+  }, [cards, settings.hiddenClassifications]);
+
+  const visibleCards = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return cards.filter(card => {
+      if (card.classification && settings.hiddenClassifications.includes(card.classification)) {
+        return false;
+      }
+      if (active !== ALL_CLASSIFICATIONS && card.classification !== active) {
+        return false;
+      }
+      if (needle) {
+        const haystack = [card.title, card.tags, card.developerName, card.classification].filter(Boolean).join(' ').toLowerCase();
+        if (!haystack.includes(needle)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [cards, active, query, settings.hiddenClassifications]);
+
+  const loadMore = useCallback(() => {
+    void loadPage(nextPageRef.current);
+  }, [loadPage]);
+
+  return (
+    <AppShell>
+      <section className={`landing landing--${settings.density}`} data-cy="landing">
+        <header className="landing-header">
+          <h1 className="landing-title">{translate('landing.title')}</h1>
+          <p className="landing-subtitle">{translate('landing.subtitle')}</p>
+        </header>
+
+        <LandingBar
+          classifications={classifications}
+          active={active}
+          onSelect={setActive}
+          isAdmin={isAdmin}
+          query={query}
+          onQuery={setQuery}
+        />
+
+        {visibleCards.length === 0 && !loading ? (
+          <p className="landing-empty" data-cy="landingEmpty">
+            {translate('landing.bar.empty')}
+          </p>
+        ) : (
+          <AppCardGrid items={visibleCards} hasMore={hasMore} loadMore={loadMore} />
+        )}
+      </section>
+    </AppShell>
+  );
+}
+
+export default Landing;

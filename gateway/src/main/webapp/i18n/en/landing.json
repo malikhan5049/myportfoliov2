@@ -13,7 +13,11 @@
       "settings": "Display settings",
       "refresh": "Refresh",
       "clearFilters": "Clear filters",
-      "empty": "No service matches your filters"
+      "empty": "No service matches your filters",
+      "addService": "Add service"
+    },
+    "feed": {
+      "loading": "Loading services..."
     },
     "card": {
       "internal": "Internal",

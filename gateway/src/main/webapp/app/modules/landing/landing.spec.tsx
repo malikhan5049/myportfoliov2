@@ -1,0 +1,163 @@
+import React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { MemoryRouter } from 'react-router';
+import { TranslatorContext } from 'react-jhipster';
+import dayjs from 'dayjs';
+
+import appCardReducer from 'app/entities/app-card/app-card.reducer';
+import type { IAppCard } from 'app/shared/model/app-card.model';
+
+const { getMock } = vi.hoisted(() => ({ getMock: vi.fn() }));
+
+vi.mock('axios', () => ({ default: { get: getMock } }));
+
+vi.mock('react-infinite-scroll-component', () => ({
+  default: ({
+    children,
+    next,
+    hasMore,
+    loader,
+  }: {
+    children: React.ReactNode;
+    next: () => void;
+    hasMore: boolean;
+    loader: React.ReactNode;
+  }) => (
+    <div data-testid="infinite-scroll" data-has-more={hasMore ? 'true' : 'false'}>
+      {children}
+      {hasMore ? (
+        <div>
+          {loader}
+          <button type="button" data-testid="load-more" onClick={() => next()}>
+            load more
+          </button>
+        </div>
+      ) : null}
+    </div>
+  ),
+}));
+
+import { Landing } from './landing';
+
+const translations = {
+  'landing.title': 'Service catalog',
+  'landing.subtitle': 'Every service your account can reach, in one place',
+  'landing.bar.search': 'Search',
+  'landing.bar.searchPlaceholder': 'Search by name, tag or developer',
+  'landing.bar.allClassifications': 'All classifications',
+  'landing.bar.addService': 'Add service',
+  'landing.bar.empty': 'No service matches your filters',
+  'landing.feed.loading': 'Loading services...',
+  'landing.card.internal': 'Internal',
+  'landing.card.external': 'External',
+  'landing.card.open': 'Open service',
+  'landing.card.setupTime': '{{ minutes }} min setup',
+  'landing.card.addedOn': 'Added {{ date }}',
+  'landing.card.tags': 'Tags',
+  'landing.card.noTags': 'No tags',
+  'landing.widget.title': 'My services',
+};
+
+const buildCard = (id: number, classification: string, internal: boolean): IAppCard => ({
+  id,
+  title: `Service ${id}`,
+  classification,
+  internal,
+  targetUrl: internal ? `/service-${id}` : `https://example.com/service-${id}`,
+  addedDate: dayjs('2026-01-01'),
+  tags: 'alpha, beta',
+  developerName: 'Ada',
+});
+
+const pageOne: IAppCard[] = Array.from({ length: 12 }, (_, index) =>
+  buildCard(index + 1, index < 10 ? 'Productivity' : 'External', index % 2 === 0),
+);
+const pageTwo: IAppCard[] = Array.from({ length: 12 }, (_, index) => buildCard(index + 13, 'Productivity', index % 2 === 0));
+
+const pages: Record<number, IAppCard[]> = { 0: pageOne, 1: pageTwo };
+
+const renderLanding = (authorities: string[] = ['ROLE_USER']) => {
+  const store = configureStore({
+    reducer: {
+      appCard: appCardReducer,
+      authentication: (state = { account: { authorities } }) => state,
+    },
+  });
+
+  return render(
+    <Provider store={store}>
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>
+    </Provider>,
+  );
+};
+
+const cardCount = (container: HTMLElement) => container.querySelectorAll('[data-cy="appCard"]').length;
+
+describe('Landing', () => {
+  beforeEach(() => {
+    TranslatorContext.setDefaultLocale('en');
+    TranslatorContext.setLocale('en');
+    TranslatorContext.registerTranslations('en', translations);
+
+    getMock.mockReset();
+    getMock.mockImplementation((url: string) => {
+      const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '0');
+      return {
+        data: pages[page] ?? [],
+        headers:
+          page === 0
+            ? { link: '<http://localhost/api/app-cards?page=1&size=12>; rel="next"', 'x-total-count': '24' }
+            : { 'x-total-count': '24' },
+      };
+    });
+  });
+
+  it('renders the first page with the all-classifications sentinel applied', async () => {
+    const { container } = renderLanding();
+
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+    expect(screen.getByRole('button', { name: 'All classifications' }).getAttribute('aria-pressed')).toBe('true');
+    expect(getMock).toHaveBeenCalledWith(expect.stringContaining('page=0'));
+  });
+
+  it('filters the loaded cards by classification when a chip is clicked', async () => {
+    const { container } = renderLanding();
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    fireEvent.click(screen.getByRole('button', { name: 'External' }));
+
+    await waitFor(() => expect(cardCount(container)).toBe(2));
+    expect(screen.getByRole('button', { name: 'External' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('loads the next page when the infinite scroll requests more', async () => {
+    const { container } = renderLanding();
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    fireEvent.click(screen.getByTestId('load-more'));
+
+    await waitFor(() => expect(cardCount(container)).toBe(24));
+    expect(screen.getByTestId('infinite-scroll').getAttribute('data-has-more')).toBe('false');
+    expect(screen.queryByTestId('load-more')).toBeNull();
+    expect(screen.queryByText('Loading services...')).toBeNull();
+  });
+
+  it('hides the add-service action for a non admin user', async () => {
+    const { container } = renderLanding(['ROLE_USER']);
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    expect(screen.queryByText('Add service')).toBeNull();
+  });
+
+  it('shows the add-service action for an admin user', async () => {
+    const { container } = renderLanding(['ROLE_USER', 'ROLE_ADMIN']);
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    expect(screen.getByText('Add service')).toBeTruthy();
+  });
+});
