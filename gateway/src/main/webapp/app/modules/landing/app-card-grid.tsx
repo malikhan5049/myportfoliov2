@@ -13,6 +13,8 @@ export interface AppCardGridProps {
   items: IAppCard[];
   hasMore: boolean;
   loadMore: () => void;
+  /** Landing `showEngagement` setting; `false` drops the per-card engagement footer. */
+  showEngagement?: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface AppCardGridProps {
  * own optimistic state and the rules of hooks hold. The generated `id` is numeric (R11), so it is
  * stringified for the storage keys only - the generated model stays untouched.
  */
-function AppCardGridItem({ card }: { card: IAppCard }) {
+function AppCardGridItem({ card, showEngagement }: { card: IAppCard; showEngagement: boolean }) {
   const initialCounts: EngagementCounts = {
     upvotes: card.upvotes ?? 0,
     downvotes: card.downvotes ?? 0,
@@ -34,12 +36,12 @@ function AppCardGridItem({ card }: { card: IAppCard }) {
       card={card}
       bookmark={<CardBookmark engagement={engagement} />}
       menu={<CardMenu card={card} />}
-      footer={<CardFooter engagement={engagement} />}
+      footer={showEngagement ? <CardFooter engagement={engagement} /> : undefined}
     />
   );
 }
 
-export function AppCardGrid({ items, hasMore, loadMore }: AppCardGridProps) {
+export function AppCardGrid({ items, hasMore, loadMore, showEngagement = true }: AppCardGridProps) {
   return (
     <InfiniteScroll
       dataLength={items.length}
@@ -53,7 +55,7 @@ export function AppCardGrid({ items, hasMore, loadMore }: AppCardGridProps) {
     >
       <div className="landing-grid" data-cy="landingGrid">
         {items.map(card => (
-          <AppCardGridItem key={card.id} card={card} />
+          <AppCardGridItem key={card.id} card={card} showEngagement={showEngagement} />
         ))}
         {/* Task 10 replaces this inert container with the real widget rail. */}
         <div className="landing-widget-placeholder" data-cy="landingWidgetPlaceholder" aria-hidden="true" />

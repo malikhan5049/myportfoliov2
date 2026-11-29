@@ -213,6 +213,66 @@ describe('Landing', () => {
     expect(window.localStorage.getItem('portfolio-landing-settings')).toBeNull();
   });
 
+  it('restores a hidden classification from the drawer', async () => {
+    const { container } = renderLanding();
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    fireEvent.click(byCy('[data-cy="landingSettings"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsHidden-External"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsSave"]'));
+
+    await waitFor(() => expect(cardCount(container)).toBe(10));
+    expect(screen.queryByRole('button', { name: 'External' })).toBeNull();
+
+    // Reopening must list the hidden classification so the hide can be undone.
+    fireEvent.click(byCy('[data-cy="landingSettings"]'));
+    const hiddenCheckbox = byCy('[data-cy="landingSettingsHidden-External"]') as HTMLInputElement;
+    expect(hiddenCheckbox.checked).toBe(true);
+
+    fireEvent.click(hiddenCheckbox);
+    fireEvent.click(byCy('[data-cy="landingSettingsSave"]'));
+
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+    expect(screen.getByRole('button', { name: 'External' })).toBeTruthy();
+    expect(JSON.parse(window.localStorage.getItem('portfolio-landing-settings') ?? '{}').hiddenClassifications).toEqual([]);
+  });
+
+  it('hides and restores the engagement footer from the show-engagement switch', async () => {
+    const { container } = renderLanding();
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    const engagementFooters = () => container.querySelectorAll('[data-cy="appCard-engagement"]').length;
+    expect(engagementFooters()).toBe(12);
+
+    fireEvent.click(byCy('[data-cy="landingSettings"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsShowEngagement"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsSave"]'));
+
+    await waitFor(() => expect(engagementFooters()).toBe(0));
+
+    fireEvent.click(byCy('[data-cy="landingSettings"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsShowEngagement"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsSave"]'));
+
+    await waitFor(() => expect(engagementFooters()).toBe(12));
+  });
+
+  it('keeps the active classification when saving only display settings', async () => {
+    const { container } = renderLanding();
+    await waitFor(() => expect(cardCount(container)).toBe(12));
+
+    fireEvent.click(screen.getByRole('button', { name: 'External' }));
+    await waitFor(() => expect(cardCount(container)).toBe(2));
+
+    fireEvent.click(byCy('[data-cy="landingSettings"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsDensity-compact"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsSave"]'));
+
+    await waitFor(() => expect(document.querySelector('[data-cy="landingSettingsDrawer"]')).toBeNull());
+    expect(cardCount(container)).toBe(2);
+    expect(screen.getByRole('button', { name: 'External' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('keeps the feed paginating when the active classification matches nothing yet', async () => {
     const firstPage = [buildCard(1, 'Productivity', true), buildCard(2, 'Productivity', false), buildCard(3, 'Moderation ', true)];
     const secondPage = [buildCard(4, 'Moderation', true), buildCard(5, 'Moderation', false)];

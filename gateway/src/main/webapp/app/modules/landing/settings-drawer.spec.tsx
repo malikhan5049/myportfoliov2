@@ -44,8 +44,9 @@ const drawer = (): HTMLElement => {
 };
 
 /**
- * Mirrors how `Landing` wires the drawer to `LandingBar`: the bar receives the current
- * settings, saving applies them and closes the drawer, cancelling only closes it.
+ * Mirrors how `Landing` wires the drawer to `LandingBar`: the bar receives the visible (unhidden)
+ * classifications, the drawer receives the same full list production passes, saving applies the
+ * settings and closes the drawer, cancelling only closes it.
  */
 const Harness = ({
   open = true,
@@ -192,6 +193,17 @@ describe('SettingsDrawer', () => {
     expect(screen.queryByRole('button', { name: 'External' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Productivity' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'All classifications' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('lists an already-hidden classification as checked when reopened', () => {
+    render(<Harness />);
+
+    fireEvent.click(within(drawer()).getByLabelText('External'));
+    fireEvent.click(within(drawer()).getByRole('button', { name: 'Save' }));
+
+    fireEvent.click(screen.getByTestId('reopen'));
+    const checkbox = within(drawer()).getByLabelText('External') as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
   });
 
   it('treats the all sentinel as no default filter', () => {

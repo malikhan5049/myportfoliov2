@@ -116,16 +116,23 @@ export function Landing() {
 
   const isAdmin = account?.authorities?.includes(Authority.ADMIN) ?? false;
 
-  const classifications = useMemo(() => {
+  // Every classification the loaded feed knows about, hidden ones included: the drawer must be able
+  // to tick a classification it already hides, otherwise a saved hide could never be undone.
+  const knownClassifications = useMemo(() => {
     const seen = new Set<string>();
     for (const card of cards) {
       const classification = card.classification?.trim();
-      if (classification && !settings.hiddenClassifications.includes(classification)) {
+      if (classification) {
         seen.add(classification);
       }
     }
     return [...seen].sort((left, right) => left.localeCompare(right));
-  }, [cards, settings.hiddenClassifications]);
+  }, [cards]);
+
+  const classifications = useMemo(
+    () => knownClassifications.filter(classification => !settings.hiddenClassifications.includes(classification)),
+    [knownClassifications, settings.hiddenClassifications],
+  );
 
   const visibleCards = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -167,18 +174,13 @@ export function Landing() {
   const openSettings = useCallback(() => setSettingsOpen(true), []);
   const cancelSettings = useCallback(() => setSettingsOpen(false), []);
 
-  // Saving applies the drawer's draft to the feed. `'all'` is the no-filter sentinel (R23), and a
-  // saved default that is itself hidden would open an empty feed, so fall back to it.
+  // Saving applies the drawer's draft to the feed. The chip the user is browsing survives unless it
+  // just became hidden, so tweaking density/engagement does not silently reset the filter; `'all'` is
+  // the no-filter sentinel (R23) and a saved default that is itself hidden opens to it too.
   const handleSettingsSaved = useCallback((next: LandingSettings) => {
     setStoredSettings(next);
     setSettingsOpen(false);
-    setActive(
-      !next.defaultClassification ||
-        next.defaultClassification === ALL_CLASSIFICATIONS ||
-        next.hiddenClassifications.includes(next.defaultClassification)
-        ? ALL_CLASSIFICATIONS
-        : next.defaultClassification,
-    );
+    setActive(current => (current !== ALL_CLASSIFICATIONS && next.hiddenClassifications.includes(current) ? ALL_CLASSIFICATIONS : current));
   }, []);
 
   return (
@@ -203,7 +205,7 @@ export function Landing() {
         <SettingsDrawer
           open={settingsOpen}
           settings={settings}
-          classifications={classifications}
+          classifications={knownClassifications}
           onCancel={cancelSettings}
           onSave={handleSettingsSaved}
         />
@@ -216,7 +218,7 @@ export function Landing() {
           </p>
         ) : null}
 
-        <AppCardGrid items={visibleCards} hasMore={hasMore} loadMore={loadMore} />
+        <AppCardGrid items={visibleCards} hasMore={hasMore} loadMore={loadMore} showEngagement={settings.showEngagement} />
       </section>
     </AppShell>
   );
