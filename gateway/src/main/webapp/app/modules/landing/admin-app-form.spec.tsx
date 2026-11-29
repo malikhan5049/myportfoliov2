@@ -2,10 +2,12 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
+import { ReducersMapObject, combineReducers, configureStore } from '@reduxjs/toolkit';
 import { TranslatorContext } from 'react-jhipster';
 
-import appCardReducer from 'app/entities/app-card/app-card.reducer';
+import entitiesReducers from 'app/entities/reducers';
+import sharedReducers from 'app/shared/reducers';
+import { getAccount } from 'app/shared/reducers/authentication';
 
 const { getMock, postMock } = vi.hoisted(() => ({ getMock: vi.fn(), postMock: vi.fn() }));
 
@@ -44,13 +46,17 @@ const translations = {
 
 const MENU_LINKS = '[{"labelKey":"blogLanding.menu.posts","targetUrl":"/blog/posts"}]';
 
-const createStore = (authorities: string[]) =>
-  configureStore({
-    reducer: {
-      appCard: appCardReducer,
-      authentication: (state = { account: { authorities } }) => state,
-    },
+// R34: same production shape as the landing spec — entities reducers under `gateway`, no root `appCard`.
+const createStore = (authorities: string[]) => {
+  const store = configureStore({
+    reducer: combineReducers({
+      ...sharedReducers,
+      gateway: combineReducers(entitiesReducers as ReducersMapObject),
+    }),
   });
+  store.dispatch({ type: getAccount.fulfilled.type, payload: { data: { activated: true, authorities } } });
+  return store;
+};
 
 const renderForm = (authorities: string[] = ['ROLE_USER', 'ROLE_ADMIN'], { onClose = vi.fn(), onCreated = vi.fn() } = {}) =>
   render(

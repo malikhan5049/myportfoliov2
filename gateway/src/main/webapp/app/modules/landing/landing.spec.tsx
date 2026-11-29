@@ -2,12 +2,14 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
+import { ReducersMapObject, combineReducers, configureStore } from '@reduxjs/toolkit';
 import { MemoryRouter } from 'react-router';
 import { TranslatorContext } from 'react-jhipster';
 import dayjs from 'dayjs';
 
-import appCardReducer from 'app/entities/app-card/app-card.reducer';
+import entitiesReducers from 'app/entities/reducers';
+import sharedReducers from 'app/shared/reducers';
+import { getAccount } from 'app/shared/reducers/authentication';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 
 const { getMock } = vi.hoisted(() => ({ getMock: vi.fn() }));
@@ -80,13 +82,19 @@ const pageTwo: IAppCard[] = Array.from({ length: 12 }, (_, index) => buildCard(i
 
 const pages: Record<number, IAppCard[]> = { 0: pageOne, 1: pageTwo };
 
-const createStore = (authorities: string[] = ['ROLE_USER']) =>
-  configureStore({
-    reducer: {
-      appCard: appCardReducer,
-      authentication: (state = { account: { authorities } }) => state,
-    },
+// R34: build the store from the production reducer maps, never from the shape a component happens to
+// assume. The entities slice is injected by the router under the `gateway` namespace, so a hand-built
+// root-level `appCard` key hides the crash the page hits on a cold load (deep link to `/`).
+const createStore = (authorities: string[] = ['ROLE_USER']) => {
+  const store = configureStore({
+    reducer: combineReducers({
+      ...sharedReducers,
+      gateway: combineReducers(entitiesReducers as ReducersMapObject),
+    }),
   });
+  store.dispatch({ type: getAccount.fulfilled.type, payload: { data: { activated: true, authorities } } });
+  return store;
+};
 
 const renderWithStore = (store: ReturnType<typeof createStore>) =>
   render(
@@ -128,6 +136,14 @@ describe('Landing', () => {
             : { 'x-total-count': '24' },
       };
     });
+  });
+
+  it('builds the production store shape with the entities slice under the gateway namespace', () => {
+    const store = createStore();
+
+    // Tripwire: the entities reducer is injected under `gateway`, exactly like `app/entities/routes.tsx`.
+    expect(store.getState().gateway.appCard).toBeDefined();
+    expect((store.getState() as any).appCard).toBeUndefined();
   });
 
   it('renders the first page with the all-classifications sentinel applied', async () => {
@@ -235,7 +251,9 @@ describe('Landing', () => {
     await waitFor(() => expect(cardCount(container)).toBe(12));
     expect(screen.getByRole('button', { name: 'External' })).toBeTruthy();
     expect(JSON.parse(window.localStorage.getItem('portfolio-landing-settings') ?? '{}').hiddenClassifications).toEqual([]);
-  });
+    // Six drawer interactions plus three waits: under the full suite's parallel load this comfortably
+    // exceeds the 5s default budget. The assertions are unchanged — only the wall-clock allowance is.
+  }, 20000);
 
   it('hides and restores the engagement footer from the show-engagement switch', async () => {
     const { container } = renderLanding();

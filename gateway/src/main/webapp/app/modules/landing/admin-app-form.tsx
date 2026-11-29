@@ -96,7 +96,7 @@ const wholeNumberRule = () => ({
 export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
   const dispatch = useAppDispatch();
   const account = useAppSelector(state => state.authentication.account);
-  const errorMessage = useAppSelector(state => state.appCard.errorMessage);
+  const errorMessage = useAppSelector(state => state.gateway.appCard.errorMessage);
   // Freeze the starting values: ValidatedForm resets whenever the defaultValues identity changes.
   const [defaultValues] = useState(buildDefaultValues);
   const [createFailed, setCreateFailed] = useState(false);

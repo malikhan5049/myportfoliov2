@@ -57,8 +57,8 @@ const parseNextPage = (linkHeader?: string | null): number | null => {
 
 export function Landing() {
   const dispatch = useAppDispatch();
-  const entities = useAppSelector(state => state.appCard.entities);
-  const loading = useAppSelector(state => state.appCard.loading);
+  const entities = useAppSelector(state => state.gateway.appCard.entities);
+  const loading = useAppSelector(state => state.gateway.appCard.loading);
   const account = useAppSelector(state => state.authentication.account);
   // R26: the feed reads the optional `landingSettings.settings` slice. The drawer persists the same
   // contract to `portfolio-landing-settings`, so overlay the stored values on that slice instead of
