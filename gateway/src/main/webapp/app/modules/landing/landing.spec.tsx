@@ -79,22 +79,24 @@ const pageTwo: IAppCard[] = Array.from({ length: 12 }, (_, index) => buildCard(i
 
 const pages: Record<number, IAppCard[]> = { 0: pageOne, 1: pageTwo };
 
-const renderLanding = (authorities: string[] = ['ROLE_USER']) => {
-  const store = configureStore({
+const createStore = (authorities: string[] = ['ROLE_USER']) =>
+  configureStore({
     reducer: {
       appCard: appCardReducer,
       authentication: (state = { account: { authorities } }) => state,
     },
   });
 
-  return render(
+const renderWithStore = (store: ReturnType<typeof createStore>) =>
+  render(
     <Provider store={store}>
       <MemoryRouter>
         <Landing />
       </MemoryRouter>
     </Provider>,
   );
-};
+
+const renderLanding = (authorities: string[] = ['ROLE_USER']) => renderWithStore(createStore(authorities));
 
 const cardCount = (container: HTMLElement) => container.querySelectorAll('[data-cy="appCard"]').length;
 
@@ -159,5 +161,67 @@ describe('Landing', () => {
     await waitFor(() => expect(cardCount(container)).toBe(12));
 
     expect(screen.getByText('Add service')).toBeTruthy();
+  });
+
+  it('keeps the feed paginating when the active classification matches nothing yet', async () => {
+    const firstPage = [buildCard(1, 'Productivity', true), buildCard(2, 'Productivity', false), buildCard(3, 'Moderation ', true)];
+    const secondPage = [buildCard(4, 'Moderation', true), buildCard(5, 'Moderation', false)];
+    getMock.mockImplementation((url: string) => {
+      const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '0');
+      const data = page === 0 ? firstPage : page === 1 ? secondPage : [];
+      return {
+        data,
+        headers:
+          page === 0
+            ? { link: '<http://localhost/api/app-cards?page=1&size=12>; rel="next"', 'x-total-count': '5' }
+            : { 'x-total-count': '5' },
+      };
+    });
+
+    const { container } = renderLanding();
+    await waitFor(() => expect(cardCount(container)).toBe(3));
+
+    // The chip is trimmed from `Moderation `, so no loaded card matches it yet.
+    fireEvent.click(screen.getByRole('button', { name: 'Moderation' }));
+
+    await waitFor(() => expect(cardCount(container)).toBe(0));
+    expect(screen.getByText('No service matches your filters')).toBeTruthy();
+    expect(screen.getByTestId('load-more')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('load-more'));
+
+    await waitFor(() => expect(getMock).toHaveBeenCalledWith(expect.stringContaining('page=1')));
+    await waitFor(() => expect(cardCount(container)).toBe(2));
+  });
+
+  it('resets the shared feed on remount so stale pages never lead the list', async () => {
+    const firstPage = [1, 2, 3].map(index => ({ ...buildCard(index, 'Productivity', true), title: `first-${index}` }));
+    const secondPage = [21, 22, 23].map(index => ({ ...buildCard(index, 'Productivity', true), title: `second-${index}` }));
+    getMock.mockImplementation((url: string) => {
+      const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '0');
+      return {
+        data: page === 0 ? firstPage : page === 1 ? secondPage : [],
+        headers:
+          page === 0
+            ? { link: '<http://localhost/api/app-cards?page=1&size=12>; rel="next"', 'x-total-count': '6' }
+            : { 'x-total-count': '6' },
+      };
+    });
+
+    const store = createStore();
+    const first = renderWithStore(store);
+    await waitFor(() => expect(cardCount(first.container)).toBe(3));
+
+    fireEvent.click(screen.getByTestId('load-more'));
+    await waitFor(() => expect(cardCount(first.container)).toBe(6));
+
+    first.unmount();
+
+    const second = renderWithStore(store);
+    await waitFor(() => expect(cardCount(second.container)).toBe(3));
+
+    const renderedTitles = [...second.container.querySelectorAll('[data-cy="appCard"]')].map(node => node.textContent ?? '');
+    expect(renderedTitles[0]).toContain('first-1');
+    expect(second.container.textContent).not.toContain('second-');
   });
 });

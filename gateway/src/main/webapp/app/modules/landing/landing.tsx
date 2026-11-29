@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { translate } from 'react-jhipster';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
-import { getEntities } from 'app/entities/app-card/app-card.reducer';
+import { getEntities, reset } from 'app/entities/app-card/app-card.reducer';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 import { Authority } from 'app/shared/jhipster/constants';
 
@@ -66,6 +66,9 @@ export function Landing() {
   const [hasMore, setHasMore] = useState(false);
   const [query, setQuery] = useState('');
   const nextPageRef = useRef(0);
+  // The appCard slice outlives navigation, so the entities present on the first render belong
+  // to the previous visit. Remember that exact array and never merge it into a fresh feed.
+  const staleEntitiesRef = useRef<IAppCard[] | null>(entities);
 
   const initialClassification =
     settings.defaultClassification && settings.defaultClassification !== ALL_CLASSIFICATIONS
@@ -88,10 +91,18 @@ export function Landing() {
   );
 
   useEffect(() => {
+    // Clear the previous visit's pages before page 0 lands, otherwise page-2 cards are merged
+    // ahead of the first page and the feed opens misordered.
+    dispatch(reset());
+    nextPageRef.current = 0;
+    setHasMore(false);
     void loadPage(0);
-  }, [loadPage]);
+  }, [dispatch, loadPage]);
 
   useEffect(() => {
+    if (entities === staleEntitiesRef.current) {
+      return;
+    }
     setCards(current => mergeCards(current, entities));
   }, [entities]);
 
@@ -152,9 +163,9 @@ export function Landing() {
           <p className="landing-empty" data-cy="landingEmpty">
             {translate('landing.bar.empty')}
           </p>
-        ) : (
-          <AppCardGrid items={visibleCards} hasMore={hasMore} loadMore={loadMore} />
-        )}
+        ) : null}
+
+        <AppCardGrid items={visibleCards} hasMore={hasMore} loadMore={loadMore} />
       </section>
     </AppShell>
   );
