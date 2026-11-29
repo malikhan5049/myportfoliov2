@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { Translate, translate } from 'react-jhipster';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { Dropdown } from 'react-bootstrap';
 
 import type { IAppCard } from 'app/shared/model/app-card.model';
 
@@ -53,17 +54,26 @@ export interface CardMenuProps {
  * render them as client-side routes; external cards render the admin-defined `menuLinks` as external
  * anchors. A remote that fails to load - or an unparsable `menuLinks` blob - leaves an empty, still usable
  * menu: the catalog must not depend on a single service being up.
+ *
+ * The disclosure itself is react-bootstrap's `Dropdown`: it owns `aria-expanded`, outside-click, Escape
+ * and Tab-away dismissal plus ArrowUp/ArrowDown roving focus over `.dropdown-item` elements, so no
+ * hand-rolled `role="menu"` ships without the matching keyboard contract.
  */
 export function CardMenu({ card }: CardMenuProps) {
   const [open, setOpen] = useState(false);
   const [remoteLinks, setRemoteLinks] = useState<LandingMenuLink[]>([]);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const navigate = useNavigate();
 
   const isInternal = Boolean(card.internal);
   const serviceKey = card.serviceKey ?? undefined;
 
   useEffect(() => {
+    // Drop the previous service's links before the next load, otherwise switching `serviceKey` shows a
+    // stale menu until the new remote resolves.
+    setRemoteLinks([]);
+
     if (!isInternal || !serviceKey) {
-      setRemoteLinks([]);
       return undefined;
     }
 
@@ -89,46 +99,92 @@ export function CardMenu({ card }: CardMenuProps) {
   const externalLinks = useMemo(() => (isInternal ? [] : parseMenuLinks(card.menuLinks)), [isInternal, card.menuLinks]);
   const linkCount = internalLinks.length + externalLinks.length;
 
+  const menuLabel = translate('landing.card.menuLinks');
+
+  /**
+   * `Dropdown.Item` is typed as `React.HTMLAttributes<HTMLElement>`, so the polymorphic `as={Link}` +
+   * `to` combination cannot typecheck without a cast (forbidden in this repo). Keeping the anchor and
+   * routing through `navigate` preserves client-side navigation, the exact `href`, and modifier-click
+   * "open in new tab" behaviour.
+   */
+  const handleInternalClick = (to: string) => (event: React.MouseEvent<HTMLElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    setOpen(false);
+    navigate(to);
+  };
+
+  /**
+   * Escape is handled here as well as in `@restart/ui` so the dismissal does not depend on the library's
+   * document-level listener (which neither fires deterministically under jsdom nor restores focus), and so
+   * focus returns to the toggle instead of dropping to the top of the document.
+   */
+  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape') {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    setOpen(false);
+    toggleRef.current?.focus();
+  };
+
   return (
-    <div className={`card-menu${open ? ' card-menu--open' : ''}`}>
-      <button
-        type="button"
+    <Dropdown
+      className={`card-menu${open ? ' card-menu--open' : ''}`}
+      align="end"
+      show={open}
+      onToggle={nextShow => setOpen(Boolean(nextShow))}
+    >
+      <Dropdown.Toggle
+        ref={toggleRef}
+        id={`card-menu-toggle-${card.id ?? 'unknown'}`}
         className="card-menu-toggle"
         aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={translate('landing.card.menuLinks')}
-        title={translate('landing.card.menuLinks')}
+        aria-label={menuLabel}
+        title={menuLabel}
         data-cy="appCard-menuToggle"
-        onClick={() => setOpen(current => !current)}
       >
         <FontAwesomeIcon icon="ellipsis-v" aria-hidden="true" />
-      </button>
-      {open ? (
-        linkCount === 0 ? (
+      </Dropdown.Toggle>
+      <Dropdown.Menu className="card-menu-list" role="menu" data-cy="appCard-menuList" onKeyDown={handleMenuKeyDown}>
+        {linkCount === 0 ? (
           <p className="card-menu-empty" role="status" data-cy="appCard-menuEmpty">
             {translate('landing.card.noMenuLinks')}
           </p>
         ) : (
-          <ul className="card-menu-list" role="menu" data-cy="appCard-menuList">
+          <>
             {internalLinks.map(link => (
-              <li role="none" key={link.id}>
-                <Link className="card-menu-link" role="menuitem" to={link.to} data-label-key={link.labelKey} onClick={() => setOpen(false)}>
-                  {link.icon ? <FontAwesomeIcon icon={link.icon} aria-hidden="true" /> : null}
-                  <Translate contentKey={link.labelKey}>{link.labelKey}</Translate>
-                </Link>
-              </li>
+              <Dropdown.Item
+                key={link.id}
+                className="card-menu-link"
+                role="menuitem"
+                href={link.to}
+                data-label-key={link.labelKey}
+                onClick={handleInternalClick(link.to)}
+              >
+                {link.icon ? <FontAwesomeIcon icon={link.icon} aria-hidden="true" /> : null}
+                <Translate contentKey={link.labelKey}>{link.labelKey}</Translate>
+              </Dropdown.Item>
             ))}
-            {externalLinks.map(link => (
-              <li role="none" key={link.url}>
-                <a className="card-menu-link" role="menuitem" href={link.url} target="_blank" rel="noopener noreferrer">
-                  {link.label}
-                </a>
-              </li>
+            {externalLinks.map((link, index) => (
+              <Dropdown.Item
+                key={`${link.url}-${index}`}
+                className="card-menu-link"
+                role="menuitem"
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {link.label}
+              </Dropdown.Item>
             ))}
-          </ul>
-        )
-      ) : null}
-    </div>
+          </>
+        )}
+      </Dropdown.Menu>
+    </Dropdown>
   );
 }
 

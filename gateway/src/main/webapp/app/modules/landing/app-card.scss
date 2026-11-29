@@ -173,6 +173,10 @@
   color: var(--bs-secondary-color);
 }
 
+// Kebab disclosure. react-bootstrap's `Dropdown` supplies the behaviour (outside click, Escape, Tab-away,
+// ArrowUp/ArrowDown roving focus, `aria-expanded`/`aria-haspopup`); only the visuals live here, and they use
+// Bootstrap variables only so the popover keeps a perceivable edge over the card in light *and* dark themes
+// (R28: no hardcoded `rgba()`, no `--bs-body-bg` surface identical to the card).
 .card-menu {
   position: relative;
   display: inline-flex;
@@ -185,17 +189,30 @@
   width: 2rem;
   height: 2rem;
   padding: 0;
-  border: 1px solid var(--app-card-border, rgba(0, 0, 0, 0.15));
+  border: 1px solid var(--bs-border-color);
   border-radius: 50%;
   background: transparent;
+  box-shadow: none;
   color: inherit;
+  font-size: 1rem;
+  line-height: 1;
   cursor: pointer;
+
+  // react-bootstrap marks the toggle as a `.dropdown-toggle`; drop Bootstrap's caret.
+  &::after {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
 }
 
 .card-menu-toggle:hover,
 .card-menu-toggle:focus-visible,
 .card-menu--open .card-menu-toggle {
-  background: rgba(0, 0, 0, 0.06);
+  background-color: var(--bs-tertiary-bg);
 }
 
 .card-menu-list {
@@ -207,11 +224,11 @@
   margin: 0;
   padding: 0.25rem 0;
   list-style: none;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  background: var(--bs-body-bg, #fff);
-  color: var(--bs-body-color, #212529);
-  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+  box-shadow: var(--bs-box-shadow);
 }
 
 .card-menu-link {
@@ -225,23 +242,17 @@
 }
 
 .card-menu-link:hover,
-.card-menu-link:focus-visible {
-  background: rgba(0, 0, 0, 0.06);
-  color: inherit;
+.card-menu-link:focus-visible,
+.card-menu-link:active {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-emphasis-color);
   text-decoration: none;
 }
 
+// Rendered inside `.card-menu-list`, so it inherits the popover surface instead of drawing its own.
 .card-menu-empty {
-  position: absolute;
-  top: calc(100% + 0.25rem);
-  right: 0;
-  z-index: 20;
   margin: 0;
   padding: 0.4rem 0.85rem;
+  color: var(--bs-secondary-color);
   white-space: nowrap;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  background: var(--bs-body-bg, #fff);
-  color: var(--bs-secondary-color, #6c757d);
-  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.18);
 }

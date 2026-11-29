@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { TranslatorContext } from 'react-jhipster';
 
@@ -18,6 +18,7 @@ const translations = {
   'landing.card.menuLinks': 'Menu',
   'landing.card.noMenuLinks': 'No menu links',
   'blogLanding.menu.posts': 'Posts',
+  'blogLanding.menu.tags': 'Tags',
   // A colliding key that a shared namespace would have overwritten: it must never be the label source.
   'landing.menu.posts': 'Collision',
 };
@@ -53,11 +54,16 @@ const renderMenu = (card: IAppCard) =>
     </MemoryRouter>,
   );
 
-const toggleMenu = (container: HTMLElement) => {
+const getToggle = (container: HTMLElement) => {
   const toggle = container.querySelector('[data-cy="appCard-menuToggle"]') as HTMLButtonElement | null;
   expect(toggle).not.toBeNull();
-  fireEvent.click(toggle!);
   return toggle!;
+};
+
+const toggleMenu = (container: HTMLElement) => {
+  const toggle = getToggle(container);
+  fireEvent.click(toggle);
+  return toggle;
 };
 
 describe('CardMenu', () => {
@@ -88,6 +94,8 @@ describe('CardMenu', () => {
   });
 
   it('keeps the kebab usable and empty for an internal card whose remote loader rejects', async () => {
+    // Belt and braces for R2: the rejection path of the loader must never break the card, even though
+    // `loadLandingMenuLinks` already folds a failed remote into `[]`.
     loadMenuLinksMock.mockRejectedValue(new Error('store is down'));
 
     const { container } = renderMenu(storeCard);
@@ -128,5 +136,104 @@ describe('CardMenu', () => {
 
     expect(await screen.findByText('No menu links')).toBeTruthy();
     expect(screen.queryByText('Repo')).toBeNull();
+  });
+
+  it('is a closed disclosure by default and exposes menu semantics only while open', async () => {
+    loadMenuLinksMock.mockResolvedValue([{ id: 'blog-posts', labelKey: 'blogLanding.menu.posts', to: '/blog/posts' }]);
+
+    const { container } = renderMenu(blogCard);
+    const toggle = getToggle(container);
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-haspopup')).toBe('menu');
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.click(toggle);
+
+    const menu = await screen.findByRole('menu');
+    expect(menu.getAttribute('data-cy')).toBe('appCard-menuList');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    await screen.findByRole('menuitem');
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+  });
+
+  it('closes on Escape and on a click outside the menu', async () => {
+    loadMenuLinksMock.mockResolvedValue([{ id: 'blog-posts', labelKey: 'blogLanding.menu.posts', to: '/blog/posts' }]);
+
+    const { container } = renderMenu(blogCard);
+    toggleMenu(container);
+
+    const menu = await screen.findByRole('menu');
+    expect(menu.classList.contains('show')).toBe(true);
+
+    fireEvent.keyDown(menu, { key: 'Escape' });
+
+    // react-bootstrap keeps the menu node mounted after its first open and only drops the `show` class.
+    await waitFor(() => expect(container.querySelector('.card-menu-list.show')).toBeNull());
+    expect(getToggle(container).getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(getToggle(container));
+
+    toggleMenu(container);
+    await waitFor(() => expect(container.querySelector('.card-menu-list.show')).not.toBeNull());
+
+    fireEvent.click(document.body);
+
+    await waitFor(() => expect(container.querySelector('.card-menu-list.show')).toBeNull());
+  });
+
+  it('moves focus between menu items with the arrow keys', async () => {
+    loadMenuLinksMock.mockResolvedValue([
+      { id: 'blog-posts', labelKey: 'blogLanding.menu.posts', to: '/blog/posts' },
+      { id: 'blog-tags', labelKey: 'blogLanding.menu.tags', to: '/blog/tags' },
+    ]);
+
+    const { container } = renderMenu(blogCard);
+    toggleMenu(container);
+
+    const menu = await screen.findByRole('menu');
+    await waitFor(() => expect(menu.querySelectorAll('a')).toHaveLength(2));
+    const [first, second] = Array.from(menu.querySelectorAll('a'));
+
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(first);
+
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(second);
+
+    fireEvent.keyDown(second, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('drops the previous service links when the card serviceKey changes', async () => {
+    loadMenuLinksMock.mockResolvedValueOnce([{ id: 'blog-posts', labelKey: 'blogLanding.menu.posts', to: '/blog/posts' }]);
+    loadMenuLinksMock.mockResolvedValueOnce([]);
+
+    const { container, rerender } = renderMenu(blogCard);
+    toggleMenu(container);
+    expect(await screen.findByText('Posts')).toBeTruthy();
+
+    rerender(
+      <MemoryRouter>
+        <CardMenu card={storeCard} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('No menu links')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('Posts')).toBeNull());
+    expect(loadMenuLinksMock).toHaveBeenLastCalledWith('store');
+  });
+
+  it('renders duplicate admin urls without dropping entries', async () => {
+    const duplicated = JSON.stringify([
+      { label: 'Repo', url: 'https://github.com/x/y' },
+      { label: 'Repo mirror', url: 'https://github.com/x/y' },
+    ]);
+
+    const { container } = renderMenu({ ...externalCard, id: 5, menuLinks: duplicated });
+    toggleMenu(container);
+
+    expect(await screen.findByText('Repo mirror')).toBeTruthy();
+    expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(2);
   });
 });
