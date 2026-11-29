@@ -67,6 +67,5 @@ For every non-trivial request, ask clarifying questions before starting any work
 
 ## Retrospectives
 
-- The retrospective record for this repo is `docs/superpowers/retrospectives.md` (newest entries first, `## Archive` for older ones). Never create a second retro file, and never delete entries.
-- The `plan-retrospectives` skill is installed at `.opencode/skills/plan-retrospectives/SKILL.md`. Before writing a design or plan under `docs/superpowers/plans|specs/`, read the retro file and name the open Continue/Stop items you are applying. When work is verified, append one terse entry (`## YYYY-MM-DD · Plan <n> · <slug>`, headline, Went well / Continue / Stop), subject to the skill's consent gate; if the file carries the opt-out marker, never record.
+- The retrospective record for this repo is `docs/superpowers/retrospectives.md` — it holds `## Standing lessons`, `## Materialized lessons`, and newest-first entries. Archived entries and older lessons live in `docs/superpowers/retrospectives-archive.md`. Never create a second retro file, and never delete entries. At work end, agents follow the installed `plan-retrospectives` skill at `.opencode/skills/plan-retrospectives/SKILL.md` to analyze the work, request one batched approval, and materialize lessons (subject to the skill's consent gate; if the file carries the opt-out marker, never record). No retro content is injected at session start.
 - One data file for the whole monorepo — do not install per-app copies in `gateway/`, `blog/`, `store/`.
