@@ -9,6 +9,10 @@ vi.mock('axios', () => ({
   default: { get: requestMock, post: requestMock, put: requestMock, patch: requestMock, delete: requestMock },
 }));
 
+const { toastSuccessMock, toastErrorMock } = vi.hoisted(() => ({ toastSuccessMock: vi.fn(), toastErrorMock: vi.fn() }));
+
+vi.mock('react-toastify', () => ({ toast: { success: toastSuccessMock, error: toastErrorMock } }));
+
 const writeTextMock = vi.fn(() => Promise.resolve());
 
 import { useEngagement, type EngagementCounts } from './engagement';
@@ -21,6 +25,7 @@ const translations = {
   'landing.engagement.impressions': 'Views',
   'landing.engagement.share': 'Copy link',
   'landing.engagement.copied': 'Link copied',
+  'landing.engagement.copyFailed': 'Could not copy the link',
   'landing.engagement.bookmark': 'Bookmark',
   'landing.engagement.removeBookmark': 'Remove bookmark',
   'landing.engagement.commentsTitle': 'Comments',
@@ -57,6 +62,8 @@ beforeEach(() => {
   window.sessionStorage.clear();
   requestMock.mockClear();
   writeTextMock.mockClear();
+  toastSuccessMock.mockClear();
+  toastErrorMock.mockClear();
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: writeTextMock } });
   TranslatorContext.setDefaultLocale('en');
   TranslatorContext.setLocale('en');
@@ -122,13 +129,39 @@ describe('CardFooter', () => {
     expect(requestMock).not.toHaveBeenCalled();
   });
 
-  it('copies the canonical card url', async () => {
+  it('copies the canonical card url and confirms the copy only on success', async () => {
     const { container } = render(<Harness />);
 
     fireEvent.click(byCy(container, 'appCard-copyLink'));
 
     await waitFor(() => expect(writeTextMock).toHaveBeenCalledWith(`${window.location.origin}/app-card/7`));
     expect(writeTextMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith('Link copied'));
+    expect(toastErrorMock).not.toHaveBeenCalled();
+  });
+
+  it('reports a clipboard failure instead of claiming the link was copied', async () => {
+    writeTextMock.mockRejectedValueOnce(new Error('permission denied'));
+
+    const { container } = render(<Harness />);
+    fireEvent.click(byCy(container, 'appCard-copyLink'));
+
+    await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith('Could not copy the link'));
+    expect(toastSuccessMock).not.toHaveBeenCalled();
+  });
+
+  it('links the comments toggle to the drawer it opens', async () => {
+    const { container } = render(<Harness />);
+    const toggle = byCy(container, 'appCard-commentsToggle');
+
+    expect(toggle.getAttribute('aria-haspopup')).toBe('dialog');
+    const controls = toggle.getAttribute('aria-controls');
+    expect(controls).toBeTruthy();
+
+    fireEvent.click(toggle);
+
+    const drawer = await screen.findByRole('dialog');
+    expect(drawer.getAttribute('id')).toBe(controls);
   });
 
   it('opens the impressions explainer modal', async () => {

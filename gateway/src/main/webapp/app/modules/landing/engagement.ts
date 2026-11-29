@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /** Aggregate counters stored on the card; the UI never sends deltas back to the server. */
 export type EngagementCounts = {
@@ -18,7 +18,11 @@ export type EngagementState = EngagementCounts & {
   toggleDown(): void;
   toggleBookmark(): void;
   addComment(text: string): void;
-  copyLink(): Promise<void>;
+  /**
+   * Copies the canonical card url. Resolves `true` only when the clipboard actually accepted the write,
+   * so callers can report a failure instead of a false "copied" confirmation.
+   */
+  copyLink(): Promise<boolean>;
   explainImpressions(): void;
 };
 
@@ -45,6 +49,21 @@ export type EngagementOverlay = {
   downvotes: number;
   commentCount: number;
 };
+
+/**
+ * Overlay paired with the card it was read for. Keeping both in one state value means the persistence
+ * effect can never write the previous card's deltas under the next card's key.
+ */
+type OverlayState = { cardId: string; overlay: EngagementOverlay };
+
+/** Structural comparison: a value equal to what storage already holds needs no write. */
+const isSameOverlay = (left: EngagementOverlay, right: EngagementOverlay): boolean =>
+  left.version === right.version &&
+  left.vote === right.vote &&
+  left.bookmarked === right.bookmarked &&
+  left.upvotes === right.upvotes &&
+  left.downvotes === right.downvotes &&
+  left.commentCount === right.commentCount;
 
 /**
  * Shareable location of a card inside the gateway. The generated entity detail route is the only stable
@@ -96,7 +115,7 @@ const readOverlay = (cardId: string): EngagementOverlay => {
 const writeOverlay = (cardId: string, overlay: EngagementOverlay) => {
   try {
     window.localStorage.setItem(engagementStorageKey(cardId), JSON.stringify(overlay));
-    // Deferred out of React's state updater so subscribers' setState never runs during a render phase.
+    // Deferred so subscribers re-reading storage never run inside the commit that produced the write.
     setTimeout(notifyBookmarksChanged, 0);
   } catch {
     // Optimistic UI keeps working for this session even when the delta cannot be persisted.
@@ -211,14 +230,18 @@ const applyVote = (overlay: EngagementOverlay, target: EngagementVote): Engageme
  * the overlay like the vote deltas.
  */
 export function useEngagement(cardId: string, initial: EngagementCounts): EngagementState {
-  const [overlay, setOverlay] = useState<EngagementOverlay>(() => readOverlay(cardId));
+  const [overlayState, setOverlayState] = useState<OverlayState>(() => ({ cardId, overlay: readOverlay(cardId) }));
   const [comments, setComments] = useState<string[]>([]);
   const [impressionCounted, setImpressionCounted] = useState<boolean>(() => hasCountedImpression(cardId));
+  /** The overlay storage already holds; `null` until the first commit proves what was loaded. */
+  const persistedOverlayRef = useRef<EngagementOverlay | null>(null);
 
   useEffect(() => {
     // Re-key the local state when the hook is reused for another card, then count one impression per
     // card per session - a remount inside the same session must not add a second view.
-    setOverlay(readOverlay(cardId));
+    const stored = readOverlay(cardId);
+    setOverlayState({ cardId, overlay: stored });
+    persistedOverlayRef.current = stored;
     setComments([]);
 
     if (!hasCountedImpression(cardId)) {
@@ -227,16 +250,33 @@ export function useEngagement(cardId: string, initial: EngagementCounts): Engage
     setImpressionCounted(true);
   }, [cardId]);
 
-  const update = useCallback(
-    (mutate: (current: EngagementOverlay) => EngagementOverlay) => {
-      setOverlay(current => {
-        const next = mutate(current);
-        writeOverlay(cardId, next);
-        return next;
-      });
-    },
-    [cardId],
-  );
+  /** Pure state transition only: persisting from here would be a side effect inside a React updater. */
+  const update = useCallback((mutate: (current: EngagementOverlay) => EngagementOverlay) => {
+    setOverlayState(current => ({ cardId: current.cardId, overlay: mutate(current.overlay) }));
+  }, []);
+
+  useEffect(() => {
+    // Persistence belongs in an effect: it must see the committed overlay, once per real change.
+    if (overlayState.cardId !== cardId) {
+      // One render after a card switch still carries the previous card's overlay; never persist that.
+      return;
+    }
+
+    const persisted = persistedOverlayRef.current;
+    if (!persisted) {
+      persistedOverlayRef.current = overlayState.overlay;
+      return;
+    }
+    if (isSameOverlay(persisted, overlayState.overlay)) {
+      // Reading a card's overlay must not create a storage entry for it.
+      return;
+    }
+
+    persistedOverlayRef.current = overlayState.overlay;
+    writeOverlay(cardId, overlayState.overlay);
+  }, [cardId, overlayState]);
+
+  const { overlay } = overlayState;
 
   const { upvotes, downvotes, commentCount, impressions } = initial;
 
@@ -269,9 +309,15 @@ export function useEngagement(cardId: string, initial: EngagementCounts): Engage
       async copyLink() {
         const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
         if (!clipboard?.writeText) {
-          return;
+          return false;
         }
-        await clipboard.writeText(canonicalCardUrl(cardId));
+        try {
+          await clipboard.writeText(canonicalCardUrl(cardId));
+          return true;
+        } catch {
+          // A denied permission or an insecure context must be reportable, not a silent success.
+          return false;
+        }
       },
       explainImpressions() {
         try {

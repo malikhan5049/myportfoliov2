@@ -147,6 +147,61 @@ describe('useEngagement', () => {
     expect(writeTextMock).toHaveBeenCalledWith(`${window.location.origin}/app-card/${cardId}`);
   });
 
+  it('reports clipboard success and failure instead of throwing', async () => {
+    const { result } = renderHook(() => useEngagement(cardId, initial));
+
+    await act(async () => {
+      await expect(result.current.copyLink()).resolves.toBe(true);
+    });
+
+    writeTextMock.mockRejectedValueOnce(new Error('permission denied'));
+
+    await act(async () => {
+      await expect(result.current.copyLink()).resolves.toBe(false);
+    });
+
+    // No clipboard API at all (insecure context, older browser) is a failure, not a silent success.
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+
+    await act(async () => {
+      await expect(result.current.copyLink()).resolves.toBe(false);
+    });
+  });
+
+  it('persists the overlay from an effect after a toggle, and not on mount', () => {
+    const { result } = renderHook(() => useEngagement(cardId, initial));
+
+    // Reading the overlay must not write one back: a card nobody engaged with owns no storage entry.
+    expect(window.localStorage.getItem(engagementStorageKey(cardId))).toBeNull();
+
+    act(() => result.current.toggleBookmark());
+
+    expect(window.localStorage.getItem(engagementStorageKey(cardId))).toContain('"bookmarked":true');
+
+    act(() => result.current.toggleUp());
+
+    const stored = window.localStorage.getItem(engagementStorageKey(cardId));
+    expect(stored).toContain('"bookmarked":true');
+    expect(stored).toContain('"vote":"up"');
+  });
+
+  it('never writes the previous card overlay into the next card key', () => {
+    window.localStorage.setItem(engagementStorageKey('7'), JSON.stringify({ version: 1, bookmarked: true, upvotes: 2 }));
+
+    const { result, rerender } = renderHook(({ id }: { id: string }) => useEngagement(id, initial), {
+      initialProps: { id: '7' },
+    });
+
+    expect(result.current.bookmarked).toBe(true);
+
+    rerender({ id: '8' });
+
+    expect(result.current.bookmarked).toBe(false);
+    expect(window.localStorage.getItem(engagementStorageKey('8'))).toBeNull();
+    // The source card's overlay is left untouched by the switch.
+    expect(window.localStorage.getItem(engagementStorageKey('7'))).toContain('"bookmarked":true');
+  });
+
   it('records that the impressions explainer was opened for this session', () => {
     const { result } = renderHook(() => useEngagement(cardId, initial));
 

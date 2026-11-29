@@ -70,6 +70,7 @@
       "impressions": "Views",
       "share": "Copy link",
       "copied": "Link copied",
+      "copyFailed": "Could not copy the link",
       "bookmark": "Bookmark",
       "removeBookmark": "Remove bookmark",
       "commentsTitle": "Comments",

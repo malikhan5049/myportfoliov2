@@ -57,14 +57,19 @@ export function CardFooter({ engagement }: CardFooterProps) {
   const [commentDraft, setCommentDraft] = useState('');
   const explainerTitleId = useId();
   const commentsTitleId = useId();
+  const commentsDrawerId = useId();
 
   const handleCopyLink = () => {
-    engagement.copyLink().then(
-      () => toast.success(translate('landing.engagement.copied')),
-      () => {
-        // Clipboard permission denied: there is nothing useful to announce, and the link is still in the DOM.
-      },
-    );
+    const announce = (copied: boolean) => {
+      if (copied) {
+        toast.success(translate('landing.engagement.copied'));
+        return;
+      }
+      // Clipboard permission denied or an insecure context: say so instead of claiming a copy.
+      toast.error(translate('landing.engagement.copyFailed'));
+    };
+
+    engagement.copyLink().then(announce, () => announce(false));
   };
 
   const handleImpressions = () => {
@@ -103,6 +108,8 @@ export function CardFooter({ engagement }: CardFooterProps) {
         aria-label={translate('landing.engagement.comments')}
         title={translate('landing.engagement.comments')}
         aria-expanded={commentsOpen}
+        aria-haspopup="dialog"
+        aria-controls={commentsDrawerId}
         onClick={() => setCommentsOpen(true)}
         data-cy="appCard-commentsToggle"
       >
@@ -147,6 +154,7 @@ export function CardFooter({ engagement }: CardFooterProps) {
       </button>
 
       <Offcanvas
+        id={commentsDrawerId}
         show={commentsOpen}
         onHide={() => setCommentsOpen(false)}
         placement="end"

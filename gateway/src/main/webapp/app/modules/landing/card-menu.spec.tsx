@@ -128,6 +128,22 @@ describe('CardMenu', () => {
     expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(0);
   });
 
+  it('renders the empty state without menu semantics so the status message is not a menu child', async () => {
+    loadMenuLinksMock.mockResolvedValue([]);
+
+    const { container } = renderMenu(blogCard);
+    toggleMenu(container);
+
+    const empty = await screen.findByText('No menu links');
+    expect(empty.getAttribute('role')).toBe('status');
+
+    const list = container.querySelector('[data-cy="appCard-menuList"]') as HTMLElement;
+    expect(list).not.toBeNull();
+    expect(list.getAttribute('role')).toBeNull();
+    // `aria-required-children` forbids a `status` paragraph as the only child of a menu.
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
   it('ignores menuLinks on internal cards and only contributes remote links', async () => {
     loadMenuLinksMock.mockResolvedValue([]);
 

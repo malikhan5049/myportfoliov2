@@ -149,7 +149,14 @@ export function CardMenu({ card }: CardMenuProps) {
       >
         <FontAwesomeIcon icon="ellipsis-v" aria-hidden="true" />
       </Dropdown.Toggle>
-      <Dropdown.Menu className="card-menu-list" role="menu" data-cy="appCard-menuList" onKeyDown={handleMenuKeyDown}>
+      <Dropdown.Menu
+        className="card-menu-list"
+        // An empty catalog contributes no `menuitem`: `role="menu"` would then have an invalid child
+        // (`aria-required-children`), so the empty state renders as a plain status region instead.
+        role={linkCount ? 'menu' : undefined}
+        data-cy="appCard-menuList"
+        onKeyDown={handleMenuKeyDown}
+      >
         {linkCount === 0 ? (
           <p className="card-menu-empty" role="status" data-cy="appCard-menuEmpty">
             {translate('landing.card.noMenuLinks')}
