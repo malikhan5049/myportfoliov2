@@ -11,6 +11,10 @@ export interface LandingBarProps {
   isAdmin: boolean;
   onAddApp: () => void;
   onOpenSettings: () => void;
+  /** Opens customize mode for the widget rail. */
+  onCustomizeWidgets?: () => void;
+  /** Labels the customize action differently once every widget is hidden. */
+  widgetsHidden?: boolean;
   query?: string;
   onQuery?: (value: string) => void;
 }
@@ -18,7 +22,18 @@ export interface LandingBarProps {
 const classificationLabel = (classification: string) =>
   classification === ALL_CLASSIFICATIONS ? translate('landing.bar.allClassifications') : classification;
 
-export function LandingBar({ classifications, active, onSelect, isAdmin, onAddApp, onOpenSettings, query, onQuery }: LandingBarProps) {
+export function LandingBar({
+  classifications,
+  active,
+  onSelect,
+  isAdmin,
+  onAddApp,
+  onOpenSettings,
+  onCustomizeWidgets,
+  widgetsHidden = false,
+  query,
+  onQuery,
+}: LandingBarProps) {
   return (
     <div className="landing-bar" data-cy="landingBar">
       <div className="landing-bar-search">
@@ -50,6 +65,18 @@ export function LandingBar({ classifications, active, onSelect, isAdmin, onAddAp
           </button>
         ))}
       </div>
+
+      {onCustomizeWidgets ? (
+        <button
+          type="button"
+          className="btn btn-outline-secondary landing-bar-widgets"
+          onClick={onCustomizeWidgets}
+          data-cy="landingCustomizeWidgets"
+        >
+          <FontAwesomeIcon icon="table-cells" aria-hidden="true" />
+          <span>{translate(widgetsHidden ? 'landing.widget.show' : 'landing.widget.customize')}</span>
+        </button>
+      ) : null}
 
       <button
         type="button"

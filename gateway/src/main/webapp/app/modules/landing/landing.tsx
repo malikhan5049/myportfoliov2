@@ -6,12 +6,13 @@ import { getEntities, reset } from 'app/entities/app-card/app-card.reducer';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 import { Authority } from 'app/shared/jhipster/constants';
 
-import { AppCardGrid } from './app-card-grid';
 import { AdminAppForm } from './admin-app-form';
 import { LandingBar } from './landing-bar';
 import { SettingsDrawer, readStoredLandingSettings } from './settings-drawer';
 import { AppShell } from './landing-shell';
 import { ALL_CLASSIFICATIONS, DEFAULT_LANDING_SETTINGS, LANDING_PAGE_SIZE, type LandingSettings } from './landing-settings';
+import { WidgetBoard } from './widget-mode';
+import { persistWidgetRail, readWidgetRail, type WidgetRailState } from './widget-rail';
 
 import './landing.scss';
 
@@ -73,6 +74,10 @@ export function Landing() {
   const [query, setQuery] = useState('');
   const [addingApp, setAddingApp] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The widget rail is a versioned `localStorage` document (no Redux slice): the stored list is the write
+  // base and the board derives what it can render. Editing is view state, never persisted.
+  const [widgetRail, setWidgetRail] = useState<WidgetRailState>(readWidgetRail);
+  const [widgetEditing, setWidgetEditing] = useState(false);
   const nextPageRef = useRef(0);
   // The appCard slice outlives navigation, so the entities present on the first render belong
   // to the previous visit. Remember that exact array and never merge it into a fresh feed.
@@ -174,6 +179,19 @@ export function Landing() {
   const openSettings = useCallback(() => setSettingsOpen(true), []);
   const cancelSettings = useCallback(() => setSettingsOpen(false), []);
 
+  const handleRailChange = useCallback((next: WidgetRailState) => {
+    setWidgetRail(next);
+    persistWidgetRail(next);
+  }, []);
+
+  // Customizing a hidden rail first reveals it, otherwise the cards would be picked for invisible widgets.
+  const startWidgetCustomize = useCallback(() => {
+    if (widgetRail.hidden) {
+      handleRailChange({ ...widgetRail, hidden: false });
+    }
+    setWidgetEditing(true);
+  }, [widgetRail, handleRailChange]);
+
   // Saving applies the drawer's draft to the feed. The chip the user is browsing survives unless it
   // just became hidden, so tweaking density/engagement does not silently reset the filter; `'all'` is
   // the no-filter sentinel (R23) and a saved default that is itself hidden opens to it too.
@@ -198,6 +216,8 @@ export function Landing() {
           isAdmin={isAdmin}
           onAddApp={() => setAddingApp(true)}
           onOpenSettings={openSettings}
+          onCustomizeWidgets={startWidgetCustomize}
+          widgetsHidden={widgetRail.hidden === true}
           query={query}
           onQuery={setQuery}
         />
@@ -218,7 +238,16 @@ export function Landing() {
           </p>
         ) : null}
 
-        <AppCardGrid items={visibleCards} hasMore={hasMore} loadMore={loadMore} showEngagement={settings.showEngagement} />
+        <WidgetBoard
+          cards={visibleCards}
+          hasMore={hasMore}
+          loadMore={loadMore}
+          showEngagement={settings.showEngagement}
+          rail={widgetRail}
+          isEditing={widgetEditing}
+          onRailChange={handleRailChange}
+          onEditingChange={setWidgetEditing}
+        />
       </section>
     </AppShell>
   );

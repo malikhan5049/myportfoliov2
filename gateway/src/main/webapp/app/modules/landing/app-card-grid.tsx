@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import { translate } from 'react-jhipster';
 
@@ -8,6 +8,7 @@ import { AppCard } from './app-card';
 import { CardBookmark, CardFooter } from './card-footer';
 import { CardMenu } from './card-menu';
 import { useEngagement, type EngagementCounts } from './engagement';
+import { widgetSpans, type WidgetPlacement } from './widget-rail';
 
 export interface AppCardGridProps {
   items: IAppCard[];
@@ -15,7 +16,41 @@ export interface AppCardGridProps {
   loadMore: () => void;
   /** Landing `showEngagement` setting; `false` drops the per-card engagement footer. */
   showEngagement?: boolean;
+  /** Visible widget placements; each sits where the card at its `slot` would render. */
+  widgets?: WidgetPlacement[];
+  /** Customize mode: cards select their slot instead of navigating, and widget chrome is shown. */
+  isEditing?: boolean;
+  onPickSlot?: (slot: number) => void;
+  /** Renders one placed widget. Supplied by `WidgetBoard`, which keeps this module free of widget chrome. */
+  renderWidget?: (placement: WidgetPlacement) => React.ReactNode;
 }
+
+type GridEntry = { type: 'card'; card: IAppCard; index: number } | { type: 'widget'; placement: WidgetPlacement; index: number };
+
+/** Flattens cards and widget slots into one render list; a widget occupies the position of its slot's card. */
+export const buildGridEntries = (cards: IAppCard[], widgets: WidgetPlacement[] = []): GridEntry[] => {
+  const bySlot = new Map<number, WidgetPlacement[]>();
+  for (const widget of widgets) {
+    const slot = Math.min(Math.max(0, widget.slot ?? 0), cards.length);
+    const bucket = bySlot.get(slot);
+    if (bucket) {
+      bucket.push(widget);
+    } else {
+      bySlot.set(slot, [widget]);
+    }
+  }
+
+  const entries: GridEntry[] = [];
+  for (let index = 0; index <= cards.length; index += 1) {
+    for (const placement of bySlot.get(index) ?? []) {
+      entries.push({ type: 'widget', placement, index });
+    }
+    if (index < cards.length) {
+      entries.push({ type: 'card', card: cards[index], index });
+    }
+  }
+  return entries;
+};
 
 /**
  * One grid cell. The engagement hook is called here, not inside the parent's `map`, so each card keeps its
@@ -41,7 +76,71 @@ function AppCardGridItem({ card, showEngagement }: { card: IAppCard; showEngagem
   );
 }
 
-export function AppCardGrid({ items, hasMore, loadMore, showEngagement = true }: AppCardGridProps) {
+interface CardSlotProps {
+  card: IAppCard;
+  index: number;
+  showEngagement: boolean;
+  isEditing: boolean;
+  onPickSlot?: (slot: number) => void;
+}
+
+/**
+ * A card cell. In customize mode the click is captured before the card's own anchors run, so picking a slot
+ * never navigates away from the feed (the gallery takes over instead).
+ */
+function CardSlot({ card, index, showEngagement, isEditing, onPickSlot }: CardSlotProps) {
+  const pick = (event: React.SyntheticEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onPickSlot?.(index);
+  };
+
+  return (
+    <div
+      className={`landing-slot${isEditing ? ' landing-slot--editing' : ''}`}
+      data-cy="landingCardSlot"
+      data-slot={index}
+      role={isEditing ? 'button' : undefined}
+      tabIndex={isEditing ? 0 : undefined}
+      aria-label={isEditing ? translate('landing.widget.pickCard') : undefined}
+      onClickCapture={isEditing ? pick : undefined}
+      onKeyDown={
+        isEditing
+          ? event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onPickSlot?.(index);
+              }
+            }
+          : undefined
+      }
+    >
+      <AppCardGridItem card={card} showEngagement={showEngagement} />
+    </div>
+  );
+}
+
+export function AppCardGrid({
+  items,
+  hasMore,
+  loadMore,
+  showEngagement = true,
+  widgets = [],
+  isEditing = false,
+  onPickSlot,
+  renderWidget,
+}: AppCardGridProps) {
+  const entries = useMemo(() => buildGridEntries(items, renderWidget ? widgets : []), [items, widgets, renderWidget]);
+  const spans = useMemo(
+    () =>
+      widgetSpans(
+        entries.map(entry =>
+          entry.type === 'widget' ? { type: 'widget' as const, size: entry.placement.size } : { type: 'card' as const },
+        ),
+      ),
+    [entries],
+  );
+
   return (
     <InfiniteScroll
       dataLength={items.length}
@@ -53,12 +152,24 @@ export function AppCardGrid({ items, hasMore, loadMore, showEngagement = true }:
         </p>
       }
     >
-      <div className="landing-grid" data-cy="landingGrid">
-        {items.map(card => (
-          <AppCardGridItem key={card.id} card={card} showEngagement={showEngagement} />
-        ))}
-        {/* Task 10 replaces this inert container with the real widget rail. */}
-        <div className="landing-widget-placeholder" data-cy="landingWidgetPlaceholder" aria-hidden="true" />
+      <div className="landing-grid row g-3" data-cy="landingGrid">
+        {entries.map((entry, position) =>
+          entry.type === 'widget' ? (
+            <div className={spans[position]} key={`widget-${entry.placement.id}`} data-cy="landingWidgetSlot">
+              {renderWidget?.(entry.placement)}
+            </div>
+          ) : (
+            <div className={spans[position]} key={`card-${entry.card.id ?? entry.index}`}>
+              <CardSlot
+                card={entry.card}
+                index={entry.index}
+                showEngagement={showEngagement}
+                isEditing={isEditing}
+                onPickSlot={onPickSlot}
+              />
+            </div>
+          ),
+        )}
       </div>
     </InfiniteScroll>
   );

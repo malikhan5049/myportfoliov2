@@ -101,6 +101,37 @@ const writeOverlay = (cardId: string, overlay: EngagementOverlay) => {
   }
 };
 
+/**
+ * Ids of every bookmarked service, read from the engagement overlays. Used by the Bookmarks widget:
+ * storage is the only place bookmarks live in this phase, so the widget must not invent another source.
+ */
+export const listBookmarkedCardIds = (): string[] => {
+  try {
+    const storage = window.localStorage;
+    const prefix = `${ENGAGEMENT_STORAGE_PREFIX}:`;
+    const ids: string[] = [];
+
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (!key?.startsWith(prefix)) {
+        continue;
+      }
+      const cardId = key.slice(prefix.length);
+      if (!cardId || cardId.startsWith('impressions:') || cardId.startsWith('explainer:')) {
+        continue;
+      }
+      const parsed: unknown = JSON.parse(storage.getItem(key) ?? 'null');
+      if (isRecord(parsed) && parsed.bookmarked === true) {
+        ids.push(cardId);
+      }
+    }
+
+    return ids;
+  } catch {
+    return [];
+  }
+};
+
 const hasCountedImpression = (cardId: string): boolean => {
   try {
     return window.sessionStorage.getItem(impressionsStorageKey(cardId)) === '1';

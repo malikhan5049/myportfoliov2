@@ -97,7 +97,63 @@
     "widget": {
       "title": "My services",
       "empty": "You have not pinned any service yet",
-      "count": "{{ count }} services"
+      "count": "{{ count }} services",
+      "customize": "Customize widgets",
+      "show": "Show widgets",
+      "loading": "Loading widget...",
+      "toolbarPrompt": "Pick a card to put a widget in its place",
+      "pickCard": "Choose this card's place for a widget",
+      "hide": "Hide widgets",
+      "done": "Done",
+      "remove": "Remove widget",
+      "removed": "Widget removed",
+      "undo": "Undo",
+      "settings": "Widget options",
+      "moveStart": "Move to start",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "moveEnd": "Move to end",
+      "size": "Size",
+      "sizeSmall": "Small",
+      "sizeTall": "Tall",
+      "sizeWide": "Wide",
+      "recentlyAddedEmpty": "No services yet",
+      "bookmarksEmpty": "No bookmarks yet",
+      "bookmarksCard": "Bookmarked service {{ id }}",
+      "kinds": {
+        "recentlyAdded": "Recently added",
+        "bookmarks": "Bookmarks",
+        "quickLinks": "Quick links",
+        "gettingStarted": "Getting started"
+      },
+      "descriptions": {
+        "recentlyAdded": "The newest services in the catalog",
+        "bookmarks": "Services you bookmarked",
+        "quickLinks": "Your own saved links",
+        "gettingStarted": "Start with the internal apps"
+      },
+      "gallery": {
+        "title": "Add a widget",
+        "subtitle": "Takes the place of the card you picked",
+        "you": "You",
+        "tools": "Tools",
+        "gateway": "Gateway",
+        "addWidget": "Add widget",
+        "addAnother": "Add another",
+        "close": "Close"
+      },
+      "quickLinks": {
+        "empty": "No quick links yet",
+        "titlePlaceholder": "Label",
+        "urlPlaceholder": "https://example.com",
+        "add": "Add link",
+        "invalid": "Enter an absolute http(s) URL"
+      },
+      "gettingStarted": {
+        "blog": "Read the blog",
+        "store": "Browse the store",
+        "admin": "Open administration"
+      }
     }
   }
 }
