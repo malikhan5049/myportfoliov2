@@ -39,7 +39,16 @@
       "comments": "Comments",
       "impressions": "Views",
       "share": "Copy link",
-      "copied": "Link copied"
+      "copied": "Link copied",
+      "bookmark": "Bookmark",
+      "removeBookmark": "Remove bookmark",
+      "commentsTitle": "Comments",
+      "commentsEmpty": "No comments yet",
+      "commentPlaceholder": "Write a comment",
+      "addComment": "Post comment",
+      "explainerTitle": "What views mean",
+      "explainerBody": "Each card counts one view per session. Views stay local and are not sent to the server in this phase.",
+      "close": "Close"
     },
     "settings": {
       "title": "Display settings",

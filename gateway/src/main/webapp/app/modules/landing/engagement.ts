@@ -1,0 +1,229 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+/** Aggregate counters stored on the card; the UI never sends deltas back to the server. */
+export type EngagementCounts = {
+  upvotes: number;
+  downvotes: number;
+  commentCount: number;
+  impressions: number;
+};
+
+export type EngagementVote = 'up' | 'down';
+
+export type EngagementState = EngagementCounts & {
+  vote: EngagementVote | null;
+  bookmarked: boolean;
+  comments: string[];
+  toggleUp(): void;
+  toggleDown(): void;
+  toggleBookmark(): void;
+  addComment(text: string): void;
+  copyLink(): Promise<void>;
+  explainImpressions(): void;
+};
+
+/** Bump the version when the overlay shape changes; older keys are then ignored, not migrated. */
+export const ENGAGEMENT_STORAGE_VERSION = 1;
+
+export const ENGAGEMENT_STORAGE_PREFIX = `portfolio-engagement-v${ENGAGEMENT_STORAGE_VERSION}`;
+
+/** Key of the per-card delta overlay (`localStorage`, survives reloads). */
+export const engagementStorageKey = (cardId: string) => `${ENGAGEMENT_STORAGE_PREFIX}:${cardId}`;
+
+/** Key of the once-per-session impression marker (`sessionStorage`, survives reloads in the tab). */
+export const impressionsStorageKey = (cardId: string) => `${ENGAGEMENT_STORAGE_PREFIX}:impressions:${cardId}`;
+
+/** Key of the "explainer already shown" marker (`sessionStorage`). */
+export const explainerStorageKey = (cardId: string) => `${ENGAGEMENT_STORAGE_PREFIX}:explainer:${cardId}`;
+
+/** Per-card view of the user deltas layered on top of the card's stored counters. */
+export type EngagementOverlay = {
+  version: number;
+  vote: EngagementVote | null;
+  bookmarked: boolean;
+  upvotes: number;
+  downvotes: number;
+  commentCount: number;
+};
+
+/**
+ * Shareable location of a card inside the gateway. The generated entity detail route is the only stable
+ * per-card address in this build, so the copy-link action points there instead of the feed itself.
+ */
+export const canonicalCardUrl = (cardId: string): string => `${window.location.origin}/app-card/${cardId}`;
+
+const emptyOverlay = (): EngagementOverlay => ({
+  version: ENGAGEMENT_STORAGE_VERSION,
+  vote: null,
+  bookmarked: false,
+  upvotes: 0,
+  downvotes: 0,
+  commentCount: 0,
+});
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+const toDelta = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+
+const readOverlay = (cardId: string): EngagementOverlay => {
+  try {
+    const raw = window.localStorage.getItem(engagementStorageKey(cardId));
+    if (!raw) {
+      return emptyOverlay();
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || parsed.version !== ENGAGEMENT_STORAGE_VERSION) {
+      return emptyOverlay();
+    }
+
+    const vote = parsed.vote === 'up' || parsed.vote === 'down' ? parsed.vote : null;
+
+    return {
+      version: ENGAGEMENT_STORAGE_VERSION,
+      vote,
+      bookmarked: parsed.bookmarked === true,
+      upvotes: toDelta(parsed.upvotes),
+      downvotes: toDelta(parsed.downvotes),
+      commentCount: toDelta(parsed.commentCount),
+    };
+  } catch {
+    // Storage can be unavailable (private mode/quota) or hold a corrupt payload; the baseline still renders.
+    return emptyOverlay();
+  }
+};
+
+const writeOverlay = (cardId: string, overlay: EngagementOverlay) => {
+  try {
+    window.localStorage.setItem(engagementStorageKey(cardId), JSON.stringify(overlay));
+  } catch {
+    // Optimistic UI keeps working for this session even when the delta cannot be persisted.
+  }
+};
+
+const hasCountedImpression = (cardId: string): boolean => {
+  try {
+    return window.sessionStorage.getItem(impressionsStorageKey(cardId)) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const markImpression = (cardId: string) => {
+  try {
+    window.sessionStorage.setItem(impressionsStorageKey(cardId), '1');
+  } catch {
+    // Without sessionStorage the impression is simply not remembered; the read must not throw.
+  }
+};
+
+/**
+ * Applies a vote target to the overlay. Voting is mutually exclusive: switching sides withdraws the
+ * previous vote and adds the new one, so every transition moves each counter by exactly one.
+ */
+const applyVote = (overlay: EngagementOverlay, target: EngagementVote): EngagementOverlay => {
+  if (overlay.vote === target) {
+    return target === 'up'
+      ? { ...overlay, vote: null, upvotes: overlay.upvotes - 1 }
+      : { ...overlay, vote: null, downvotes: overlay.downvotes - 1 };
+  }
+
+  if (target === 'up') {
+    return {
+      ...overlay,
+      vote: 'up',
+      upvotes: overlay.upvotes + 1,
+      downvotes: overlay.vote === 'down' ? overlay.downvotes - 1 : overlay.downvotes,
+    };
+  }
+
+  return {
+    ...overlay,
+    vote: 'down',
+    downvotes: overlay.downvotes + 1,
+    upvotes: overlay.vote === 'up' ? overlay.upvotes - 1 : overlay.upvotes,
+  };
+};
+
+/**
+ * Local/optimistic engagement for one card.
+ *
+ * Phase 1 keeps engagement on the client: user deltas live in a versioned `localStorage` overlay keyed by
+ * the card id, the card's stored counters stay the baseline, and nothing is written back to the API.
+ * Comments are session-only state (the drawer is not persisted), while the comment count delta is part of
+ * the overlay like the vote deltas.
+ */
+export function useEngagement(cardId: string, initial: EngagementCounts): EngagementState {
+  const [overlay, setOverlay] = useState<EngagementOverlay>(() => readOverlay(cardId));
+  const [comments, setComments] = useState<string[]>([]);
+  const [impressionCounted, setImpressionCounted] = useState<boolean>(() => hasCountedImpression(cardId));
+
+  useEffect(() => {
+    // Re-key the local state when the hook is reused for another card, then count one impression per
+    // card per session - a remount inside the same session must not add a second view.
+    setOverlay(readOverlay(cardId));
+    setComments([]);
+
+    if (!hasCountedImpression(cardId)) {
+      markImpression(cardId);
+    }
+    setImpressionCounted(true);
+  }, [cardId]);
+
+  const update = useCallback(
+    (mutate: (current: EngagementOverlay) => EngagementOverlay) => {
+      setOverlay(current => {
+        const next = mutate(current);
+        writeOverlay(cardId, next);
+        return next;
+      });
+    },
+    [cardId],
+  );
+
+  const { upvotes, downvotes, commentCount, impressions } = initial;
+
+  return useMemo<EngagementState>(
+    () => ({
+      upvotes: Math.max(0, upvotes + overlay.upvotes),
+      downvotes: Math.max(0, downvotes + overlay.downvotes),
+      commentCount: Math.max(0, commentCount + overlay.commentCount),
+      impressions: Math.max(0, impressions + (impressionCounted ? 1 : 0)),
+      vote: overlay.vote,
+      bookmarked: overlay.bookmarked,
+      comments,
+      toggleUp() {
+        update(current => applyVote(current, 'up'));
+      },
+      toggleDown() {
+        update(current => applyVote(current, 'down'));
+      },
+      toggleBookmark() {
+        update(current => ({ ...current, bookmarked: !current.bookmarked }));
+      },
+      addComment(text: string) {
+        const trimmed = text.trim();
+        if (!trimmed) {
+          return;
+        }
+        setComments(current => [...current, trimmed]);
+        update(current => ({ ...current, commentCount: current.commentCount + 1 }));
+      },
+      async copyLink() {
+        const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
+        if (!clipboard?.writeText) {
+          return;
+        }
+        await clipboard.writeText(canonicalCardUrl(cardId));
+      },
+      explainImpressions() {
+        try {
+          window.sessionStorage.setItem(explainerStorageKey(cardId), '1');
+        } catch {
+          // A missing explainer marker is cosmetic: the modal still opens from the footer.
+        }
+      },
+    }),
+    [upvotes, downvotes, commentCount, impressions, overlay, impressionCounted, comments, update, cardId],
+  );
+}
