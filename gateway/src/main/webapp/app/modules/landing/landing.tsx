@@ -7,6 +7,7 @@ import type { IAppCard } from 'app/shared/model/app-card.model';
 import { Authority } from 'app/shared/jhipster/constants';
 
 import { AppCardGrid } from './app-card-grid';
+import { AdminAppForm } from './admin-app-form';
 import { LandingBar } from './landing-bar';
 import { AppShell } from './landing-shell';
 import { ALL_CLASSIFICATIONS, DEFAULT_LANDING_SETTINGS, LANDING_PAGE_SIZE, type LandingSettings } from './landing-settings';
@@ -65,6 +66,7 @@ export function Landing() {
   const [cards, setCards] = useState<IAppCard[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [query, setQuery] = useState('');
+  const [addingApp, setAddingApp] = useState(false);
   const nextPageRef = useRef(0);
   // The appCard slice outlives navigation, so the entities present on the first render belong
   // to the previous visit. Remember that exact array and never merge it into a fresh feed.
@@ -142,6 +144,16 @@ export function Landing() {
     void loadPage(nextPageRef.current);
   }, [loadPage]);
 
+  const closeAddApp = useCallback(() => setAddingApp(false), []);
+
+  // The new card must reach the feed immediately, so rewind and reload page 0.
+  const handleAppCreated = useCallback(() => {
+    setAddingApp(false);
+    nextPageRef.current = 0;
+    setHasMore(false);
+    void loadPage(0);
+  }, [loadPage]);
+
   return (
     <AppShell>
       <section className={`landing landing--${settings.density}`} data-cy="landing">
@@ -155,9 +167,12 @@ export function Landing() {
           active={active}
           onSelect={setActive}
           isAdmin={isAdmin}
+          onAddApp={() => setAddingApp(true)}
           query={query}
           onQuery={setQuery}
         />
+
+        {addingApp ? <AdminAppForm onClose={closeAddApp} onCreated={handleAppCreated} /> : null}
 
         {visibleCards.length === 0 && !loading ? (
           <p className="landing-empty" data-cy="landingEmpty">

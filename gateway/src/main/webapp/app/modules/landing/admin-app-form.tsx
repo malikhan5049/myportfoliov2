@@ -1,0 +1,258 @@
+import React, { useState } from 'react';
+import { Button, Modal } from 'react-bootstrap';
+import { Translate, ValidatedField, ValidatedForm, isNumber, translate } from 'react-jhipster';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { createEntity } from 'app/entities/app-card/app-card.reducer';
+import type { IAppCard } from 'app/shared/model/app-card.model';
+import { Authority } from 'app/shared/jhipster/constants';
+import { convertDateTimeToServer, displayDefaultDateTime } from 'app/shared/util/date-utils';
+
+export interface AdminAppFormProps {
+  onClose: () => void;
+  onCreated: () => void;
+}
+
+const ABSOLUTE_URL = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
+
+/** A card created here always points at a running absolute app URL, never at an MFE route. */
+const isAbsoluteUrl = (value: unknown): boolean => {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const candidate = value.trim();
+  if (!ABSOLUTE_URL.test(candidate)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol.length > 0;
+  } catch {
+    return false;
+  }
+};
+
+/** `menuLinks` is stored as the JSON string the federated menu loader consumes. */
+const isMenuLinksJson = (value: unknown): boolean => {
+  if (typeof value !== 'string' || value.trim() === '') {
+    return true;
+  }
+  try {
+    const parsed = JSON.parse(value.trim());
+    return typeof parsed === 'object' && parsed !== null;
+  } catch {
+    return false;
+  }
+};
+
+const toCount = (value: unknown): number => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+};
+
+const buildDefaultValues = () => ({
+  title: '',
+  description: '',
+  classification: '',
+  targetUrl: '',
+  menuLinks: '',
+  tags: '',
+  developerName: '',
+  setupMinutes: '',
+  addedDate: displayDefaultDateTime(),
+  upvotes: 0,
+  downvotes: 0,
+  commentCount: 0,
+  impressions: 0,
+});
+
+const requiredRule = () => ({ value: true, message: translate('landing.admin.errors.required') });
+
+const numberRule = () => ({
+  required: requiredRule(),
+  validate: (value: unknown) => isNumber(value) || translate('landing.admin.errors.number'),
+});
+
+export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
+  const dispatch = useAppDispatch();
+  const account = useAppSelector(state => state.authentication.account);
+  // Freeze the starting values: ValidatedForm resets whenever the defaultValues identity changes.
+  const [defaultValues] = useState(buildDefaultValues);
+
+  const isAdmin = account?.authorities?.includes(Authority.ADMIN) ?? false;
+  if (!isAdmin) {
+    return null;
+  }
+
+  const saveEntity = async (values: Record<string, any>) => {
+    const menuLinks = values.menuLinks?.trim();
+    const setupMinutes = values.setupMinutes?.toString().trim();
+
+    const entity: IAppCard = {
+      title: values.title?.trim(),
+      description: values.description?.trim(),
+      classification: values.classification?.trim(),
+      targetUrl: values.targetUrl?.trim(),
+      // Cards published from the catalog always link to an external, absolute URL.
+      internal: false,
+      menuLinks: menuLinks ? menuLinks : null,
+      tags: values.tags?.trim() || null,
+      developerName: values.developerName?.trim() || null,
+      setupMinutes: setupMinutes ? Number(setupMinutes) : null,
+      addedDate: convertDateTimeToServer(values.addedDate),
+      upvotes: toCount(values.upvotes),
+      downvotes: toCount(values.downvotes),
+      commentCount: toCount(values.commentCount),
+      impressions: toCount(values.impressions),
+    };
+
+    const result = await dispatch(createEntity(entity));
+    if (createEntity.fulfilled.match(result)) {
+      onCreated();
+    }
+  };
+
+  return (
+    <Modal show onHide={onClose} centered data-cy="adminAppForm">
+      <Modal.Header closeButton>
+        <Modal.Title>{translate('landing.admin.title')}</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        {/* ValidatedForm only registers its direct children, so every field sits at this level. */}
+        <ValidatedForm mode="all" defaultValues={defaultValues} onSubmit={saveEntity}>
+          <p className="text-muted">{translate('landing.admin.subtitle')}</p>
+
+          <ValidatedField
+            label={translate('landing.admin.fields.title')}
+            id="landing-admin-title"
+            name="title"
+            data-cy="adminAppTitle"
+            type="text"
+            validate={{ required: requiredRule() }}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.description')}
+            id="landing-admin-description"
+            name="description"
+            data-cy="adminAppDescription"
+            type="text"
+            validate={{
+              required: requiredRule(),
+              maxLength: { value: 280, message: translate('landing.admin.errors.maxLength', { max: 280 }) },
+            }}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.classification')}
+            id="landing-admin-classification"
+            name="classification"
+            data-cy="adminAppClassification"
+            type="text"
+            validate={{ required: requiredRule() }}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.targetUrl')}
+            id="landing-admin-target-url"
+            name="targetUrl"
+            data-cy="adminAppTargetUrl"
+            type="text"
+            placeholder="https://example.com"
+            validate={{
+              required: requiredRule(),
+              validate: (value: unknown) => isAbsoluteUrl(value) || translate('landing.admin.errors.targetUrl'),
+            }}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.menuLinks')}
+            id="landing-admin-menu-links"
+            name="menuLinks"
+            data-cy="adminAppMenuLinks"
+            inputTag="textarea"
+            validate={{
+              validate: (value: unknown) => isMenuLinksJson(value) || translate('landing.admin.errors.menuLinks'),
+            }}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.tags')}
+            id="landing-admin-tags"
+            name="tags"
+            data-cy="adminAppTags"
+            type="text"
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.developerName')}
+            id="landing-admin-developer-name"
+            name="developerName"
+            data-cy="adminAppDeveloperName"
+            type="text"
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.setupMinutes')}
+            id="landing-admin-setup-minutes"
+            name="setupMinutes"
+            data-cy="adminAppSetupMinutes"
+            type="text"
+            validate={{
+              validate: (value: unknown) => !value || isNumber(value) || translate('landing.admin.errors.number'),
+            }}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.addedDate')}
+            id="landing-admin-added-date"
+            name="addedDate"
+            data-cy="adminAppAddedDate"
+            type="datetime-local"
+            validate={{ required: requiredRule() }}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.upvotes')}
+            id="landing-admin-upvotes"
+            name="upvotes"
+            data-cy="adminAppUpvotes"
+            type="text"
+            validate={numberRule()}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.downvotes')}
+            id="landing-admin-downvotes"
+            name="downvotes"
+            data-cy="adminAppDownvotes"
+            type="text"
+            validate={numberRule()}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.commentCount')}
+            id="landing-admin-comment-count"
+            name="commentCount"
+            data-cy="adminAppCommentCount"
+            type="text"
+            validate={numberRule()}
+          />
+          <ValidatedField
+            label={translate('landing.admin.fields.impressions')}
+            id="landing-admin-impressions"
+            name="impressions"
+            data-cy="adminAppImpressions"
+            type="text"
+            validate={numberRule()}
+          />
+
+          <div className="d-flex justify-content-end gap-2 mt-3">
+            <Button variant="secondary" type="button" onClick={onClose} data-cy="adminAppCancel">
+              <FontAwesomeIcon icon="ban" aria-hidden="true" />
+              &nbsp;
+              <Translate contentKey="landing.admin.cancel">Cancel</Translate>
+            </Button>
+            <Button variant="primary" type="submit" data-cy="adminAppSubmit">
+              <FontAwesomeIcon icon="save" aria-hidden="true" />
+              &nbsp;
+              <Translate contentKey="landing.admin.submit">Create service</Translate>
+            </Button>
+          </div>
+        </ValidatedForm>
+      </Modal.Body>
+    </Modal>
+  );
+};
+
+export default AdminAppForm;

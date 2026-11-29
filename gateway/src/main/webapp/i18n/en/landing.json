@@ -16,6 +16,34 @@
       "empty": "No service matches your filters",
       "addService": "Add service"
     },
+    "admin": {
+      "title": "Add a service",
+      "subtitle": "Publish a card to the catalog",
+      "fields": {
+        "title": "Title",
+        "description": "Description",
+        "classification": "Classification",
+        "targetUrl": "Target URL",
+        "menuLinks": "Menu links (JSON)",
+        "tags": "Tags",
+        "developerName": "Developer",
+        "setupMinutes": "Setup minutes",
+        "addedDate": "Added on",
+        "upvotes": "Upvotes",
+        "downvotes": "Downvotes",
+        "commentCount": "Comments",
+        "impressions": "Views"
+      },
+      "errors": {
+        "required": "This field is required",
+        "maxLength": "Keep this under {{ max }} characters",
+        "targetUrl": "Enter an absolute URL, for example https://example.com",
+        "menuLinks": "Menu links must be a JSON array or object",
+        "number": "Enter a whole number"
+      },
+      "cancel": "Cancel",
+      "submit": "Create service"
+    },
     "feed": {
       "loading": "Loading services..."
     },

@@ -1,7 +1,6 @@
 import React from 'react';
 import { translate } from 'react-jhipster';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Link } from 'react-router';
 
 import { ALL_CLASSIFICATIONS } from './landing-settings';
 
@@ -10,6 +9,7 @@ export interface LandingBarProps {
   active: string;
   onSelect: (classification: string) => void;
   isAdmin: boolean;
+  onAddApp?: () => void;
   query?: string;
   onQuery?: (value: string) => void;
 }
@@ -17,7 +17,7 @@ export interface LandingBarProps {
 const classificationLabel = (classification: string) =>
   classification === ALL_CLASSIFICATIONS ? translate('landing.bar.allClassifications') : classification;
 
-export function LandingBar({ classifications, active, onSelect, isAdmin, query, onQuery }: LandingBarProps) {
+export function LandingBar({ classifications, active, onSelect, isAdmin, onAddApp, query, onQuery }: LandingBarProps) {
   return (
     <div className="landing-bar" data-cy="landingBar">
       <div className="landing-bar-search">
@@ -51,10 +51,10 @@ export function LandingBar({ classifications, active, onSelect, isAdmin, query, 
       </div>
 
       {isAdmin ? (
-        <Link to="/app-card/new" className="btn btn-primary landing-bar-add" data-cy="landingAddService">
+        <button type="button" className="btn btn-primary landing-bar-add" onClick={onAddApp} data-cy="landingAddService">
           <FontAwesomeIcon icon="plus" aria-hidden="true" />
           <span>{translate('landing.bar.addService')}</span>
-        </Link>
+        </button>
       ) : null}
     </div>
   );
