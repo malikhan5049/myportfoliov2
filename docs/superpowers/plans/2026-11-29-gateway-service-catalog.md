@@ -27,7 +27,7 @@
 
 ## Review Focus
 
-1. **Signed-out visitor hits `/`.** Expect the sign-in redirect, no card markup, no card API call — pinned in Task 3 (`landing-shell.spec.tsx`) and Task 11 (Cypress).
+1. **Signed-out visitor hits `/`.** Expect the sign-in redirect, no card markup, no card API call — the route/shell wiring is pinned in Task 3 (`landing-shell.spec.tsx` + `routes.tsx`) and the runtime behavior is pinned in Task 11 (Cypress).
 2. **External app card link.** Expect `href` to be the exact absolute URL supplied by the admin, with `target="_blank"`, never a gateway route — pinned in Task 4 (`app-card.spec.tsx`).
 3. **A remote fails to load its landing menu.** Expect the card kebab to show only the remaining links, no crash and no links from the other remote — pinned in Task 6 (`card-menu.spec.tsx`).
 4. **A widget kind cannot be resolved or a wide widget lands last in a row.** Expect the unrenderable widget to be filtered out and the wide widget to collapse to one column, with no empty grid hole — pinned in Task 10 (`widget-rail.spec.tsx`).
@@ -129,7 +129,7 @@ Expected: PASS (checkstyle/spotless).
 - [ ] **Step 10: Commit**
 
 ```bash
-git add gateway/src/main gateway/src/test gateway/.yo-rc.json docs/superpowers
+git add gateway/src/main gateway/src/test gateway/.yo-rc.json
 git commit -m "feat(gateway): generate AppCard entity, secure mutations and seed services"
 ```
 
@@ -180,14 +180,14 @@ git commit -m "feat(mfe): expose landing menu links from blog and store"
 ### Task 3: Landing shell, routing, icons and i18n
 
 **Files:**
-- Create: `gateway/src/main/webapp/app/modules/landing/landing-shell.tsx`
+- Create: `gateway/src/main/webapp/app/modules/landing/landing-shell.tsx`, `app/modules/landing/landing.ts`
 - Modify: `gateway/src/main/webapp/app/app.tsx`, `app/routes.tsx`, `app/config/icon-loader.ts`
 - Create: `gateway/src/main/webapp/i18n/en/landing.json`, `content/images/landing-default-avatar.svg`, `content/images/landing-default-cover.svg`
 - Test: `gateway/src/main/webapp/app/modules/landing/landing-shell.spec.tsx`
 
 **Interfaces:**
 - Consumes: `Authority.USER` from `app/shared/jhipster/constants`, `PrivateRoute`, theme CSS variables
-- Produces: `export function AppShell()` — reads `useLocation()`, renders children inside `<Card className="jh-card">` except at `/`, where it renders a `.landing-root` container; `export type LandingSettings = { defaultClassification: string; density: 'comfortable' | 'compact'; hiddenClassifications: string[]; showEngagement: boolean }` with defaults in `landing.json`/`landing.ts`; `landing.*` i18n keys; registered icons `faBookmark`, `faThumbsUp`, `faThumbsDown`, `faComment`, `faLink`, `faChartColumn`, `faSliders`, `faEllipsisV`, `faTableCells`.
+- Produces: `export function AppShell()` — reads `useLocation()`, renders children inside `<Card className="jh-card">` except at `/`, where it renders a `.landing-root` container; `export type LandingSettings = { defaultClassification: string; density: 'comfortable' | 'compact'; hiddenClassifications: string[]; showEngagement: boolean }` and `DEFAULT_LANDING_SETTINGS` exported from `landing.ts` (label strings live in `landing.json`); `landing.*` i18n keys; registered icons `faBookmark`, `faThumbsUp`, `faThumbsDown`, `faComment`, `faLink`, `faChartColumn`, `faSliders`, `faEllipsisV`, `faTableCells`.
 
 - [ ] **Step 1: Write the failing shell test**
 
@@ -208,7 +208,7 @@ In `app/routes.tsx`, set `index` to `<PrivateRoute hasAnyAuthorities={[Authority
 
 - [ ] **Step 5: Add icons, i18n and fallback assets**
 
-Add the nine icons to both lists in `icon-loader.ts` (alphabetical). Add `landing.json` with all bar/card/settings/widget strings. Add the two fallback SVGs under `content/images/`.
+Define `LandingSettings` and `DEFAULT_LANDING_SETTINGS` in `app/modules/landing/landing.ts`. Add the nine icons to both lists in `icon-loader.ts` (alphabetical). Add `landing.json` with all bar/card/settings/widget strings. Add the two fallback SVGs under `content/images/`.
 
 - [ ] **Step 6: Run the shell test and existing header/private-route tests**
 
@@ -304,7 +304,7 @@ git commit -m "feat(gateway): add catalog feed with filters and infinite scroll"
 
 - [ ] **Step 1: Write the failing menu tests**
 
-For an internal card with `serviceKey = 'blog'`, mock the loader to return one blog link and make the store loader reject; assert only the blog link renders. For an external card with `menuLinks = '[{"label":"Repo","url":"https://github.com/x/y"}]'`, assert an `<a>` with that exact href and `target="_blank"`. For a rejected loader and no external links, assert the button still renders and no links appear.
+Mock `loadLandingMenuLinks` to resolve one blog link for `'blog'` and reject for `'store'`. For an internal card with `serviceKey = 'blog'`, assert only the blog link renders. For an internal card with `serviceKey = 'store'` (loader rejected), assert the kebab button still renders, no links appear and there is no crash. For an external card with `menuLinks = '[{"label":"Repo","url":"https://github.com/x/y"}]'`, assert an `<a>` with that exact href and `target="_blank"`.
 
 - [ ] **Step 2: Run them to verify they fail**
 
@@ -339,7 +339,7 @@ git commit -m "feat(gateway): add card kebab menu with federation and admin link
 
 - [ ] **Step 1: Write the failing tests**
 
-Assert upvote and downvote are mutually exclusive and counts adjust by exactly one; bookmark toggles and survives a remount via `localStorage`; impressions increment once per card per session; copy-link calls `navigator.clipboard.writeText` with the canonical card URL; the explainer modal opens on impressions click; comments drawer adds a local comment and increments `commentCount` visually only.
+Assert upvote and downvote are mutually exclusive and counts adjust by exactly one; bookmark toggles and survives a remount via `localStorage`; impressions increment once per card per session; copy-link calls `navigator.clipboard.writeText` with the canonical card URL; the explainer modal opens on impressions click; comments drawer adds a local comment and increments `commentCount` in both hook state and rendered output with no API call.
 
 - [ ] **Step 2: Run them to verify they fail**
 
@@ -374,7 +374,7 @@ git commit -m "feat(gateway): add optimistic engagement actions"
 
 - [ ] **Step 1: Write the failing form tests**
 
-Assert the admin button is rendered only when the store account authorities include `ROLE_ADMIN`; submitting a minimal valid card calls `createEntity` with `internal: false`, an absolute `targetUrl`, and the entered `menuLinks` JSON; a non-admin store renders no button.
+Assert `AdminAppForm` renders nothing when the store account authorities omit `ROLE_ADMIN`; with `ROLE_ADMIN`, submitting a minimal valid card calls `createEntity` with `internal: false`, an absolute `targetUrl`, and the entered `menuLinks` JSON. The `LandingBar` admin button's authority gating is pinned in Task 5's `landing.spec.tsx`.
 
 - [ ] **Step 2: Run them to verify they fail**
 
@@ -436,7 +436,7 @@ git commit -m "feat(gateway): add landing settings drawer"
 
 **Files:**
 - Create: `gateway/src/main/webapp/app/modules/landing/widget-rail.ts`, `widget-mode.tsx`, `widget-gallery.tsx`, `widgets/{recently-added,bookmarks,quick-links,getting-started}.tsx`
-- Modify: `app-card-grid.tsx`, `landing.tsx` (from Tasks 4/5)
+- Modify: `app-card-grid.tsx`, `landing.tsx` (created in Task 5)
 - Test: `gateway/src/main/webapp/app/modules/landing/widget-rail.spec.ts`, `widget-mode.spec.tsx`
 
 **Interfaces:**
