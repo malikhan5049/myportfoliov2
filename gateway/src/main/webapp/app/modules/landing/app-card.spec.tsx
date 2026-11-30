@@ -1,6 +1,6 @@
 import React from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { TranslatorContext } from 'react-jhipster';
 import dayjs from 'dayjs';
 
@@ -16,6 +16,9 @@ const translations = {
   'landing.card.addedOn': 'Added {{ date }}',
   'landing.card.tags': 'Tags',
   'landing.card.noTags': 'No tags',
+  'landing.card.editCover': 'Change cover image',
+  'landing.card.coverTooLarge': 'Choose an image of 1 MB or smaller',
+  'landing.card.coverWrongType': 'Choose a PNG, JPEG, GIF or WebP image',
 };
 
 const baseCard: IAppCard = {
@@ -29,6 +32,8 @@ const baseCard: IAppCard = {
 };
 
 const renderCard = (card: IAppCard) => render(<AppCard card={card} />);
+
+const pngFile = () => new File([new Uint8Array(8)], 'cover.png', { type: 'image/png' });
 
 const linkAttributes = (container: HTMLElement) => {
   const titleLink = container.querySelector('.app-card-title-link') as HTMLAnchorElement | null;
@@ -159,5 +164,59 @@ describe('AppCard', () => {
     const { container } = renderCard(baseCard);
     expect(container.querySelector('.app-card-avatar-wrap .app-card-avatar')).not.toBeNull();
     expect(container.querySelector('.app-card-cover-wrap .app-card-cover')).not.toBeNull();
+  });
+
+  it('renders the cover edit button inside the cover wrap only when both props are provided', () => {
+    const { container, rerender } = render(<AppCard card={baseCard} canEdit onCoverChange={() => undefined} />);
+    const wrap = container.querySelector('.app-card-cover-wrap')!;
+    const button = container.querySelector('.app-card-cover-edit') as HTMLButtonElement | null;
+    expect(button).not.toBeNull();
+    expect(button!.parentElement).toBe(wrap);
+    expect(button!.getAttribute('aria-label')).toBe('Change cover image');
+
+    rerender(<AppCard card={baseCard} onCoverChange={() => undefined} />);
+    expect(container.querySelector('.app-card-cover-edit')).toBeNull();
+
+    rerender(<AppCard card={baseCard} canEdit />);
+    expect(container.querySelector('.app-card-cover-edit')).toBeNull();
+  });
+
+  it('calls onCoverChange with the card and file for a valid selection', () => {
+    const onCoverChange = vi.fn();
+    const { container } = render(<AppCard card={baseCard} canEdit onCoverChange={onCoverChange} />);
+    const input = container.querySelector('[data-cy="appCardCoverInput"]') as HTMLInputElement;
+    expect(input.getAttribute('accept')).toBe('image/png,image/jpeg,image/gif,image/webp');
+
+    const selected = pngFile();
+    fireEvent.change(input, { target: { files: [selected] } });
+    expect(onCoverChange).toHaveBeenCalledWith(baseCard, selected);
+    expect(container.querySelector('.app-card-cover-error')).toBeNull();
+  });
+
+  it('shows the i18n error and does not call onCoverChange for an SVG', () => {
+    const onCoverChange = vi.fn();
+    const { container } = render(<AppCard card={baseCard} canEdit onCoverChange={onCoverChange} />);
+    fireEvent.change(container.querySelector('[data-cy="appCardCoverInput"]')!, {
+      target: { files: [new File([new Uint8Array(8)], 'cover.svg', { type: 'image/svg+xml' })] },
+    });
+    expect(onCoverChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe('Choose a PNG, JPEG, GIF or WebP image');
+  });
+
+  it('allows the same file to be selected again after a rejection', () => {
+    const onCoverChange = vi.fn();
+    const { container } = render(<AppCard card={baseCard} canEdit onCoverChange={onCoverChange} />);
+    const input = container.querySelector('[data-cy="appCardCoverInput"]') as HTMLInputElement;
+    const selected = pngFile();
+
+    fireEvent.change(input, { target: { files: [selected] } });
+    fireEvent.change(input, { target: { files: [selected] } });
+    expect(onCoverChange).toHaveBeenCalledTimes(2);
+    expect(input.value).toBe('');
+  });
+
+  it('falls back to the default cover for an empty coverImageUrl', () => {
+    const { container } = render(<AppCard card={{ ...baseCard, coverImageUrl: '' }} />);
+    expect((container.querySelector('.app-card-cover') as HTMLImageElement).getAttribute('src')).toBe(DEFAULT_COVER_SRC);
   });
 });
