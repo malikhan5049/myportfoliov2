@@ -26,6 +26,7 @@ const translations = {
   'landing.admin.subtitle': 'Publish a card to the catalog',
   'landing.admin.fields.title': 'Title',
   'landing.admin.fields.description': 'Description',
+  'landing.admin.fields.coverImage': 'Cover image',
   'landing.admin.fields.classification': 'Classification',
   'landing.admin.fields.classificationSelect': 'Select classification',
   'landing.admin.fields.classificationAddNew': 'Add new…',
@@ -48,6 +49,9 @@ const translations = {
   'landing.admin.errors.number': 'Enter a whole number',
   'landing.admin.errors.negative': 'Enter zero or more',
   'landing.admin.errors.createFailed': 'Could not create the service. Review the fields and try again.',
+  'landing.admin.errors.coverUploadError': 'Could not read the cover image. Try another file.',
+  'landing.admin.errors.coverTooLarge': 'Choose an image of 1 MB or smaller',
+  'landing.admin.errors.coverWrongType': 'Choose a PNG, JPEG, GIF or WebP image',
   'landing.admin.submit': 'Create service',
   'landing.admin.cancel': 'Cancel',
 };
@@ -289,5 +293,38 @@ describe('AdminAppForm', () => {
     await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
     expect(postMock.mock.calls[0][1].classification).toBe('Platform');
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
+  });
+
+  it('includes the chosen cover as a data URL in the POST body', async () => {
+    renderForm();
+    const file = new File([new Uint8Array(8)], 'cover.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Cover image'), { target: { files: [file] } });
+    fillRequiredFields('https://example.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    await waitFor(() => expect(postMock).toHaveBeenCalled());
+    const [, body] = postMock.mock.calls.at(-1)!;
+    expect(body.coverImageUrl).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it('omits coverImageUrl when no file is chosen', async () => {
+    renderForm();
+    fillRequiredFields('https://example.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    await waitFor(() => expect(postMock).toHaveBeenCalled());
+    const [, body] = postMock.mock.calls.at(-1)!;
+    expect(body).not.toHaveProperty('coverImageUrl');
+  });
+
+  it('rejects an SVG cover and blocks submission', async () => {
+    renderForm();
+    fireEvent.change(screen.getByLabelText('Cover image'), {
+      target: { files: [new File([new Uint8Array(8)], 'cover.svg', { type: 'image/svg+xml' })] },
+    });
+    expect(screen.getByText('Choose a PNG, JPEG, GIF or WebP image')).toBeTruthy();
+    fillRequiredFields('https://example.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+    await waitFor(() => expect(postMock).not.toHaveBeenCalled());
   });
 });

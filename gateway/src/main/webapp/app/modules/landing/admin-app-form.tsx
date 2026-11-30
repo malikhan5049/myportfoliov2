@@ -11,6 +11,8 @@ import { getUsers } from 'app/shared/reducers/user-management';
 import { convertDateTimeToServer, displayDefaultDateTime } from 'app/shared/util/date-utils';
 
 import { ADD_NEW_CLASSIFICATION, collectClassifications, userDisplayName } from './admin-app-form.utils';
+import { COVER_ACCEPT_ATTRIBUTE, adminCoverErrorKey, readCoverAsDataUrl, validateCoverFile } from './cover-upload';
+import type { CoverValidationError } from './cover-upload';
 
 export interface AdminAppFormProps {
   onClose: () => void;
@@ -111,6 +113,9 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
   const [defaultValues] = useState(buildDefaultValues);
   const [createFailed, setCreateFailed] = useState(false);
   const [addingClassification, setAddingClassification] = useState(false);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverError, setCoverError] = useState<CoverValidationError | null>(null);
+  const [coverReadFailed, setCoverReadFailed] = useState(false);
 
   useEffect(() => {
     if (isAdmin) {
@@ -121,6 +126,21 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
   if (!isAdmin) {
     return null;
   }
+
+  const onCoverChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    setCoverReadFailed(false);
+    if (!file) {
+      setCoverFile(null);
+      setCoverError(null);
+    } else {
+      const error = validateCoverFile(file);
+      setCoverError(error);
+      setCoverFile(error ? null : file);
+    }
+    // Clearing the input lets the admin pick the same file again after a rejection.
+    event.target.value = '';
+  };
 
   const saveEntity = async (values: Record<string, any>) => {
     const menuLinks = values.menuLinks?.trim();
@@ -145,6 +165,16 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
       commentCount: toCount(values.commentCount),
       impressions: toCount(values.impressions),
     };
+
+    // The cover is optional: only a successfully read file adds the key to the payload.
+    if (coverFile && !coverError) {
+      try {
+        entity.coverImageUrl = await readCoverAsDataUrl(coverFile);
+      } catch {
+        setCoverReadFailed(true);
+        return;
+      }
+    }
 
     setCreateFailed(false);
     const result = await dispatch(createEntity(entity));
@@ -192,6 +222,22 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
               maxLength: { value: 280, message: translate('landing.admin.errors.maxLength', { max: 280 }) },
             }}
           />
+          <label htmlFor="landing-admin-cover" className="form-label">
+            {translate('landing.admin.fields.coverImage')}
+          </label>
+          <input
+            id="landing-admin-cover"
+            type="file"
+            accept={COVER_ACCEPT_ATTRIBUTE}
+            data-cy="adminAppCover"
+            className="form-control"
+            onChange={onCoverChange}
+          />
+          {coverError || coverReadFailed ? (
+            <p className="text-danger small" role="alert">
+              {translate(coverError ? adminCoverErrorKey(coverError) : 'landing.admin.errors.coverUploadError')}
+            </p>
+          ) : null}
           <ValidatedField
             label={translate('landing.admin.fields.classification')}
             id="landing-admin-classification"
