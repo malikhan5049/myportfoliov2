@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { ReducersMapObject, combineReducers, configureStore } from '@reduxjs/toolkit';
 import { TranslatorContext } from 'react-jhipster';
@@ -325,6 +325,10 @@ describe('AdminAppForm', () => {
     expect(screen.getByText('Choose a PNG, JPEG, GIF or WebP image')).toBeTruthy();
     fillRequiredFields('https://example.com');
     fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
-    await waitFor(() => expect(postMock).not.toHaveBeenCalled());
+    // Flush the async submit path: a synchronous assertion here would pass even if the POST follows.
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(postMock).not.toHaveBeenCalled();
   });
 });

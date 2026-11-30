@@ -143,6 +143,12 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
   };
 
   const saveEntity = async (values: Record<string, any>) => {
+    // An invalid cover must block creation: without this the card would be saved without a cover
+    // while the validation error is still on screen.
+    if (coverError) {
+      return;
+    }
+
     const menuLinks = values.menuLinks?.trim();
     const setupMinutes = values.setupMinutes?.toString().trim();
     const classification =
