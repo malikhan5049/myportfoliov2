@@ -147,6 +147,12 @@ describe('AppCard', () => {
     const unknown = renderCard({ ...baseCard, serviceKey: '../evil' });
     const cardClasses = Array.from(unknown.container.querySelector('.app-card')!.classList);
     expect(cardClasses.filter(name => name.startsWith('app-card--'))).toEqual([]);
+
+    unknown.unmount();
+
+    const missing = renderCard({ ...baseCard, serviceKey: null });
+    const missingClasses = Array.from(missing.container.querySelector('.app-card')!.classList);
+    expect(missingClasses.filter(name => name.startsWith('app-card--'))).toEqual([]);
   });
 
   it('wraps the avatar for the accent disc and keeps the cover framed', () => {
