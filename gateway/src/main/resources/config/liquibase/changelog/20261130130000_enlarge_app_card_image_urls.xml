@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        App cards may carry a cover image URL, which the admin form can fill with an inline
+        data URL. A base64-encoded image easily exceeds the 255 characters the entity was
+        generated with, so the column is widened to the PostgreSQL text type via the clobType
+        property declared in master.xml.
+
+        The rollback clears the column before shrinking it back: PostgreSQL refuses to shrink
+        varchar when any stored value is longer than the target length, so a plain rollback
+        would fail once a cover has been uploaded.
+    -->
+    <changeSet id="20261130130000-1" author="jhipster">
+        <modifyDataType tableName="app_card" columnName="cover_image_url" newDataType="${clobType}"/>
+        <rollback>
+            <sql>-- Clearing first keeps the shrink to varchar(255) executable after uploads.
+UPDATE app_card SET cover_image_url = NULL</sql>
+            <modifyDataType tableName="app_card" columnName="cover_image_url" newDataType="varchar(255)"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -45,7 +45,7 @@ class AppCardSeedIT {
         assertThat(blog.getImpressions()).isEqualTo(1204);
         assertThat(blog.getMenuLinks()).isNull();
         assertThat(blog.getDeveloperAvatarUrl()).isNull();
-        assertThat(blog.getCoverImageUrl()).isNull();
+        assertThat(blog.getCoverImageUrl()).isEqualTo("/content/images/landing-blog-cover.svg");
         assertThat(blog.getRepoUrl()).isNull();
         assertThat(blog.getAppStoreUrl()).isNull();
     }
@@ -72,7 +72,7 @@ class AppCardSeedIT {
         assertThat(store.getImpressions()).isEqualTo(887);
         assertThat(store.getMenuLinks()).isNull();
         assertThat(store.getDeveloperAvatarUrl()).isNull();
-        assertThat(store.getCoverImageUrl()).isNull();
+        assertThat(store.getCoverImageUrl()).isEqualTo("/content/images/landing-store-cover.svg");
         assertThat(store.getRepoUrl()).isNull();
         assertThat(store.getAppStoreUrl()).isNull();
     }
