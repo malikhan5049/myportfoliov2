@@ -3,8 +3,12 @@ import './home.scss';
 import React, { useEffect, useRef, useState } from 'react';
 import { Badge } from 'react-bootstrap';
 import { Translate, translate } from 'react-jhipster';
+import { ReducersMapObject, combineReducers } from '@reduxjs/toolkit';
+import { useStore } from 'react-redux';
 
+import type { InjectableStore } from 'app/config/store';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
+import entitiesReducers from 'app/entities/reducers';
 import { getEntities, reset } from 'app/entities/store/product/product.reducer';
 import { IProduct } from 'app/shared/model/store/product.model';
 import { ITEMS_PER_PAGE } from 'app/shared/util/pagination.constants';
@@ -38,11 +42,13 @@ const Hero = ({ login }: { login?: string }) => (
 
 const toImageSrc = (product: IProduct) => (product.image ? `data:${product.imageContentType};base64,${product.image}` : undefined);
 
+const EMPTY_PRODUCTS: IProduct[] = [];
+
 const ProductsPanel = () => {
   const dispatch = useAppDispatch();
-  const products = useAppSelector(state => state.store.product.entities);
-  const totalItems = useAppSelector(state => state.store.product.totalItems);
-  const loading = useAppSelector(state => state.store.product.loading);
+  const products = useAppSelector(state => (state as any).store?.product?.entities ?? EMPTY_PRODUCTS);
+  const totalItems = useAppSelector(state => (state as any).store?.product?.totalItems ?? 0);
+  const loading = useAppSelector(state => (state as any).store?.product?.loading ?? false);
   const [paginationState, setPaginationState] = useState({ activePage: 1, itemsPerPage: ITEMS_PER_PAGE });
   const [accumulated, setAccumulated] = useState<IProduct[]>([]);
   // 0-based page of the in-flight request, or null when no request is outstanding.
@@ -115,6 +121,10 @@ const ProductsPanel = () => {
 };
 
 export const Home = () => {
+  const store = useStore() as InjectableStore;
+  if (typeof store.injectReducer === 'function') {
+    store.injectReducer('store', combineReducers(entitiesReducers as ReducersMapObject));
+  }
   const account = useAppSelector(state => state.authentication.account);
   const isAuthenticated = useAppSelector(state => state.authentication.isAuthenticated);
 

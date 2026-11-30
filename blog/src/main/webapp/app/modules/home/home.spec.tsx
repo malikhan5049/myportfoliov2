@@ -294,6 +294,21 @@ describe('blog home landing', () => {
     expect(getMock).not.toHaveBeenCalled();
   });
 
+  it('renders without crashing when the blog entity slices are not yet injected', () => {
+    getMock.mockResolvedValue(emptyResponse('posts'));
+    const store = configureStore({
+      reducer: combineReducers({
+        authentication: () => ({ isAuthenticated: true, account: { login: 'user' }, loading: false }),
+      }),
+      middleware: getDefaultMiddleware => getDefaultMiddleware({ serializableCheck: false }),
+    });
+
+    renderHome(store as any);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Reactive Blog' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Posts' })).toBeTruthy();
+  });
+
   it('renders the signed-in badge for an authenticated visitor', () => {
     const { store } = createStore({ login: 'ada' });
 

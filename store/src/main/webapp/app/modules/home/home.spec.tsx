@@ -288,6 +288,21 @@ describe('store home landing', () => {
     expect(getMock).not.toHaveBeenCalled();
   });
 
+  it('renders without crashing when the product entity slice is not yet injected', () => {
+    getMock.mockResolvedValue(productResponse([], 0));
+    const store = configureStore({
+      reducer: combineReducers({
+        authentication: () => ({ isAuthenticated: true, account: { login: 'user' }, loading: false }),
+      }),
+      middleware: getDefaultMiddleware => getDefaultMiddleware({ serializableCheck: false }),
+    });
+
+    renderHome(store as any);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Reactive Store' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Products' })).toBeTruthy();
+  });
+
   it('shows the signed-in badge for an authenticated visitor', async () => {
     getMock.mockResolvedValue(productResponse([buildProduct(1)], 1));
     const { store } = createStore({ login: 'ada' });

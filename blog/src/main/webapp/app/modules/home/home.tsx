@@ -5,8 +5,12 @@ import { Badge } from 'react-bootstrap';
 import { Translate, getPaginationState, translate } from 'react-jhipster';
 import dayjs from 'dayjs';
 import { useLocation } from 'react-router';
+import { ReducersMapObject, combineReducers } from '@reduxjs/toolkit';
+import { useStore } from 'react-redux';
 
+import type { InjectableStore } from 'app/config/store';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
+import entitiesReducers from 'app/entities/reducers';
 import { getEntities as getBlogs, reset as resetBlogs } from 'app/entities/blog/blog/blog.reducer';
 import { getEntities as getPosts, reset as resetPosts } from 'app/entities/blog/post/post.reducer';
 import { getEntities as getTags, reset as resetTags } from 'app/entities/blog/tag/tag.reducer';
@@ -48,10 +52,13 @@ const Hero = ({ login }: { login?: string }) => (
   </header>
 );
 
+const EMPTY_ENTITIES: any[] = [];
+const EMPTY_LINKS: Record<string, number> = {};
+
 const BlogsPanel = () => {
   const dispatch = useAppDispatch();
-  const blogs = useAppSelector(state => state.blog.blog.entities);
-  const loading = useAppSelector(state => state.blog.blog.loading);
+  const blogs = useAppSelector(state => (state as any).blog?.blog?.entities ?? EMPTY_ENTITIES);
+  const loading = useAppSelector(state => (state as any).blog?.blog?.loading ?? false);
 
   useEffect(() => {
     dispatch(getBlogs({ sort: 'id,desc' }));
@@ -83,9 +90,9 @@ const PostsPanel = () => {
   const [paginationState, setPaginationState] = useState(() =>
     getPaginationState(pageLocation, ITEMS_PER_PAGE, DEFAULT_SORT_FIELD, DEFAULT_ORDER),
   );
-  const posts = useAppSelector(state => state.blog.post.entities);
-  const links = useAppSelector(state => state.blog.post.links);
-  const loading = useAppSelector(state => state.blog.post.loading);
+  const posts = useAppSelector(state => (state as any).blog?.post?.entities ?? EMPTY_ENTITIES);
+  const links = useAppSelector(state => (state as any).blog?.post?.links ?? EMPTY_LINKS);
+  const loading = useAppSelector(state => (state as any).blog?.post?.loading ?? false);
   const { activePage, itemsPerPage, sort, order } = paginationState;
 
   useEffect(() => {
@@ -142,9 +149,9 @@ const TagsPanel = () => {
   const [paginationState, setPaginationState] = useState(() =>
     getPaginationState(pageLocation, ITEMS_PER_PAGE, DEFAULT_SORT_FIELD, DEFAULT_ORDER),
   );
-  const tags = useAppSelector(state => state.blog.tag.entities);
-  const links = useAppSelector(state => state.blog.tag.links);
-  const loading = useAppSelector(state => state.blog.tag.loading);
+  const tags = useAppSelector(state => (state as any).blog?.tag?.entities ?? EMPTY_ENTITIES);
+  const links = useAppSelector(state => (state as any).blog?.tag?.links ?? EMPTY_LINKS);
+  const loading = useAppSelector(state => (state as any).blog?.tag?.loading ?? false);
   const { activePage, itemsPerPage, sort, order } = paginationState;
 
   useEffect(() => {
@@ -181,6 +188,10 @@ const TagsPanel = () => {
 };
 
 export const Home = () => {
+  const store = useStore() as InjectableStore;
+  if (typeof store.injectReducer === 'function') {
+    store.injectReducer('blog', combineReducers(entitiesReducers as ReducersMapObject));
+  }
   const account = useAppSelector(state => state.authentication.account);
   const isAuthenticated = useAppSelector(state => state.authentication.isAuthenticated);
   const [activeTab, setActiveTab] = useState<TabKey>('posts');
