@@ -151,3 +151,8 @@ Desktop.ini
 ######################
 coverage/
 .nyc_output/
+
+######################
+# TypeScript incremental build output
+######################
+*.tsbuildinfo
