@@ -203,16 +203,38 @@ describe('AppCard', () => {
     expect(screen.getByRole('alert').textContent).toBe('Choose a PNG, JPEG, GIF or WebP image');
   });
 
-  it('allows the same file to be selected again after a rejection', () => {
+  it('clears the file input after a selection so the same file can be picked again', () => {
     const onCoverChange = vi.fn();
     const { container } = render(<AppCard card={baseCard} canEdit onCoverChange={onCoverChange} />);
     const input = container.querySelector('[data-cy="appCardCoverInput"]') as HTMLInputElement;
     const selected = pngFile();
 
+    // A jsdom file input stays empty unless a real selection happened, so seed a value first.
+    Object.defineProperty(input, 'value', { configurable: true, writable: true, value: 'C:\\fakepath\\cover.png' });
+    expect(input.value).toBe('C:\\fakepath\\cover.png');
+
     fireEvent.change(input, { target: { files: [selected] } });
-    fireEvent.change(input, { target: { files: [selected] } });
-    expect(onCoverChange).toHaveBeenCalledTimes(2);
+
+    expect(onCoverChange).toHaveBeenCalledTimes(1);
+    expect(onCoverChange).toHaveBeenCalledWith(baseCard, selected);
     expect(input.value).toBe('');
+  });
+
+  it('clears the validation error when a valid file is picked after a rejected one', () => {
+    const onCoverChange = vi.fn();
+    const { container } = render(<AppCard card={baseCard} canEdit onCoverChange={onCoverChange} />);
+    const input = container.querySelector('[data-cy="appCardCoverInput"]') as HTMLInputElement;
+
+    fireEvent.change(input, { target: { files: [new File([new Uint8Array(8)], 'cover.svg', { type: 'image/svg+xml' })] } });
+    expect(onCoverChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe('Choose a PNG, JPEG, GIF or WebP image');
+
+    const selected = pngFile();
+    fireEvent.change(input, { target: { files: [selected] } });
+
+    expect(onCoverChange).toHaveBeenCalledTimes(1);
+    expect(onCoverChange).toHaveBeenCalledWith(baseCard, selected);
+    expect(container.querySelector('.app-card-cover-error')).toBeNull();
   });
 
   it('falls back to the default cover for an empty coverImageUrl', () => {
