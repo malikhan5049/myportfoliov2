@@ -108,6 +108,7 @@ const ProductsPanel = () => {
         endMessageKey="home.feed.end"
         loaderMessageKey="home.feed.loading"
         scrollable
+        loading={loading}
       />
     </section>
   );

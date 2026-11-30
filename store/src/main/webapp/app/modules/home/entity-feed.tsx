@@ -12,14 +12,22 @@ export interface EntityFeedProps {
   endMessageKey: string;
   loaderMessageKey: string;
   scrollable?: boolean;
+  loading?: boolean;
 }
 
 const GRID_CLASS = 'row g-3';
 
+const FeedLoader = ({ messageKey }: { messageKey: string }) => (
+  <div className="entity-feed-loader" role="status">
+    <Translate contentKey={messageKey} />
+  </div>
+);
+
 /**
  * Responsive grid of entity cards. Plain grid by default; when `scrollable` is set
  * (and a loader callback is supplied) the grid is wrapped in `InfiniteScroll` and the
- * end message is shown once `hasMore` turns false.
+ * end message is shown once `hasMore` turns false. While `loading` is set and no items
+ * are available yet, the loader is shown instead of the empty message.
  */
 export const EntityFeed = ({
   items,
@@ -29,9 +37,12 @@ export const EntityFeed = ({
   endMessageKey,
   loaderMessageKey,
   scrollable = false,
+  loading = false,
 }: EntityFeedProps) => {
   if (items.length === 0) {
-    return (
+    return loading ? (
+      <FeedLoader messageKey={loaderMessageKey} />
+    ) : (
       <p className="entity-feed-empty">
         <Translate contentKey={emptyMessageKey} />
       </p>
@@ -54,16 +65,7 @@ export const EntityFeed = ({
 
   return (
     <div className="entity-feed">
-      <InfiniteScroll
-        dataLength={items.length}
-        next={onLoadMore}
-        hasMore={hasMore}
-        loader={
-          <div className="entity-feed-loader" role="status">
-            <Translate contentKey={loaderMessageKey} />
-          </div>
-        }
-      >
+      <InfiniteScroll dataLength={items.length} next={onLoadMore} hasMore={hasMore} loader={<FeedLoader messageKey={loaderMessageKey} />}>
         {grid}
       </InfiniteScroll>
       {!hasMore ? (

@@ -20,6 +20,11 @@ type TabKey = 'blogs' | 'posts' | 'tags';
 
 const TABS: TabKey[] = ['blogs', 'posts', 'tags'];
 
+// Posts and tags default to newest first so the feeds match the hero copy; an explicit
+// `?sort=`/`?order=` query param still wins because `getPaginationState` reads it first.
+const DEFAULT_SORT_FIELD = 'id';
+const DEFAULT_ORDER = 'desc';
+
 const joinMeta = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
 
 const Hero = ({ login }: { login?: string }) => (
@@ -46,6 +51,7 @@ const Hero = ({ login }: { login?: string }) => (
 const BlogsPanel = () => {
   const dispatch = useAppDispatch();
   const blogs = useAppSelector(state => state.blog.blog.entities);
+  const loading = useAppSelector(state => state.blog.blog.loading);
 
   useEffect(() => {
     dispatch(getBlogs({ sort: 'id,desc' }));
@@ -66,6 +72,7 @@ const BlogsPanel = () => {
       emptyMessageKey="home.feed.empty"
       endMessageKey="home.feed.end"
       loaderMessageKey="home.feed.loading"
+      loading={loading}
     />
   );
 };
@@ -73,9 +80,12 @@ const BlogsPanel = () => {
 const PostsPanel = () => {
   const dispatch = useAppDispatch();
   const pageLocation = useLocation();
-  const [paginationState, setPaginationState] = useState(() => getPaginationState(pageLocation, ITEMS_PER_PAGE, 'id'));
+  const [paginationState, setPaginationState] = useState(() =>
+    getPaginationState(pageLocation, ITEMS_PER_PAGE, DEFAULT_SORT_FIELD, DEFAULT_ORDER),
+  );
   const posts = useAppSelector(state => state.blog.post.entities);
   const links = useAppSelector(state => state.blog.post.links);
+  const loading = useAppSelector(state => state.blog.post.loading);
   const { activePage, itemsPerPage, sort, order } = paginationState;
 
   useEffect(() => {
@@ -121,6 +131,7 @@ const PostsPanel = () => {
       endMessageKey="home.feed.end"
       loaderMessageKey="home.feed.loading"
       scrollable
+      loading={loading}
     />
   );
 };
@@ -128,9 +139,12 @@ const PostsPanel = () => {
 const TagsPanel = () => {
   const dispatch = useAppDispatch();
   const pageLocation = useLocation();
-  const [paginationState, setPaginationState] = useState(() => getPaginationState(pageLocation, ITEMS_PER_PAGE, 'id'));
+  const [paginationState, setPaginationState] = useState(() =>
+    getPaginationState(pageLocation, ITEMS_PER_PAGE, DEFAULT_SORT_FIELD, DEFAULT_ORDER),
+  );
   const tags = useAppSelector(state => state.blog.tag.entities);
   const links = useAppSelector(state => state.blog.tag.links);
+  const loading = useAppSelector(state => state.blog.tag.loading);
   const { activePage, itemsPerPage, sort, order } = paginationState;
 
   useEffect(() => {
@@ -161,6 +175,7 @@ const TagsPanel = () => {
       endMessageKey="home.feed.end"
       loaderMessageKey="home.feed.loading"
       scrollable
+      loading={loading}
     />
   );
 };

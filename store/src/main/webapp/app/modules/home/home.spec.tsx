@@ -174,6 +174,37 @@ describe('store entity card/feed', () => {
     expect(screen.getByText('No products yet.')).toBeTruthy();
   });
 
+  it('renders the loader instead of the empty message while loading with no items', () => {
+    render(
+      <EntityFeed
+        items={[]}
+        hasMore={false}
+        emptyMessageKey="home.feed.empty"
+        endMessageKey="home.feed.end"
+        loaderMessageKey="home.feed.loading"
+        loading
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toBe('Loading more...');
+    expect(screen.queryByText('No products yet.')).toBeNull();
+    expect(screen.queryByText("You've reached the end.")).toBeNull();
+  });
+
+  it('renders the empty message when loading finishes with no items', () => {
+    render(
+      <EntityFeed
+        items={[]}
+        hasMore={false}
+        emptyMessageKey="home.feed.empty"
+        endMessageKey="home.feed.end"
+        loaderMessageKey="home.feed.loading"
+        loading={false}
+      />,
+    );
+    expect(screen.getByText('No products yet.')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('renders a plain grid without a loader when not scrollable', () => {
     const { container } = render(
       <EntityFeed
@@ -387,5 +418,17 @@ describe('store home landing', () => {
     unmount();
 
     expect(actions.some(action => action.type === 'product/reset')).toBe(true);
+  });
+
+  it('shows the loader instead of the empty message while the first products page is in flight', async () => {
+    getMock.mockImplementation(() => new Promise(() => {}));
+    const { store } = createStore();
+
+    renderHome(store);
+
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Loading more...'));
+    expect(screen.queryByText('No products yet.')).toBeNull();
+    // The loader is the standalone in-flight state, not the infinite-scroll loader.
+    expect(screen.queryByTestId('infinite-scroll')).toBeNull();
   });
 });

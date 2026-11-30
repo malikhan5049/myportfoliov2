@@ -169,6 +169,37 @@ describe('blog entity card/feed', () => {
     expect(screen.getByText('Nothing here yet.')).toBeTruthy();
   });
 
+  it('renders the loader instead of the empty message while loading with no items', () => {
+    render(
+      <EntityFeed
+        items={[]}
+        hasMore={false}
+        emptyMessageKey="home.feed.empty"
+        endMessageKey="home.feed.end"
+        loaderMessageKey="home.feed.loading"
+        loading
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toBe('Loading more...');
+    expect(screen.queryByText('Nothing here yet.')).toBeNull();
+    expect(screen.queryByText("You've reached the end.")).toBeNull();
+  });
+
+  it('renders the empty message when loading finishes with no items', () => {
+    render(
+      <EntityFeed
+        items={[]}
+        hasMore={false}
+        emptyMessageKey="home.feed.empty"
+        endMessageKey="home.feed.end"
+        loaderMessageKey="home.feed.loading"
+        loading={false}
+      />,
+    );
+    expect(screen.getByText('Nothing here yet.')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('renders a plain grid without a loader when not scrollable', () => {
     const { container } = render(
       <EntityFeed
@@ -378,5 +409,38 @@ describe('blog home landing', () => {
     const blogRequests = entityRequests(actions, 'blog/fetch_entity_list/pending');
     expect(blogRequests).toHaveLength(1);
     expect((blogRequests[0].meta as any)?.arg?.sort).toBe('id,desc');
+  });
+
+  it('shows the loader instead of the empty message while the first posts page is in flight', async () => {
+    getMock.mockImplementation((url: string) => (url.includes('/posts') ? new Promise(() => {}) : emptyResponse('other')));
+    const { store } = createStore();
+
+    renderHome(store);
+
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Loading more...'));
+    expect(screen.queryByText('Nothing here yet.')).toBeNull();
+    // The loader is the standalone in-flight state, not the infinite-scroll loader.
+    expect(screen.queryByTestId('infinite-scroll')).toBeNull();
+  });
+
+  it('requests posts and tags newest first by default', async () => {
+    getMock.mockImplementation((url: string) =>
+      url.includes('/posts') ? jsonResponse([buildPost(1)], lastPageLink('posts'), 1) : emptyResponse('tags'),
+    );
+    const { store, actions } = createStore();
+
+    renderHome(store);
+    expect(await screen.findByText('Post 1')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Tags' }));
+
+    await waitFor(() => {
+      expect(entityRequests(actions, 'tag/fetch_entity_list/pending')).toHaveLength(1);
+    });
+
+    const postSorts = entityRequests(actions, 'post/fetch_entity_list/pending').map(action => (action.meta as any)?.arg?.sort);
+    const tagSorts = entityRequests(actions, 'tag/fetch_entity_list/pending').map(action => (action.meta as any)?.arg?.sort);
+    expect(postSorts).toEqual(['id,desc']);
+    expect(tagSorts).toEqual(['id,desc']);
   });
 });
