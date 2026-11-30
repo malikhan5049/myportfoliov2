@@ -74,7 +74,7 @@ describe('service catalog', () => {
     // The form now offers data-backed selects and dimmed examples instead of free-text hints.
     cy.get('[data-cy="adminAppMenuLinks"]').should('have.attr', 'placeholder').and('contain', '[{').and('contain', 'example.com');
     cy.get('[data-cy="adminAppTags"]').should('have.attr', 'placeholder').and('contain', 'catalog');
-    cy.get('[data-cy="adminAppDeveloperName"]').should('be.visible').find('option[value=""]').should('exist');
+    cy.get('[data-cy="adminAppDeveloperName"]').should('be.visible').find('option').should('have.length.greaterThan', 1);
     cy.get('[data-cy="adminAppClassification"] option').contains('Add new…').should('exist');
 
     cy.get('[data-cy="adminAppTitle"]').clear();

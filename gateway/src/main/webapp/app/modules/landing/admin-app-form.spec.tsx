@@ -52,7 +52,7 @@ const translations = {
   'landing.admin.cancel': 'Cancel',
 };
 
-const MENU_LINKS = '[{"labelKey":"blogLanding.menu.posts","targetUrl":"/blog/posts"}]';
+const MENU_LINKS = '[{"label":"Docs","url":"https://example.com/docs"}]';
 
 // R34: same production shape as the landing spec — entities reducers under `gateway`, no root `appCard`.
 const createStore = (authorities: string[], cards: unknown[] = [], users: unknown[] = []) => {
@@ -269,5 +269,25 @@ describe('AdminAppForm', () => {
 
     expect(screen.getByLabelText('Menu links (JSON)').getAttribute('placeholder')).toContain('example.com');
     expect(screen.getByLabelText('Tags').getAttribute('placeholder')).toContain('catalog');
+  });
+
+  it('submits an existing classification after switching back from Add new', async () => {
+    const onCreated = vi.fn();
+    renderForm(['ROLE_ADMIN'], { onCreated, cards: [{ classification: 'Platform' }] });
+
+    const classification = screen.getByLabelText('Classification');
+    fireEvent.change(classification, { target: { value: '__add_new__' } });
+    fireEvent.change(classification, { target: { value: 'Platform' } });
+    expect(screen.queryByLabelText('New classification')).toBeNull();
+
+    type('Title', 'Back to platform');
+    type('Description', 'A description');
+    type('Target URL', 'https://example.com/tools');
+    type('Menu links (JSON)', MENU_LINKS);
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    expect(postMock.mock.calls[0][1].classification).toBe('Platform');
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
   });
 });
