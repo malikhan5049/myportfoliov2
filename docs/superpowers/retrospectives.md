@@ -7,20 +7,20 @@
 ### verify-claims-with-command-checks
 
 - **Statement:** Check a document's key factual claims against a command run before publishing them.
-- **Count:** 8 / threshold 2
+- **Count:** 9 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (open) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (open) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (open) · 2026-11-30 · Plan 4 · Continue · `#6bcba5` (open) · 2026-11-30 · Plan Ad-hoc · Went well · `#672b7b` (open) · 2026-11-30 · Plan Ad-hoc · Continue · `#377668` (open) · 2026-11-30 · Plan Ad-hoc · Stop · `#d9df35` (open) · 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Stop · `#f806e8` (open) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Went well · `#9e4832` (open) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Continue · `#f52b7e` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Continue · `#e6aee3` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#b9f797` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Continue · `#a8ea94` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Stop · `#05f7ae` (open)
-- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes backfilled from the pre-pipeline entry, scanned once; presented in the Plan 3 session-end batch and awaiting approval · links: 14 open, 0 materialized
+- **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (open) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (open) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (open) · 2026-11-30 · Plan 4 · Continue · `#6bcba5` (open) · 2026-11-30 · Plan Ad-hoc · Went well · `#672b7b` (open) · 2026-11-30 · Plan Ad-hoc · Continue · `#377668` (open) · 2026-11-30 · Plan Ad-hoc · Stop · `#d9df35` (open) · 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Stop · `#f806e8` (open) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Went well · `#9e4832` (open) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Continue · `#f52b7e` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Continue · `#e6aee3` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#b9f797` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Continue · `#a8ea94` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Stop · `#05f7ae` (open) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#98d779` (open) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#67d8f9` (open) · 2026-11-30 · Plan 7 · app-card-cover-upload · Continue · `#1c455e` (open)
+- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes backfilled from the pre-pipeline entry, scanned once; presented in the Plan 3 session-end batch and awaiting approval · links: 17 open, 0 materialized
 
 ### task-loop-then-branch-verification
 
 - **Statement:** Run each task through implement, review, and fix loops, then verify the whole branch before integrating it.
-- **Count:** 2 / threshold 2
+- **Count:** 3 / threshold 2
 - **Status:** ready
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-30 · Plan 4 · Went well · `#ad1891` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#865498` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from Plan 4; target proposed, not implemented; reached threshold at the Plan 6 analysis · links: 2 open, 0 materialized
+- **Sources:** 2026-11-30 · Plan 4 · Went well · `#ad1891` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#865498` (open) · 2026-11-30 · Plan 7 · app-card-cover-upload · Continue · `#3823ca` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from Plan 4; target proposed, not implemented; reached threshold at the Plan 6 analysis; matched again in Plan 7 · links: 3 open, 0 materialized
 
 ### suite-level-timeout-for-shared-setup
 
@@ -68,6 +68,26 @@
 - **Target:** `AGENTS.md` (repo root) — existing branch/PR rule
 - **Sources:** 2026-11-29 · Plan 1 · Stop · `#8bb733` (materialized)
 - **Meta:** first_seen 2026-11-29 · implementation_ref `AGENTS.md` § Git & PR workflow — branch/PR rule · notes mapped to an existing rule; no new implementation needed · links: 0 open, 1 materialized
+
+## 2026-11-30 · Plan 7 · app-card-cover-upload
+
+**Headline:** Added server-persisted cover-image uploads for catalog cards with admin-only editing, a widened column, default covers, and end-to-end size limits.
+
+**Went well:**
+
+- Caught a vacuous re-selection test by deleting the production line it claimed to guard, then strengthened it to fail without that line.
+- Derived the Spring Boot 4 codec property from the resolved jar's configuration metadata instead of guessing the key.
+- Replaced a Liquibase rollback-then-reapply assertion with deterministic rollback-only assertions after measuring the library's warm-JVM behaviour.
+
+**Continue:**
+
+- Verify framework property renames and reviewer claims with a command against the real artifact before changing code or config.
+- Run the affected integration tests independently after a delegated task reports green.
+
+**Stop:**
+
+- Reusing one Liquibase instance and warm database state for rollback-then-reapply assertions.
+- Encoding an absence check as a `fileExists` acceptance rule on a path known to be missing.
 
 ## 2026-11-30 · Plan 6 · admin-app-form-dropdowns
 
