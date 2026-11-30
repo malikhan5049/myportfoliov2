@@ -7,29 +7,11 @@
 ### verify-claims-with-command-checks
 
 - **Statement:** Check a document's key factual claims against a command run before publishing them.
-- **Count:** 2 / threshold 2
+- **Count:** 3 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (open) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (open) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (open)
-- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes backfilled from the pre-pipeline entry, scanned once; presented in the Plan 3 session-end batch and awaiting approval · links: 3 open, 0 materialized
-
-### apply-retro-guidance-before-planning
-
-- **Statement:** Apply the existing retrospective guidance before planning, and hold documentation changes to the verified minimum.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-29 · Plan 2 · Continue · `#af509b` (open)
-- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes backfilled from the pre-pipeline entry, scanned once · links: 1 open, 0 materialized
-
-### keep-docs-requests-to-their-own-scope
-
-- **Statement:** Keep a docs-only request inside its own scope instead of bundling hooks, plugins, or per-service rules into it.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-29 · Plan 2 · Stop · `#05d16a` (open)
-- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes backfilled from the pre-pipeline entry, scanned once · links: 1 open, 0 materialized
+- **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (open) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (open) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (open) · 2026-11-30 · Plan 4 · Continue · `#6bcba5` (open)
+- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes backfilled from the pre-pipeline entry, scanned once; presented in the Plan 3 session-end batch and awaiting approval · links: 4 open, 0 materialized
 
 ### ground-docs-in-repo-facts
 
@@ -48,6 +30,24 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-29 · Plan 3 · Continue · `#e88365` (open)
 - **Meta:** first_seen 2026-11-29 · implementation_ref — · notes new from Plan 3; target proposed, not implemented · links: 1 open, 0 materialized
+
+### task-loop-then-branch-verification
+
+- **Statement:** Run each task through implement, review, and fix loops, then verify the whole branch before integrating it.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Plan 4 · Went well · `#ad1891` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from Plan 4; target proposed, not implemented · links: 1 open, 0 materialized
+
+### suite-level-timeout-for-shared-setup
+
+- **Statement:** Raise the timeout for a whole test suite when every test in the file pays the same setup cost, instead of patching one test at a time.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Plan 4 · Stop · `#9cb231` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from Plan 4; target proposed, not implemented · links: 1 open, 0 materialized
 
 ## Materialized lessons
 
@@ -68,6 +68,19 @@
 - **Target:** `AGENTS.md` (repo root) — existing branch/PR rule
 - **Sources:** 2026-11-29 · Plan 1 · Stop · `#8bb733` (materialized)
 - **Meta:** first_seen 2026-11-29 · implementation_ref `AGENTS.md` § Git & PR workflow — branch/PR rule · notes mapped to an existing rule; no new implementation needed · links: 0 open, 1 materialized
+
+## 2026-11-30 · Plan 4 · gateway-service-catalog
+
+**Headline:** Built and verified a gateway service-catalog landing page across 12 tasks with generated entities, widgets, and federation menus.
+
+**Went well:**
+- Ran each of the 12 tasks through implement, review, and fix commits, then verified the whole branch before merging main.
+
+**Continue:**
+- Verify factual claims with direct commands in the worktree, including the committed lockfile and the layout opt-out, before pushing.
+
+**Stop:**
+- Raising a single test timeout when every test in the file pays the same setup cost.
 
 ## 2026-11-29 · Plan 3 · retro-lesson-pipeline
 
