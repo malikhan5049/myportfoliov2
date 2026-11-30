@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
 import { Translate, ValidatedField, ValidatedForm, translate } from 'react-jhipster';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -7,7 +7,10 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { createEntity } from 'app/entities/app-card/app-card.reducer';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 import { Authority } from 'app/shared/jhipster/constants';
+import { getUsers } from 'app/shared/reducers/user-management';
 import { convertDateTimeToServer, displayDefaultDateTime } from 'app/shared/util/date-utils';
+
+import { ADD_NEW_CLASSIFICATION, collectClassifications, userDisplayName } from './admin-app-form.utils';
 
 export interface AdminAppFormProps {
   onClose: () => void;
@@ -100,11 +103,21 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
   const dispatch = useAppDispatch();
   const account = useAppSelector(state => state.authentication.account);
   const errorMessage = useAppSelector(state => state.gateway.appCard.errorMessage);
+  const cards = useAppSelector(state => state.gateway.appCard.entities ?? []);
+  const users = useAppSelector(state => state.userManagement.users ?? []);
+  const classifications = collectClassifications(cards);
+  const isAdmin = account?.authorities?.includes(Authority.ADMIN) ?? false;
   // Freeze the starting values: ValidatedForm resets whenever the defaultValues identity changes.
   const [defaultValues] = useState(buildDefaultValues);
   const [createFailed, setCreateFailed] = useState(false);
+  const [addingClassification, setAddingClassification] = useState(false);
 
-  const isAdmin = account?.authorities?.includes(Authority.ADMIN) ?? false;
+  useEffect(() => {
+    if (isAdmin) {
+      void dispatch(getUsers({}));
+    }
+  }, [dispatch, isAdmin]);
+
   if (!isAdmin) {
     return null;
   }
@@ -112,11 +125,13 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
   const saveEntity = async (values: Record<string, any>) => {
     const menuLinks = values.menuLinks?.trim();
     const setupMinutes = values.setupMinutes?.toString().trim();
+    const classification =
+      values.classification === ADD_NEW_CLASSIFICATION ? values.classificationCustom?.trim() : values.classification?.trim();
 
     const entity: IAppCard = {
       title: values.title?.trim(),
       description: values.description?.trim(),
-      classification: values.classification?.trim(),
+      classification,
       targetUrl: values.targetUrl?.trim(),
       // Cards published from the catalog always link to an external, absolute URL.
       internal: false,
@@ -182,9 +197,34 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             id="landing-admin-classification"
             name="classification"
             data-cy="adminAppClassification"
-            type="text"
+            inputTag="select"
+            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+              setAddingClassification(event.target.value === ADD_NEW_CLASSIFICATION)
+            }
             validate={{ required: requiredRule() }}
-          />
+          >
+            <option key="select" value="">
+              {translate('landing.admin.fields.classificationSelect')}
+            </option>
+            {classifications.map(classification => (
+              <option key={classification} value={classification}>
+                {classification}
+              </option>
+            ))}
+            <option key="add-new" value={ADD_NEW_CLASSIFICATION}>
+              {translate('landing.admin.fields.classificationAddNew')}
+            </option>
+          </ValidatedField>
+          {addingClassification ? (
+            <ValidatedField
+              label={translate('landing.admin.fields.classificationCustom')}
+              id="landing-admin-classification-custom"
+              name="classificationCustom"
+              data-cy="adminAppClassificationCustom"
+              type="text"
+              validate={{ required: requiredRule() }}
+            />
+          ) : null}
           <ValidatedField
             label={translate('landing.admin.fields.targetUrl')}
             id="landing-admin-target-url"
@@ -203,6 +243,7 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             name="menuLinks"
             data-cy="adminAppMenuLinks"
             inputTag="textarea"
+            placeholder={translate('landing.admin.fields.menuLinksPlaceholder')}
             validate={{
               validate: (value: unknown) => isMenuLinksJson(value) || translate('landing.admin.errors.menuLinks'),
             }}
@@ -213,14 +254,24 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             name="tags"
             data-cy="adminAppTags"
             type="text"
+            placeholder={translate('landing.admin.fields.tagsPlaceholder')}
           />
           <ValidatedField
             label={translate('landing.admin.fields.developerName')}
             id="landing-admin-developer-name"
             name="developerName"
             data-cy="adminAppDeveloperName"
-            type="text"
-          />
+            inputTag="select"
+          >
+            <option key="none" value="">
+              {translate('landing.admin.fields.developerNone')}
+            </option>
+            {users.map(user => (
+              <option key={user.login} value={user.login}>
+                {userDisplayName(user)}
+              </option>
+            ))}
+          </ValidatedField>
           <ValidatedField
             label={translate('landing.admin.fields.setupMinutes')}
             id="landing-admin-setup-minutes"

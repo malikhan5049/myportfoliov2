@@ -6,8 +6,10 @@ import { ReducersMapObject, combineReducers, configureStore } from '@reduxjs/too
 import { TranslatorContext } from 'react-jhipster';
 
 import entitiesReducers from 'app/entities/reducers';
+import { getEntities as getAppCards } from 'app/entities/app-card/app-card.reducer';
 import sharedReducers from 'app/shared/reducers';
 import { getAccount } from 'app/shared/reducers/authentication';
+import { getUsers } from 'app/shared/reducers/user-management';
 
 const { getMock, postMock } = vi.hoisted(() => ({ getMock: vi.fn(), postMock: vi.fn() }));
 
@@ -25,6 +27,12 @@ const translations = {
   'landing.admin.fields.title': 'Title',
   'landing.admin.fields.description': 'Description',
   'landing.admin.fields.classification': 'Classification',
+  'landing.admin.fields.classificationSelect': 'Select classification',
+  'landing.admin.fields.classificationAddNew': 'Add new…',
+  'landing.admin.fields.classificationCustom': 'New classification',
+  'landing.admin.fields.developerNone': 'None',
+  'landing.admin.fields.menuLinksPlaceholder': '[{"label":"Docs","url":"https://example.com/docs"}]',
+  'landing.admin.fields.tagsPlaceholder': 'catalog, gateway, onboarding',
   'landing.admin.fields.targetUrl': 'Target URL',
   'landing.admin.fields.menuLinks': 'Menu links (JSON)',
   'landing.admin.fields.tags': 'Tags',
@@ -47,7 +55,7 @@ const translations = {
 const MENU_LINKS = '[{"labelKey":"blogLanding.menu.posts","targetUrl":"/blog/posts"}]';
 
 // R34: same production shape as the landing spec — entities reducers under `gateway`, no root `appCard`.
-const createStore = (authorities: string[]) => {
+const createStore = (authorities: string[], cards: unknown[] = [], users: unknown[] = []) => {
   const store = configureStore({
     reducer: combineReducers({
       ...sharedReducers,
@@ -55,12 +63,17 @@ const createStore = (authorities: string[]) => {
     }),
   });
   store.dispatch({ type: getAccount.fulfilled.type, payload: { data: { activated: true, authorities } } });
+  store.dispatch({ type: getAppCards.fulfilled.type, payload: { data: cards, headers: {} } });
+  store.dispatch({ type: getUsers.fulfilled.type, payload: { data: users } });
   return store;
 };
 
-const renderForm = (authorities: string[] = ['ROLE_USER', 'ROLE_ADMIN'], { onClose = vi.fn(), onCreated = vi.fn() } = {}) =>
+const renderForm = (
+  authorities: string[] = ['ROLE_USER', 'ROLE_ADMIN'],
+  { onClose = vi.fn(), onCreated = vi.fn(), cards = [], users = [] } = {},
+) =>
   render(
-    <Provider store={createStore(authorities)}>
+    <Provider store={createStore(authorities, cards, users)}>
       <AdminAppForm onClose={onClose} onCreated={onCreated} />
     </Provider>,
   );
@@ -70,7 +83,8 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 const fillRequiredFields = (targetUrl: string, menuLinks = MENU_LINKS) => {
   type('Title', 'Release notes');
   type('Description', 'Every release your account can read');
-  type('Classification', 'Productivity');
+  fireEvent.change(screen.getByLabelText('Classification'), { target: { value: '__add_new__' } });
+  type('New classification', 'Productivity');
   type('Target URL', targetUrl);
   type('Menu links (JSON)', menuLinks);
 };
@@ -214,5 +228,46 @@ describe('AdminAppForm', () => {
     expect(onClose).toHaveBeenCalled();
     expect(onCreated).not.toHaveBeenCalled();
     expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it('offers distinct existing classifications from the loaded cards', () => {
+    renderForm(['ROLE_ADMIN'], { cards: [{ classification: 'Platform' }, { classification: ' Data ' }, { classification: 'Data' }] });
+
+    const options = Array.from(screen.getByLabelText('Classification').querySelectorAll('option'));
+    expect(options.map(option => option.textContent)).toEqual(['Select classification', 'Data', 'Platform', 'Add new…']);
+  });
+
+  it('clears a chosen classification when switching to Add new', () => {
+    renderForm(['ROLE_ADMIN'], { cards: [{ classification: 'Platform' }] });
+
+    fireEvent.change(screen.getByLabelText('Classification'), { target: { value: 'Platform' } });
+    fireEvent.change(screen.getByLabelText('Classification'), { target: { value: '__add_new__' } });
+
+    expect((screen.getByLabelText('New classification') as HTMLInputElement).value).toBe('');
+  });
+
+  it('offers system users in the developer select and saves the login', async () => {
+    const onCreated = vi.fn();
+    renderForm(['ROLE_ADMIN'], {
+      onCreated,
+      users: [{ login: 'admin' }, { login: 'jdoe', firstName: 'Jane', lastName: 'Doe' }],
+    });
+
+    const options = Array.from(screen.getByLabelText('Developer').querySelectorAll('option'));
+    expect(options.map(option => option.textContent)).toEqual(['None', 'admin', 'Jane Doe']);
+    fireEvent.change(screen.getByLabelText('Developer'), { target: { value: 'jdoe' } });
+    fillRequiredFields('https://example.com/tools');
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    expect(postMock.mock.calls[0][1].developerName).toBe('jdoe');
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+  });
+
+  it('shows example placeholders for menu links and tags', () => {
+    renderForm();
+
+    expect(screen.getByLabelText('Menu links (JSON)').getAttribute('placeholder')).toContain('example.com');
+    expect(screen.getByLabelText('Tags').getAttribute('placeholder')).toContain('catalog');
   });
 });
