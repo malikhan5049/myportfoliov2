@@ -132,4 +132,26 @@ describe('AppCard', () => {
     expect(container.querySelector('.app-card-tag')).toBeNull();
     expect(screen.getByText('No tags')).toBeTruthy();
   });
+
+  it('adds an accent class only for known service keys', () => {
+    const blog = renderCard({ ...baseCard, serviceKey: 'blog' });
+    expect(blog.container.querySelector('.app-card')!.classList.contains('app-card--blog')).toBe(true);
+
+    blog.unmount();
+
+    const store = renderCard({ ...baseCard, serviceKey: 'store' });
+    expect(store.container.querySelector('.app-card')!.classList.contains('app-card--store')).toBe(true);
+
+    store.unmount();
+
+    const unknown = renderCard({ ...baseCard, serviceKey: '../evil' });
+    const cardClasses = Array.from(unknown.container.querySelector('.app-card')!.classList);
+    expect(cardClasses.filter(name => name.startsWith('app-card--'))).toEqual([]);
+  });
+
+  it('wraps the avatar for the accent disc and keeps the cover framed', () => {
+    const { container } = renderCard(baseCard);
+    expect(container.querySelector('.app-card-avatar-wrap .app-card-avatar')).not.toBeNull();
+    expect(container.querySelector('.app-card-cover-wrap .app-card-cover')).not.toBeNull();
+  });
 });

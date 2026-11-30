@@ -29,10 +29,14 @@ const parseTags = (tags?: string | null): string[] =>
 
 const linkRel = (internal?: boolean) => (internal ? undefined : 'noopener noreferrer');
 
+const ACCENT_KEYS = ['blog', 'store'] as const;
+
 export function AppCard({ card, bookmark, menu, footer }: AppCardProps) {
   const tags = parseTags(card.tags);
   const href = card.targetUrl || '#';
   const rel = linkRel(card.internal);
+  const accentKey = ACCENT_KEYS.find(key => key === card.serviceKey?.toLowerCase());
+  const articleClass = `app-card${accentKey ? ` app-card--${accentKey}` : ''}`;
 
   const metadata: React.ReactNode[] = [];
   if (card.addedDate) {
@@ -57,9 +61,11 @@ export function AppCard({ card, bookmark, menu, footer }: AppCardProps) {
   }
 
   return (
-    <article className="app-card" data-cy="appCard">
+    <article className={articleClass} data-cy="appCard">
       <header className="app-card-header">
-        <img className="app-card-avatar" src={card.developerAvatarUrl || DEFAULT_AVATAR_SRC} alt="" />
+        <span className="app-card-avatar-wrap">
+          <img className="app-card-avatar" src={card.developerAvatarUrl || DEFAULT_AVATAR_SRC} alt="" />
+        </span>
         <span
           className={`app-card-source-badge app-card-source-badge--${card.internal ? 'internal' : 'external'}`}
           data-cy="appCard-sourceBadge"
