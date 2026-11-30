@@ -33,10 +33,12 @@
 ### Task 1: Form option helpers
 
 **Files:**
+
 - Create: `gateway/src/main/webapp/app/modules/landing/admin-app-form.utils.ts`
 - Test: `gateway/src/main/webapp/app/modules/landing/admin-app-form.utils.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `IAppCard` from `app/shared/model/app-card.model`; `IUser` from `app/shared/model/user.model`.
 - Produces:
   - `ADD_NEW_CLASSIFICATION: string` — literal `'__add_new__'`.
@@ -57,7 +59,7 @@ describe('collectClassifications', () => {
         { classification: 'Data' },
         { classification: '  ' },
         { classification: undefined },
-      ] as Parameters<typeof collectClassifications>[0])
+      ] as Parameters<typeof collectClassifications>[0]),
     ).toEqual(['Data', 'Platform']);
   });
 
@@ -107,11 +109,13 @@ git commit -m "test: add admin form option helpers"
 ### Task 2: Wire the form and i18n copy
 
 **Files:**
+
 - Modify: `gateway/src/main/webapp/i18n/en/landing.json:22-36`
 - Modify: `gateway/src/main/webapp/app/modules/landing/admin-app-form.tsx:1-10,99-110,180-223`
 - Test: `gateway/src/main/webapp/app/modules/landing/admin-app-form.i18n.spec.ts`
 
 **Interfaces:**
+
 - Consumes: all three exports from Task 1; `getUsers` from `app/shared/reducers/user-management`; `useFormContext` from `react-hook-form`.
 - Produces: `ClassificationField` (local component in `admin-app-form.tsx`) rendered as a direct child of `ValidatedForm`; no new exported APIs.
 
@@ -145,6 +149,7 @@ Expected: FAIL because the keys are missing.
 - [ ] **Step 3: Add the i18n keys**
 
 Add to `landing.admin.fields` in `gateway/src/main/webapp/i18n/en/landing.json`:
+
 - `classificationSelect`: `"Select classification"`
 - `classificationAddNew`: `"Add new…"`
 - `developerNone`: `"None"`
@@ -161,6 +166,7 @@ Expected: PASS, 2 tests.
 - [ ] **Step 5: Add the form data sources**
 
 In `admin-app-form.tsx`, add `useEffect` to the React import, import `getUsers` from `app/shared/reducers/user-management`, and import `ADD_NEW_CLASSIFICATION`, `collectClassifications`, `userDisplayName` from `./admin-app-form.utils`. Inside `AdminAppForm`, **before** the `if (!isAdmin) return null;` guard, add:
+
 - `const cards = useAppSelector(state => state.gateway.appCard.entities ?? []);`
 - `const users = useAppSelector(state => state.userManagement.users ?? []);`
 - `const classifications = collectClassifications(cards);`
@@ -171,6 +177,7 @@ Keep `defaultValues`, `saveEntity`, all existing validators, and the submit mapp
 - [ ] **Step 6: Add the classification select component**
 
 Define `ClassificationField` in `admin-app-form.tsx` above `AdminAppForm`, taking `{ options }: { options: string[] }`. It must:
+
 - Use `const { setValue } = useFormContext();` and local `const [adding, setAdding] = useState(false);`.
 - Render a `ValidatedField` with `inputTag="select"`, `name="classification"`, `id="landing-admin-classification"`, `data-cy="adminAppClassification"`, `validate={{ required: requiredRule() }}`, and option children: empty value labelled `landing.admin.fields.classificationSelect`, one option per `options` value, and a final option with `value={ADD_NEW_CLASSIFICATION}` labelled `landing.admin.fields.classificationAddNew`.
 - On select change: when the value is `ADD_NEW_CLASSIFICATION`, call `setValue('classification', '', { shouldValidate: true })` and `setAdding(true)`; otherwise `setValue('classification', value, { shouldValidate: true })` and `setAdding(false)`.
@@ -181,6 +188,7 @@ Render `<ClassificationField options={classifications} />` as a direct child of 
 - [ ] **Step 7: Replace the developer field and add placeholders**
 
 In the same `ValidatedForm`:
+
 - Replace the developer input (lines 217-223) with a `ValidatedField` using `inputTag="select"`, `name="developerName"`, `id="landing-admin-developer-name"`, `data-cy="adminAppDeveloperName"`, no validator, and option children: empty value labelled `landing.admin.fields.developerNone`, then one option per user with `value={user.login}` and label `userDisplayName(user)`.
 - Add `placeholder={translate('landing.admin.fields.menuLinksPlaceholder')}` to the menu-links field (lines 200-209).
 - Add `placeholder={translate('landing.admin.fields.tagsPlaceholder')}` to the tags field (lines 210-216).
@@ -188,6 +196,7 @@ In the same `ValidatedForm`:
 - [ ] **Step 8: Verify build and unit tests**
 
 Run from the repo root:
+
 - `npm run webapp:test --workspace gateway`
 - `npm run lint --workspace gateway`
 
@@ -205,15 +214,18 @@ git commit -m "feat: add data-backed selects and hints to admin app form"
 ### Task 3: Update Cypress coverage
 
 **Files:**
+
 - Modify: `gateway/src/test/javascript/cypress/e2e/catalog/catalog.cy.ts:69-82`
 
 **Interfaces:**
+
 - Consumes: `data-cy` ids from Task 2 — `adminAppClassification`, `adminAppClassificationCustom`, `adminAppDeveloperName`, `adminAppMenuLinks`, `adminAppTags`.
 - Produces: no new APIs.
 
 - [ ] **Step 1: Write the failing e2e assertions**
 
 In the existing test, after `cy.get('[data-cy="adminAppTitle"]').should('be.visible');` (line 71), add assertions that:
+
 - `adminAppMenuLinks` has a `placeholder` containing `[{` and `example.com`.
 - `adminAppTags` has a `placeholder` containing `catalog`.
 - `adminAppDeveloperName` is visible and has an option with empty value.
