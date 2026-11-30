@@ -4,7 +4,7 @@ Repo-wide guidance for AI agents working in this repository. Per-service detail 
 
 ## Architecture
 
-JHipster microservices monorepo built with npm workspaces, generated from `reactive-mf.jdl` (repo root). Every app is reactive (Spring WebFlux) and builds with Gradle. Auth is OAuth2 via Keycloak; service discovery uses Consul.
+JHipster microservices monorepo built with npm workspaces, originally scaffolded from `reactive-mf.jdl` (repo root). Every app is reactive (Spring WebFlux) and builds with Gradle. Auth is OAuth2 via Keycloak; service discovery uses Consul.
 
 | App       | Kind                          | HTTP port | Webapp dev port | Database   | Entities        |
 | --------- | ----------------------------- | --------- | --------------- | ---------- | --------------- |
@@ -14,9 +14,11 @@ JHipster microservices monorepo built with npm workspaces, generated from `react
 
 Infrastructure via Docker Compose (`docker-compose/docker-compose.yml`): Consul 8500, Keycloak 9080 (HTTPS 9443).
 
-## Source of truth
+## Source of truth and entity generation
 
-`reactive-mf.jdl` drives generation; each app's `.yo-rc.json` holds its generator config. Never hand-edit generated code — change the JDL and regenerate instead.
+`reactive-mf.jdl` and each app's `.yo-rc.json` record the original scaffold only. Never modify the JDL to add entities, and never regenerate an app from it — regeneration overwrites local work.
+
+To add a new entity, always use the JHipster **entity sub-generator** (`jhipster entity <Name>` in the owning app; load the `jhipster-add-entity` skill first). Its JDL-import/regeneration default does not apply here — this repo rule wins. Never hand-write the generated layers as a substitute for generation; use the generator's needles for follow-up changes. For gateway-owned data, generate in `gateway` (PostgreSQL + Liquibase); the microservices have no SQL/Liquibase.
 
 ## Commands
 

@@ -20,7 +20,7 @@
     "clientFramework": "react",
     "creationTimestamp": 1703267314559,
     "devServerPort": null,
-    "entities": [],
+    "entities": ["AppCard"],
     "jhipsterVersion": "9.4.0",
     "jwtSecretKey": "NDI5OTU4MWE4NDkxMmIzNzBlYjU2MGQzZjJiMzFhMjgzMWI1MWVkMzQ2NTI5ZWM1OGNhYzYxODljYWMyNjgxYmE3OTcwM2UzMWI1MzA1ZGE3Y2I1ZWY3NzNkYmVmMzBjYzA2MzU1M2M2MWI1NWI3OTgyNDY3ZTMzMmE1YTVkMDk=",
     "languages": ["en"],
@@ -40,6 +40,7 @@
     "serverPort": 8080,
     "serviceDiscoveryType": "consul",
     "skipCommitHook": true,
-    "testFrameworks": ["cypress"]
+    "testFrameworks": ["cypress"],
+    "defaultCommand": "app"
   }
 }

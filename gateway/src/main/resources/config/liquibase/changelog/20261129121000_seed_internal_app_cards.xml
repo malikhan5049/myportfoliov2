@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Seeds the internal service cards (blog, store) shown on the signed-in catalog.
+        Fixed ids and idempotent preconditions keep reruns from duplicating rows.
+
+        The dev profile also loads generator faker rows (liquibase context "faker"), whose ids 1 and 2
+        would collide with the fixed seed ids. The first changeset clears the table before inserting,
+        so a fresh dev database ends up with exactly the two internal cards. The delete is skipped by
+        the precondition on every later run, so it never touches cards created after the seed.
+
+        added_date uses a raw timestamp literal (not valueDate) because Liquibase's valueDate goes
+        through JDBC setTimestamp in the JVM timezone, while R2DBC stores and reads Instant as UTC.
+    -->
+    <changeSet id="20261129121000-1" author="jhipster">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM app_card WHERE service_key = 'blog'</sqlCheck>
+        </preConditions>
+        <delete tableName="app_card"/>
+        <insert tableName="app_card">
+            <column name="id" valueNumeric="1"/>
+            <column name="title" value="Blog"/>
+            <column name="description" value="Central blog with posts and tags for the portfolio."/>
+            <column name="classification" value="Platform"/>
+            <column name="tags" value="blog,posts,tags"/>
+            <column name="internal" valueBoolean="true"/>
+            <column name="service_key" value="blog"/>
+            <column name="developer_name" value="Portfolio Team"/>
+            <column name="target_url" value="/blog"/>
+            <column name="added_date" valueComputed="'2026-11-29 00:00:00'::timestamp"/>
+            <column name="setup_minutes" valueNumeric="5"/>
+            <column name="upvotes" valueNumeric="128"/>
+            <column name="downvotes" valueNumeric="3"/>
+            <column name="comment_count" valueNumeric="12"/>
+            <column name="impressions" valueNumeric="1204"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261129121000-2" author="jhipster">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM app_card WHERE service_key = 'store'</sqlCheck>
+        </preConditions>
+        <insert tableName="app_card">
+            <column name="id" valueNumeric="2"/>
+            <column name="title" value="Store"/>
+            <column name="description" value="Product catalog microservice backed by MongoDB."/>
+            <column name="classification" value="Data"/>
+            <column name="tags" value="store,products,mongodb"/>
+            <column name="internal" valueBoolean="true"/>
+            <column name="service_key" value="store"/>
+            <column name="developer_name" value="Portfolio Team"/>
+            <column name="target_url" value="/store"/>
+            <column name="added_date" valueComputed="'2026-11-29 00:00:00'::timestamp"/>
+            <column name="setup_minutes" valueNumeric="4"/>
+            <column name="upvotes" valueNumeric="96"/>
+            <column name="downvotes" valueNumeric="2"/>
+            <column name="comment_count" valueNumeric="8"/>
+            <column name="impressions" valueNumeric="887"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

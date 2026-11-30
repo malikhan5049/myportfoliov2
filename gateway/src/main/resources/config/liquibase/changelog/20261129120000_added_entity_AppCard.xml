@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Added the entity AppCard.
+    -->
+    <changeSet id="20261129120000-1" author="jhipster">
+        <createTable tableName="app_card">
+            <column name="id" type="bigint" autoIncrement="true" startWith="1500">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="title" type="varchar(255)">
+                <constraints nullable="false" />
+            </column>
+            <column name="description" type="varchar(280)">
+                <constraints nullable="false" />
+            </column>
+            <column name="classification" type="varchar(255)">
+                <constraints nullable="false" />
+            </column>
+            <column name="tags" type="varchar(255)">
+                <constraints nullable="true" />
+            </column>
+            <column name="internal" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="service_key" type="varchar(255)">
+                <constraints nullable="true" />
+            </column>
+            <column name="developer_name" type="varchar(255)">
+                <constraints nullable="true" />
+            </column>
+            <column name="developer_avatar_url" type="varchar(255)">
+                <constraints nullable="true" />
+            </column>
+            <column name="cover_image_url" type="varchar(255)">
+                <constraints nullable="true" />
+            </column>
+            <column name="target_url" type="varchar(255)">
+                <constraints nullable="false" />
+            </column>
+            <column name="repo_url" type="varchar(255)">
+                <constraints nullable="true" />
+            </column>
+            <column name="app_store_url" type="varchar(255)">
+                <constraints nullable="true" />
+            </column>
+            <column name="menu_links" type="${clobType}">
+                <constraints nullable="true" />
+            </column>
+            <column name="added_date" type="${datetimeType}">
+                <constraints nullable="false" />
+            </column>
+            <column name="setup_minutes" type="integer">
+                <constraints nullable="true" />
+            </column>
+            <column name="upvotes" type="integer" defaultValueComputed="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="downvotes" type="integer" defaultValueComputed="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="comment_count" type="integer" defaultValueComputed="0">
+                <constraints nullable="false" />
+            </column>
+            <column name="impressions" type="integer" defaultValueComputed="0">
+                <constraints nullable="false" />
+            </column>
+            <!-- jhipster-needle-liquibase-add-column - JHipster will add columns here -->
+        </createTable>
+        <dropDefaultValue tableName="app_card" columnName="added_date" columnDataType="${datetimeType}"/>
+    </changeSet>
+
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+    <!--
+        Load sample data generated with Faker.js
+        - This data can be easily edited using a CSV editor (or even MS Excel) and
+          is located in the 'src/main/resources/config/liquibase/fake-data' directory
+        - By default this data is applied when running with the JHipster 'dev' profile.
+          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
+          Spring Boot configuration key.
+    -->
+    <changeSet id="20261129120000-1-data" author="jhipster" context="faker">
+        <loadData
+                  file="../fake-data/app_card.csv"
+                  relativeToChangelogFile="true"
+                  separator=";"
+                  tableName="app_card"
+                  usePreparedStatements="true">
+            <column name="id" type="numeric"/>
+            <column name="title" type="string"/>
+            <column name="description" type="string"/>
+            <column name="classification" type="string"/>
+            <column name="tags" type="string"/>
+            <column name="internal" type="boolean"/>
+            <column name="service_key" type="string"/>
+            <column name="developer_name" type="string"/>
+            <column name="developer_avatar_url" type="string"/>
+            <column name="cover_image_url" type="string"/>
+            <column name="target_url" type="string"/>
+            <column name="repo_url" type="string"/>
+            <column name="app_store_url" type="string"/>
+            <column name="menu_links" type="clob"/>
+            <column name="added_date" type="date"/>
+            <column name="setup_minutes" type="numeric"/>
+            <column name="upvotes" type="numeric"/>
+            <column name="downvotes" type="numeric"/>
+            <column name="comment_count" type="numeric"/>
+            <column name="impressions" type="numeric"/>
+            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
+        </loadData>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,258 @@
+// Service catalog card. Colours come exclusively from Bootstrap CSS variables so the
+// card follows the active `data-bs-theme` (light or dark) without extra overrides.
+.app-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out;
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--bs-secondary-border-subtle);
+    box-shadow: var(--bs-box-shadow-sm);
+  }
+}
+
+.app-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem 0.5rem;
+}
+
+.app-card-avatar {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--bs-secondary-bg);
+}
+
+.app-card-source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--bs-border-radius-pill);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
+}
+
+.app-card-source-badge--internal {
+  background-color: rgba(var(--bs-primary-rgb), 0.12);
+  color: var(--bs-primary-text-emphasis);
+}
+
+.app-card-source-badge--external {
+  background-color: rgba(var(--bs-info-rgb), 0.12);
+  color: var(--bs-info-text-emphasis);
+}
+
+.app-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.app-card-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--bs-border-radius-pill);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-link-color);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--bs-link-hover-color);
+    text-decoration: underline;
+  }
+}
+
+// Fixed height keeps every card in a row aligned, whatever the title length.
+.app-card-title-band {
+  display: flex;
+  align-items: center;
+  min-height: 3.25rem;
+  padding: 0 0.75rem 0.5rem;
+}
+
+.app-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.app-card-title-link {
+  color: var(--bs-emphasis-color);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--bs-link-color);
+    text-decoration: underline;
+  }
+}
+
+.app-card-tags-block {
+  padding: 0 0.75rem 0.5rem;
+}
+
+.app-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-card-tag {
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--bs-border-radius-sm);
+  font-size: 0.75rem;
+  background-color: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+}
+
+.app-card-tags-empty {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+
+.app-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 0.75rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+
+.app-card-meta-separator {
+  color: var(--bs-secondary-color);
+}
+
+.app-card-cover-wrap {
+  margin-top: auto;
+}
+
+.app-card-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background-color: var(--bs-secondary-bg);
+}
+
+.app-card-footer {
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--bs-border-color);
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+
+// Kebab disclosure. react-bootstrap's `Dropdown` supplies the behaviour (outside click, Escape, Tab-away,
+// ArrowUp/ArrowDown roving focus, `aria-expanded`/`aria-haspopup`); only the visuals live here, and they use
+// Bootstrap variables only so the popover keeps a perceivable edge over the card in light *and* dark themes
+// (R28: no hardcoded `rgba()`, no `--bs-body-bg` surface identical to the card).
+.card-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.card-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+
+  // react-bootstrap marks the toggle as a `.dropdown-toggle`; drop Bootstrap's caret.
+  &::after {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
+}
+
+.card-menu-toggle:hover,
+.card-menu-toggle:focus-visible,
+.card-menu--open .card-menu-toggle {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.card-menu-list {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 20;
+  min-width: 11rem;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+  box-shadow: var(--bs-box-shadow);
+}
+
+.card-menu-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.85rem;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.card-menu-link:hover,
+.card-menu-link:focus-visible,
+.card-menu-link:active {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-emphasis-color);
+  text-decoration: none;
+}
+
+// Rendered inside `.card-menu-list`, so it inherits the popover surface instead of drawing its own.
+.card-menu-empty {
+  margin: 0;
+  padding: 0.4rem 0.85rem;
+  color: var(--bs-secondary-color);
+  white-space: nowrap;
+}

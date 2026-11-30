@@ -1,0 +1,160 @@
+{
+  "landing": {
+    "title": "Service catalog",
+    "subtitle": "Every service your account can reach, in one place",
+    "bar": {
+      "search": "Search",
+      "searchPlaceholder": "Search by name, tag or developer",
+      "classification": "Classification",
+      "allClassifications": "All classifications",
+      "view": "View",
+      "viewCards": "Cards",
+      "viewTable": "Table",
+      "settings": "Display settings",
+      "refresh": "Refresh",
+      "clearFilters": "Clear filters",
+      "empty": "No service matches your filters",
+      "addService": "Add service"
+    },
+    "admin": {
+      "title": "Add a service",
+      "subtitle": "Publish a card to the catalog",
+      "fields": {
+        "title": "Title",
+        "description": "Description",
+        "classification": "Classification",
+        "targetUrl": "Target URL",
+        "menuLinks": "Menu links (JSON)",
+        "tags": "Tags",
+        "developerName": "Developer",
+        "setupMinutes": "Setup minutes",
+        "addedDate": "Added on",
+        "upvotes": "Upvotes",
+        "downvotes": "Downvotes",
+        "commentCount": "Comments",
+        "impressions": "Views"
+      },
+      "errors": {
+        "required": "This field is required",
+        "maxLength": "Keep this under {{ max }} characters",
+        "targetUrl": "Enter an absolute URL, for example https://example.com",
+        "menuLinks": "Menu links must be a JSON array or object",
+        "number": "Enter a whole number",
+        "negative": "Enter zero or more",
+        "createFailed": "Could not create the service. Review the fields and try again."
+      },
+      "cancel": "Cancel",
+      "submit": "Create service"
+    },
+    "feed": {
+      "loading": "Loading services..."
+    },
+    "card": {
+      "internal": "Internal",
+      "external": "External",
+      "open": "Open service",
+      "details": "Details",
+      "repository": "Repository",
+      "appStore": "App store",
+      "setupTime": "{{ minutes }} min setup",
+      "addedOn": "Added {{ date }}",
+      "tags": "Tags",
+      "noTags": "No tags",
+      "menuLinks": "Menu",
+      "noMenuLinks": "No menu links"
+    },
+    "engagement": {
+      "upvote": "Upvote",
+      "downvote": "Downvote",
+      "comments": "Comments",
+      "impressions": "Views",
+      "share": "Copy link",
+      "copied": "Link copied",
+      "copyFailed": "Could not copy the link",
+      "bookmark": "Bookmark",
+      "removeBookmark": "Remove bookmark",
+      "commentsTitle": "Comments",
+      "commentsEmpty": "No comments yet",
+      "commentPlaceholder": "Write a comment",
+      "addComment": "Post comment",
+      "explainerTitle": "What views mean",
+      "explainerBody": "Each card counts one view per session. Views stay local and are not sent to the server in this phase.",
+      "close": "Close"
+    },
+    "settings": {
+      "title": "Display settings",
+      "defaultClassification": "Default classification",
+      "density": "Density",
+      "densityComfortable": "Comfortable",
+      "densityCompact": "Compact",
+      "hiddenClassifications": "Hidden classifications",
+      "hiddenEmpty": "No classifications loaded yet",
+      "showEngagement": "Show engagement",
+      "reset": "Reset to defaults",
+      "save": "Save",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "widget": {
+      "title": "My services",
+      "empty": "You have not pinned any service yet",
+      "count": "{{ count }} services",
+      "customize": "Customize widgets",
+      "show": "Show widgets",
+      "loading": "Loading widget...",
+      "toolbarPrompt": "Pick a card to put a widget in its place",
+      "pickCard": "Choose this card's place for a widget",
+      "hide": "Hide widgets",
+      "done": "Done",
+      "remove": "Remove widget",
+      "removed": "Widget removed",
+      "undo": "Undo",
+      "settings": "Widget options",
+      "moveStart": "Move to start",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "moveEnd": "Move to end",
+      "size": "Size",
+      "sizeSmall": "Small",
+      "sizeTall": "Tall",
+      "sizeWide": "Wide",
+      "recentlyAddedEmpty": "No services yet",
+      "bookmarksEmpty": "No bookmarks yet",
+      "bookmarksCard": "Bookmarked service {{ id }}",
+      "kinds": {
+        "recentlyAdded": "Recently added",
+        "bookmarks": "Bookmarks",
+        "quickLinks": "Quick links",
+        "gettingStarted": "Getting started"
+      },
+      "descriptions": {
+        "recentlyAdded": "The newest services in the catalog",
+        "bookmarks": "Services you bookmarked",
+        "quickLinks": "Your own saved links",
+        "gettingStarted": "Start with the internal apps"
+      },
+      "gallery": {
+        "title": "Add a widget",
+        "subtitle": "Takes the place of the card you picked",
+        "you": "You",
+        "tools": "Tools",
+        "gateway": "Gateway",
+        "addWidget": "Add widget",
+        "addAnother": "Add another",
+        "close": "Close"
+      },
+      "quickLinks": {
+        "empty": "No quick links yet",
+        "titlePlaceholder": "Label",
+        "urlPlaceholder": "https://example.com",
+        "add": "Add link",
+        "invalid": "Enter an absolute http(s) URL"
+      },
+      "gettingStarted": {
+        "blog": "Read the blog",
+        "store": "Browse the store",
+        "admin": "Open administration"
+      }
+    }
+  }
+}

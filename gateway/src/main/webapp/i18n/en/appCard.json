@@ -1,0 +1,42 @@
+{
+  "gatewayApp": {
+    "appCard": {
+      "home": {
+        "title": "App Cards",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new App Card",
+        "createOrEditLabel": "Create or edit a App Card",
+        "notFound": "No App Cards found"
+      },
+      "created": "A new App Card is created with identifier {{ param }}",
+      "updated": "A App Card is updated with identifier {{ param }}",
+      "deleted": "A App Card is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete App Card {{ id }}?"
+      },
+      "detail": {
+        "title": "App Card"
+      },
+      "id": "ID",
+      "title": "Title",
+      "description": "Description",
+      "classification": "Classification",
+      "tags": "Tags",
+      "internal": "Internal",
+      "serviceKey": "Service Key",
+      "developerName": "Developer Name",
+      "developerAvatarUrl": "Developer Avatar Url",
+      "coverImageUrl": "Cover Image Url",
+      "targetUrl": "Target Url",
+      "repoUrl": "Repo Url",
+      "appStoreUrl": "App Store Url",
+      "menuLinks": "Menu Links",
+      "addedDate": "Added Date",
+      "setupMinutes": "Setup Minutes",
+      "upvotes": "Upvotes",
+      "downvotes": "Downvotes",
+      "commentCount": "Comment Count",
+      "impressions": "Impressions"
+    }
+  }
+}
