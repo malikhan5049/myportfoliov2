@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        The catalog card's target URL is the source of truth in every environment: the landing page
+        renders it as the anchor href unchanged, so it must be the absolute URL the browser should
+        open. The relative dev-route values '/blog' and '/store' seeded earlier resolved against the
+        gateway dev origin (:9000) and opened the microservice inside the gateway shell, while each
+        service has its own standalone dev origin (:9001 blog, :9002 store).
+
+        This is a follow-up changelog rather than an edit to 20261129121000_seed_internal_app_cards.xml
+        because that changeset is already applied in existing databases; editing it would break its
+        checksum. The WHERE clauses only match rows still holding the old relative value, so
+        admin-edited URLs are never overwritten and the update is idempotent.
+    -->
+    <changeSet id="20261130120000-1" author="jhipster">
+        <update tableName="app_card">
+            <column name="target_url" value="http://localhost:9001"/>
+            <where>service_key = 'blog' AND target_url = '/blog'</where>
+        </update>
+        <rollback>
+            <update tableName="app_card">
+                <column name="target_url" value="/blog"/>
+                <where>service_key = 'blog' AND target_url = 'http://localhost:9001'</where>
+            </update>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261130120000-2" author="jhipster">
+        <update tableName="app_card">
+            <column name="target_url" value="http://localhost:9002"/>
+            <where>service_key = 'store' AND target_url = '/store'</where>
+        </update>
+        <rollback>
+            <update tableName="app_card">
+                <column name="target_url" value="/store"/>
+                <where>service_key = 'store' AND target_url = 'http://localhost:9002'</where>
+            </update>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

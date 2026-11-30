@@ -61,7 +61,7 @@ describe('service catalog', () => {
     cy.visit('/');
     cy.wait('@catalogRequest');
 
-    // Seeded internal cards (Task 1 seed: classification Platform/Data, targets /blog and /store).
+    // Seeded internal cards (Task 1 seed: classification Platform/Data, targets http://localhost:9001 and http://localhost:9002).
     cy.get('[data-cy="appCard"]').should('have.length.at.least', 2);
     cy.contains('[data-cy="appCard"]', 'Blog').should('exist');
     cy.contains('[data-cy="appCard"]', 'Store').should('exist');
