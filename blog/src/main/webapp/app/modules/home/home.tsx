@@ -1,17 +1,174 @@
 import './home.scss';
 
-import React, { useEffect } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
-import { Translate } from 'react-jhipster';
-import { useLocation, useNavigate } from 'react-router';
+import React, { useEffect, useState } from 'react';
+import { Badge } from 'react-bootstrap';
+import { Translate, getPaginationState, translate } from 'react-jhipster';
+import dayjs from 'dayjs';
+import { useLocation } from 'react-router';
 
-import { useAppSelector } from 'app/config/store';
-import { REDIRECT_URL, getLoginUrl } from 'app/shared/util/url-utils';
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { getEntities as getBlogs, reset as resetBlogs } from 'app/entities/blog/blog/blog.reducer';
+import { getEntities as getPosts, reset as resetPosts } from 'app/entities/blog/post/post.reducer';
+import { getEntities as getTags, reset as resetTags } from 'app/entities/blog/tag/tag.reducer';
+import { REDIRECT_URL } from 'app/shared/util/url-utils';
+import { ITEMS_PER_PAGE } from 'app/shared/util/pagination.constants';
+
+import EntityCard from './entity-card';
+import EntityFeed from './entity-feed';
+
+type TabKey = 'blogs' | 'posts' | 'tags';
+
+const TABS: TabKey[] = ['blogs', 'posts', 'tags'];
+
+const joinMeta = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+const Hero = ({ login }: { login?: string }) => (
+  <header className="mb-4">
+    <h1 className="display-5 fw-bold">
+      <Translate contentKey="home.title">Reactive Blog</Translate>
+    </h1>
+    <p className="lead mb-2">
+      <Translate contentKey="home.subtitle">Posts, tags and blogs from the blog service</Translate>
+    </p>
+    <p className="text-body-secondary mb-3">
+      <Translate contentKey="home.intro">Browse the latest posts and tags.</Translate>
+    </p>
+    {login ? (
+      <p className="mb-0">
+        <Badge bg="success" className="fw-normal">
+          <Translate contentKey="home.logged.message" interpolate={{ username: login }} />
+        </Badge>
+      </p>
+    ) : null}
+  </header>
+);
+
+const BlogsPanel = () => {
+  const dispatch = useAppDispatch();
+  const blogs = useAppSelector(state => state.blog.blog.entities);
+
+  useEffect(() => {
+    dispatch(getBlogs({ sort: 'id,desc' }));
+    return () => {
+      dispatch(resetBlogs());
+    };
+  }, [dispatch]);
+
+  const items = blogs.map(blog => {
+    const meta = joinMeta(blog.handle, blog.user?.login ? translate('home.card.by', { name: blog.user.login }) : undefined);
+    return <EntityCard key={blog.id} title={blog.name ?? ''} href={`/blog/blog/${blog.id}`} meta={meta || undefined} />;
+  });
+
+  return (
+    <EntityFeed
+      items={items}
+      hasMore={false}
+      emptyMessageKey="home.feed.empty"
+      endMessageKey="home.feed.end"
+      loaderMessageKey="home.feed.loading"
+    />
+  );
+};
+
+const PostsPanel = () => {
+  const dispatch = useAppDispatch();
+  const pageLocation = useLocation();
+  const [paginationState, setPaginationState] = useState(() => getPaginationState(pageLocation, ITEMS_PER_PAGE, 'id'));
+  const posts = useAppSelector(state => state.blog.post.entities);
+  const links = useAppSelector(state => state.blog.post.links);
+  const { activePage, itemsPerPage, sort, order } = paginationState;
+
+  useEffect(() => {
+    dispatch(getPosts({ page: activePage - 1, size: itemsPerPage, sort: `${sort},${order}` }));
+  }, [dispatch, activePage, itemsPerPage, sort, order]);
+
+  useEffect(
+    () => () => {
+      dispatch(resetPosts());
+    },
+    [dispatch],
+  );
+
+  const handleLoadMore = () => {
+    if (globalThis.scrollY > 0) {
+      setPaginationState(state => ({ ...state, activePage: state.activePage + 1 }));
+    }
+  };
+
+  const items = posts.map(post => {
+    const date = post.date ? dayjs(post.date).format('LL') : undefined;
+    const pills = (post.tags ?? [])
+      .slice(0, 3)
+      .map(tag => tag.name)
+      .filter((name): name is string => Boolean(name));
+    return (
+      <EntityCard
+        key={post.id}
+        title={post.title ?? ''}
+        href={`/blog/post/${post.id}`}
+        meta={joinMeta(date, post.blog?.name) || undefined}
+        pills={pills}
+      />
+    );
+  });
+
+  return (
+    <EntityFeed
+      items={items}
+      hasMore={activePage - 1 < links.next}
+      onLoadMore={handleLoadMore}
+      emptyMessageKey="home.feed.empty"
+      endMessageKey="home.feed.end"
+      loaderMessageKey="home.feed.loading"
+      scrollable
+    />
+  );
+};
+
+const TagsPanel = () => {
+  const dispatch = useAppDispatch();
+  const pageLocation = useLocation();
+  const [paginationState, setPaginationState] = useState(() => getPaginationState(pageLocation, ITEMS_PER_PAGE, 'id'));
+  const tags = useAppSelector(state => state.blog.tag.entities);
+  const links = useAppSelector(state => state.blog.tag.links);
+  const { activePage, itemsPerPage, sort, order } = paginationState;
+
+  useEffect(() => {
+    dispatch(getTags({ page: activePage - 1, size: itemsPerPage, sort: `${sort},${order}` }));
+  }, [dispatch, activePage, itemsPerPage, sort, order]);
+
+  useEffect(
+    () => () => {
+      dispatch(resetTags());
+    },
+    [dispatch],
+  );
+
+  const handleLoadMore = () => {
+    if (globalThis.scrollY > 0) {
+      setPaginationState(state => ({ ...state, activePage: state.activePage + 1 }));
+    }
+  };
+
+  const items = tags.map(tag => <EntityCard key={tag.id} title={tag.name ?? ''} href={`/blog/tag/${tag.id}`} />);
+
+  return (
+    <EntityFeed
+      items={items}
+      hasMore={activePage - 1 < links.next}
+      onLoadMore={handleLoadMore}
+      emptyMessageKey="home.feed.empty"
+      endMessageKey="home.feed.end"
+      loaderMessageKey="home.feed.loading"
+      scrollable
+    />
+  );
+};
 
 export const Home = () => {
   const account = useAppSelector(state => state.authentication.account);
-  const pageLocation = useLocation();
-  const navigate = useNavigate();
+  const isAuthenticated = useAppSelector(state => state.authentication.isAuthenticated);
+  const [activeTab, setActiveTab] = useState<TabKey>('posts');
 
   useEffect(() => {
     const redirectURL = localStorage.getItem(REDIRECT_URL);
@@ -22,53 +179,41 @@ export const Home = () => {
   });
 
   return (
-    <Row>
-      <Col md="3" className="pad">
-        <span className="hero rounded" />
-      </Col>
-      <Col md="9">
-        <h1 className="display-4">
-          <Translate contentKey="home.title">Welcome to My App Store</Translate>
-        </h1>
-        <p className="lead">
-          <Translate contentKey="home.subtitle">Your applications in one place</Translate>
+    <div className="blog-home">
+      <Hero login={isAuthenticated ? account?.login : undefined} />
+      {!isAuthenticated ? (
+        <p className="text-body-secondary">
+          <Translate contentKey="home.login.prompt" />
         </p>
-        {account?.login ? (
-          <div>
-            <Alert variant="success">
-              <Translate contentKey="home.logged.message" interpolate={{ username: account.login }}>
-                You are logged in as user {account.login}.
-              </Translate>
-            </Alert>
-          </div>
-        ) : (
-          <div>
-            <Alert variant="warning">
-              <Translate contentKey="global.messages.info.authenticated.prefix">If you want to </Translate>
-
-              <a
-                className="alert-link"
-                onClick={() =>
-                  navigate(getLoginUrl(), {
-                    state: { from: pageLocation },
-                  })
-                }
+      ) : (
+        <>
+          <div role="tablist" className="nav nav-tabs mb-4">
+            {TABS.map(tab => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                id={`home-tab-${tab}`}
+                aria-selected={activeTab === tab}
+                aria-controls="home-panel"
+                className={`nav-link ${activeTab === tab ? 'active' : ''}`}
+                onClick={() => setActiveTab(tab)}
               >
-                <Translate contentKey="global.messages.info.authenticated.link">sign in</Translate>
-              </a>
-              <Translate contentKey="global.messages.info.authenticated.suffix">
-                , you can try the default accounts:
-                <br />- Administrator (login=&quot;admin&quot; and password=&quot;admin&quot;)
-                <br />- User (login=&quot;user&quot; and password=&quot;user&quot;).
-              </Translate>
-            </Alert>
+                <Translate contentKey={`home.sections.${tab}`} />
+              </button>
+            ))}
           </div>
-        )}
-        <p>
-          <Translate contentKey="home.intro">Use the navigation above to explore your applications, the blog and your account.</Translate>
-        </p>
-      </Col>
-    </Row>
+          <div role="tabpanel" id="home-panel" aria-labelledby={`home-tab-${activeTab}`}>
+            <h2 className="visually-hidden">
+              <Translate contentKey={`home.sections.${activeTab}`} />
+            </h2>
+            {activeTab === 'blogs' ? <BlogsPanel /> : null}
+            {activeTab === 'posts' ? <PostsPanel /> : null}
+            {activeTab === 'tags' ? <TagsPanel /> : null}
+          </div>
+        </>
+      )}
+    </div>
   );
 };
 
