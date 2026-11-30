@@ -671,7 +671,7 @@ class AppCardResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
 
         // Update the appCard using partial update
-        AppCard partialUpdatedAppCard = new AppCard();
+        AppCard partialUpdatedAppCard = createEntity();
         partialUpdatedAppCard.setId(appCard.getId());
 
         partialUpdatedAppCard
@@ -698,6 +698,77 @@ class AppCardResourceIT {
 
         assertSameRepositoryCount(databaseSizeBeforeUpdate);
         assertAppCardUpdatableFieldsEquals(createUpdateProxyForBean(partialUpdatedAppCard, appCard), getPersistedAppCard(appCard));
+    }
+
+    private AppCard patchBodyWithCover(String cover) {
+        AppCard patch = createEntity();
+        patch.setId(appCard.getId());
+        patch.setCoverImageUrl(cover);
+        return patch;
+    }
+
+    @Test
+    void partialUpdateAppCardPersistsALargeDataUrlCover() throws Exception {
+        // Initialize the database
+        insertedAppCard = appCardRepository.save(appCard).block();
+        String cover = "data:image/png;base64," + "A".repeat(1_400_000);
+
+        webTestClient
+            .patch()
+            .uri(ENTITY_API_URL_ID, appCard.getId())
+            .contentType(MediaType.valueOf("application/merge-patch+json"))
+            .bodyValue(om.writeValueAsBytes(patchBodyWithCover(cover)))
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .jsonPath("$.coverImageUrl")
+            .isEqualTo(cover);
+
+        AppCard stored = appCardRepository.findById(appCard.getId()).block();
+        assertThat(stored).isNotNull();
+        assertThat(stored.getCoverImageUrl()).isEqualTo(cover);
+    }
+
+    @Test
+    void partialUpdateAppCardRejectsACoverLongerThanTheEntityCap() throws Exception {
+        // Initialize the database
+        insertedAppCard = appCardRepository.save(appCard).block();
+        String tooLong = "A".repeat(2_000_001);
+
+        webTestClient
+            .patch()
+            .uri(ENTITY_API_URL_ID, appCard.getId())
+            .contentType(MediaType.valueOf("application/merge-patch+json"))
+            .bodyValue(om.writeValueAsBytes(patchBodyWithCover(tooLong)))
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+
+        AppCard stored = appCardRepository.findById(appCard.getId()).block();
+        assertThat(stored).isNotNull();
+        assertThat(stored.getCoverImageUrl()).isEqualTo(DEFAULT_COVER_IMAGE_URL);
+    }
+
+    @Test
+    @WithMockUser(authorities = { "ROLE_USER" })
+    void partialUpdateAppCardCoverIsForbiddenForNonAdminUser() throws Exception {
+        // Initialize the database
+        insertedAppCard = appCardRepository.save(appCard).block();
+        String cover = "data:image/png;base64," + "A".repeat(1_024);
+
+        webTestClient
+            .patch()
+            .uri(ENTITY_API_URL_ID, appCard.getId())
+            .contentType(MediaType.valueOf("application/merge-patch+json"))
+            .bodyValue(om.writeValueAsBytes(patchBodyWithCover(cover)))
+            .exchange()
+            .expectStatus()
+            .isForbidden();
+
+        AppCard stored = appCardRepository.findById(appCard.getId()).block();
+        assertThat(stored).isNotNull();
+        assertThat(stored.getCoverImageUrl()).isEqualTo(DEFAULT_COVER_IMAGE_URL);
     }
 
     @Test

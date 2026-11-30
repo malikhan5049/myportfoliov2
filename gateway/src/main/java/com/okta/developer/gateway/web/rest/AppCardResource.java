@@ -130,7 +130,7 @@ public class AppCardResource {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public Mono<ResponseEntity<AppCard>> partialUpdateAppCard(
         @PathVariable(value = "id", required = false) final Long id,
-        @NotNull @RequestBody AppCard appCard
+        @NotNull @Valid @RequestBody AppCard appCard
     ) throws URISyntaxException {
         LOG.debug("REST request to partially update AppCard : {}, {}", id, appCard);
         if (appCard.getId() == null) {

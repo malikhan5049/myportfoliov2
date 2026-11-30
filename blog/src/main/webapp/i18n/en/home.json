@@ -1,10 +1,26 @@
 {
   "home": {
-    "title": "Welcome to My App Store",
-    "subtitle": "Your applications in one place",
+    "title": "Reactive Blog",
+    "subtitle": "Posts, tags and blogs from the blog service",
     "logged": {
-      "message": "You are logged in as user \"{{username}}\"."
+      "message": "You are signed in as {{username}}."
     },
-    "intro": "Use the navigation above to explore your applications, the blog and your account."
+    "intro": "Browse the latest posts and tags — more loads as you scroll.",
+    "login": {
+      "prompt": "Sign in to browse blogs, posts, and tags."
+    },
+    "sections": {
+      "blogs": "Blogs",
+      "posts": "Posts",
+      "tags": "Tags"
+    },
+    "card": {
+      "by": "By {{name}}"
+    },
+    "feed": {
+      "loading": "Loading more...",
+      "empty": "Nothing here yet.",
+      "end": "You've reached the end."
+    }
   }
 }

@@ -10,5 +10,12 @@ type LandingMenuLink = { id: string; labelKey: string; to: string; icon?: string
  * Landing menu links of the blog service, rendered by the host service catalog.
  * Labels are namespaced (`blogLanding.*`) because all microfrontend translations are merged into the translator
  * shared with the host application.
+ * Keep this list in sync with the generated entity menu (`app/entities/menu.tsx`) — `menu-links.spec.tsx` guards the drift.
  */
-export default (): Promise<LandingMenuLink[]> => Promise.resolve([{ id: 'posts', labelKey: 'blogLanding.menu.posts', to: '/blog/post' }]);
+export const landingMenuLinks: LandingMenuLink[] = [
+  { id: 'blog', labelKey: 'blogLanding.menu.blogs', to: '/blog/blog' },
+  { id: 'post', labelKey: 'blogLanding.menu.posts', to: '/blog/post' },
+  { id: 'tag', labelKey: 'blogLanding.menu.tags', to: '/blog/tag' },
+];
+
+export default (): Promise<LandingMenuLink[]> => Promise.resolve(landingMenuLinks);

@@ -61,7 +61,7 @@ describe('service catalog', () => {
     cy.visit('/');
     cy.wait('@catalogRequest');
 
-    // Seeded internal cards (Task 1 seed: classification Platform/Data, targets /blog and /store).
+    // Seeded internal cards (Task 1 seed: classification Platform/Data, targets http://localhost:9001 and http://localhost:9002).
     cy.get('[data-cy="appCard"]').should('have.length.at.least', 2);
     cy.contains('[data-cy="appCard"]', 'Blog').should('exist');
     cy.contains('[data-cy="appCard"]', 'Store').should('exist');
@@ -71,12 +71,18 @@ describe('service catalog', () => {
     cy.get('[data-cy="adminAppTitle"]').should('be.visible');
     cy.location('pathname').should('eq', '/');
 
+    // The form now offers data-backed selects and dimmed examples instead of free-text hints.
+    cy.get('[data-cy="adminAppMenuLinks"]').should('have.attr', 'placeholder').and('contain', '[{').and('contain', 'example.com');
+    cy.get('[data-cy="adminAppTags"]').should('have.attr', 'placeholder').and('contain', 'catalog');
+    cy.get('[data-cy="adminAppDeveloperName"]').should('be.visible').find('option').should('have.length.greaterThan', 1);
+    cy.get('[data-cy="adminAppClassification"] option').contains('Add new…').should('exist');
+
     cy.get('[data-cy="adminAppTitle"]').clear();
     cy.get('[data-cy="adminAppTitle"]').type(externalTitle);
     cy.get('[data-cy="adminAppDescription"]').clear();
     cy.get('[data-cy="adminAppDescription"]').type(externalDescription);
-    cy.get('[data-cy="adminAppClassification"]').clear();
-    cy.get('[data-cy="adminAppClassification"]').type(externalClassification);
+    cy.get('[data-cy="adminAppClassification"]').select('Add new…');
+    cy.get('[data-cy="adminAppClassificationCustom"]').type(externalClassification);
     cy.get('[data-cy="adminAppTargetUrl"]').clear();
     cy.get('[data-cy="adminAppTargetUrl"]').type(externalUrl);
     cy.get('[data-cy="adminAppSubmit"]').click();
@@ -113,5 +119,33 @@ describe('service catalog', () => {
     cy.get('[data-cy="widgetDone"]').click();
     cy.get('[data-cy="widgetToolbar"]').should('not.exist');
     cy.get('[data-cy="landingWidget"]').should('have.attr', 'data-widget-kind', 'recentlyAdded');
+  });
+
+  it('clears a chosen classification when Add new is selected and requires the custom value', () => {
+    cy.login(adminUsername, adminPassword);
+
+    // Register after login so the login-time catalog request cannot satisfy this wait.
+    cy.intercept('GET', '/api/app-cards+(?*|)').as('catalogRequest');
+    cy.visit('/');
+    cy.wait('@catalogRequest');
+    // Platform is seeded (see the comment in the preceding test), so it is a valid existing option.
+    cy.get('[data-cy="appCard"]').should('have.length.at.least', 2);
+
+    cy.get('[data-cy="landingAddService"]').click();
+    cy.get('[data-cy="adminAppTitle"]').should('be.visible');
+
+    cy.get('[data-cy="adminAppClassification"]').select('Platform');
+    cy.get('[data-cy="adminAppClassification"]').select('Add new…');
+    cy.get('[data-cy="adminAppClassificationCustom"]').should('be.visible').and('have.value', '');
+
+    cy.get('[data-cy="adminAppTitle"]').type('Validation probe');
+    cy.get('[data-cy="adminAppDescription"]').type('Validation probe description');
+    cy.get('[data-cy="adminAppTargetUrl"]').type(externalUrl);
+    cy.get('[data-cy="adminAppSubmit"]').click();
+
+    // The empty custom value must satisfy neither the sentinel nor required validation.
+    cy.get('[data-cy="adminAppClassificationCustom"]').should('have.class', 'is-invalid');
+    cy.contains('This field is required').should('be.visible');
+    cy.get('[data-cy="adminAppForm"]').should('exist');
   });
 });

@@ -36,7 +36,7 @@ class AppCardSeedIT {
         assertThat(blog.getTags()).isEqualTo("blog,posts,tags");
         assertThat(blog.getInternal()).isTrue();
         assertThat(blog.getDeveloperName()).isEqualTo("Portfolio Team");
-        assertThat(blog.getTargetUrl()).isEqualTo("/blog");
+        assertThat(blog.getTargetUrl()).isEqualTo("http://localhost:9001");
         assertThat(blog.getAddedDate()).isEqualTo(Instant.parse("2026-11-29T00:00:00Z"));
         assertThat(blog.getSetupMinutes()).isEqualTo(5);
         assertThat(blog.getUpvotes()).isEqualTo(128);
@@ -45,7 +45,7 @@ class AppCardSeedIT {
         assertThat(blog.getImpressions()).isEqualTo(1204);
         assertThat(blog.getMenuLinks()).isNull();
         assertThat(blog.getDeveloperAvatarUrl()).isNull();
-        assertThat(blog.getCoverImageUrl()).isNull();
+        assertThat(blog.getCoverImageUrl()).isEqualTo("/content/images/landing-blog-cover.svg");
         assertThat(blog.getRepoUrl()).isNull();
         assertThat(blog.getAppStoreUrl()).isNull();
     }
@@ -63,7 +63,7 @@ class AppCardSeedIT {
         assertThat(store.getTags()).isEqualTo("store,products,mongodb");
         assertThat(store.getInternal()).isTrue();
         assertThat(store.getDeveloperName()).isEqualTo("Portfolio Team");
-        assertThat(store.getTargetUrl()).isEqualTo("/store");
+        assertThat(store.getTargetUrl()).isEqualTo("http://localhost:9002");
         assertThat(store.getAddedDate()).isEqualTo(Instant.parse("2026-11-29T00:00:00Z"));
         assertThat(store.getSetupMinutes()).isEqualTo(4);
         assertThat(store.getUpvotes()).isEqualTo(96);
@@ -72,7 +72,7 @@ class AppCardSeedIT {
         assertThat(store.getImpressions()).isEqualTo(887);
         assertThat(store.getMenuLinks()).isNull();
         assertThat(store.getDeveloperAvatarUrl()).isNull();
-        assertThat(store.getCoverImageUrl()).isNull();
+        assertThat(store.getCoverImageUrl()).isEqualTo("/content/images/landing-store-cover.svg");
         assertThat(store.getRepoUrl()).isNull();
         assertThat(store.getAppStoreUrl()).isNull();
     }

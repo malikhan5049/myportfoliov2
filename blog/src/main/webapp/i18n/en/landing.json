@@ -1,7 +1,9 @@
 {
   "blogLanding": {
     "menu": {
-      "posts": "Posts"
+      "blogs": "Blogs",
+      "posts": "Posts",
+      "tags": "Tags"
     }
   }
 }

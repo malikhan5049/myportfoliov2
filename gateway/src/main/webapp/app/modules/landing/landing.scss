@@ -67,7 +67,7 @@
     --bs-gutter-y: 1rem;
   }
 
-  .landing--compact .landing-grid {
+  &.landing--compact .landing-grid {
     --bs-gutter-y: 0.5rem;
   }
 

@@ -23,6 +23,9 @@ export interface AppCardGridProps {
   onPickSlot?: (slot: number) => void;
   /** Renders one placed widget. Supplied by `WidgetBoard`, which keeps this module free of widget chrome. */
   renderWidget?: (placement: WidgetPlacement) => React.ReactNode;
+  /** Admins may replace a card's cover image from the feed. */
+  canEdit?: boolean;
+  onCoverChange?: (card: IAppCard, file: File) => void;
 }
 
 export type GridEntry = { type: 'card'; card: IAppCard; index: number } | { type: 'widget'; placement: WidgetPlacement; index: number };
@@ -65,7 +68,17 @@ export const buildGridEntries = (cards: IAppCard[], widgets: WidgetPlacement[] =
  * own optimistic state and the rules of hooks hold. The generated `id` is numeric (R11), so it is
  * stringified for the storage keys only - the generated model stays untouched.
  */
-function AppCardGridItem({ card, showEngagement }: { card: IAppCard; showEngagement: boolean }) {
+function AppCardGridItem({
+  card,
+  showEngagement,
+  canEdit,
+  onCoverChange,
+}: {
+  card: IAppCard;
+  showEngagement: boolean;
+  canEdit?: boolean;
+  onCoverChange?: (card: IAppCard, file: File) => void;
+}) {
   const initialCounts: EngagementCounts = {
     upvotes: card.upvotes ?? 0,
     downvotes: card.downvotes ?? 0,
@@ -80,6 +93,8 @@ function AppCardGridItem({ card, showEngagement }: { card: IAppCard; showEngagem
       bookmark={<CardBookmark engagement={engagement} />}
       menu={<CardMenu card={card} />}
       footer={showEngagement ? <CardFooter engagement={engagement} /> : undefined}
+      canEdit={canEdit}
+      onCoverChange={onCoverChange}
     />
   );
 }
@@ -90,13 +105,15 @@ interface CardSlotProps {
   showEngagement: boolean;
   isEditing: boolean;
   onPickSlot?: (slot: number) => void;
+  canEdit?: boolean;
+  onCoverChange?: (card: IAppCard, file: File) => void;
 }
 
 /**
  * A card cell. In customize mode the click is captured before the card's own anchors run, so picking a slot
  * never navigates away from the feed (the gallery takes over instead).
  */
-function CardSlot({ card, index, showEngagement, isEditing, onPickSlot }: CardSlotProps) {
+function CardSlot({ card, index, showEngagement, isEditing, onPickSlot, canEdit, onCoverChange }: CardSlotProps) {
   const pick = (event: React.SyntheticEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -123,7 +140,7 @@ function CardSlot({ card, index, showEngagement, isEditing, onPickSlot }: CardSl
           : undefined
       }
     >
-      <AppCardGridItem card={card} showEngagement={showEngagement} />
+      <AppCardGridItem card={card} showEngagement={showEngagement} canEdit={canEdit} onCoverChange={onCoverChange} />
     </div>
   );
 }
@@ -137,6 +154,8 @@ export function AppCardGrid({
   isEditing = false,
   onPickSlot,
   renderWidget,
+  canEdit,
+  onCoverChange,
 }: AppCardGridProps) {
   const entries = useMemo(() => buildGridEntries(items, renderWidget ? widgets : []), [items, widgets, renderWidget]);
   const spans = useMemo(
@@ -174,6 +193,8 @@ export function AppCardGrid({
                 showEngagement={showEngagement}
                 isEditing={isEditing}
                 onPickSlot={onPickSlot}
+                canEdit={canEdit}
+                onCoverChange={onCoverChange}
               />
             </div>
           ),

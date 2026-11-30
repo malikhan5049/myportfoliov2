@@ -1,10 +1,24 @@
 {
   "home": {
-    "title": "Welcome to My App Store",
-    "subtitle": "Your applications in one place",
+    "title": "Reactive Store",
+    "subtitle": "Products from the store service",
     "logged": {
-      "message": "You are logged in as user \"{{username}}\"."
+      "message": "You are signed in as {{username}}."
     },
-    "intro": "Use the navigation above to explore your applications, the blog and your account."
+    "intro": "Browse the product catalog — more loads as you scroll.",
+    "login": {
+      "prompt": "Sign in to browse products."
+    },
+    "sections": {
+      "products": "Products"
+    },
+    "card": {
+      "price": "Price: {{price}}"
+    },
+    "feed": {
+      "loading": "Loading more...",
+      "empty": "No products yet.",
+      "end": "You've reached the end."
+    }
   }
 }

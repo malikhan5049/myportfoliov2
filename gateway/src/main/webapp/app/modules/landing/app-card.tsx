@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Translate, translate } from 'react-jhipster';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import dayjs from 'dayjs';
 
 import type { IAppCard } from 'app/shared/model/app-card.model';
+
+import { COVER_ACCEPT_ATTRIBUTE, cardCoverErrorKey, validateCoverFile, type CoverValidationError } from './cover-upload';
 
 import defaultAvatar from '/content/images/landing-default-avatar.svg';
 import defaultCover from '/content/images/landing-default-cover.svg';
@@ -19,6 +21,8 @@ export interface AppCardProps {
   bookmark?: React.ReactNode;
   menu?: React.ReactNode;
   footer?: React.ReactNode;
+  canEdit?: boolean;
+  onCoverChange?: (card: IAppCard, file: File) => void;
 }
 
 const parseTags = (tags?: string | null): string[] =>
@@ -29,10 +33,18 @@ const parseTags = (tags?: string | null): string[] =>
 
 const linkRel = (internal?: boolean) => (internal ? undefined : 'noopener noreferrer');
 
-export function AppCard({ card, bookmark, menu, footer }: AppCardProps) {
+const ACCENT_KEYS = ['blog', 'store'] as const;
+
+export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange }: AppCardProps) {
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const [coverError, setCoverError] = useState<CoverValidationError | null>(null);
+  const coverEditable = canEdit === true && typeof onCoverChange === 'function';
+
   const tags = parseTags(card.tags);
   const href = card.targetUrl || '#';
   const rel = linkRel(card.internal);
+  const accentKey = ACCENT_KEYS.find(key => key === card.serviceKey?.toLowerCase());
+  const articleClass = `app-card${accentKey ? ` app-card--${accentKey}` : ''}`;
 
   const metadata: React.ReactNode[] = [];
   if (card.addedDate) {
@@ -56,10 +68,26 @@ export function AppCard({ card, bookmark, menu, footer }: AppCardProps) {
     );
   }
 
+  const handleCoverSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Reset before validating so selecting the same file again still fires a change event.
+    event.target.value = '';
+    if (!file) {
+      return;
+    }
+    const error = validateCoverFile(file);
+    setCoverError(error);
+    if (error === null) {
+      onCoverChange?.(card, file);
+    }
+  };
+
   return (
-    <article className="app-card" data-cy="appCard">
+    <article className={articleClass} data-cy="appCard">
       <header className="app-card-header">
-        <img className="app-card-avatar" src={card.developerAvatarUrl || DEFAULT_AVATAR_SRC} alt="" />
+        <span className="app-card-avatar-wrap">
+          <img className="app-card-avatar" src={card.developerAvatarUrl || DEFAULT_AVATAR_SRC} alt="" />
+        </span>
         <span
           className={`app-card-source-badge app-card-source-badge--${card.internal ? 'internal' : 'external'}`}
           data-cy="appCard-sourceBadge"
@@ -115,7 +143,36 @@ export function AppCard({ card, bookmark, menu, footer }: AppCardProps) {
       )}
 
       <div className="app-card-cover-wrap">
+        {coverEditable ? (
+          <button
+            type="button"
+            className="app-card-cover-edit"
+            data-cy="appCardCoverEdit"
+            aria-label={translate('landing.card.editCover')}
+            title={translate('landing.card.editCover')}
+            onClick={() => coverInputRef.current?.click()}
+          >
+            <FontAwesomeIcon icon="pencil-alt" aria-hidden="true" />
+          </button>
+        ) : null}
         <img className="app-card-cover" src={card.coverImageUrl || DEFAULT_COVER_SRC} alt="" />
+        {coverEditable ? (
+          <input
+            ref={coverInputRef}
+            className="app-card-cover-input"
+            data-cy="appCardCoverInput"
+            type="file"
+            accept={COVER_ACCEPT_ATTRIBUTE}
+            tabIndex={-1}
+            hidden
+            onChange={handleCoverSelected}
+          />
+        ) : null}
+        {coverEditable && coverError ? (
+          <p className="app-card-cover-error" role="alert">
+            {translate(cardCoverErrorKey(coverError))}
+          </p>
+        ) : null}
       </div>
 
       {footer ? <footer className="app-card-footer">{footer}</footer> : null}

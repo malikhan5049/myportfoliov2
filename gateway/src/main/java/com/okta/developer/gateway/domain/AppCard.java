@@ -51,6 +51,7 @@ public class AppCard implements Serializable {
     @Column("developer_avatar_url")
     private String developerAvatarUrl;
 
+    @Size(max = 2_000_000)
     @Column("cover_image_url")
     private String coverImageUrl;
 

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        The internal blog and store cards ship with a generated cover so the catalog is not a row
+        of empty cards on first run. Each rollback only clears the value it seeded: an admin
+        upload (inline data URL or any other path) never matches the WHERE clause and survives.
+    -->
+    <changeSet id="20261130131000-1" author="jhipster">
+        <update tableName="app_card">
+            <column name="cover_image_url" value="/content/images/landing-blog-cover.svg"/>
+            <where>service_key = 'blog'</where>
+        </update>
+        <rollback>
+            <update tableName="app_card">
+                <column name="cover_image_url" valueComputed="NULL"/>
+                <where>service_key = 'blog' AND cover_image_url = '/content/images/landing-blog-cover.svg'</where>
+            </update>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261130131000-2" author="jhipster">
+        <update tableName="app_card">
+            <column name="cover_image_url" value="/content/images/landing-store-cover.svg"/>
+            <where>service_key = 'store'</where>
+        </update>
+        <rollback>
+            <update tableName="app_card">
+                <column name="cover_image_url" valueComputed="NULL"/>
+                <where>service_key = 'store' AND cover_image_url = '/content/images/landing-store-cover.svg'</where>
+            </update>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

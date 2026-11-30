@@ -7,38 +7,20 @@
 ### verify-claims-with-command-checks
 
 - **Statement:** Check a document's key factual claims against a command run before publishing them.
-- **Count:** 3 / threshold 2
+- **Count:** 9 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (open) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (open) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (open) · 2026-11-30 · Plan 4 · Continue · `#6bcba5` (open)
-- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes backfilled from the pre-pipeline entry, scanned once; presented in the Plan 3 session-end batch and awaiting approval · links: 4 open, 0 materialized
-
-### ground-docs-in-repo-facts
-
-- **Statement:** Ground documentation commands, ports, and paths in the repo's package manifest, compose files, and agent facts before writing them.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-29 · Plan 1 · Continue · `#391e0d` (open)
-- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes backfilled from the pre-pipeline entry, scanned once · links: 1 open, 0 materialized
-
-### keep-all-adapter-copies-byte-synced
-
-- **Statement:** Keep canonical ritual prose byte-synced across every adapter and verify the installed copy is byte-identical before publishing.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-29 · Plan 3 · Continue · `#e88365` (open)
-- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes new from Plan 3; target proposed, not implemented · links: 1 open, 0 materialized
+- **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (open) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (open) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (open) · 2026-11-30 · Plan 4 · Continue · `#6bcba5` (open) · 2026-11-30 · Plan Ad-hoc · Went well · `#672b7b` (open) · 2026-11-30 · Plan Ad-hoc · Continue · `#377668` (open) · 2026-11-30 · Plan Ad-hoc · Stop · `#d9df35` (open) · 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Stop · `#f806e8` (open) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Went well · `#9e4832` (open) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Continue · `#f52b7e` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Continue · `#e6aee3` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#b9f797` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Continue · `#a8ea94` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Stop · `#05f7ae` (open) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#98d779` (open) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#67d8f9` (open) · 2026-11-30 · Plan 7 · app-card-cover-upload · Continue · `#1c455e` (open)
+- **Meta:** first_seen 2026-11-29 · implementation_ref — · notes backfilled from the pre-pipeline entry, scanned once; presented in the Plan 3 session-end batch and awaiting approval · links: 17 open, 0 materialized
 
 ### task-loop-then-branch-verification
 
 - **Statement:** Run each task through implement, review, and fix loops, then verify the whole branch before integrating it.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
+- **Count:** 3 / threshold 2
+- **Status:** ready
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-30 · Plan 4 · Went well · `#ad1891` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from Plan 4; target proposed, not implemented · links: 1 open, 0 materialized
+- **Sources:** 2026-11-30 · Plan 4 · Went well · `#ad1891` (open) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#865498` (open) · 2026-11-30 · Plan 7 · app-card-cover-upload · Continue · `#3823ca` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from Plan 4; target proposed, not implemented; reached threshold at the Plan 6 analysis; matched again in Plan 7 · links: 3 open, 0 materialized
 
 ### suite-level-timeout-for-shared-setup
 
@@ -48,6 +30,24 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-30 · Plan 4 · Stop · `#9cb231` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from Plan 4; target proposed, not implemented · links: 1 open, 0 materialized
+
+### test-hand-written-contracts-against-generated-source
+
+- **Statement:** Guard hand-written federation contracts with tests that compare them to generated entity definitions.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from the gateway card fix; target proposed, not implemented · links: 1 open, 0 materialized
+
+### trace-no-op-ui-settings-to-compiled-styles
+
+- **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from the density-selector fix; target proposed, not implemented · links: 2 open, 0 materialized
 
 ## Materialized lessons
 
@@ -69,54 +69,71 @@
 - **Sources:** 2026-11-29 · Plan 1 · Stop · `#8bb733` (materialized)
 - **Meta:** first_seen 2026-11-29 · implementation_ref `AGENTS.md` § Git & PR workflow — branch/PR rule · notes mapped to an existing rule; no new implementation needed · links: 0 open, 1 materialized
 
-## 2026-11-30 · Plan 4 · gateway-service-catalog
+## 2026-11-30 · Plan 7 · app-card-cover-upload
 
-**Headline:** Built and verified a gateway service-catalog landing page across 12 tasks with generated entities, widgets, and federation menus.
-
-**Went well:**
-- Ran each of the 12 tasks through implement, review, and fix commits, then verified the whole branch before merging main.
-
-**Continue:**
-- Verify factual claims with direct commands in the worktree, including the committed lockfile and the layout opt-out, before pushing.
-
-**Stop:**
-- Raising a single test timeout when every test in the file pays the same setup cost.
-
-## 2026-11-29 · Plan 3 · retro-lesson-pipeline
-
-**Headline:** Replaced the plan-start retro ritual with a work-end lesson pipeline across six adapters and one consumer project.
+**Headline:** Added server-persisted cover-image uploads for catalog cards with admin-only editing, a widened column, default covers, and end-to-end size limits.
 
 **Went well:**
-- Verified adapter byte-sync and installed-skill hashes mechanically before publishing.
+
+- Caught a vacuous re-selection test by deleting the production line it claimed to guard, then strengthened it to fail without that line.
+- Derived the Spring Boot 4 codec property from the resolved jar's configuration metadata instead of guessing the key.
+- Replaced a Liquibase rollback-then-reapply assertion with deterministic rollback-only assertions after measuring the library's warm-JVM behaviour.
 
 **Continue:**
-- Keep canonical prose byte-synced across every adapter and verify installed copies by hash.
+
+- Verify framework property renames and reviewer claims with a command against the real artifact before changing code or config.
+- Run the affected integration tests independently after a delegated task reports green.
 
 **Stop:**
-- Checking only a fixed file list for stale wording before publishing.
 
-## 2026-11-29 · Plan 2 · session-worktree-isolation
+- Reusing one Liquibase instance and warm database state for rollback-then-reapply assertions.
+- Encoding an absence check as a `fileExists` acceptance rule on a path known to be missing.
 
-**Headline:** Added one written session-isolation rule to root `AGENTS.md` via a dedicated branch and worktree.
+## 2026-11-30 · Plan 6 · admin-app-form-dropdowns
+
+**Headline:** Replaced the admin add-service form's free-text Classification and Developer fields with data-backed selects and added dimmed example placeholders for Menu links and Tags.
 
 **Went well:**
-- Created the worktree and branch before the first write, then verified the diff was exactly one added line.
+
+- Checked every reviewer finding against the actual consuming code before applying a fix.
+- Ran all three tasks through tests and a fresh whole-branch review, then verified the full frontend suite before handoff.
 
 **Continue:**
-- Apply the existing retro guidance before planning; keep documentation changes to the verified minimum.
+
+- Prove a claimed defect with a regression test before changing production code.
 
 **Stop:**
-- Bundling extra machinery (hooks, plugins, per-service rules) into a docs-only request.
 
-## 2026-11-29 · Plan 1 · root-readme
+- Trusting a review finding about data keys without first reading the parser that consumes the data.
 
-**Headline:** Added a factual root README with a practical dev-setup quickstart, verified against repo scripts and paths.
+## 2026-11-30 · Ad-hoc · gateway-density-compact-selector
+
+**Headline:** Fixed the display-settings Compact option by correcting a dead nested SCSS selector and adding a regression test.
 
 **Went well:**
-- Gathered repo facts before drafting and verified key claims with command checks.
+
+- Traced the no-op density control from the drawer through the stored class to the compiled SCSS selector before editing.
 
 **Continue:**
-- Ground documentation commands/ports in `package.json`, compose, and AGENTS facts before writing.
+
+- Confirm a verification gate that cannot run tests with a direct Vitest run in the gateway workspace before reporting done.
 
 **Stop:**
-- Making file changes directly on `main`; create a branch (and worktree when isolation is useful) before editing, even for small docs.
+
+- Accepting a nested CSS modifier selector when both classes are applied to the same element.
+
+## 2026-11-30 · Plan 5 · gateway-app-card-restyle
+
+**Headline:** Restyled the gateway service catalog card into a theme-adaptive editorial tile without changing its data or behavior.
+
+**Went well:**
+
+- Kept the restyle theme-safe by expressing every new color as a Bootstrap variable and proving it with a diff inspection.
+
+**Continue:**
+
+- Confirm key factual claims from a fresh reviewer with direct commands when the verification gate is unverifiable.
+
+**Stop:**
+
+- Style cross-component counts with a semantic class rather than data-cy test hooks.

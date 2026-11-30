@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -370,5 +373,34 @@ describe('Landing', { timeout: 20_000 }, () => {
     const renderedTitles = [...second.container.querySelectorAll('[data-cy="appCard"]')].map(node => node.textContent ?? '');
     expect(renderedTitles[0]).toContain('first-1');
     expect(second.container.textContent).not.toContain('second-');
+  });
+});
+
+describe('landing density styles', () => {
+  // jsdom never applies SCSS, so the source is read directly. The candidate list keeps the spec
+  // working whether Vitest is launched from the app (workspace scripts) or from the repo root.
+  const candidates = [
+    'app/modules/landing/landing.scss',
+    'src/main/webapp/app/modules/landing/landing.scss',
+    'gateway/src/main/webapp/app/modules/landing/landing.scss',
+  ];
+  const landingStyles = (() => {
+    const filePath = candidates.map(candidate => path.resolve(process.cwd(), candidate)).find(existsSync);
+    if (!filePath) {
+      throw new Error(`landing.scss not found from ${process.cwd()}`);
+    }
+    return readFileSync(filePath, 'utf8');
+  })();
+
+  // `landing.tsx` stamps `landing landing--<density>` on a SINGLE <section>, so the compact gutter
+  // override has to be self-referential. Nested as a bare `.landing--compact`, the rule compiles to
+  // `.landing .landing--compact .landing-grid` — a descendant that never exists — so choosing Compact
+  // silently keeps the comfortable gutter.
+  it('scopes the compact gutter rule to the element that also carries .landing', () => {
+    const rule = landingStyles.match(/[^\n{}]*\.landing--compact[^\n{}]*\.landing-grid[^\n{}]*\{/);
+
+    expect(rule).not.toBeNull();
+    const selector = rule?.[0].trim() ?? '';
+    expect(['&.landing--compact', '.landing.landing--compact'].some(form => selector.startsWith(form))).toBe(true);
   });
 });

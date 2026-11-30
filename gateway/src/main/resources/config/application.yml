@@ -103,6 +103,10 @@ management:
 spring:
   application:
     name: gateway
+  http:
+    codecs:
+      # Base64 data-URL covers on app cards (entity cap is 2,000,000 chars) must reach validation, not the 256KB default.
+      max-in-memory-size: 4MB
   cloud:
     consul:
       discovery:

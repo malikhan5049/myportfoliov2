@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
 import { Translate, ValidatedField, ValidatedForm, translate } from 'react-jhipster';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -7,7 +7,12 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { createEntity } from 'app/entities/app-card/app-card.reducer';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 import { Authority } from 'app/shared/jhipster/constants';
+import { getUsers } from 'app/shared/reducers/user-management';
 import { convertDateTimeToServer, displayDefaultDateTime } from 'app/shared/util/date-utils';
+
+import { ADD_NEW_CLASSIFICATION, collectClassifications, userDisplayName } from './admin-app-form.utils';
+import { COVER_ACCEPT_ATTRIBUTE, adminCoverErrorKey, readCoverAsDataUrl, validateCoverFile } from './cover-upload';
+import type { CoverValidationError } from './cover-upload';
 
 export interface AdminAppFormProps {
   onClose: () => void;
@@ -100,23 +105,59 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
   const dispatch = useAppDispatch();
   const account = useAppSelector(state => state.authentication.account);
   const errorMessage = useAppSelector(state => state.gateway.appCard.errorMessage);
+  const cards = useAppSelector(state => state.gateway.appCard.entities ?? []);
+  const users = useAppSelector(state => state.userManagement.users ?? []);
+  const classifications = collectClassifications(cards);
+  const isAdmin = account?.authorities?.includes(Authority.ADMIN) ?? false;
   // Freeze the starting values: ValidatedForm resets whenever the defaultValues identity changes.
   const [defaultValues] = useState(buildDefaultValues);
   const [createFailed, setCreateFailed] = useState(false);
+  const [addingClassification, setAddingClassification] = useState(false);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverError, setCoverError] = useState<CoverValidationError | null>(null);
+  const [coverReadFailed, setCoverReadFailed] = useState(false);
 
-  const isAdmin = account?.authorities?.includes(Authority.ADMIN) ?? false;
+  useEffect(() => {
+    if (isAdmin) {
+      void dispatch(getUsers({}));
+    }
+  }, [dispatch, isAdmin]);
+
   if (!isAdmin) {
     return null;
   }
 
+  const onCoverChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    setCoverReadFailed(false);
+    if (!file) {
+      setCoverFile(null);
+      setCoverError(null);
+    } else {
+      const error = validateCoverFile(file);
+      setCoverError(error);
+      setCoverFile(error ? null : file);
+    }
+    // Clearing the input lets the admin pick the same file again after a rejection.
+    event.target.value = '';
+  };
+
   const saveEntity = async (values: Record<string, any>) => {
+    // An invalid cover must block creation: without this the card would be saved without a cover
+    // while the validation error is still on screen.
+    if (coverError) {
+      return;
+    }
+
     const menuLinks = values.menuLinks?.trim();
     const setupMinutes = values.setupMinutes?.toString().trim();
+    const classification =
+      values.classification === ADD_NEW_CLASSIFICATION ? values.classificationCustom?.trim() : values.classification?.trim();
 
     const entity: IAppCard = {
       title: values.title?.trim(),
       description: values.description?.trim(),
-      classification: values.classification?.trim(),
+      classification,
       targetUrl: values.targetUrl?.trim(),
       // Cards published from the catalog always link to an external, absolute URL.
       internal: false,
@@ -130,6 +171,16 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
       commentCount: toCount(values.commentCount),
       impressions: toCount(values.impressions),
     };
+
+    // The cover is optional: only a successfully read file adds the key to the payload.
+    if (coverFile && !coverError) {
+      try {
+        entity.coverImageUrl = await readCoverAsDataUrl(coverFile);
+      } catch {
+        setCoverReadFailed(true);
+        return;
+      }
+    }
 
     setCreateFailed(false);
     const result = await dispatch(createEntity(entity));
@@ -177,14 +228,55 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
               maxLength: { value: 280, message: translate('landing.admin.errors.maxLength', { max: 280 }) },
             }}
           />
+          <label htmlFor="landing-admin-cover" className="form-label">
+            {translate('landing.admin.fields.coverImage')}
+          </label>
+          <input
+            id="landing-admin-cover"
+            type="file"
+            accept={COVER_ACCEPT_ATTRIBUTE}
+            data-cy="adminAppCover"
+            className="form-control"
+            onChange={onCoverChange}
+          />
+          {coverError || coverReadFailed ? (
+            <p className="text-danger small" role="alert">
+              {translate(coverError ? adminCoverErrorKey(coverError) : 'landing.admin.errors.coverUploadError')}
+            </p>
+          ) : null}
           <ValidatedField
             label={translate('landing.admin.fields.classification')}
             id="landing-admin-classification"
             name="classification"
             data-cy="adminAppClassification"
-            type="text"
+            inputTag="select"
+            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+              setAddingClassification(event.target.value === ADD_NEW_CLASSIFICATION)
+            }
             validate={{ required: requiredRule() }}
-          />
+          >
+            <option key="select" value="">
+              {translate('landing.admin.fields.classificationSelect')}
+            </option>
+            {classifications.map(classification => (
+              <option key={classification} value={classification}>
+                {classification}
+              </option>
+            ))}
+            <option key="add-new" value={ADD_NEW_CLASSIFICATION}>
+              {translate('landing.admin.fields.classificationAddNew')}
+            </option>
+          </ValidatedField>
+          {addingClassification ? (
+            <ValidatedField
+              label={translate('landing.admin.fields.classificationCustom')}
+              id="landing-admin-classification-custom"
+              name="classificationCustom"
+              data-cy="adminAppClassificationCustom"
+              type="text"
+              validate={{ required: requiredRule() }}
+            />
+          ) : null}
           <ValidatedField
             label={translate('landing.admin.fields.targetUrl')}
             id="landing-admin-target-url"
@@ -203,6 +295,7 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             name="menuLinks"
             data-cy="adminAppMenuLinks"
             inputTag="textarea"
+            placeholder={translate('landing.admin.fields.menuLinksPlaceholder')}
             validate={{
               validate: (value: unknown) => isMenuLinksJson(value) || translate('landing.admin.errors.menuLinks'),
             }}
@@ -213,14 +306,24 @@ export const AdminAppForm = ({ onClose, onCreated }: AdminAppFormProps) => {
             name="tags"
             data-cy="adminAppTags"
             type="text"
+            placeholder={translate('landing.admin.fields.tagsPlaceholder')}
           />
           <ValidatedField
             label={translate('landing.admin.fields.developerName')}
             id="landing-admin-developer-name"
             name="developerName"
             data-cy="adminAppDeveloperName"
-            type="text"
-          />
+            inputTag="select"
+          >
+            <option key="none" value="">
+              {translate('landing.admin.fields.developerNone')}
+            </option>
+            {users.map(user => (
+              <option key={user.login} value={user.login}>
+                {userDisplayName(user)}
+              </option>
+            ))}
+          </ValidatedField>
           <ValidatedField
             label={translate('landing.admin.fields.setupMinutes')}
             id="landing-admin-setup-minutes"
