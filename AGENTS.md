@@ -30,7 +30,6 @@ Run npm only from the repo root; the root workspaces forward to each app.
 - e2e flow: `ci:e2e:prepare` → `ci:e2e:run` → `ci:e2e:teardown` (all via `npm run`).
 - `npm run java:docker` — build the jib container images.
 - `npm run prettier:format` / `npm run prettier:check` — format / verify formatting.
-- **Verify claims with commands:** before publishing a document, or stating a factual claim (test/command results, file contents, behaviour), run the relevant command and report what it actually output — never report from memory or inference.
 
 ## Build & test prerequisites
 
@@ -41,6 +40,7 @@ Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a sys
 
 - Frontend unit tests use Vitest — not the outdated test runner named in upstream docs. e2e tests use Cypress.
 - i18n: every UI string gets a translation key in the JSON i18n files; never hardcode strings.
+- **Verify claims with commands:** before publishing a document, or stating a factual claim (test/command results, file contents, behaviour), run the relevant command and report what it actually output — never report from memory or inference.
 - If a generated-entity test fails validation, fix the test data — never the test architecture.
 - Module federation: in each app's `module-federation.config.ts`, shared-mapping `import` paths must be relative to the Vite `root` (`src/main/webapp`), e.g. `` `./${map}` `` — never prefix them with `./src/main/webapp/`, or the virtual `mf-localSharedImportMap` imports resolve to a doubled path and the dev server fails.
 
