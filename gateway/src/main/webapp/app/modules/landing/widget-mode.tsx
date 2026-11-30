@@ -162,6 +162,9 @@ export interface WidgetBoardProps {
   isEditing: boolean;
   onRailChange: (rail: WidgetRailState) => void;
   onEditingChange: (editing: boolean) => void;
+  /** Admins may replace a feed card's cover image; widget bodies stay read-only. */
+  canEdit?: boolean;
+  onCoverChange?: (card: IAppCard, file: File) => void;
   /** Kinds this build can render; persisted rails may still carry retired kinds. */
   availableKinds?: WidgetKind[];
 }
@@ -180,6 +183,8 @@ export function WidgetBoard({
   onRailChange,
   onEditingChange,
   availableKinds = WIDGET_KINDS,
+  canEdit,
+  onCoverChange,
 }: WidgetBoardProps) {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [pickedSlot, setPickedSlot] = useState(0);
@@ -269,6 +274,8 @@ export function WidgetBoard({
         widgets={widgets}
         isEditing={isEditing}
         onPickSlot={handlePickSlot}
+        canEdit={canEdit}
+        onCoverChange={onCoverChange}
         renderWidget={placement => (
           <WidgetShell
             placement={placement}

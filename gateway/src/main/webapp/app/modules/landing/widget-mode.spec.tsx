@@ -253,6 +253,52 @@ describe('WidgetBoard customize mode', () => {
     expect(widgets[0].className).toContain('landing-widget--tall');
     expect(widgets[1].className).toContain('landing-widget--small');
   });
+
+  it('threads canEdit and onCoverChange from WidgetBoard down to the card', () => {
+    const onCoverChange = vi.fn();
+    const rail = emptyWidgetRail();
+    const { container } = render(
+      <MemoryRouter>
+        <WidgetBoard
+          cards={[card]}
+          hasMore={false}
+          loadMore={vi.fn()}
+          rail={rail}
+          isEditing={false}
+          onRailChange={vi.fn()}
+          onEditingChange={vi.fn()}
+          canEdit
+          onCoverChange={onCoverChange}
+        />
+      </MemoryRouter>,
+    );
+
+    const input = container.querySelector('[data-cy="appCardCoverInput"]') as HTMLInputElement;
+    expect(container.querySelector('.app-card-cover-edit')).not.toBeNull();
+
+    const file = new File([new Uint8Array(8)], 'cover.png', { type: 'image/png' });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(onCoverChange).toHaveBeenCalledWith(card, file);
+  });
+
+  it('renders no cover edit affordance without canEdit', () => {
+    const rail = emptyWidgetRail();
+    const { container } = render(
+      <MemoryRouter>
+        <WidgetBoard
+          cards={[card]}
+          hasMore={false}
+          loadMore={vi.fn()}
+          rail={rail}
+          isEditing={false}
+          onRailChange={vi.fn()}
+          onEditingChange={vi.fn()}
+          onCoverChange={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector('.app-card-cover-edit')).toBeNull();
+  });
 });
 
 describe('buildGridEntries', () => {

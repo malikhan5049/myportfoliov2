@@ -62,6 +62,7 @@
       "editCover": "Change cover image",
       "coverTooLarge": "Choose an image of 1 MB or smaller",
       "coverWrongType": "Choose a PNG, JPEG, GIF or WebP image",
+      "coverUploadError": "Could not save the cover image. Try again.",
       "details": "Details",
       "repository": "Repository",
       "appStore": "App store",

@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { translate } from 'react-jhipster';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
-import { getEntities, reset } from 'app/entities/app-card/app-card.reducer';
+import { getEntities, partialUpdateEntity, reset } from 'app/entities/app-card/app-card.reducer';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 import { Authority } from 'app/shared/jhipster/constants';
 
 import { AdminAppForm } from './admin-app-form';
+import { readCoverAsDataUrl } from './cover-upload';
 import { LandingBar } from './landing-bar';
 import { SettingsDrawer, readStoredLandingSettings } from './settings-drawer';
 import { AppShell } from './landing-shell';
@@ -74,6 +75,7 @@ export function Landing() {
   const [query, setQuery] = useState('');
   const [addingApp, setAddingApp] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [coverError, setCoverError] = useState(false);
   // The widget rail is a versioned `localStorage` document (no Redux slice): the stored list is the write
   // base and the board derives what it can render. Editing is view state, never persisted.
   const [widgetRail, setWidgetRail] = useState<WidgetRailState>(readWidgetRail);
@@ -179,6 +181,24 @@ export function Landing() {
     void loadPage(0);
   }, [dispatch, loadPage]);
 
+  const handleCoverChange = useCallback(
+    async (card: IAppCard, file: File) => {
+      if (card.id == null) {
+        return;
+      }
+      try {
+        const coverImageUrl = await readCoverAsDataUrl(file);
+        // `@Valid` on PATCH validates every @NotNull field, so a two-key body would 400.
+        // The feed card is a complete entity from the API; send it whole with the new cover.
+        const result = await dispatch(partialUpdateEntity({ ...card, coverImageUrl }));
+        setCoverError(partialUpdateEntity.rejected.match(result));
+      } catch {
+        setCoverError(true);
+      }
+    },
+    [dispatch],
+  );
+
   const openSettings = useCallback(() => setSettingsOpen(true), []);
   const cancelSettings = useCallback(() => setSettingsOpen(false), []);
 
@@ -241,6 +261,12 @@ export function Landing() {
           </p>
         ) : null}
 
+        {coverError ? (
+          <div className="alert alert-danger" role="alert" data-cy="landingCoverError">
+            {translate('landing.card.coverUploadError')}
+          </div>
+        ) : null}
+
         <WidgetBoard
           cards={visibleCards}
           hasMore={hasMore}
@@ -250,6 +276,8 @@ export function Landing() {
           isEditing={widgetEditing}
           onRailChange={handleRailChange}
           onEditingChange={setWidgetEditing}
+          canEdit={isAdmin}
+          onCoverChange={handleCoverChange}
         />
       </section>
     </AppShell>
