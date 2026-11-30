@@ -300,6 +300,34 @@ describe('blog home landing', () => {
       expect(pages).toContain(1);
     });
     expect(await screen.findByText('Post 3')).toBeTruthy();
+    // The reducer appends pages when scrolled, so page 1 must not replace page 0.
+    expect(screen.getByText('Post 1')).toBeTruthy();
+    expect(screen.getByText('Post 2')).toBeTruthy();
+  });
+
+  it('does not load the next page when the window is not scrolled', async () => {
+    const pageZero = [buildPost(1), buildPost(2)];
+    getMock.mockImplementation((url: string) => {
+      if (!url.includes('/posts')) {
+        return emptyResponse('other');
+      }
+      const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '0');
+      return page === 0
+        ? jsonResponse(pageZero, '<http://localhost/posts?page=1>; rel="next", <http://localhost/posts?page=1>; rel="last"', 3)
+        : jsonResponse([buildPost(3)], '<http://localhost/posts?page=0>; rel="first"', 3);
+    });
+    const { store, actions } = createStore();
+
+    renderHome(store);
+    expect(await screen.findByText('Post 1')).toBeTruthy();
+    expect(screen.getByTestId('infinite-scroll').getAttribute('data-has-more')).toBe('true');
+
+    setScrollY(0);
+    fireEvent.click(screen.getByTestId('load-more'));
+
+    const pages = entityRequests(actions, 'post/fetch_entity_list/pending').map(action => (action.meta as any)?.arg?.page);
+    expect(pages).toEqual([0]);
+    expect(screen.queryByText('Post 3')).toBeNull();
   });
 
   it('switches tabs and resets the previous slice', async () => {
