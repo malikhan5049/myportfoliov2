@@ -86,7 +86,15 @@
           This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
           Spring Boot configuration key.
     -->
+    <!--
+        Only load the Faker rows into an empty table. This keeps the generated sample ids
+        (1..N) from colliding with the fixed ids used by the seed changelogs when the
+        production seed data is already present.
+    -->
     <changeSet id="20261129120000-1-data" author="jhipster" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM app_card</sqlCheck>
+        </preConditions>
         <loadData
                   file="../fake-data/app_card.csv"
                   relativeToChangelogFile="true"

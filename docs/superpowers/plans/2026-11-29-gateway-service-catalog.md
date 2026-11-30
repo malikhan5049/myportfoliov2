@@ -117,7 +117,7 @@ Expected: FAIL with zero rows.
 
 - [ ] **Step 8: Add the idempotent seed changelog and register it**
 
-Create a date-prefixed Liquibase data changelog inserting the two rows with fixed UUIDs `11111111-1111-1111-1111-111111111111` and `22222222-2222-2222-2222-222222222222`, guarded by a precondition on `serviceKey`. Register it at the `jhipster-needle-liquibase-add-changelog` needle in `master.xml` (`gateway/AGENTS.md`).
+Create a date-prefixed Liquibase data changelog inserting the two rows with fixed numeric ids `1` (blog) and `2` (store) — the generator's `id` is a bigint, not a UUID — guarded by a precondition on `serviceKey`. Register it at the `jhipster-needle-liquibase-add-changelog` needle in `master.xml` (`gateway/AGENTS.md`).
 
 - [ ] **Step 9: Run backend tests and style checks**
 
