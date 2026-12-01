@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="r"><rect width="1024" height="1024" rx="180" ry="180"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="55%" stop-color="#c026d3"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <text x="145" y="632" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="400" font-weight="800" fill="#ffffff" text-anchor="middle">{</text>
+    <text x="512" y="600" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="215" font-weight="700" letter-spacing="8" fill="#ffffff" text-anchor="middle">MAK</text>
+    <text x="879" y="632" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="400" font-weight="800" fill="#ffffff" text-anchor="middle">}</text>
+  </g>
+</svg>

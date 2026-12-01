@@ -58,10 +58,6 @@ html[data-bs-theme='dark'] .app-loading-screen__ring {
   background: conic-gradient(from 0deg, rgba(167, 139, 250, 0) 0deg, #a78bfa 360deg);
 }
 
-html[data-bs-theme='dark'] .app-loading-screen__mark {
-  --mas-tile-start: #4338ca;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .app-loading-screen__ring,
   .app-loading-screen__mark {
