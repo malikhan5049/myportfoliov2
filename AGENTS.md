@@ -51,14 +51,37 @@ For every non-trivial request, ask clarifying questions before starting any work
 
 - Default branch is `main`. **Never push directly to `main`** — every change, no matter how small, goes through a feature branch and a pull request. Enforcement lives in the GitHub repo settings (branch protection / rulesets), not in any file here.
 - **Task loop before integration:** never integrate or complete a task on its first pass. Drive each task through implement → review → fix loops, then verify the whole branch (targeted tests and linters for the changed areas) before it merges.
-- **Session isolation:** One branch and one worktree per session/task. Never edit files on `main`. Before the first write or modification, create a worktree with `opencode.worktree_create` and work there. If the session only reads or explores, create nothing. Keep the main checkout on `main` and merge completed work there.
+- **Session isolation:** One branch and one worktree per _task_, not per session. Never edit files on `main`. Integrate finished work through a pull request from the feature branch; the main checkout stays on `main` and only fast-forwards via `git pull` after that PR merges — never merge into `main` locally and push it. Several sessions may deliberately share one worktree (for example one implementing, one reviewing); say so in your summary when you reuse one. Read-only sessions create nothing. The detection guard lives in `## Worktree policy` below; do not restate it here.
+
 - Dependabot is pre-configured in `.github/dependabot.yml` (monthly, currently disabled via `open-pull-requests-limit: 0`); see the comments in that file to enable it.
 
 ## Worktree policy
 
-- **Always create worktrees where OpenCode is configured to create them:** the OpenCode worktree directory (`~/.local/share/opencode/worktree`, i.e. `C:\Users\<user>\.local\share\opencode\worktree` on Windows). Never create worktrees in arbitrary locations (e.g. `V:\Dev\Projects` or any other drive/directory).
-- Prefer the native `opencode.worktree_create` tool so the location is chosen automatically; this keeps paths consistent across agents and sessions.
-- Do not hand-roll worktrees with `git worktree add` unless the native tool is unavailable — and if you must, still place them under the OpenCode worktree directory above.
+The Step 0 guard in the `using-git-worktrees` skill is authoritative for detection. This section records the repo-specific overrides: where the skill's defaults are wrong for this repo, and what to do in the states the skill leaves open.
+
+**Pre-flight — run before the first write of any task:**
+
+1. `git rev-parse --git-dir` and `git rev-parse --git-common-dir`
+2. `git rev-parse --show-superproject-working-tree` (non-empty ⇒ submodule, treat as a normal checkout)
+3. `git status --short --branch`
+
+**Decision — first matching row wins:**
+
+| Pre-flight result                                 | Action                                                                                                                                                           |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git-dir` ≠ `common-dir`, no superproject         | **Already isolated. Reuse this worktree; do not create another.** Detached HEAD is normal here — `git switch -c <type>/<task>` in place when a branch is needed. |
+| `git-dir` == `common-dir`, working tree dirty     | **Stop and ask.** Never start a worktree from uncommitted work; stash or commit first.                                                                           |
+| `git-dir` == `common-dir`, on `main`              | Create exactly one with `opencode.worktree_create`, then work there.                                                                                             |
+| `git-dir` == `common-dir`, on a non-`main` branch | Reuse it when it is this task's branch; otherwise ask before switching or creating.                                                                              |
+
+**Hard rules:**
+
+- Never edit files in the main checkout. The skill permits "work in place"; this repo does not.
+- Never create a worktree when pre-flight says you are already in one — regardless of branch name or HEAD state. Branch state is not evidence of isolation; the two-path comparison is. Creating one while already isolated is a policy violation, not extra safety.
+- A worktree with uncommitted changes **is** the task's workspace. Reuse it; never start a fresh tree beside it.
+- Allowed locations: `opencode.worktree_create` (preferred), else a repo-sibling `<repo-name>.worktrees/<task-name>`. Existing worktrees under `V:\Dev\Projects\myportfoliov2.worktrees\` are grandfathered. On Windows the native tool places worktrees under `C:\Users\<user>\.local\share\opencode\worktree`.
+- Never create worktrees anywhere else — not on another drive, not inside the checkout, and not in a committed `.worktrees/` folder. **This overrides the skill's Step 1b default of `.worktrees/` at the project root.**
+- Do not hand-roll worktrees with `git worktree add` unless the native tool is unavailable — and if you must, still place them in one of the two allowed locations above.
 
 ## Where rules live
 
