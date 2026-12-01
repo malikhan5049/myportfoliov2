@@ -8,3 +8,26 @@ Main page styles
   background: url('/content/images/my-app-store-hero.svg') no-repeat center top;
   background-size: contain;
 }
+
+/* ==========================================================================
+Hero headline: gradient display type, matching the gateway catalog
+========================================================================== */
+.blog-home > header {
+  margin-bottom: 1.75rem !important;
+
+  .display-5 {
+    display: inline-block;
+    margin-bottom: 0.5rem;
+    font-weight: 800 !important;
+    letter-spacing: -0.035em;
+    background: var(--app-heading-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .lead {
+    color: var(--bs-emphasis-color);
+    font-weight: 600;
+  }
+}

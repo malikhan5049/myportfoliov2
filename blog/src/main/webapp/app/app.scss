@@ -2,18 +2,227 @@
 @import 'bootstrap-variables';
 // Import Bootstrap source files from node_modules
 @import 'bootstrap/scss/bootstrap';
-body {
-  background: #fafafa;
-  margin: 0;
+/* ==========================================================================
+Design tokens shared by every surface (light + dark)
+========================================================================== */
+:root,
+[data-bs-theme='light'] {
+  --app-accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #c026d3 55%, #ec4899 100%);
+  --app-accent-glow: 0 0.5rem 1.5rem -0.5rem rgba(139, 92, 246, 0.55);
+  --app-surface: #ffffff;
+  --app-surface-raised: #ffffff;
+  --app-surface-hover: #f4f2ff;
+  --app-outline: rgba(31, 36, 48, 0.1);
+  --app-outline-strong: rgba(31, 36, 48, 0.18);
+  --app-card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --app-card-shadow-hover: 0 1rem 2.5rem -1rem rgba(76, 29, 149, 0.28);
+  --app-page-glow:
+    radial-gradient(60rem 30rem at 10% -10%, rgba(139, 92, 246, 0.1), transparent 60%),
+    radial-gradient(50rem 28rem at 100% 0%, rgba(236, 72, 153, 0.08), transparent 60%);
+  --app-page-bg: #f5f6fa;
+  --app-heading-gradient: linear-gradient(120deg, #1f2430 0%, #6d28d9 60%, #c026d3 100%);
 }
 
-html[data-bs-theme='dark'] body {
-  background: var(--bs-body-bg);
+[data-bs-theme='dark'] {
+  --app-accent-glow: 0 0.5rem 1.75rem -0.5rem rgba(168, 85, 247, 0.65);
+  --app-surface: #1c1f26;
+  --app-surface-raised: #232730;
+  --app-surface-hover: #262a34;
+  --app-outline: rgba(255, 255, 255, 0.08);
+  --app-outline-strong: rgba(255, 255, 255, 0.16);
+  --app-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 0.5rem 1.5rem -0.75rem rgba(0, 0, 0, 0.6);
+  --app-card-shadow-hover: 0 1.25rem 3rem -1rem rgba(0, 0, 0, 0.8);
+  --app-page-glow:
+    radial-gradient(60rem 32rem at 5% -15%, rgba(139, 92, 246, 0.16), transparent 60%),
+    radial-gradient(50rem 30rem at 100% -5%, rgba(236, 72, 153, 0.1), transparent 60%);
+  --app-page-bg: #0e1217;
+  --app-heading-gradient: linear-gradient(120deg, #ffffff 0%, #ddd6fe 45%, #f0abfc 100%);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background-color: var(--app-page-bg);
+  background-image: var(--app-page-glow);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+::selection {
+  background: rgba(139, 92, 246, 0.35);
+  color: inherit;
 }
 
 a {
-  color: #533f03;
-  font-weight: bold;
+  color: var(--bs-link-color);
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+h1,
+h2,
+h3,
+.h1,
+.h2,
+.h3,
+.display-5 {
+  letter-spacing: -0.025em;
+}
+
+// Thin, unobtrusive scrollbars in both themes.
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-outline-strong) transparent;
+}
+
+/* ==========================================================================
+Buttons, inputs and tabs
+========================================================================== */
+.btn {
+  border-radius: 0.75rem;
+  letter-spacing: -0.005em;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.btn-primary {
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
+  background-image: var(--app-accent-gradient);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
+  box-shadow: var(--app-accent-glow);
+  color: #fff;
+
+  &:hover,
+  &:focus-visible {
+    background-position: 100% 50%;
+    color: #fff;
+    box-shadow: 0 0.75rem 2rem -0.5rem rgba(192, 38, 211, 0.6);
+    transform: translateY(-1px);
+  }
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-border-color: var(--app-outline-strong);
+  --bs-btn-hover-color: var(--bs-emphasis-color);
+  --bs-btn-hover-bg: var(--app-surface-hover);
+  --bs-btn-hover-border-color: var(--app-outline-strong);
+  --bs-btn-active-color: var(--bs-emphasis-color);
+  --bs-btn-active-bg: var(--app-surface-hover);
+  --bs-btn-active-border-color: var(--app-outline-strong);
+  background-color: var(--app-surface);
+}
+
+.form-control,
+.form-select {
+  border-color: var(--app-outline-strong);
+  border-radius: 0.75rem;
+  background-color: var(--app-surface);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.2s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    border-color: rgba(139, 92, 246, 0.45);
+  }
+
+  &:focus {
+    border-color: #8b5cf6;
+    background-color: var(--app-surface);
+    box-shadow: 0 0 0 0.25rem rgba(139, 92, 246, 0.2);
+  }
+
+  &::placeholder {
+    color: var(--bs-tertiary-color);
+  }
+}
+
+.nav-tabs {
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--app-outline);
+
+  .nav-link {
+    position: relative;
+    border: 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+    color: var(--bs-secondary-color);
+    font-weight: 600;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--app-surface-hover);
+      color: var(--bs-emphasis-color);
+    }
+
+    &.active {
+      background-color: transparent;
+      color: var(--bs-emphasis-color);
+
+      &::after {
+        position: absolute;
+        right: 25%;
+        bottom: -1px;
+        left: 25%;
+        height: 3px;
+        border-radius: 3px 3px 0 0;
+        background: var(--app-accent-gradient);
+        content: '';
+      }
+    }
+  }
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 0.4em 0.75em;
+}
+
+.modal-content,
+.offcanvas {
+  border: 1px solid var(--app-outline);
+  background-color: var(--app-surface);
+  box-shadow: 0 2rem 4rem -1rem rgba(0, 0, 0, 0.45);
+}
+
+.modal-content {
+  border-radius: 1.25rem;
+}
+
+.dropdown-menu {
+  border-color: var(--app-outline);
+  border-radius: 0.875rem;
+  box-shadow: 0 1rem 2.5rem -0.75rem rgba(0, 0, 0, 0.45);
+}
+
+.table {
+  --bs-table-bg: transparent;
+}
+
+.card {
+  border-color: var(--app-outline);
+  border-radius: 1rem;
+  background-color: var(--app-surface);
+  box-shadow: var(--app-card-shadow);
 }
 
 * {

@@ -1,11 +1,13 @@
 $rail-width: 64px;
-$rail-bg: #17181c;
-$rail-border: rgba(255, 255, 255, 0.06);
-$rail-icon: #9aa0a6;
+$rail-bg: rgba(14, 18, 23, 0.92);
+$rail-border: rgba(255, 255, 255, 0.07);
+$rail-icon: #a8b3cf;
 $rail-icon-active: #fff;
-$rail-hover-bg: rgba(255, 255, 255, 0.08);
-$flyout-bg: #1f2126;
-$flyout-border: #2c2f36;
+$rail-hover-bg: rgba(255, 255, 255, 0.07);
+$rail-active-bg: rgba(139, 92, 246, 0.18);
+$flyout-bg: rgba(28, 31, 38, 0.96);
+$flyout-border: rgba(255, 255, 255, 0.09);
+$accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #c026d3 55%, #ec4899 100%);
 
 /* ==========================================================================
 Development Ribbon (top-right corner)
@@ -20,27 +22,30 @@ Development Ribbon (top-right corner)
 }
 
 .ribbon {
-  background-color: rgba(170, 0, 0, 0.5);
-  right: -3.5em;
+  background: $accent-gradient;
+  right: -3.75em;
   transform: rotate(45deg);
   overflow: hidden;
   position: absolute;
-  top: 40px;
+  top: 28px;
   white-space: nowrap;
   width: 15em;
   // Above the rail (1030) but below the toast notifications (9999).
   z-index: 9000;
   pointer-events: none;
-  opacity: 0.75;
+  opacity: 0.9;
+  box-shadow: 0 0.5rem 1.25rem -0.25rem rgba(192, 38, 211, 0.55);
   a {
     color: #fff;
     display: block;
-    font-weight: 400;
-    margin: 1px 0;
-    padding: 10px 50px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 0;
+    padding: 6px 50px;
     text-align: center;
     text-decoration: none;
-    text-shadow: 0 0 5px #444;
     pointer-events: none;
   }
 }
@@ -50,6 +55,7 @@ Vertical icon rail (daily.dev style)
 ========================================================================== */
 .jh-sidebar {
   background-color: $rail-bg;
+  backdrop-filter: blur(14px) saturate(140%);
   border-right: 1px solid $rail-border;
   position: fixed;
   top: 0;
@@ -90,23 +96,27 @@ Vertical icon rail (daily.dev style)
 
   .jh-rail-link,
   .brand-logo.jh-rail-brand {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
     margin: 0 auto;
     padding: 0;
-    border-radius: 0.5rem;
+    border-radius: 0.875rem;
     background-color: transparent;
     color: $rail-icon;
     font-size: 1.1rem;
     transition:
       color 0.15s ease,
-      background-color 0.15s ease;
+      background-color 0.15s ease,
+      box-shadow 0.2s ease,
+      transform 0.15s ease;
 
     svg {
       font-size: 18px;
+      transition: transform 0.2s ease;
     }
 
     &:hover,
@@ -114,10 +124,52 @@ Vertical icon rail (daily.dev style)
       background-color: $rail-hover-bg;
       color: $rail-icon-active;
       text-decoration: none;
+
+      svg {
+        transform: scale(1.1);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid #a78bfa;
+      outline-offset: 2px;
     }
 
     &.active {
+      background-color: $rail-active-bg;
       color: $rail-icon-active;
+      box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.35);
+
+      // Gradient indicator hugging the rail edge, as in daily.dev.
+      &::before {
+        position: absolute;
+        top: 50%;
+        left: -11px;
+        width: 4px;
+        height: 22px;
+        border-radius: 0 4px 4px 0;
+        background: $accent-gradient;
+        box-shadow: 0 0 12px rgba(192, 38, 211, 0.8);
+        content: '';
+        transform: translateY(-50%);
+      }
+    }
+  }
+
+  .brand-logo.jh-rail-brand {
+    &:hover,
+    &:focus {
+      background-color: transparent;
+      transform: rotate(-6deg) scale(1.06);
+    }
+
+    &.active {
+      background-color: transparent;
+      box-shadow: none;
+
+      &::before {
+        display: none;
+      }
     }
   }
 
@@ -129,9 +181,11 @@ Vertical icon rail (daily.dev style)
     width: auto;
 
     img {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       object-fit: contain;
+      border-radius: 0.625rem;
+      filter: drop-shadow(0 0.35rem 0.75rem rgba(139, 92, 246, 0.55));
     }
   }
 
@@ -144,6 +198,9 @@ Vertical icon rail (daily.dev style)
     height: 40px;
     width: 40px;
     border-radius: 50%;
+    box-shadow:
+      0 0 0 2px #0e1217,
+      0 0 0 4px rgba(167, 139, 250, 0.6);
   }
 }
 
@@ -152,22 +209,31 @@ Flyout menus (open to the right of the rail)
 ========================================================================== */
 .dropdown-menu.jh-rail-flyout {
   background-color: $flyout-bg;
+  backdrop-filter: blur(16px) saturate(150%);
   border: 1px solid $flyout-border;
-  border-radius: 0.5rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  min-width: 12rem;
-  padding: 0.35rem;
+  border-radius: 0.875rem;
+  box-shadow:
+    0 1.25rem 3rem -0.75rem rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(139, 92, 246, 0.08);
+  min-width: 13rem;
+  padding: 0.4rem;
 
   .dropdown-item {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    border-radius: 0.375rem;
-    color: #c9cdd2;
+    gap: 0.6rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.625rem;
+    color: #cfd6e6;
     font-size: 0.9rem;
+    font-weight: 500;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
 
     svg {
       color: $rail-icon;
+      transition: color 0.15s ease;
     }
 
     &:hover,
@@ -176,14 +242,18 @@ Flyout menus (open to the right of the rail)
       color: #fff;
 
       svg {
-        color: #fff;
+        color: #c4b5fd;
       }
     }
 
     &.active,
     &:active {
-      background-color: rgba(255, 255, 255, 0.12);
+      background-color: $rail-active-bg;
       color: #fff;
+
+      svg {
+        color: #c4b5fd;
+      }
     }
   }
 
@@ -240,7 +310,7 @@ Settings flyout: segmented theme switcher
 
     &.active {
       color: #fff;
-      background: rgba(255, 255, 255, 0.14);
+      background: $accent-gradient;
     }
   }
 }
