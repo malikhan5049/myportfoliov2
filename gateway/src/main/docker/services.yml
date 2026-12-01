@@ -17,3 +17,6 @@ services:
     extends:
       file: ./consul.yml
       service: consul-config-loader
+
+volumes:
+  keycloak-data:
