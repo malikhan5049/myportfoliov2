@@ -83,6 +83,8 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 - Never create worktrees anywhere else — not on another drive, not inside the checkout, and not in a committed `.worktrees/` folder. **This overrides the skill's Step 1b default of `.worktrees/` at the project root.**
 - Do not hand-roll worktrees with `git worktree add` unless the native tool is unavailable — and if you must, still place them in one of the two allowed locations above.
 
+**Bootstrap a new worktree — always:** immediately after a worktree is created, run `npm ci` and then `npm run build` from the repo root, before any other work in it. Both must succeed; a failing install or build is fixed first, never worked around.
+
 ## Where rules live
 
 - Per-service guidance: `gateway/AGENTS.md`, `blog/AGENTS.md`, `store/AGENTS.md`.
