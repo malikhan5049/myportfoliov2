@@ -56,7 +56,7 @@ const Header = (props: IHeaderProps) => {
   return (
     <div id="app-header">
       {renderDevRibbon()}
-      <LoadingBar ref={loadingBarRef} className="loading-bar" color="#009cd8" />
+      <LoadingBar ref={loadingBarRef} className="loading-bar" color="#a855f7" />
       <nav data-cy="navbar" className="jh-sidebar">
         <div className="jh-sidebar-inner">
           <Brand />
