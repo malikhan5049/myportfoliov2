@@ -4,6 +4,38 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-11-30 · Ad-hoc · gateway-density-compact-selector
+
+**Headline:** Fixed the display-settings Compact option by correcting a dead nested SCSS selector and adding a regression test.
+
+**Went well:**
+
+- Traced the no-op density control from the drawer through the stored class to the compiled SCSS selector before editing.
+
+**Continue:**
+
+- Confirm a verification gate that cannot run tests with a direct Vitest run in the gateway workspace before reporting done.
+
+**Stop:**
+
+- Accepting a nested CSS modifier selector when both classes are applied to the same element.
+
+## 2026-11-30 · Plan 5 · gateway-app-card-restyle
+
+**Headline:** Restyled the gateway service catalog card into a theme-adaptive editorial tile without changing its data or behavior.
+
+**Went well:**
+
+- Kept the restyle theme-safe by expressing every new color as a Bootstrap variable and proving it with a diff inspection.
+
+**Continue:**
+
+- Confirm key factual claims from a fresh reviewer with direct commands when the verification gate is unverifiable.
+
+**Stop:**
+
+- Style cross-component counts with a semantic class rather than data-cy test hooks.
+
 ## 2026-11-30 · Ad-hoc · gateway-card-remote-entries
 
 **Headline:** Fixed the gateway blog card kebab menu so it lists every remote entity the blog service exposes.
@@ -148,3 +180,21 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-30 · Plan 5 · gateway-app-card-restyle · Stop · `#d89551` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the gateway-density analysis under the five-active-slot cap (count 1 tie, earliest standing) · links: 1 open, 0 materialized
+
+### suite-level-timeout-for-shared-setup
+
+- **Statement:** Raise the timeout for a whole test suite when every test in the file pays the same setup cost, instead of patching one test at a time.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Plan 4 · Stop · `#9cb231` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-02 keycloak-persist-data analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
+
+### test-hand-written-contracts-against-generated-source
+
+- **Statement:** Guard hand-written federation contracts with tests that compare them to generated entity definitions.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-02 keycloak-persist-data analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized

@@ -4,6 +4,28 @@
 
 Launch all your infrastructure by running: `docker compose up -d`.
 
+## Keycloak data persistence
+
+Keycloak runs with `KC_DB=dev-file` (an H2 database under `/opt/keycloak/data`). A named volume
+`keycloak-data` is mounted at `/opt/keycloak/data` in every Keycloak compose file
+(`docker-compose/docker-compose.yml`, `gateway/src/main/docker/keycloak.yml`,
+`blog/src/main/docker/keycloak.yml`, `store/src/main/docker/keycloak.yml`), so users survive both
+restarts and container recreation. Before this change, recreating the container wiped them.
+
+- Compose prefixes volume names with the project: `gateway_keycloak-data` (gateway stack),
+  `docker-compose_keycloak-data` (`docker-compose/docker-compose.yml`), `blog_keycloak-data` and
+  `store_keycloak-data` (per-app stacks). All stacks publish host ports 9080/9443, so run one at a
+  time.
+- Realm JSON in `./realm-config` is only imported when the realm does not already exist. After
+  editing the realm config, remove the volume to force a re-import.
+- `docker:keycloak:down` keeps the data; `docker:keycloak:reset` (`down -v`) wipes it.
+  `ci:e2e:teardown` and any other `down -v` also wipe it (e2e intentionally starts clean).
+- Adopting this change on an existing environment: users created since the last Keycloak container
+  creation exist only in that old container's writable layer and are lost once. Export them or ask
+  users to re-register before recreating the container; the data volume prevents this going forward.
+- After bumping the Keycloak image, remove the volume so a fresh H2 database is created. H2 file
+  compatibility across Keycloak versions is not guaranteed.
+
 ## Windows Dev Drive (ReFS) required fix
 
 If this repository is checked out on a **Windows Dev Drive** (an ReFS volume, e.g. `V:`), Docker
@@ -46,6 +68,10 @@ References: [docker/for-win#13719](https://github.com/docker/for-win/issues/1371
 [Microsoft Dev Drive docs — filters for common scenarios](https://learn.microsoft.com/en-us/windows/dev-drive/#filters-for-common-scenarios).
 A drive-letter mapping (e.g. `V:`) is required — Dev Drives mounted at a directory path are not
 supported by this workaround.
+
+Because Keycloak data is now persistent, a realm import that still fails after fixing the mounts
+needs a forced clean import: `npm run docker:keycloak:reset --workspace gateway` (or remove the
+volume).
 
 ## Configured Docker services
 
