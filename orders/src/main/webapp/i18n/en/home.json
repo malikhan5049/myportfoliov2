@@ -5,6 +5,25 @@
     "logged": {
       "message": "You are logged in as user \"{{username}}\"."
     },
+    "landing": {
+      "title": "Reactive Orders",
+      "subtitle": "Orders from the orders service",
+      "intro": "Browse the latest orders."
+    },
+    "login": {
+      "prompt": "Sign in to browse orders."
+    },
+    "sections": {
+      "orders": "Orders"
+    },
+    "card": {
+      "total": "Total: {{amount}}"
+    },
+    "feed": {
+      "loading": "Loading more...",
+      "empty": "No orders yet.",
+      "end": "You've reached the end."
+    },
     "question": "If you have any questions on JHipster:",
     "link": {
       "homepage": "JHipster homepage",

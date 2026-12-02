@@ -1,6 +1,6 @@
 # myportfoliov2
 
-A JHipster 9 reactive microservices monorepo managed with npm workspaces. It contains a gateway with a React microfrontend shell and two backend microservices, all built with Spring WebFlux and Gradle.
+A JHipster 9 reactive microservices monorepo managed with npm workspaces. It contains a gateway with a React microfrontend shell and three backend microservices, all built with Spring WebFlux and Gradle.
 
 ## Architecture
 
@@ -9,6 +9,7 @@ A JHipster 9 reactive microservices monorepo managed with npm workspaces. It con
 | `gateway` | Gateway + microfrontend shell | 8080 | 9000 | PostgreSQL | — |
 | `blog` | Microservice | 8081 | 9001 | Neo4j | Blog, Post, Tag |
 | `store` | Microservice | 8082 | 9002 | MongoDB | Product |
+| `orders` | Microservice | 8083 | 9003 | PostgreSQL | Order |
 
 **Core infrastructure** (Docker Compose): Consul (`8500`, also `8300`/`8600`), Keycloak (`9080` HTTP, `9443` HTTPS, admin console credentials `admin`/`admin` in local dev), and per-app databases.
 
@@ -48,6 +49,7 @@ Service discovery uses Consul. Authentication uses OAuth2/OpenID Connect via Key
    npm run docker:db:up --workspace gateway
    npm run docker:db:up --workspace blog
    npm run docker:db:up --workspace store
+   npm run docker:db:up --workspace orders
    ```
 
 3. **Run the applications in development mode**. From the repo root, start all apps:
@@ -62,6 +64,7 @@ Service discovery uses Consul. Authentication uses OAuth2/OpenID Connect via Key
    npm run watch --workspace gateway
    npm run watch --workspace blog
    npm run watch --workspace store
+   npm run watch --workspace orders
    ```
 
 4. **Access the local apps**:
@@ -69,6 +72,7 @@ Service discovery uses Consul. Authentication uses OAuth2/OpenID Connect via Key
    - Gateway: http://localhost:8080 (app) / http://localhost:9000 (webapp dev server, when applicable)
    - Blog: http://localhost:8081 / http://localhost:9001
    - Store: http://localhost:8082 / http://localhost:9002
+   - Orders: http://localhost:8083 / http://localhost:9003
    - Consul UI: http://localhost:8500
    - Keycloak: http://localhost:9080
 

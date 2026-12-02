@@ -1,14 +1,14 @@
 import './header.scss';
 
 import React, { useEffect, useRef } from 'react';
-import { Nav, Navbar } from 'react-bootstrap';
+import { Nav } from 'react-bootstrap';
 import { Storage, Translate } from 'react-jhipster';
 
 import LoadingBar, { LoadingBarRef } from 'react-top-loading-bar';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { setLocale } from 'app/shared/reducers/locale';
-import { AccountMenu, AdminMenu, EntitiesMenu, LocaleMenu } from '../menus';
+import { AccountMenu, AdminMenu, EntitiesMenu, LocaleMenu, SettingsMenu } from '../menus';
 
 import { Brand, Home } from './header-components';
 
@@ -42,10 +42,12 @@ const Header = (props: IHeaderProps) => {
 
   const renderDevRibbon = () =>
     !props.isInProduction && (
-      <div className="ribbon dev">
-        <a href="">
-          <Translate contentKey={`global.ribbon.${props.ribbonEnv}`} />
-        </a>
+      <div className="ribbon-container">
+        <div className="ribbon dev">
+          <a href="">
+            <Translate contentKey={`global.ribbon.${props.ribbonEnv}`} />
+          </a>
+        </div>
       </div>
     );
 
@@ -54,20 +56,20 @@ const Header = (props: IHeaderProps) => {
   return (
     <div id="app-header">
       {renderDevRibbon()}
-      <LoadingBar ref={loadingBarRef} className="loading-bar" color="#009cd8" />
-      <Navbar data-cy="navbar" data-bs-theme="dark" expand="md" fixed="top" className="jh-navbar" collapseOnSelect>
-        <Navbar.Toggle aria-controls="header-tabs" aria-label="Menu" />
-        <Brand />
-        <Navbar.Collapse id="header-tabs">
-          <Nav className="ms-auto">
+      <LoadingBar ref={loadingBarRef} className="loading-bar" color="#a855f7" />
+      <nav data-cy="navbar" className="jh-sidebar">
+        <div className="jh-sidebar-inner">
+          <Brand />
+          <Nav className="jh-sidebar-nav flex-column">
             <Home />
             {props.isAuthenticated && <EntitiesMenu />}
             {props.isAuthenticated && props.isAdmin && <AdminMenu showOpenAPI={props.isOpenAPIEnabled} />}
             <LocaleMenu currentLocale={props.currentLocale} onClick={handleLocaleChange} />
-            <AccountMenu isAuthenticated={props.isAuthenticated} />
+            <SettingsMenu isAuthenticated={props.isAuthenticated} />
+            {!props.isAuthenticated && <AccountMenu />}
           </Nav>
-        </Navbar.Collapse>
-      </Navbar>
+        </div>
+      </nav>
     </div>
   );
 };

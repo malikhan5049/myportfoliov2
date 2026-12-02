@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
-    <title>orders</title>
+    <title>Orders</title>
     <meta name="description" content="Description for orders" />
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,28 +11,59 @@
     <link rel="icon" href="/favicon.ico" />
     <link rel="manifest" href="/manifest.webapp" />
     <link rel="stylesheet" href="/content/css/loading.css" />
+    <script>
+      (function () {
+        var match = document.cookie.match(/(?:^|; )portfolio-theme=([^;]*)/);
+        var stored = match ? match[1] : null;
+        if (stored !== 'light' && stored !== 'dark' && stored !== 'system') {
+          stored = null;
+        }
+        if (!stored) {
+          var legacy = null;
+          try {
+            legacy = localStorage.getItem('portfolio-theme');
+          } catch (e) {}
+          if (legacy === 'light' || legacy === 'dark' || legacy === 'system') {
+            document.cookie = 'portfolio-theme=' + legacy + '; Path=/; Max-Age=31536000; SameSite=Lax';
+            stored = legacy;
+          }
+        }
+        var dark = stored === 'dark' || ((!stored || stored === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+        var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeColorMeta) {
+          themeColorMeta.setAttribute('content', dark ? '#212529' : '#fafafa');
+        }
+      })();
+    </script>
     <!-- Load react main -->
     <script type="module" src="./app/main.tsx"></script>
     <!-- jhipster-needle-add-resources-to-root - JHipster will add new resources here -->
   </head>
   <body>
     <div id="root">
-      <div class="app-loading">
-        <div class="lds-pacman">
-          <div>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
-          <div>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
+      <div class="app-loading-screen" role="status" aria-label="Loading">
+        <div class="app-loading-screen__spinner">
+          <span class="app-loading-screen__ring"></span>
+          <svg class="app-loading-screen__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="mas-mak-accent" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#8b5cf6" />
+                <stop offset="55%" stop-color="#c026d3" />
+                <stop offset="100%" stop-color="#ec4899" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="44" height="44" rx="10" fill="url(#mas-mak-accent)" />
+            <g font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" text-anchor="middle">
+              <text x="8.2" y="29.2" font-size="17.2" font-weight="800" fill="#ffffff">{</text>
+              <text x="39.8" y="29.2" font-size="17.2" font-weight="800" fill="#ffffff">}</text>
+              <text x="24" y="27.8" font-size="9.2" font-weight="700" letter-spacing="0.34" fill="#ffffff">MAK</text>
+            </g>
+          </svg>
         </div>
       </div>
       <div class="app-loading">
-        <div id="jhipster-error" style="display: none">
+        <div id="app-error" style="display: none">
           <!-- This content is for troubleshooting purpose and will be removed when app renders -->
           <h1>An error has occurred :-(</h1>
           <h2>Usual error causes</h2>
@@ -43,13 +74,10 @@
             </li>
             <li>
               You had a network error while running <code style="color: red">npm install</code>. If you are behind a corporate proxy, it is
-              likely that this error was caused by your proxy. Have a look at the JHipster error logs, you will probably have the cause of
-              the error.
+              likely that this error was caused by your proxy. Have a look at the application error logs, they will probably show the cause
+              of the error.
             </li>
-            <li>
-              You installed a Node.js version that doesn't work with JHipster: please use an LTS (long-term support) version, as it's the
-              only version we support.
-            </li>
+            <li>You installed a Node.js version that is not supported: please use an LTS (long-term support) version.</li>
           </ol>
           <h2>Building the client side code again</h2>
           <p>If you want to go fast, run <code style="color: red">./npmw run app:start</code> to build and run everything.</p>
@@ -64,33 +92,7 @@
           </ol>
 
           <h2>Getting more help</h2>
-
-          <h3>If you have a question on how to use JHipster</h3>
-          <p>
-            Go to Stack Overflow with the
-            <a href="http://stackoverflow.com/tags/jhipster" target="_blank" rel="noopener noreferrer">"jhipster"</a> tag.
-          </p>
-
-          <h3>If you have a bug or a feature request</h3>
-          <p>
-            First read our
-            <a href="https://github.com/jhipster/generator-jhipster/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer"
-              >contributing guidelines</a
-            >.
-          </p>
-          <p>
-            Then, fill a ticket on our
-            <a href="https://github.com/jhipster/generator-jhipster/issues/new/choose" target="_blank" rel="noopener noreferrer"
-              >bug tracker</a
-            >, we'll be happy to resolve your issue!
-          </p>
-
-          <h3>If you want to chat with contributors and other users</h3>
-          <p>
-            Join our chat room on
-            <a href="https://gitter.im/jhipster/generator-jhipster" target="_blank" rel="noopener noreferrer">Gitter.im</a>. Please note
-            that this is a public chat room, and that we expect you to respect other people and write in a correct English language!
-          </p>
+          <p>Check the application logs for the full error details.</p>
           <!-- end of troubleshooting content -->
         </div>
       </div>
@@ -104,7 +106,11 @@
         setTimeout(showError, 4000);
       };
       function showError() {
-        const errorElm = document.getElementById('jhipster-error');
+        const loaderElm = document.querySelector('.app-loading-screen');
+        if (loaderElm?.style) {
+          loaderElm.style.display = 'none';
+        }
+        const errorElm = document.getElementById('app-error');
         if (errorElm?.style) {
           errorElm.style.display = 'block';
         }

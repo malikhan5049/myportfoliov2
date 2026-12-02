@@ -1,110 +1,142 @@
 import './home.scss';
 
-import React, { useEffect } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
-import { Translate } from 'react-jhipster';
-import { useLocation, useNavigate } from 'react-router';
+import React, { useEffect, useState } from 'react';
+import { Badge } from 'react-bootstrap';
+import { Translate, getPaginationState, translate } from 'react-jhipster';
+import dayjs from 'dayjs';
+import { useLocation } from 'react-router';
+import { ReducersMapObject, combineReducers } from '@reduxjs/toolkit';
+import { useStore } from 'react-redux';
 
-import { useAppSelector } from 'app/config/store';
-import { REDIRECT_URL, getLoginUrl } from 'app/shared/util/url-utils';
+import type { InjectableStore } from 'app/config/store';
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+import entitiesReducers from 'app/entities/reducers';
+import { getEntities as getOrders, reset as resetOrders } from 'app/entities/orders/order/order.reducer';
+import { IOrder } from 'app/shared/model/orders/order.model';
+import { ITEMS_PER_PAGE } from 'app/shared/util/pagination.constants';
+import { REDIRECT_URL } from 'app/shared/util/url-utils';
+
+import EntityCard from './entity-card';
+import EntityFeed from './entity-feed';
+
+// Orders default to newest first so the feed matches the hero copy; an explicit
+// `?sort=`/`?order=` query param still wins because `getPaginationState` reads it first.
+const DEFAULT_SORT_FIELD = 'id';
+const DEFAULT_ORDER = 'desc';
+
+const joinMeta = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+const Hero = ({ login }: { login?: string }) => (
+  <header className="mb-4">
+    <h1 className="display-5 fw-bold">
+      <Translate contentKey="home.landing.title">Reactive Orders</Translate>
+    </h1>
+    <p className="lead mb-2">
+      <Translate contentKey="home.landing.subtitle">Orders from the orders service</Translate>
+    </p>
+    <p className="text-body-secondary mb-3">
+      <Translate contentKey="home.landing.intro">Browse the latest orders.</Translate>
+    </p>
+    {login ? (
+      <p className="mb-0">
+        <Badge bg="success" className="fw-normal">
+          <Translate contentKey="home.logged.message" interpolate={{ username: login }} />
+        </Badge>
+      </p>
+    ) : null}
+  </header>
+);
+
+const EMPTY_ORDERS: IOrder[] = [];
+const EMPTY_LINKS: Record<string, number> = {};
+
+const OrdersPanel = () => {
+  const dispatch = useAppDispatch();
+  const pageLocation = useLocation();
+  const [paginationState, setPaginationState] = useState(() =>
+    getPaginationState(pageLocation, ITEMS_PER_PAGE, DEFAULT_SORT_FIELD, DEFAULT_ORDER),
+  );
+  const orders = useAppSelector(state => (state as any).orders?.order?.entities ?? EMPTY_ORDERS);
+  const links = useAppSelector(state => (state as any).orders?.order?.links ?? EMPTY_LINKS);
+  const loading = useAppSelector(state => (state as any).orders?.order?.loading ?? false);
+  const { activePage, itemsPerPage, sort, order } = paginationState;
+
+  useEffect(() => {
+    dispatch(getOrders({ page: activePage - 1, size: itemsPerPage, sort: `${sort},${order}` }));
+  }, [dispatch, activePage, itemsPerPage, sort, order]);
+
+  useEffect(
+    () => () => {
+      dispatch(resetOrders());
+    },
+    [dispatch],
+  );
+
+  const handleLoadMore = () => {
+    if (globalThis.scrollY > 0) {
+      setPaginationState(state => ({ ...state, activePage: state.activePage + 1 }));
+    }
+  };
+
+  const items = orders.map(entity => {
+    const date = entity.orderDate ? dayjs(entity.orderDate).format('LL') : undefined;
+    const total = entity.totalAmount != null ? translate('home.card.total', { amount: entity.totalAmount.toFixed(2) }) : undefined;
+    return (
+      <EntityCard
+        key={entity.id}
+        title={entity.orderNumber ?? ''}
+        href={`/orders/order/${entity.id}`}
+        meta={joinMeta(date, total) || undefined}
+      />
+    );
+  });
+
+  return (
+    <EntityFeed
+      items={items}
+      hasMore={activePage - 1 < links.next}
+      onLoadMore={handleLoadMore}
+      emptyMessageKey="home.feed.empty"
+      endMessageKey="home.feed.end"
+      loaderMessageKey="home.feed.loading"
+      scrollable
+      loading={loading}
+    />
+  );
+};
 
 export const Home = () => {
+  const store = useStore() as InjectableStore;
+  if (typeof store.injectReducer === 'function') {
+    store.injectReducer('orders', combineReducers(entitiesReducers as ReducersMapObject));
+  }
   const account = useAppSelector(state => state.authentication.account);
+  const isAuthenticated = useAppSelector(state => state.authentication.isAuthenticated);
   const pageLocation = useLocation();
-  const navigate = useNavigate();
 
   useEffect(() => {
     const redirectURL = localStorage.getItem(REDIRECT_URL);
     if (redirectURL) {
       localStorage.removeItem(REDIRECT_URL);
-      location.href = `${location.origin}${redirectURL}`;
+      // Avoid a redundant full page reload when the stored target is the page we are
+      // already on (e.g. login was initiated from the home page itself).
+      if (redirectURL !== `${location.pathname}${location.search}`) {
+        location.href = `${location.origin}${redirectURL}`;
+      }
     }
-  });
+  }, [pageLocation]);
 
   return (
-    <Row>
-      <Col md="3" className="pad">
-        <span className="hipster rounded" />
-      </Col>
-      <Col md="9">
-        <h1 className="display-4">
-          <Translate contentKey="home.title">Welcome, Java Hipster!</Translate>
-        </h1>
-        <p className="lead">
-          <Translate contentKey="home.subtitle">This is your homepage</Translate>
+    <div className="orders-home">
+      <Hero login={isAuthenticated ? account?.login : undefined} />
+      {!isAuthenticated ? (
+        <p className="text-body-secondary">
+          <Translate contentKey="home.login.prompt" />
         </p>
-        {account?.login ? (
-          <div>
-            <Alert variant="success">
-              <Translate contentKey="home.logged.message" interpolate={{ username: account.login }}>
-                You are logged in as user {account.login}.
-              </Translate>
-            </Alert>
-          </div>
-        ) : (
-          <div>
-            <Alert variant="warning">
-              <Translate contentKey="global.messages.info.authenticated.prefix">If you want to </Translate>
-
-              <a
-                className="alert-link"
-                onClick={() =>
-                  navigate(getLoginUrl(), {
-                    state: { from: pageLocation },
-                  })
-                }
-              >
-                <Translate contentKey="global.messages.info.authenticated.link">sign in</Translate>
-              </a>
-              <Translate contentKey="global.messages.info.authenticated.suffix">
-                , you can try the default accounts:
-                <br />- Administrator (login=&quot;admin&quot; and password=&quot;admin&quot;)
-                <br />- User (login=&quot;user&quot; and password=&quot;user&quot;).
-              </Translate>
-            </Alert>
-          </div>
-        )}
-        <p>
-          <Translate contentKey="home.question">If you have any questions on JHipster:</Translate>
-        </p>
-
-        <ul>
-          <li>
-            <a href="https://www.jhipster.tech/" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.homepage">JHipster homepage</Translate>
-            </a>
-          </li>
-          <li>
-            <a href="https://stackoverflow.com/tags/jhipster/info" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.stackoverflow">JHipster on Stack Overflow</Translate>
-            </a>
-          </li>
-          <li>
-            <a href="https://github.com/jhipster/generator-jhipster/issues?state=open" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.bugtracker">JHipster bug tracker</Translate>
-            </a>
-          </li>
-          <li>
-            <a href="https://gitter.im/jhipster/generator-jhipster" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.chat">JHipster public chat room</Translate>
-            </a>
-          </li>
-          <li>
-            <a href="https://twitter.com/jhipster" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.follow">follow @jhipster on Twitter</Translate>
-            </a>
-          </li>
-        </ul>
-
-        <p>
-          <Translate contentKey="home.like">If you like JHipster, do not forget to give us a star on</Translate>{' '}
-          <a href="https://github.com/jhipster/generator-jhipster" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
-          !
-        </p>
-      </Col>
-    </Row>
+      ) : (
+        <OrdersPanel />
+      )}
+    </div>
   );
 };
 
