@@ -4,6 +4,23 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-11-30 · Plan 6 · admin-app-form-dropdowns
+
+**Headline:** Replaced the admin add-service form's free-text Classification and Developer fields with data-backed selects and added dimmed example placeholders for Menu links and Tags.
+
+**Went well:**
+
+- Checked every reviewer finding against the actual consuming code before applying a fix.
+- Ran all three tasks through tests and a fresh whole-branch review, then verified the full frontend suite before handoff.
+
+**Continue:**
+
+- Prove a claimed defect with a regression test before changing production code.
+
+**Stop:**
+
+- Trusting a review finding about data keys without first reading the parser that consumes the data.
+
 ## 2026-11-30 · Ad-hoc · gateway-density-compact-selector
 
 **Headline:** Fixed the display-settings Compact option by correcting a dead nested SCSS selector and adding a regression test.
@@ -198,3 +215,12 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-02 keycloak-persist-data analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
+
+### trace-no-op-ui-settings-to-compiled-styles
+
+- **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 2 open, 0 materialized
