@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 import type { IAppCard } from 'app/shared/model/app-card.model';
 
@@ -40,8 +40,12 @@ describe('useServiceStatus', () => {
     const { result } = renderHook(() => useServiceStatus());
 
     expect(result.current).toBeNull();
-    rejectRequest(new Error('offline'));
-    await waitFor(() => expect(getMock).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      rejectRequest(new Error('offline'));
+      // Await the rejection tick so the hook's .catch runs inside act before we assert.
+      await pending.catch(() => undefined);
+    });
+    expect(getMock).toHaveBeenCalledTimes(1);
     expect(result.current).toBeNull();
   });
 });
