@@ -1,0 +1,12 @@
+{
+  "ordersApp": {
+    "OrderStatus": {
+      "null": "",
+      "NEW": "NEW",
+      "PAID": "PAID",
+      "SHIPPED": "SHIPPED",
+      "DELIVERED": "DELIVERED",
+      "CANCELLED": "CANCELLED"
+    }
+  }
+}

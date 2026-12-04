@@ -12,6 +12,11 @@
         "applicationIndex": 2,
         "clientFramework": "react",
         "serverPort": "8082"
+      },
+      "orders": {
+        "applicationIndex": 3,
+        "clientFramework": "react",
+        "serverPort": "8083"
       }
     },
     "authenticationType": "oauth2",
@@ -30,6 +35,9 @@
       },
       {
         "baseName": "store"
+      },
+      {
+        "baseName": "orders"
       }
     ],
     "monorepository": true,

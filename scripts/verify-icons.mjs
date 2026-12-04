@@ -17,13 +17,12 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const APPS = ['gateway', 'blog', 'store'];
+const APPS = ['gateway', 'blog', 'store', 'orders'];
 const SIZES = [192, 256, 384, 512];
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-const iconPath = (app, size) =>
-  join(ROOT, app, 'src', 'main', 'webapp', 'content', 'images', `my-app-store-icon-${size}.png`);
+const iconPath = (app, size) => join(ROOT, app, 'src', 'main', 'webapp', 'content', 'images', `my-app-store-icon-${size}.png`);
 
 /** Returns an error message, or null when the icon is valid. */
 function checkIcon(file, expectedSize) {
