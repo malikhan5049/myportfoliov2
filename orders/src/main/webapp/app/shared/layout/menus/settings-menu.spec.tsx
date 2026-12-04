@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { TranslatorContext } from 'react-jhipster';
 
 import { THEME_COOKIE_NAME, ThemeProvider } from 'app/shared/theme/theme';
+import { loadIcons } from 'app/config/icon-loader';
 
 import { SettingsMenu } from './settings-menu';
 
@@ -26,6 +27,7 @@ const renderSettingsMenu = (props = {}) => {
 
 describe('SettingsMenu', () => {
   beforeEach(() => {
+    loadIcons();
     TranslatorContext.setDefaultLocale('en');
     TranslatorContext.setLocale('en');
     TranslatorContext.registerTranslations('en', {
@@ -54,6 +56,28 @@ describe('SettingsMenu', () => {
   it('renders the settings rail item', () => {
     const { container } = renderSettingsMenu();
     expect(container.querySelector('[data-cy="settingsMenu"]')).not.toBeNull();
+  });
+
+  it('renders the gear icon on the settings toggle', () => {
+    const { container } = renderSettingsMenu();
+    const settingsMenu = container.querySelector('[data-cy="settingsMenu"]');
+    expect(settingsMenu).not.toBeNull();
+    const toggle = settingsMenu!.querySelector('a.jh-rail-link');
+    expect(toggle).not.toBeNull();
+    expect(toggle!.querySelector('svg.svg-inline--fa')).not.toBeNull();
+  });
+
+  it('renders the theme icons on the three theme options', () => {
+    const { container } = renderSettingsMenu();
+    const dark = container.querySelector('[data-cy="theme-dark"]');
+    const light = container.querySelector('[data-cy="theme-light"]');
+    const system = container.querySelector('[data-cy="theme-system"]');
+    expect(dark).not.toBeNull();
+    expect(light).not.toBeNull();
+    expect(system).not.toBeNull();
+    expect(dark!.querySelector('svg.svg-inline--fa')).not.toBeNull();
+    expect(light!.querySelector('svg.svg-inline--fa')).not.toBeNull();
+    expect(system!.querySelector('svg.svg-inline--fa')).not.toBeNull();
   });
 
   it('renders three theme options with the active one marked', () => {

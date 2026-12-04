@@ -80,8 +80,6 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 - Never edit files in the main checkout. The skill permits "work in place"; this repo does not.
 - Never create a worktree when pre-flight says you are already in one — regardless of branch name or HEAD state. Branch state is not evidence of isolation; the two-path comparison is. Creating one while already isolated is a policy violation, not extra safety.
 - A worktree with uncommitted changes **is** the task's workspace. Reuse it; never start a fresh tree beside it.
-- Allowed locations: `opencode.worktree_create` (preferred), else a repo-sibling `<repo-name>.worktrees/<task-name>`. Existing worktrees under `V:\Dev\Projects\myportfoliov2.worktrees\` are grandfathered. On Windows the native tool places worktrees under `C:\Users\<user>\.local\share\opencode\worktree`.
-- Never create worktrees anywhere else — not on another drive, not inside the checkout, and not in a committed `.worktrees/` folder. **This overrides the skill's Step 1b default of `.worktrees/` at the project root.**
 - Do not hand-roll worktrees with `git worktree add` unless the native tool is unavailable — and if you must, still place them in one of the two allowed locations above.
 
 **Bootstrap a new worktree — always:** immediately after a worktree is created, run `npm ci` and then `npm run build` from the repo root, before any other work in it. Both must succeed; a failing install or build is fixed first, never worked around.

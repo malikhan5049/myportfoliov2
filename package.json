@@ -39,7 +39,7 @@
     "prettier:format": "prettier --write \"{,.blueprint/**/}*.{md,json,yml,js,cjs,mjs,ts,cts,mts}\"",
     "build": "concurrently npm:build:gateway npm:build:blog npm:build:orders npm:build:store",
     "watch": "concurrently npm:watch:gateway npm:watch:blog npm:watch:orders npm:watch:store",
-    "watch:gateway:blog": "concurrently npm:watch:gateway npm:watch:blog",
+    "watch:gateway:blog:orders": "concurrently npm:watch:gateway npm:watch:blog npm:watch:orders",
     "watch:blog": "npm run watch --workspace blog --if-present",
     "watch:gateway": "npm run watch --workspace gateway --if-present",
     "watch:orders": "npm run watch --workspace orders --if-present",

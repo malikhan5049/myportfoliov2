@@ -4,15 +4,6 @@
 
 ## Standing lessons
 
-### identify-compose-source-from-container-labels
-
-- **Statement:** Identify a running stack's compose file from the container's config-files label before editing compose files.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#92a5df` (open) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a015c0` (open) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#3ba32a` (open)
-- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes new from the keycloak-persist-data fix; target proposed, not implemented · links: 3 open, 0 materialized
-
 ### prove-durability-with-recreate-probe
 
 - **Statement:** Prove a data-persistence fix with a create, recreate, verify-survival and clean-up probe instead of trusting the volume config.
@@ -48,6 +39,15 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-03 · Plan 8 · orders-microservice · Stop · `#200ce5`
 - **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders scaffold; target proposed, not implemented · links: 1 open, 0 materialized
+
+### derive-datastore-host-ports-from-existing-services
+
+- **Statement:** When adding a service that uses a datastore an earlier service already publishes, derive the next free host port and move every localhost connection URL with it.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#36c62e` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#5fbb0c` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#514aea` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#83f893` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Stop · `#a91465` (open)
+- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders PostgreSQL host-port fix; the matching rule was added to the global jhipster-create-microservice skill, which is not an allowed repo-local materialization target · links: 5 open, 0 materialized
 
 ## Materialized lessons
 
@@ -87,6 +87,25 @@
 - **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (materialized) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (materialized) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (materialized) · 2026-11-30 · Plan 4 · Continue · `#6bcba5` (materialized) · 2026-11-30 · Plan Ad-hoc · Went well · `#672b7b` (materialized) · 2026-11-30 · Plan Ad-hoc · Continue · `#377668` (materialized) · 2026-11-30 · Plan Ad-hoc · Stop · `#d9df35` (materialized) · 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Stop · `#f806e8` (materialized) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Went well · `#9e4832` (materialized) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Continue · `#f52b7e` (materialized) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Continue · `#e6aee3` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#b9f797` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Continue · `#a8ea94` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Stop · `#05f7ae` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#98d779` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#67d8f9` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Continue · `#1c455e` (materialized)
 - **Meta:** first_seen 2026-11-29 · implementation_ref `AGENTS.md` § Conventions — Verify claims with commands · notes implemented in this change; backfilled from the pre-pipeline entry · links: 0 open, 17 materialized
 
+## 2026-12-03 · Ad-hoc · orders-postgres-host-port
+
+**Headline:** Moved orders' PostgreSQL from the gateway-colliding host port 5432 to 5433 and taught the microservice skill to derive the next free datastore host port.
+
+**Went well:**
+
+- Mapped every host-port reference with grep before editing so the port change and connection URLs stayed in sync.
+- Kept container-internal and Kubernetes ports at the datastore default while moving only the host publish.
+- Proved the skill edit with the same scenario before and after the change instead of trusting a read-back.
+
+**Continue:**
+
+- Derive the next free host port when an earlier service already publishes the same datastore.
+- Update every localhost connection URL together with the published host port.
+
+**Stop:**
+
+- Reusing an earlier service datastore host port because both services use the same database engine.
+
 ## 2026-12-03 · Plan 8 · orders-microservice
 
 **Headline:** Added the `orders` microservice (PostgreSQL + Liquibase, React microfrontend, `Order` entity) and wired it through the gateway, compose, Kubernetes, the service catalog and the docs.
@@ -125,25 +144,5 @@
 
 - Assuming the documented compose entrypoint is the one actually running.
 - Persisting service data while leaving `down -v` as the everyday teardown.
-
-## 2026-11-30 · Plan 7 · app-card-cover-upload
-
-**Headline:** Added server-persisted cover-image uploads for catalog cards with admin-only editing, a widened column, default covers, and end-to-end size limits.
-
-**Went well:**
-
-- Caught a vacuous re-selection test by deleting the production line it claimed to guard, then strengthened it to fail without that line.
-- Derived the Spring Boot 4 codec property from the resolved jar's configuration metadata instead of guessing the key.
-- Replaced a Liquibase rollback-then-reapply assertion with deterministic rollback-only assertions after measuring the library's warm-JVM behaviour.
-
-**Continue:**
-
-- Verify framework property renames and reviewer claims with a command against the real artifact before changing code or config.
-- Run the affected integration tests independently after a delegated task reports green.
-
-**Stop:**
-
-- Reusing one Liquibase instance and warm database state for rollback-then-reapply assertions.
-- Encoding an absence check as a `fileExists` acceptance rule on a path known to be missing.
 
 
