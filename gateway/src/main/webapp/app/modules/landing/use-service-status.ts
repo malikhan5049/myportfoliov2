@@ -33,7 +33,7 @@ export function useServiceStatus(): ServiceStatusMap | null {
   return statuses;
 }
 
-export function serviceStatusFor(card: IAppCard, statuses: ServiceStatusMap | null): ServiceAvailability | undefined {
-  if (!card.serviceKey || statuses === null) return undefined;
+export function serviceStatusFor(card: IAppCard, statuses: ServiceStatusMap | null | undefined): ServiceAvailability | undefined {
+  if (!card.serviceKey || !statuses) return undefined;
   return statuses[card.serviceKey.toLowerCase()] ?? 'NOT_RUNNING';
 }

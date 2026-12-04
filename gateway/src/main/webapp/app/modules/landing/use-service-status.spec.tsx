@@ -61,6 +61,10 @@ describe('serviceStatusFor', () => {
     expect(serviceStatusFor(card('blog'), null)).toBeUndefined();
   });
 
+  it('returns undefined when the status map is undefined', () => {
+    expect(serviceStatusFor(card('blog'), undefined)).toBeUndefined();
+  });
+
   it('returns NOT_RUNNING when the key is absent from the map', () => {
     expect(serviceStatusFor(card('store'), { blog: 'UP' })).toBe('NOT_RUNNING');
   });

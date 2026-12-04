@@ -91,7 +91,7 @@ function AppCardGridItem({
     impressions: card.impressions ?? 0,
   };
   const engagement = useEngagement(String(card.id), initialCounts);
-  const serviceStatus = serviceStatusFor(card, serviceStatuses ?? null);
+  const serviceStatus = serviceStatusFor(card, serviceStatuses);
 
   return (
     <AppCard
