@@ -133,15 +133,23 @@ describe('Landing', { timeout: 20_000 }, () => {
     window.localStorage.clear();
 
     getMock.mockReset();
+    // `useServiceStatus` chains `.then` on the axios result, so every branch must be a Promise.
+    // The default status response is empty, keeping the existing fixtures (no `serviceKey`) unaffected.
     getMock.mockImplementation((url: string) => {
-      const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '0');
-      return {
-        data: pages[page] ?? [],
-        headers:
-          page === 0
-            ? { link: '<http://localhost/api/app-cards?page=1&size=12>; rel="next"', 'x-total-count': '24' }
-            : { 'x-total-count': '24' },
-      };
+      if (url === 'api/gateway/service-status') {
+        return Promise.resolve({ data: [] });
+      }
+      if (url.startsWith('api/app-cards')) {
+        const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '0');
+        return Promise.resolve({
+          data: pages[page] ?? [],
+          headers:
+            page === 0
+              ? { link: '<http://localhost/api/app-cards?page=1&size=12>; rel="next"', 'x-total-count': '24' }
+              : { 'x-total-count': '24' },
+        });
+      }
+      return Promise.reject(new Error(`unexpected url: ${url}`));
     });
   });
 
@@ -227,7 +235,12 @@ describe('Landing', { timeout: 20_000 }, () => {
     // The drawer persists a trimmed value, so a card whose classification arrives untrimmed must
     // still be matched and hidden; otherwise "hide External" silently leaves those cards visible.
     const padded = [buildCard(1, 'Productivity', true), buildCard(2, ' External ', false), buildCard(3, 'Productivity', false)];
-    getMock.mockImplementation(() => ({ data: padded, headers: { 'x-total-count': '3' } }));
+    getMock.mockImplementation((url: string) => {
+      if (url === 'api/gateway/service-status') {
+        return Promise.resolve({ data: [] });
+      }
+      return Promise.resolve({ data: padded, headers: { 'x-total-count': '3' } });
+    });
 
     const { container } = renderLanding();
     await waitFor(() => expect(cardCount(container)).toBe(3));
@@ -317,15 +330,18 @@ describe('Landing', { timeout: 20_000 }, () => {
     const firstPage = [buildCard(1, 'Productivity', true), buildCard(2, 'Productivity', false), buildCard(3, 'Moderation ', true)];
     const secondPage = [buildCard(4, 'Moderation', true), buildCard(5, 'Moderation', false)];
     getMock.mockImplementation((url: string) => {
+      if (url === 'api/gateway/service-status') {
+        return Promise.resolve({ data: [] });
+      }
       const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '0');
       const data = page === 0 ? firstPage : page === 1 ? secondPage : [];
-      return {
+      return Promise.resolve({
         data,
         headers:
           page === 0
             ? { link: '<http://localhost/api/app-cards?page=1&size=12>; rel="next"', 'x-total-count': '5' }
             : { 'x-total-count': '5' },
-      };
+      });
     });
 
     const { container } = renderLanding();
@@ -348,14 +364,17 @@ describe('Landing', { timeout: 20_000 }, () => {
     const firstPage = [1, 2, 3].map(index => ({ ...buildCard(index, 'Productivity', true), title: `first-${index}` }));
     const secondPage = [21, 22, 23].map(index => ({ ...buildCard(index, 'Productivity', true), title: `second-${index}` }));
     getMock.mockImplementation((url: string) => {
+      if (url === 'api/gateway/service-status') {
+        return Promise.resolve({ data: [] });
+      }
       const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '0');
-      return {
+      return Promise.resolve({
         data: page === 0 ? firstPage : page === 1 ? secondPage : [],
         headers:
           page === 0
             ? { link: '<http://localhost/api/app-cards?page=1&size=12>; rel="next"', 'x-total-count': '6' }
             : { 'x-total-count': '6' },
-      };
+      });
     });
 
     const store = createStore();
@@ -373,6 +392,38 @@ describe('Landing', { timeout: 20_000 }, () => {
     const renderedTitles = [...second.container.querySelectorAll('[data-cy="appCard"]')].map(node => node.textContent ?? '');
     expect(renderedTitles[0]).toContain('first-1');
     expect(second.container.textContent).not.toContain('second-');
+  });
+
+  it('applies DOWN, NOT_RUNNING, and no status to the matching cards', async () => {
+    getMock.mockImplementation((url: string) => {
+      if (url === 'api/gateway/service-status') {
+        return Promise.resolve({ data: [{ serviceId: 'blog', status: 'DOWN' }] });
+      }
+      if (url.startsWith('api/app-cards')) {
+        return Promise.resolve({
+          data: [
+            { ...buildCard(1, 'Productivity', true), title: 'Blog', serviceKey: 'blog' },
+            { ...buildCard(2, 'Productivity', true), title: 'Store', serviceKey: 'store' },
+            { ...buildCard(3, 'Partners', false), title: 'External catalog' },
+          ],
+          headers: { 'x-total-count': '3' },
+        });
+      }
+      return Promise.reject(new Error(`unexpected url: ${url}`));
+    });
+
+    renderLanding();
+
+    const blog = (await screen.findByText('Blog')).closest('article')!;
+    const store = (await screen.findByText('Store')).closest('article')!;
+    const external = (await screen.findByText('External catalog')).closest('article')!;
+
+    // This suite has no jest-dom matchers, so assert on the class list like `app-card.spec.tsx` does.
+    expect(blog.classList.contains('app-card--down')).toBe(true);
+    expect(store.classList.contains('app-card--not-running')).toBe(true);
+    expect(external.classList.contains('app-card--down')).toBe(false);
+    expect(external.classList.contains('app-card--not-running')).toBe(false);
+    expect(external.querySelector('[data-cy="appCard-status"]')).toBeNull();
   });
 });
 
