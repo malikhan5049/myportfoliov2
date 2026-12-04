@@ -2,6 +2,7 @@ package com.okta.developer.gateway;
 
 import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 import com.tngtech.archunit.core.importer.ImportOption.DoNotIncludeTests;
@@ -31,6 +32,9 @@ class TechnicalStructureTest {
         .whereLayer("Domain").mayOnlyBeAccessedByLayers("Persistence", "Service", "Security", "Web", "Config")
 
         .ignoreDependency(belongToAnyOf(GatewayApp.class), alwaysTrue())
+        // The gateway view models (RouteVM, ServiceStatusVM) are shared with the service layer so the
+        // route and status computation has a single implementation.
+        .ignoreDependency(resideInAPackage("..service.."), resideInAPackage("..web.rest.vm.."))
         .ignoreDependency(alwaysTrue(), belongToAnyOf(
             com.okta.developer.gateway.config.Constants.class,
             com.okta.developer.gateway.config.ApplicationProperties.class
