@@ -19,6 +19,8 @@ const translations = {
   'landing.card.editCover': 'Change cover image',
   'landing.card.coverTooLarge': 'Choose an image of 1 MB or smaller',
   'landing.card.coverWrongType': 'Choose a PNG, JPEG, GIF or WebP image',
+  'landing.card.status.down': 'Down',
+  'landing.card.status.notRunning': 'Not running',
 };
 
 const baseCard: IAppCard = {
@@ -240,5 +242,46 @@ describe('AppCard', () => {
   it('falls back to the default cover for an empty coverImageUrl', () => {
     const { container } = render(<AppCard card={{ ...baseCard, coverImageUrl: '' }} />);
     expect((container.querySelector('.app-card-cover') as HTMLImageElement).getAttribute('src')).toBe(DEFAULT_COVER_SRC);
+  });
+
+  it('keeps the card unchanged for UP', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="UP" />);
+    const article = container.querySelector('article')!;
+
+    expect(article.classList.contains('app-card--down')).toBe(false);
+    expect(article.classList.contains('app-card--not-running')).toBe(false);
+    expect(container.querySelector('[data-cy="appCard-status"]')).toBeNull();
+  });
+
+  it('adds the down modifier and pill while keeping links enabled', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="DOWN" />);
+    const pill = container.querySelector('[data-cy="appCard-status"]')!;
+
+    expect(container.querySelector('article')!.classList.contains('app-card--down')).toBe(true);
+    expect(pill.classList.contains('app-card-status--down')).toBe(true);
+    expect(pill.textContent).toContain('Down');
+    container.querySelectorAll('a').forEach(link => expect(link.hasAttribute('href')).toBe(true));
+  });
+
+  it('disables the card links and shows the not-running pill', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="NOT_RUNNING" />);
+    const pill = container.querySelector('[data-cy="appCard-status"]')!;
+
+    expect(container.querySelector('article')!.classList.contains('app-card--not-running')).toBe(true);
+    expect(pill.classList.contains('app-card-status--not-running')).toBe(true);
+    expect(pill.textContent).toContain('Not running');
+    container.querySelectorAll('a').forEach(link => {
+      expect(link.hasAttribute('href')).toBe(false);
+      expect(link.getAttribute('aria-disabled')).toBe('true');
+    });
+  });
+
+  it('renders no status when serviceStatus is undefined', () => {
+    const { container } = render(<AppCard card={baseCard} />);
+    const article = container.querySelector('article')!;
+
+    expect(article.classList.contains('app-card--down')).toBe(false);
+    expect(article.classList.contains('app-card--not-running')).toBe(false);
+    expect(container.querySelector('[data-cy="appCard-status"]')).toBeNull();
   });
 });
