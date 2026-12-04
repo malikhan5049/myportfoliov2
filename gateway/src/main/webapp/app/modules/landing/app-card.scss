@@ -510,10 +510,15 @@
   border-style: solid;
 }
 
+// Status is carried by the pill's text, so it must stay fully opaque (WCAG AA). Only the artwork is
+// dimmed; dimming the article subtree would also fade the `#6c757d` "Not running" label.
 .app-card--not-running {
-  opacity: 0.6;
   border-style: dashed;
   filter: grayscale(1);
+}
+
+.app-card--not-running .app-card-cover {
+  opacity: 0.6;
 }
 
 .app-card-status {
