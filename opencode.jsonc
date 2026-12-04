@@ -1,0 +1,9 @@
+{
+  // Keep this repo's worktrees beside the checkout, as documented in AGENTS.md.
+  // Relative paths resolve against the project's saved canonical checkout,
+  // so this points at V:\Dev\Projects\myportfoliov2.worktrees.
+  "$schema": "https://opencode.ai/config.json",
+  "worktree": {
+    "directory": "../myportfoliov2.worktrees",
+  },
+}
