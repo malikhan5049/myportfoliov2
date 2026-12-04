@@ -7,6 +7,9 @@
       "store"
     ]
   },
+  "overrides": {
+    "@module-federation/vite": "1.24.1"
+  },
   "scripts": {
     "backend:build-cache": "concurrently npm:backend:build-cache:gateway npm:backend:build-cache:blog npm:backend:build-cache:orders npm:backend:build-cache:store",
     "backend:build-cache:blog": "npm run backend:build-cache --workspace blog --if-present",
@@ -45,6 +48,7 @@
     "build:gateway": "npm run build --workspace gateway --if-present",
     "build:orders": "npm run build --workspace orders --if-present",
     "build:store": "npm run build --workspace store --if-present",
+    "verify:deps": "node scripts/verify-dependency-versions.mjs",
     "webapp:test": "npm run webapp:test --workspaces --if-present"
   },
   "devDependencies": {
