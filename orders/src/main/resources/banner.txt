@@ -1,0 +1,7 @@
+
+${AnsiColor.BRIGHT_BLUE}    ┌────────────────────────────────────────────┐
+    │              🏪  Orders              │
+    └────────────────────────────────────────────┘
+
+:: Orders  :: Running Spring Boot ${spring-boot.version} :: Startup profile(s) ${spring.profiles.active} ::
+${AnsiColor.DEFAULT}

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Adds the orders microservice to the signed-in catalog, after the blog and store cards.
+        A fixed, high id keeps the new row clear of the ids the dev faker data and any
+        admin-created cards already occupy, while the precondition keeps reruns idempotent.
+
+        target_url is the absolute orders dev origin, matching the values the blog and store
+        cards were moved to by 20261130120000_point_internal_cards_at_service_origins.xml, so
+        the landing page link opens the standalone orders app (:9003) rather than the gateway shell.
+
+        added_date uses a raw timestamp literal (not valueDate) because Liquibase's valueDate goes
+        through JDBC setTimestamp in the JVM timezone, while R2DBC stores and reads Instant as UTC.
+    -->
+    <changeSet id="20261203140000-1" author="jhipster">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM app_card WHERE service_key = 'orders'</sqlCheck>
+        </preConditions>
+        <insert tableName="app_card">
+            <column name="id" valueNumeric="9003"/>
+            <column name="title" value="Orders"/>
+            <column name="description" value="Order management microservice backed by PostgreSQL."/>
+            <column name="classification" value="Platform"/>
+            <column name="tags" value="orders,postgresql,fulfillment"/>
+            <column name="internal" valueBoolean="true"/>
+            <column name="service_key" value="orders"/>
+            <column name="developer_name" value="Portfolio Team"/>
+            <column name="target_url" value="http://localhost:9003"/>
+            <column name="added_date" valueComputed="'2026-12-03 00:00:00'::timestamp"/>
+            <column name="setup_minutes" valueNumeric="6"/>
+            <column name="upvotes" valueNumeric="74"/>
+            <column name="downvotes" valueNumeric="1"/>
+            <column name="comment_count" valueNumeric="5"/>
+            <column name="impressions" valueNumeric="642"/>
+            <column name="cover_image_url" value="/content/images/landing-orders-cover.svg"/>
+        </insert>
+        <rollback>
+            <delete tableName="app_card">
+                <where>service_key = 'orders' AND cover_image_url = '/content/images/landing-orders-cover.svg'</where>
+            </delete>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

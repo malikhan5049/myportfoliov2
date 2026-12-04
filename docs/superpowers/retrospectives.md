@@ -4,15 +4,6 @@
 
 ## Standing lessons
 
-### trace-no-op-ui-settings-to-compiled-styles
-
-- **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes new from the density-selector fix; target proposed, not implemented · links: 2 open, 0 materialized
-
 ### identify-compose-source-from-container-labels
 
 - **Statement:** Identify a running stack's compose file from the container's config-files label before editing compose files.
@@ -48,6 +39,15 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#599219` (open)
 - **Meta:** first_seen 2026-12-02 · implementation_ref — · notes new from the keycloak-persist-data fix; target proposed, not implemented · links: 1 open, 0 materialized
+
+### single-app-jdl-generates-into-its-own-directory
+
+- **Statement:** Keep a single-application JDL inside the app directory it targets, because the generator uses the JDL file's directory as the destination root.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-03 · Plan 8 · orders-microservice · Stop · `#200ce5`
+- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders scaffold; target proposed, not implemented · links: 1 open, 0 materialized
 
 ## Materialized lessons
 
@@ -86,6 +86,25 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (materialized) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (materialized) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (materialized) · 2026-11-30 · Plan 4 · Continue · `#6bcba5` (materialized) · 2026-11-30 · Plan Ad-hoc · Went well · `#672b7b` (materialized) · 2026-11-30 · Plan Ad-hoc · Continue · `#377668` (materialized) · 2026-11-30 · Plan Ad-hoc · Stop · `#d9df35` (materialized) · 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Stop · `#f806e8` (materialized) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Went well · `#9e4832` (materialized) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Continue · `#f52b7e` (materialized) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Continue · `#e6aee3` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#b9f797` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Continue · `#a8ea94` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Stop · `#05f7ae` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#98d779` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#67d8f9` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Continue · `#1c455e` (materialized)
 - **Meta:** first_seen 2026-11-29 · implementation_ref `AGENTS.md` § Conventions — Verify claims with commands · notes implemented in this change; backfilled from the pre-pipeline entry · links: 0 open, 17 materialized
+
+## 2026-12-03 · Plan 8 · orders-microservice
+
+**Headline:** Added the `orders` microservice (PostgreSQL + Liquibase, React microfrontend, `Order` entity) and wired it through the gateway, compose, Kubernetes, the service catalog and the docs.
+
+**Went well:**
+
+- Scaffolded the app JDL-first, then added the entity with the entity sub-generator so each step stayed with its own generator.
+- Split the convergence checklist into four parallel batches partitioned by file ownership, so no batch edited another's files.
+
+**Continue:**
+
+- Re-run the browser build, Vitest, Gradle unit and integration tests, and the asset scripts as the final whole-branch verification.
+- Check a suspected formatting or lint regression against a pristine HEAD copy before attributing it to the change.
+
+**Stop:**
+
+- Passing a root-level single-application JDL to jhipster jdl, which generates in place at the JDL file's directory.
+- Treating a verification-gate timeout as a passing acceptance result.
 
 ## 2026-12-02 · Ad-hoc · keycloak-persist-data
 
@@ -126,22 +145,5 @@
 
 - Reusing one Liquibase instance and warm database state for rollback-then-reapply assertions.
 - Encoding an absence check as a `fileExists` acceptance rule on a path known to be missing.
-
-## 2026-11-30 · Plan 6 · admin-app-form-dropdowns
-
-**Headline:** Replaced the admin add-service form's free-text Classification and Developer fields with data-backed selects and added dimmed example placeholders for Menu links and Tags.
-
-**Went well:**
-
-- Checked every reviewer finding against the actual consuming code before applying a fix.
-- Ran all three tasks through tests and a fresh whole-branch review, then verified the full frontend suite before handoff.
-
-**Continue:**
-
-- Prove a claimed defect with a regression test before changing production code.
-
-**Stop:**
-
-- Trusting a review finding about data keys without first reading the parser that consumes the data.
 
 

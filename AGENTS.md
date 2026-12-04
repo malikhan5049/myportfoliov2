@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Repo-wide guidance for AI agents working in this repository. Per-service detail lives in each app's own `AGENTS.md` (`gateway/`, `blog/`, `store/`).
+Repo-wide guidance for AI agents working in this repository. Per-service detail lives in each app's own `AGENTS.md` (`gateway/`, `blog/`, `store/`, `orders/`).
 
 ## Architecture
 
@@ -11,6 +11,7 @@ JHipster microservices monorepo built with npm workspaces, originally scaffolded
 | `gateway` | gateway + microfrontend shell | 8080      | 9000            | PostgreSQL | —               |
 | `blog`    | microservice                  | 8081      | 9001            | Neo4j      | Blog, Post, Tag |
 | `store`   | microservice                  | 8082      | 9002            | MongoDB    | Product         |
+| `orders`  | microservice                  | 8083      | 9003            | PostgreSQL | Order           |
 
 Infrastructure via Docker Compose (`docker-compose/docker-compose.yml`): Consul 8500, Keycloak 9080 (HTTPS 9443).
 
@@ -18,7 +19,7 @@ Infrastructure via Docker Compose (`docker-compose/docker-compose.yml`): Consul 
 
 `reactive-mf.jdl` and each app's `.yo-rc.json` record the original scaffold only. Never modify the JDL to add entities, and never regenerate an app from it — regeneration overwrites local work.
 
-To add a new entity, always use the JHipster **entity sub-generator** (`jhipster entity <Name>` in the owning app; load the `jhipster-add-entity` skill first). Its JDL-import/regeneration default does not apply here — this repo rule wins. Never hand-write the generated layers as a substitute for generation; use the generator's needles for follow-up changes. For gateway-owned data, generate in `gateway` (PostgreSQL + Liquibase); the microservices have no SQL/Liquibase.
+To add a new entity, always use the JHipster **entity sub-generator** (`jhipster entity <Name>` in the owning app; load the `jhipster-add-entity` skill first). Its JDL-import/regeneration default does not apply here — this repo rule wins. Never hand-write the generated layers as a substitute for generation; use the generator's needles for follow-up changes. For gateway-owned data, generate in `gateway` (PostgreSQL + Liquibase); `orders` uses PostgreSQL + Liquibase the same way, while `blog` and `store` have no SQL/Liquibase.
 
 ## Commands
 
@@ -87,7 +88,7 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 
 ## Where rules live
 
-- Per-service guidance: `gateway/AGENTS.md`, `blog/AGENTS.md`, `store/AGENTS.md`.
+- Per-service guidance: `gateway/AGENTS.md`, `blog/AGENTS.md`, `store/AGENTS.md`, `orders/AGENTS.md`.
 - Infrastructure docs: `docker-compose/README-DOCKER-COMPOSE.md`, `kubernetes/K8S-README.md`.
 - Kubernetes uses raw manifests with kustomize and skaffold — no Helm.
 
