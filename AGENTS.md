@@ -31,6 +31,7 @@ Run npm only from the repo root; the root workspaces forward to each app.
 - e2e flow: `ci:e2e:prepare` → `ci:e2e:run` → `ci:e2e:teardown` (all via `npm run`).
 - `npm run java:docker` — build the jib container images.
 - `npm run prettier:format` / `npm run prettier:check` — format / verify formatting.
+- Before editing a compose file, identify which compose project actually runs the stack from container labels (`docker inspect --format '{{ index .Config.Labels "com.docker.compose.project.config_files" }}' <container>`), not from the documented entrypoint.
 
 ## Build & test prerequisites
 

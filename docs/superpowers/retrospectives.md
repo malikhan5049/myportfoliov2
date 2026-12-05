@@ -4,15 +4,6 @@
 
 ## Standing lessons
 
-### identify-compose-source-from-container-labels
-
-- **Statement:** Identify a running stack's compose file from the container's config-files label before editing compose files.
-- **Count:** 2 / threshold 2
-- **Status:** ready
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#92a5df` (open) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a015c0` (open) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#3ba32a` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#389414` (open)
-- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes revived at the dev-session-timeout analysis (count 1 + 1); awaiting approval · links: 4 open, 0 materialized
-
 ### keep-teardown-consistent-with-persistent-data
 
 - **Statement:** When you make service data persistent, keep routine teardown non-destructive and expose a separate reset that removes volumes.
@@ -86,6 +77,15 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (materialized) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (materialized) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (materialized) · 2026-11-30 · Plan 4 · Continue · `#6bcba5` (materialized) · 2026-11-30 · Plan Ad-hoc · Went well · `#672b7b` (materialized) · 2026-11-30 · Plan Ad-hoc · Continue · `#377668` (materialized) · 2026-11-30 · Plan Ad-hoc · Stop · `#d9df35` (materialized) · 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Stop · `#f806e8` (materialized) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Went well · `#9e4832` (materialized) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Continue · `#f52b7e` (materialized) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Continue · `#e6aee3` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#b9f797` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Continue · `#a8ea94` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Stop · `#05f7ae` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#98d779` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#67d8f9` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Continue · `#1c455e` (materialized)
 - **Meta:** first_seen 2026-11-29 · implementation_ref `AGENTS.md` § Conventions — Verify claims with commands · notes implemented in this change; backfilled from the pre-pipeline entry · links: 0 open, 17 materialized
+
+### identify-compose-source-from-container-labels
+
+- **Statement:** Identify a running stack's compose file from the container's config-files label before editing compose files.
+- **Count:** 2 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#92a5df` (materialized) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a015c0` (materialized) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#3ba32a` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#389414` (materialized)
+- **Meta:** first_seen 2026-12-02 · implementation_ref `AGENTS.md` § Commands — compose source from container labels · notes implemented in this change; revived at the dev-session-timeout analysis · links: 0 open, 4 materialized
 
 ## 2026-12-05 · Ad-hoc · dev-session-timeout
 
