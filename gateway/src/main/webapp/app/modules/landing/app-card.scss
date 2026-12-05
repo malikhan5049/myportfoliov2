@@ -186,10 +186,15 @@
   }
 }
 
-// Fixed height keeps every card in a row aligned, whatever the title length.
+// Fixed height keeps every card in a row aligned, whatever the title length. The band stacks the
+// optional status pill above the title so both hug the card's left content edge; bottom alignment
+// keeps every title on the same baseline even when only some cards show a pill.
 .app-card-title-band {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.25rem;
   min-height: 4rem;
   padding: 0.25rem 1rem 0.5rem;
 }
@@ -510,10 +515,16 @@
   border-style: solid;
 }
 
-// Status is carried by the pill's text, so it must stay fully opaque (WCAG AA). Only the artwork is
-// dimmed; dimming the article subtree would also fade the `#566070` "Not running" label.
+// Status is carried by the pill's text, so it must stay fully opaque (WCAG AA). Grayscale is applied
+// to the chrome around the title band, never to the article itself, or the status pill would lose its hue.
 .app-card--not-running {
   border-style: dashed;
+}
+
+.app-card--not-running .app-card-header,
+.app-card--not-running .app-card-tags-block,
+.app-card--not-running .app-card-meta,
+.app-card--not-running .app-card-cover-wrap {
   filter: grayscale(1);
 }
 
@@ -524,8 +535,6 @@
 .app-card-status {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
-  margin-right: 0.5rem;
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
   font-size: 0.75rem;
@@ -538,13 +547,44 @@
   background: rgba(220, 53, 69, 0.12);
 }
 
+// Amber distinguishes the stopped state from the white title and from the red "Down" pill, while the
+// wording (not just the color) still carries the meaning.
 .app-card-status--not-running {
-  color: #566070;
-  background: rgba(108, 117, 125, 0.12);
+  border: 1px solid rgba(var(--bs-warning-rgb, 255, 193, 7), 0.55);
+  background-color: rgba(var(--bs-warning-rgb, 255, 193, 7), 0.16);
+  color: var(--bs-warning-text-emphasis, #664d03);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 .app-card--not-running .app-card-open,
 .app-card--not-running .app-card-title-link {
   pointer-events: none;
   cursor: not-allowed;
+}
+
+// A stopped service must not look like the white running-state pill: flatten the emphasis surface to a
+// muted outline using theme tokens, so the "unavailable" cue stays readable in light *and* dark themes.
+.app-card--not-running .app-card-open {
+  border: 1px dashed var(--app-outline-strong);
+  background-color: transparent;
+  color: var(--bs-secondary-color);
+  opacity: 0.72;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+
+  &:hover,
+  &:focus-visible {
+    background-color: transparent;
+    color: var(--bs-secondary-color);
+    opacity: 0.72;
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+.app-card--not-running:hover .app-card-open,
+.app-card--not-running:focus-within .app-card-open {
+  opacity: 0.72;
 }

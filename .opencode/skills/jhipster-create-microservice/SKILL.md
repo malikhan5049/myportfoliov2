@@ -54,6 +54,10 @@ With front-end: a service-catalog card is automatic; backend-only: none.
 4. Work the convergence checklist.
 5. Open a PR; never merge into `main` locally.
 
+## Gateway shell wiring (front-end services)
+
+Registering a remote is not integration. A front-end service is usable only once `routes.tsx` routes `<app>/*` before the catch-all, `menus/entities.tsx` loads `<app>/entities-menu`, `typings.d.ts` declares both `@<app>/*` modules, and `microfrontend-wiring.spec.ts` passes; see the "Gateway and root" convergence item.
+
 ## Convergence
 
 Work every item in `references/convergence-checklist.md`; skip `[UI]` items when there is no webapp.

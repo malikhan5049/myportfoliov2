@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { TranslatorContext } from 'react-jhipster';
 import dayjs from 'dayjs';
 
+import 'app/config/dayjs';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 
 import { AppCard, DEFAULT_AVATAR_SRC, DEFAULT_COVER_SRC } from './app-card';
@@ -101,7 +102,8 @@ describe('AppCard', () => {
     expect(tags).toEqual(['#java', '#spring', '#graal']);
 
     expect(screen.getByText('3 min setup')).toBeTruthy();
-    expect(screen.getByText(`Added ${dayjs('2026-01-15').format('LL')}`)).toBeTruthy();
+    // Literal date proves the localizedFormat plugin is registered (without it `LL` renders as "LL").
+    expect(screen.getByText('Added January 15, 2026')).toBeTruthy();
   });
 
   it('uses the avatar and cover from the entity when present', () => {
@@ -274,6 +276,47 @@ describe('AppCard', () => {
       expect(link.hasAttribute('href')).toBe(false);
       expect(link.getAttribute('aria-disabled')).toBe('true');
     });
+  });
+
+  it('stacks the not-running pill above the title inside the title band', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="NOT_RUNNING" />);
+    const band = container.querySelector('.app-card-title-band')!;
+    const pill = band.querySelector('[data-cy="appCard-status"]')!;
+    const heading = band.querySelector('h3.app-card-title')!;
+
+    expect(pill).not.toBeNull();
+    expect(heading).not.toBeNull();
+    // The pill is the first child, so the CSS column layout paints it above the title.
+    expect(band.firstElementChild).toBe(pill);
+    expect(pill.nextElementSibling).toBe(heading);
+    expect(pill.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('renders a disabled, non-interactive open pill and no cover editing for a not-running card', () => {
+    const onCoverChange = vi.fn();
+    const { container } = render(<AppCard card={baseCard} canEdit onCoverChange={onCoverChange} serviceStatus="NOT_RUNNING" />);
+
+    const openLink = container.querySelector('.app-card-open') as HTMLAnchorElement;
+    expect(openLink).not.toBeNull();
+    expect(openLink.hasAttribute('href')).toBe(false);
+    expect(openLink.getAttribute('aria-disabled')).toBe('true');
+
+    const titleLink = container.querySelector('.app-card-title-link') as HTMLAnchorElement;
+    expect(titleLink.hasAttribute('href')).toBe(false);
+    expect(titleLink.getAttribute('aria-disabled')).toBe('true');
+
+    expect(container.querySelector('[data-cy="appCardCoverEdit"]')).toBeNull();
+    expect(container.querySelector('[data-cy="appCardCoverInput"]')).toBeNull();
+    expect(container.querySelector('.app-card-cover-edit')).toBeNull();
+    expect(container.querySelector('.app-card-cover-error')).toBeNull();
+  });
+
+  it('keeps the cover edit affordance for a running admin-editable card', () => {
+    const { container } = render(<AppCard card={baseCard} canEdit onCoverChange={() => undefined} serviceStatus="UP" />);
+
+    expect(container.querySelector('[data-cy="appCardCoverEdit"]')).not.toBeNull();
+    expect(container.querySelector('[data-cy="appCardCoverInput"]')).not.toBeNull();
+    expect(container.querySelector('.app-card-open')!.hasAttribute('href')).toBe(true);
   });
 
   it('renders no status when serviceStatus is undefined', () => {

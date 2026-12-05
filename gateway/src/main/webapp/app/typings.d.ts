@@ -35,3 +35,13 @@ declare module '@store/entities-menu' {
   const _default: () => import('react').React.JSX.Element;
   export default _default;
 }
+
+declare module '@orders/entities-routes' {
+  const _default: () => import('react').React.JSX.Element;
+  export default _default;
+}
+
+declare module '@orders/entities-menu' {
+  const _default: () => import('react').React.JSX.Element;
+  export default _default;
+}

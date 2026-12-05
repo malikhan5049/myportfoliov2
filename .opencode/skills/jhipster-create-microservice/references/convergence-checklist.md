@@ -16,8 +16,15 @@
 
 ## Gateway and root
 
-1. **[UI] `gateway/src/main/webapp/app/index.tsx`** — add `{ name: '<app>', entry: '/services/<app>/mf-manifest.json' }` to `registerRemotes([...])`.
-2. **[UI] Gateway `microfrontends`** — add the app to the gateway's `.yo-rc.json` `microfrontends` and `applications`. Edit by hand; do not regenerate the gateway.
+1. **[UI] Gateway shell wiring** — registering a remote is not integration; every front-end service needs all six touchpoints below, or the feature fails silently.
+   - `gateway/src/main/webapp/app/index.tsx` — add `{ name: '<app>', entry: '/services/<app>/mf-manifest.json' }` to `registerRemotes([...])`.
+   - `gateway/src/main/webapp/app/routes.tsx` — add `const <App>RoutesRemote = React.lazy(() => loadRemote<any>('<app>/entities-routes').catch(() => import('app/shared/error/error-loading')))` and a `<Route path="<app>/*" element={<PrivateRoute hasAnyAuthorities={[Authority.USER]}><AppRoutesRemote /></PrivateRoute>} />` **before** the catch-all `path="*"` route; without it `/<app>/<entity>` renders "The page does not exist.".
+   - `gateway/src/main/webapp/app/shared/layout/menus/entities.tsx` — add an `<App>EntitiesMenuItems` lazy component calling `loadRemote<any>('<app>/entities-menu').catch(() => import('app/shared/error/error-loading'))`, rendered in its own `<Suspense fallback={<div>loading...</div>}>` block; without it the entity never appears in the flyout.
+   - `gateway/src/main/webapp/app/typings.d.ts` — declare the ambient modules `@<app>/entities-routes` and `@<app>/entities-menu`.
+   - `gateway/src/test/javascript/app/microfrontend-wiring.spec.ts` — extend the regression guard: it parses every `name: '...'` from the `registerRemotes([...])` block in `index.tsx` and asserts, per remote, `path="<remote>/*"` and `loadRemote<any>('<remote>/entities-routes')` in `routes.tsx` plus `loadRemote<any>('<remote>/entities-menu')` in `entities.tsx`.
+   - `gateway/vitest.config.ts` — Vite's `root` is `src/main/webapp`, so add `src/test/javascript/**/*.spec.ts` to `test.include` next to `src/main/webapp/app/**/*.spec.{ts,tsx}`; otherwise Vitest collects nothing and reports green without running the guard.
+   - **Path convention** — the gateway mounts `/<app>/*`, the remote's `entities/routes.tsx` declares `/<entity>/*` (the parent splat is consumed by the gateway route), and the remote's `entities/menu.tsx` links are absolute `to="/<app>/<entity>"`; any mismatch lands on the catch-all `PageNotFound` with no console error.
+2. **[UI] Gateway `microfrontends`** — add the app to the gateway's `.yo-rc.json` `microfrontends` and `applications`, and name it as a shell remote in `gateway/AGENTS.md`'s Role line. Edit by hand; do not regenerate the gateway.
 3. **[UI] Service catalog** — every with-front-end service gets a card; there is no opt-in question. The catalog is gateway-owned: the `AppCard` entity (PostgreSQL + Liquibase), `app/entities/app-card/*`, `modules/landing/*`. Create/seed a card via the admin form or `api/app-cards`, add a cover asset `landing-<app>-cover.svg`, and expose `./landing-menu-links` from the new remote.
 4. **Root `package.json`** — add the app to `workspaces.packages`, to the per-app script family and aggregate script lists, and its ports to `kill:all`.
 5. **`docker-compose/docker-compose.yml`** — add an app service (image `<app>`, OIDC client `internal`, Consul env, datastore URI, healthcheck on the app port, `depends_on` the datastore + keycloak). Microservices get no host `ports:` mapping. Never `mkdir` the existing folder.

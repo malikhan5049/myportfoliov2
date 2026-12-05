@@ -41,7 +41,8 @@ const ACCENT_KEYS = ['blog', 'store'] as const;
 export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, serviceStatus }: AppCardProps) {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const [coverError, setCoverError] = useState<CoverValidationError | null>(null);
-  const coverEditable = canEdit === true && typeof onCoverChange === 'function';
+  // A stopped service is not editable: the pencil would suggest cover changes that no longer apply.
+  const coverEditable = canEdit === true && typeof onCoverChange === 'function' && serviceStatus !== 'NOT_RUNNING';
 
   const tags = parseTags(card.tags);
   const href = card.targetUrl || '#';
