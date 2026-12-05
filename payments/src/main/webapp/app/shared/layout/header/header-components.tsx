@@ -19,7 +19,7 @@ export const Brand = () => (
     placement="right"
     overlay={tooltipProps => (
       <Tooltip {...tooltipProps}>
-        <Translate contentKey="global.title">Orders</Translate>
+        <Translate contentKey="global.title">Payments</Translate>
       </Tooltip>
     )}
   >

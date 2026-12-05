@@ -6,12 +6,13 @@ Repo-wide guidance for AI agents working in this repository. Per-service detail 
 
 JHipster microservices monorepo built with npm workspaces, originally scaffolded from `reactive-mf.jdl` (repo root). Every app is reactive (Spring WebFlux) and builds with Gradle. Auth is OAuth2 via Keycloak; service discovery uses Consul.
 
-| App       | Kind                          | HTTP port | Webapp dev port | Database   | Entities        |
-| --------- | ----------------------------- | --------- | --------------- | ---------- | --------------- |
-| `gateway` | gateway + microfrontend shell | 8080      | 9000            | PostgreSQL | —               |
-| `blog`    | microservice                  | 8081      | 9001            | Neo4j      | Blog, Post, Tag |
-| `store`   | microservice                  | 8082      | 9002            | MongoDB    | Product         |
-| `orders`  | microservice                  | 8083      | 9003            | PostgreSQL | Order           |
+| App        | Kind                          | HTTP port | Webapp dev port | Database   | Entities        |
+| ---------- | ----------------------------- | --------- | --------------- | ---------- | --------------- |
+| `gateway`  | gateway + microfrontend shell | 8080      | 9000            | PostgreSQL | —               |
+| `blog`     | microservice                  | 8081      | 9001            | Neo4j      | Blog, Post, Tag |
+| `store`    | microservice                  | 8082      | 9002            | MongoDB    | Product         |
+| `orders`   | microservice                  | 8083      | 9003            | PostgreSQL | Order           |
+| `payments` | microservice                  | 8084      | 9004            | PostgreSQL | —               |
 
 Infrastructure via Docker Compose (`docker-compose/docker-compose.yml`): Consul 8500, Keycloak 9080 (HTTPS 9443).
 
