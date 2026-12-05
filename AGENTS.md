@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Repo-wide guidance for AI agents working in this repository. Per-service detail lives in each app's own `AGENTS.md` (`gateway/`, `blog/`, `store/`, `orders/`).
+Repo-wide guidance for AI agents working in this repository. Per-service detail lives in each app's own `AGENTS.md` (`gateway/`, `blog/`, `store/`, `orders/`, `payments/`).
 
 ## Architecture
 
@@ -87,7 +87,7 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 
 ## Where rules live
 
-- Per-service guidance: `gateway/AGENTS.md`, `blog/AGENTS.md`, `store/AGENTS.md`, `orders/AGENTS.md`.
+- Per-service guidance: `gateway/AGENTS.md`, `blog/AGENTS.md`, `store/AGENTS.md`, `orders/AGENTS.md`, `payments/AGENTS.md`.
 - Infrastructure docs: `docker-compose/README-DOCKER-COMPOSE.md`, `kubernetes/K8S-README.md`.
 - Kubernetes uses raw manifests with kustomize and skaffold — no Helm.
 

@@ -18,6 +18,9 @@ resources:
   - orders-k8s/orders-deployment.yml
   - orders-k8s/orders-service.yml
   - orders-k8s/orders-postgresql.yml
+  - payments-k8s/payments-deployment.yml
+  - payments-k8s/payments-service.yml
+  - payments-k8s/payments-postgresql.yml
   # service discovery eureka/consul
   - registry-k8s/consul.yml
   - registry-k8s/consul-config-loader.yml

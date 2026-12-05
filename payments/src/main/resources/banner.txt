@@ -1,0 +1,6 @@
+${AnsiColor.BRIGHT_BLUE}    ┌────────────────────────────────────────────┐
+    │              🏪  Payments                  │
+    └────────────────────────────────────────────┘
+
+:: Payments  :: Running Spring Boot ${spring-boot.version} :: Startup profile(s) ${spring.profiles.active} ::
+${AnsiColor.DEFAULT}

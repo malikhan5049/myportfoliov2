@@ -1,0 +1,502 @@
+// Override Bootstrap variables
+@import 'bootstrap-variables';
+// Import Bootstrap source files from node_modules
+@import 'bootstrap/scss/bootstrap';
+/* ==========================================================================
+Design tokens shared by every surface (light + dark)
+========================================================================== */
+:root,
+[data-bs-theme='light'] {
+  --app-accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #c026d3 55%, #ec4899 100%);
+  --app-accent-glow: 0 0.5rem 1.5rem -0.5rem rgba(139, 92, 246, 0.55);
+  --app-surface: #ffffff;
+  --app-surface-raised: #ffffff;
+  --app-surface-hover: #f4f2ff;
+  --app-outline: rgba(31, 36, 48, 0.1);
+  --app-outline-strong: rgba(31, 36, 48, 0.18);
+  --app-card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --app-card-shadow-hover: 0 1rem 2.5rem -1rem rgba(76, 29, 149, 0.28);
+  --app-page-glow:
+    radial-gradient(60rem 30rem at 10% -10%, rgba(139, 92, 246, 0.1), transparent 60%),
+    radial-gradient(50rem 28rem at 100% 0%, rgba(236, 72, 153, 0.08), transparent 60%);
+  --app-page-bg: #f5f6fa;
+  --app-heading-gradient: linear-gradient(120deg, #1f2430 0%, #6d28d9 60%, #c026d3 100%);
+}
+
+[data-bs-theme='dark'] {
+  --app-accent-glow: 0 0.5rem 1.75rem -0.5rem rgba(168, 85, 247, 0.65);
+  --app-surface: #1c1f26;
+  --app-surface-raised: #232730;
+  --app-surface-hover: #262a34;
+  --app-outline: rgba(255, 255, 255, 0.08);
+  --app-outline-strong: rgba(255, 255, 255, 0.16);
+  --app-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 0.5rem 1.5rem -0.75rem rgba(0, 0, 0, 0.6);
+  --app-card-shadow-hover: 0 1.25rem 3rem -1rem rgba(0, 0, 0, 0.8);
+  --app-page-glow:
+    radial-gradient(60rem 32rem at 5% -15%, rgba(139, 92, 246, 0.16), transparent 60%),
+    radial-gradient(50rem 30rem at 100% -5%, rgba(236, 72, 153, 0.1), transparent 60%);
+  --app-page-bg: #0e1217;
+  --app-heading-gradient: linear-gradient(120deg, #ffffff 0%, #ddd6fe 45%, #f0abfc 100%);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background-color: var(--app-page-bg);
+  background-image: var(--app-page-glow);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+::selection {
+  background: rgba(139, 92, 246, 0.35);
+  color: inherit;
+}
+
+a {
+  color: var(--bs-link-color);
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+h1,
+h2,
+h3,
+.h1,
+.h2,
+.h3,
+.display-5 {
+  letter-spacing: -0.025em;
+}
+
+// Thin, unobtrusive scrollbars in both themes.
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-outline-strong) transparent;
+}
+
+/* ==========================================================================
+Buttons, inputs and tabs
+========================================================================== */
+.btn {
+  border-radius: 0.75rem;
+  letter-spacing: -0.005em;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.btn-primary {
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
+  background-image: var(--app-accent-gradient);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
+  box-shadow: var(--app-accent-glow);
+  color: #fff;
+
+  &:hover,
+  &:focus-visible {
+    background-position: 100% 50%;
+    color: #fff;
+    box-shadow: 0 0.75rem 2rem -0.5rem rgba(192, 38, 211, 0.6);
+    transform: translateY(-1px);
+  }
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-border-color: var(--app-outline-strong);
+  --bs-btn-hover-color: var(--bs-emphasis-color);
+  --bs-btn-hover-bg: var(--app-surface-hover);
+  --bs-btn-hover-border-color: var(--app-outline-strong);
+  --bs-btn-active-color: var(--bs-emphasis-color);
+  --bs-btn-active-bg: var(--app-surface-hover);
+  --bs-btn-active-border-color: var(--app-outline-strong);
+  background-color: var(--app-surface);
+}
+
+.form-control,
+.form-select {
+  border-color: var(--app-outline-strong);
+  border-radius: 0.75rem;
+  background-color: var(--app-surface);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.2s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    border-color: rgba(139, 92, 246, 0.45);
+  }
+
+  &:focus {
+    border-color: #8b5cf6;
+    background-color: var(--app-surface);
+    box-shadow: 0 0 0 0.25rem rgba(139, 92, 246, 0.2);
+  }
+
+  &::placeholder {
+    color: var(--bs-tertiary-color);
+  }
+}
+
+.nav-tabs {
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--app-outline);
+
+  .nav-link {
+    position: relative;
+    border: 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+    color: var(--bs-secondary-color);
+    font-weight: 600;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--app-surface-hover);
+      color: var(--bs-emphasis-color);
+    }
+
+    &.active {
+      background-color: transparent;
+      color: var(--bs-emphasis-color);
+
+      &::after {
+        position: absolute;
+        right: 25%;
+        bottom: -1px;
+        left: 25%;
+        height: 3px;
+        border-radius: 3px 3px 0 0;
+        background: var(--app-accent-gradient);
+        content: '';
+      }
+    }
+  }
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 0.4em 0.75em;
+}
+
+.modal-content,
+.offcanvas {
+  border: 1px solid var(--app-outline);
+  background-color: var(--app-surface);
+  box-shadow: 0 2rem 4rem -1rem rgba(0, 0, 0, 0.45);
+}
+
+.modal-content {
+  border-radius: 1.25rem;
+}
+
+.dropdown-menu {
+  border-color: var(--app-outline);
+  border-radius: 0.875rem;
+  box-shadow: 0 1rem 2.5rem -0.75rem rgba(0, 0, 0, 0.45);
+}
+
+.table {
+  --bs-table-bg: transparent;
+}
+
+.card {
+  border-color: var(--app-outline);
+  border-radius: 1rem;
+  background-color: var(--app-surface);
+  box-shadow: var(--app-card-shadow);
+}
+
+* {
+  -moz-box-sizing: border-box;
+  box-sizing: border-box;
+  &:after,
+  &::before {
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+  }
+}
+
+.app-container {
+  box-sizing: border-box;
+  .view-container {
+    width: 100%;
+    height: calc(100% - 40px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 1rem;
+    .card {
+      padding: 1rem;
+    }
+    .view-routes {
+      height: 100%;
+      > div {
+        height: 100%;
+      }
+    }
+  }
+}
+
+.fullscreen {
+  position: fixed;
+  top: 100px;
+  left: 0;
+  width: 99% !important;
+  height: calc(100vh - 110px) !important;
+  margin: 5px;
+  z-index: 1000;
+  padding: 5px 25px 50px 25px !important;
+}
+
+/* ==========================================================================
+Browser Upgrade Prompt
+========================================================================== */
+
+.browserupgrade {
+  margin: 0.2em 0;
+  background: #ccc;
+  color: #000;
+  padding: 0.2em 0;
+}
+
+/* ==========================================================================
+Custom button styles
+========================================================================== */
+
+.icon-button > .btn {
+  background-color: transparent;
+  border-color: transparent;
+  padding: 0.5rem;
+  line-height: 1rem;
+  &:hover {
+    background-color: transparent;
+    border-color: transparent;
+  }
+  &:focus {
+    -webkit-box-shadow: none;
+    box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+Generic styles
+========================================================================== */
+
+/* Temporary workaround for react-bootstrap validation */
+.invalid-feedback {
+  display: inline;
+}
+
+/* other generic styles */
+
+.title {
+  font-size: 1.25em;
+  margin: 1px 10px 1px 10px;
+}
+
+.description {
+  font-size: 0.9em;
+  margin: 1px 10px 1px 10px;
+}
+
+.shadow {
+  box-shadow:
+    rgba(0, 0, 0, 0.12) 0 1px 6px,
+    rgba(0, 0, 0, 0.12) 0 1px 4px;
+  border-radius: 2px;
+}
+
+.error {
+  color: white;
+  background-color: red;
+}
+
+.w-40 {
+  width: 40% !important;
+}
+
+.w-60 {
+  width: 60% !important;
+}
+
+.break {
+  white-space: normal;
+  word-break: break-all;
+}
+
+.break-word {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.preserve-space {
+  white-space: pre-wrap;
+}
+
+/* padding helpers */
+
+@mixin pad($size, $side) {
+  @if $size== '' {
+    @if $side== '' {
+      .pad {
+        padding: 10px !important;
+      }
+    } @else {
+      .pad {
+        padding-#{$side}: 10px !important;
+      }
+    }
+  } @else {
+    @if $side== '' {
+      .pad-#{$size} {
+        padding: #{$size}px !important;
+      }
+    } @else {
+      .pad-#{$side}-#{$size} {
+        padding-#{$side}: #{$size}px !important;
+      }
+    }
+  }
+}
+
+@include pad('', '');
+@include pad('2', '');
+@include pad('3', '');
+@include pad('5', '');
+@include pad('10', '');
+@include pad('20', '');
+@include pad('25', '');
+@include pad('30', '');
+@include pad('50', '');
+@include pad('75', '');
+@include pad('100', '');
+@include pad('4', 'top');
+@include pad('5', 'top');
+@include pad('10', 'top');
+@include pad('20', 'top');
+@include pad('25', 'top');
+@include pad('30', 'top');
+@include pad('50', 'top');
+@include pad('75', 'top');
+@include pad('100', 'top');
+@include pad('4', 'bottom');
+@include pad('5', 'bottom');
+@include pad('10', 'bottom');
+@include pad('20', 'bottom');
+@include pad('25', 'bottom');
+@include pad('30', 'bottom');
+@include pad('50', 'bottom');
+@include pad('75', 'bottom');
+@include pad('100', 'bottom');
+@include pad('5', 'right');
+@include pad('10', 'right');
+@include pad('20', 'right');
+@include pad('25', 'right');
+@include pad('30', 'right');
+@include pad('50', 'right');
+@include pad('75', 'right');
+@include pad('100', 'right');
+@include pad('5', 'left');
+@include pad('10', 'left');
+@include pad('20', 'left');
+@include pad('25', 'left');
+@include pad('30', 'left');
+@include pad('50', 'left');
+@include pad('75', 'left');
+@include pad('100', 'left');
+
+@mixin no-padding($side) {
+  @if $side== 'all' {
+    .no-padding {
+      padding: 0 !important;
+    }
+  } @else {
+    .no-padding-#{$side} {
+      padding-#{$side}: 0 !important;
+    }
+  }
+}
+
+@include no-padding('left');
+@include no-padding('right');
+@include no-padding('top');
+@include no-padding('bottom');
+@include no-padding('all');
+
+/* end of padding helpers */
+
+.no-margin {
+  margin: 0;
+}
+@mixin voffset($size) {
+  @if $size== '' {
+    .voffset {
+      margin-top: 2px !important;
+    }
+  } @else {
+    .voffset-#{$size} {
+      margin-top: #{$size}px !important;
+    }
+  }
+}
+
+@include voffset('');
+@include voffset('5');
+@include voffset('10');
+@include voffset('15');
+@include voffset('30');
+@include voffset('40');
+@include voffset('60');
+@include voffset('80');
+@include voffset('100');
+@include voffset('150');
+
+.readonly {
+  background-color: #eee;
+  opacity: 1;
+}
+
+/* ==========================================================================
+make sure browsers use the pointer cursor for anchors, even with no href
+========================================================================== */
+
+a:hover {
+  cursor: pointer;
+}
+
+.hand {
+  cursor: pointer;
+}
+
+button.anchor-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  align-items: initial;
+  text-align: initial;
+  width: 100%;
+}
+
+a.anchor-btn:hover {
+  text-decoration: none;
+}
+
+/* jhipster-needle-scss-add-main JHipster will add new css style */
