@@ -1,0 +1,8 @@
+{
+  "paymentsLanding": {
+    "menu": {
+      "dashboard": "Service home",
+      "admin": "Administration"
+    }
+  }
+}

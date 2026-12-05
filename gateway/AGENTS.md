@@ -2,7 +2,7 @@
 
 ## Role
 
-Gateway app and microfrontend shell for `blog`, `store` and `orders`. Port 8080 (webapp dev server 9000); backed by PostgreSQL — the only SQL database in the repo.
+Gateway app and microfrontend shell for `blog`, `store`, `orders` and `payments`. Port 8080 (webapp dev server 9000); backed by PostgreSQL — the only SQL database in the repo.
 
 ## Structure map
 
@@ -25,5 +25,5 @@ Run from the repo root; `--workspace gateway` scopes each command to this app.
 ## Gotchas
 
 - **Liquibase:** add a new date-prefixed changelog named `yyyyMMddHHmmss_description.xml` and register it in `master.xml`. No raw SQL outside changelogs.
-- **Routing:** Spring Cloud Gateway routes to `blog`, `store` and `orders` through Consul. Readiness of the microservices is checked through the gateway at `/services/blog/management/health/readiness`, `/services/store/management/health/readiness` and `/services/orders/management/health/readiness`. The `ci:server:await` script in each microservice polls those gateway paths on port 8080 — which is why their `package.json` names port 8080 even though their own backends use 8081, 8082 and 8083.
+- **Routing:** Spring Cloud Gateway routes to `blog`, `store`, `orders` and `payments` through Consul. Readiness of the microservices is checked through the gateway at `/services/blog/management/health/readiness`, `/services/store/management/health/readiness`, `/services/orders/management/health/readiness` and `/services/payments/management/health/readiness`. The `ci:server:await` script in each microservice polls those gateway paths on port 8080 — which is why their `package.json` names port 8080 even though their own backends use 8081, 8082, 8083 and 8084.
 - **Microfrontends:** every remote registered in `src/main/webapp/app/index.tsx` must also be routed in `app/routes.tsx` (before the catch-all) and loaded in `app/shared/layout/menus/entities.tsx`; `src/test/javascript/app/microfrontend-wiring.spec.ts` fails when one is missing.

@@ -1,17 +1,18 @@
 # AGENTS.md
 
-Repo-wide guidance for AI agents working in this repository. Per-service detail lives in each app's own `AGENTS.md` (`gateway/`, `blog/`, `store/`, `orders/`).
+Repo-wide guidance for AI agents working in this repository. Per-service detail lives in each app's own `AGENTS.md` (`gateway/`, `blog/`, `store/`, `orders/`, `payments/`).
 
 ## Architecture
 
 JHipster microservices monorepo built with npm workspaces, originally scaffolded from `reactive-mf.jdl` (repo root). Every app is reactive (Spring WebFlux) and builds with Gradle. Auth is OAuth2 via Keycloak; service discovery uses Consul.
 
-| App       | Kind                          | HTTP port | Webapp dev port | Database   | Entities        |
-| --------- | ----------------------------- | --------- | --------------- | ---------- | --------------- |
-| `gateway` | gateway + microfrontend shell | 8080      | 9000            | PostgreSQL | —               |
-| `blog`    | microservice                  | 8081      | 9001            | Neo4j      | Blog, Post, Tag |
-| `store`   | microservice                  | 8082      | 9002            | MongoDB    | Product         |
-| `orders`  | microservice                  | 8083      | 9003            | PostgreSQL | Order           |
+| App        | Kind                          | HTTP port | Webapp dev port | Database   | Entities        |
+| ---------- | ----------------------------- | --------- | --------------- | ---------- | --------------- |
+| `gateway`  | gateway + microfrontend shell | 8080      | 9000            | PostgreSQL | —               |
+| `blog`     | microservice                  | 8081      | 9001            | Neo4j      | Blog, Post, Tag |
+| `store`    | microservice                  | 8082      | 9002            | MongoDB    | Product         |
+| `orders`   | microservice                  | 8083      | 9003            | PostgreSQL | Order           |
+| `payments` | microservice                  | 8084      | 9004            | PostgreSQL | —               |
 
 Infrastructure via Docker Compose (`docker-compose/docker-compose.yml`): Consul 8500, Keycloak 9080 (HTTPS 9443).
 
@@ -87,7 +88,7 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 
 ## Where rules live
 
-- Per-service guidance: `gateway/AGENTS.md`, `blog/AGENTS.md`, `store/AGENTS.md`, `orders/AGENTS.md`.
+- Per-service guidance: `gateway/AGENTS.md`, `blog/AGENTS.md`, `store/AGENTS.md`, `orders/AGENTS.md`, `payments/AGENTS.md`.
 - Infrastructure docs: `docker-compose/README-DOCKER-COMPOSE.md`, `kubernetes/K8S-README.md`.
 - Kubernetes uses raw manifests with kustomize and skaffold — no Helm.
 

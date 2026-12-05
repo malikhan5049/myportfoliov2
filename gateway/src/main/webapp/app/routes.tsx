@@ -22,6 +22,8 @@ const StoreRoutes = React.lazy(() => loadRemote<any>('store/entities-routes').ca
 
 const OrdersRoutes = React.lazy(() => loadRemote<any>('orders/entities-routes').catch(() => import('app/shared/error/error-loading')));
 
+const PaymentsRoutes = React.lazy(() => loadRemote<any>('payments/entities-routes').catch(() => import('app/shared/error/error-loading')));
+
 const AppRoutes = () => {
   return (
     <div className="view-routes">
@@ -74,6 +76,14 @@ const AppRoutes = () => {
             element={
               <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
                 <OrdersRoutes />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="payments/*"
+            element={
+              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+                <PaymentsRoutes />
               </PrivateRoute>
             }
           />

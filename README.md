@@ -4,12 +4,13 @@ A JHipster 9 reactive microservices monorepo managed with npm workspaces. It con
 
 ## Architecture
 
-| App | Kind | HTTP port | Webapp dev port | Database | Entities |
-| --- | --- | --- | --- | --- | --- |
-| `gateway` | Gateway + microfrontend shell | 8080 | 9000 | PostgreSQL | — |
-| `blog` | Microservice | 8081 | 9001 | Neo4j | Blog, Post, Tag |
-| `store` | Microservice | 8082 | 9002 | MongoDB | Product |
-| `orders` | Microservice | 8083 | 9003 | PostgreSQL | Order |
+| App        | Kind                          | HTTP port | Webapp dev port | Database   | Entities        |
+| ---------- | ----------------------------- | --------- | --------------- | ---------- | --------------- |
+| `gateway`  | Gateway + microfrontend shell | 8080      | 9000            | PostgreSQL | —               |
+| `blog`     | Microservice                  | 8081      | 9001            | Neo4j      | Blog, Post, Tag |
+| `store`    | Microservice                  | 8082      | 9002            | MongoDB    | Product         |
+| `orders`   | Microservice                  | 8083      | 9003            | PostgreSQL | Order           |
+| `payments` | Microservice                  | 8084      | 9004            | PostgreSQL | —               |
 
 **Core infrastructure** (Docker Compose): Consul (`8500`, also `8300`/`8600`), Keycloak (`9080` HTTP, `9443` HTTPS, admin console credentials `admin`/`admin` in local dev), and per-app databases.
 
@@ -82,22 +83,22 @@ Service discovery uses Consul. Authentication uses OAuth2/OpenID Connect via Key
 
 Run these from the repository root:
 
-| Command | Description |
-| --- | --- |
-| `npm run watch` | Start dev/watch for all apps. |
-| `npm run build` | Build all apps. |
-| `npm run webapp:test` | Run frontend tests across workspaces (Vitest). |
-| `npm run webapp:test --workspace <app>` | Run frontend tests for one app. |
-| `npm run ci:backend:test --workspaces --if-present` | Run backend tests across workspaces. |
-| `npm run ci:frontend:test --workspaces --if-present` | Run frontend tests across workspaces. |
-| `npm run prettier:check` | Check formatting. |
-| `npm run prettier:format` | Format files with Prettier. |
-| `npm run docker-compose` | Start the full Docker Compose stack. |
-| `npm run docker-compose:down` | Stop the Docker Compose stack. |
-| `npm run java:docker` | Build Jib container images for all apps. |
-| `npm run ci:e2e:prepare` | Prepare e2e environment (starts compose stack). |
-| `npm run ci:e2e:run` | Run Cypress e2e tests across workspaces. |
-| `npm run ci:e2e:teardown` | Tear down e2e environment (`docker compose ... down -v`). |
+| Command                                              | Description                                               |
+| ---------------------------------------------------- | --------------------------------------------------------- |
+| `npm run watch`                                      | Start dev/watch for all apps.                             |
+| `npm run build`                                      | Build all apps.                                           |
+| `npm run webapp:test`                                | Run frontend tests across workspaces (Vitest).            |
+| `npm run webapp:test --workspace <app>`              | Run frontend tests for one app.                           |
+| `npm run ci:backend:test --workspaces --if-present`  | Run backend tests across workspaces.                      |
+| `npm run ci:frontend:test --workspaces --if-present` | Run frontend tests across workspaces.                     |
+| `npm run prettier:check`                             | Check formatting.                                         |
+| `npm run prettier:format`                            | Format files with Prettier.                               |
+| `npm run docker-compose`                             | Start the full Docker Compose stack.                      |
+| `npm run docker-compose:down`                        | Stop the Docker Compose stack.                            |
+| `npm run java:docker`                                | Build Jib container images for all apps.                  |
+| `npm run ci:e2e:prepare`                             | Prepare e2e environment (starts compose stack).           |
+| `npm run ci:e2e:run`                                 | Run Cypress e2e tests across workspaces.                  |
+| `npm run ci:e2e:teardown`                            | Tear down e2e environment (`docker compose ... down -v`). |
 
 ## Project structure
 

@@ -1,0 +1,26 @@
+// Scaffold for the `payments` microservice.
+// This file records the generation input for this app only. It is NOT the repo-wide
+// source of truth (that stays `reactive-mf.jdl`, which must never be edited) and must
+// never be re-applied over generated code. Entities are added later with
+// `jhipster entity <Name>` inside `payments/`.
+application {
+  config {
+    baseName payments
+    applicationType microservice
+    authenticationType oauth2
+    buildTool gradle
+    reactive true
+    serviceDiscoveryType consul
+    packageName com.okta.developer.payments
+    clientFramework react
+    testFrameworks [cypress]
+    enableHibernateCache false
+    databaseType sql
+    devDatabaseType postgresql
+    prodDatabaseType postgresql
+    serverPort 8084
+    languages [en]
+    nativeLanguage en
+    jhipsterVersion "9.4.0"
+  }
+}
