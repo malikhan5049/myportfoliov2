@@ -4,6 +4,26 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-12-02 · Ad-hoc · keycloak-persist-data
+
+**Headline:** Persisted Keycloak's dev H2 database in a named volume across all compose entrypoints and made teardown data-safe after a container recreation wiped a registered account.
+
+**Went well:**
+
+- Identified the live stack's defining compose file from container labels instead of the documented entrypoint.
+- Proved persistence with a probe user surviving a forced container recreation, then deleted it.
+- The review loop surfaced the identical bug in blog/store and the data-wiping teardown scripts before merge.
+
+**Continue:**
+
+- Verify reviewer findings against the actual files before applying the fixes.
+- Check container labels to find the compose file that defines a running stack before editing compose files.
+
+**Stop:**
+
+- Assuming the documented compose entrypoint is the one actually running.
+- Persisting service data while leaving `down -v` as the everyday teardown.
+
 ## 2026-11-30 · Plan 7 · app-card-cover-upload
 
 **Headline:** Added server-persisted cover-image uploads for catalog cards with admin-only editing, a widened column, default covers, and end-to-end size limits.
@@ -173,14 +193,23 @@
 
 <!-- Evicted lessons with their counts and first-seen dates. -->
 
-### identify-compose-source-from-container-labels
+### prove-durability-with-recreate-probe
 
-- **Statement:** Identify a running stack's compose file from the container's config-files label before editing compose files.
+- **Statement:** Prove a data-persistence fix with a create, recreate, verify-survival and clean-up probe instead of trusting the volume config.
 - **Count:** 1 / threshold 2
 - **Status:** archived
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#92a5df` (open) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a015c0` (open) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#3ba32a` (open)
-- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes evicted at the orders-postgres-host-port analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 3 open, 0 materialized
+- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#d9ba74` (open)
+- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes evicted at the dev-session-timeout analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
+
+### verify-reviewer-findings-against-code
+
+- **Statement:** Check each reviewer finding against the actual code or files before applying the fix.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a1efe6` (open)
+- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes evicted at the dev-session-timeout analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
 
 ### keep-all-adapter-copies-byte-synced
 

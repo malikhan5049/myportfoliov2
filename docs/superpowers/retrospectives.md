@@ -4,23 +4,14 @@
 
 ## Standing lessons
 
-### prove-durability-with-recreate-probe
+### identify-compose-source-from-container-labels
 
-- **Statement:** Prove a data-persistence fix with a create, recreate, verify-survival and clean-up probe instead of trusting the volume config.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
+- **Statement:** Identify a running stack's compose file from the container's config-files label before editing compose files.
+- **Count:** 2 / threshold 2
+- **Status:** ready
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#d9ba74` (open)
-- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes new from the keycloak-persist-data fix; target proposed, not implemented · links: 1 open, 0 materialized
-
-### verify-reviewer-findings-against-code
-
-- **Statement:** Check each reviewer finding against the actual code or files before applying the fix.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a1efe6` (open)
-- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes new from the keycloak-persist-data fix; target proposed, not implemented · links: 1 open, 0 materialized
+- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#92a5df` (open) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a015c0` (open) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#3ba32a` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#389414` (open)
+- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes revived at the dev-session-timeout analysis (count 1 + 1); awaiting approval · links: 4 open, 0 materialized
 
 ### keep-teardown-consistent-with-persistent-data
 
@@ -48,6 +39,15 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#36c62e` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#5fbb0c` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#514aea` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#83f893` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Stop · `#a91465` (open)
 - **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders PostgreSQL host-port fix; the matching rule was added to the global jhipster-create-microservice skill, which is not an allowed repo-local materialization target · links: 5 open, 0 materialized
+
+### align-every-expiry-clock-that-ends-the-login
+
+- **Statement:** When a login dies after idle time, measure the idle interval and align every expiry clock (gateway session timeout and IdP SSO idle) that ends the same login before changing config.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** —
+- **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (open)
+- **Meta:** first_seen 2026-12-05 · implementation_ref — · notes new from the dev-session-timeout fix; target not yet decided · links: 3 open, 0 materialized
 
 ## Materialized lessons
 
@@ -87,6 +87,25 @@
 - **Sources:** 2026-11-29 · Plan 1 · Went well · `#090ca6` (materialized) · 2026-11-29 · Plan 3 · Went well · `#a9874a` (materialized) · 2026-11-29 · Plan 3 · Stop · `#48ad7b` (materialized) · 2026-11-30 · Plan 4 · Continue · `#6bcba5` (materialized) · 2026-11-30 · Plan Ad-hoc · Went well · `#672b7b` (materialized) · 2026-11-30 · Plan Ad-hoc · Continue · `#377668` (materialized) · 2026-11-30 · Plan Ad-hoc · Stop · `#d9df35` (materialized) · 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Stop · `#f806e8` (materialized) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Went well · `#9e4832` (materialized) · 2026-11-30 · Plan 5 · gateway-app-card-restyle · Continue · `#f52b7e` (materialized) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Continue · `#e6aee3` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Went well · `#b9f797` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Continue · `#a8ea94` (materialized) · 2026-11-30 · Plan 6 · admin-app-form-dropdowns · Stop · `#05f7ae` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#98d779` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Went well · `#67d8f9` (materialized) · 2026-11-30 · Plan 7 · app-card-cover-upload · Continue · `#1c455e` (materialized)
 - **Meta:** first_seen 2026-11-29 · implementation_ref `AGENTS.md` § Conventions — Verify claims with commands · notes implemented in this change; backfilled from the pre-pipeline entry · links: 0 open, 17 materialized
 
+## 2026-12-05 · Ad-hoc · dev-session-timeout
+
+**Headline:** Root-caused local re-logins after ~30 minutes idle to the gateway WebSession and Keycloak SSO idle clocks, then raised both to 4 hours in dev config and in the running realm.
+
+**Went well:**
+
+- Correlated the reported ~30-minute idle failure with the two 30-minute clocks (Spring reactive session default and Keycloak `ssoSessionIdleTimeout`) before editing any config.
+- Checked which compose project was actually running (`gateway-keycloak-1`) before choosing which realm copy to change.
+- Applied the realm change through the Keycloak Admin API and read the values back, so the running instance matched the committed config without a data wipe.
+
+**Continue:**
+
+- Measure how long a session had been idle, and align every expiry clock (gateway session timeout and IdP SSO idle) that expires the same login, before changing config.
+- Confirm a config change is picked up by the running instance, not just present in the file.
+
+**Stop:**
+
+- Raising only the IdP SSO timeout or only the gateway session timeout when both expire the same login.
+
 ## 2026-12-03 · Ad-hoc · orders-postgres-host-port
 
 **Headline:** Moved orders' PostgreSQL from the gateway-colliding host port 5432 to 5433 and taught the microservice skill to derive the next free datastore host port.
@@ -124,25 +143,5 @@
 
 - Passing a root-level single-application JDL to jhipster jdl, which generates in place at the JDL file's directory.
 - Treating a verification-gate timeout as a passing acceptance result.
-
-## 2026-12-02 · Ad-hoc · keycloak-persist-data
-
-**Headline:** Persisted Keycloak's dev H2 database in a named volume across all compose entrypoints and made teardown data-safe after a container recreation wiped a registered account.
-
-**Went well:**
-
-- Identified the live stack's defining compose file from container labels instead of the documented entrypoint.
-- Proved persistence with a probe user surviving a forced container recreation, then deleted it.
-- The review loop surfaced the identical bug in blog/store and the data-wiping teardown scripts before merge.
-
-**Continue:**
-
-- Verify reviewer findings against the actual files before applying the fixes.
-- Check container labels to find the compose file that defines a running stack before editing compose files.
-
-**Stop:**
-
-- Assuming the documented compose entrypoint is the one actually running.
-- Persisting service data while leaving `down -v` as the everyday teardown.
 
 
