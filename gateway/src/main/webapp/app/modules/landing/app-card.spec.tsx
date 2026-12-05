@@ -289,6 +289,8 @@ describe('AppCard', () => {
     // The pill is the first child, so the CSS column layout paints it above the title.
     expect(band.firstElementChild).toBe(pill);
     expect(pill.nextElementSibling).toBe(heading);
+    // compareDocumentPosition returns a bitmask, so the check needs a bitwise operator.
+    // eslint-disable-next-line no-bitwise
     expect(pill.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
