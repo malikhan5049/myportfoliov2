@@ -8,6 +8,7 @@ import { AppCard } from './app-card';
 import { CardBookmark, CardFooter } from './card-footer';
 import { CardMenu } from './card-menu';
 import { useEngagement, type EngagementCounts } from './engagement';
+import { serviceStatusFor, type ServiceStatusMap } from './use-service-status';
 import { widgetSpans, type WidgetPlacement } from './widget-rail';
 
 export interface AppCardGridProps {
@@ -26,6 +27,8 @@ export interface AppCardGridProps {
   /** Admins may replace a card's cover image from the feed. */
   canEdit?: boolean;
   onCoverChange?: (card: IAppCard, file: File) => void;
+  /** Resolved service availability keyed by lower-cased `serviceKey`, shared by every internal card. */
+  serviceStatuses?: ServiceStatusMap | null;
 }
 
 export type GridEntry = { type: 'card'; card: IAppCard; index: number } | { type: 'widget'; placement: WidgetPlacement; index: number };
@@ -73,11 +76,13 @@ function AppCardGridItem({
   showEngagement,
   canEdit,
   onCoverChange,
+  serviceStatuses,
 }: {
   card: IAppCard;
   showEngagement: boolean;
   canEdit?: boolean;
   onCoverChange?: (card: IAppCard, file: File) => void;
+  serviceStatuses?: ServiceStatusMap | null;
 }) {
   const initialCounts: EngagementCounts = {
     upvotes: card.upvotes ?? 0,
@@ -86,6 +91,7 @@ function AppCardGridItem({
     impressions: card.impressions ?? 0,
   };
   const engagement = useEngagement(String(card.id), initialCounts);
+  const serviceStatus = serviceStatusFor(card, serviceStatuses);
 
   return (
     <AppCard
@@ -95,6 +101,7 @@ function AppCardGridItem({
       footer={showEngagement ? <CardFooter engagement={engagement} /> : undefined}
       canEdit={canEdit}
       onCoverChange={onCoverChange}
+      serviceStatus={serviceStatus}
     />
   );
 }
@@ -107,13 +114,14 @@ interface CardSlotProps {
   onPickSlot?: (slot: number) => void;
   canEdit?: boolean;
   onCoverChange?: (card: IAppCard, file: File) => void;
+  serviceStatuses?: ServiceStatusMap | null;
 }
 
 /**
  * A card cell. In customize mode the click is captured before the card's own anchors run, so picking a slot
  * never navigates away from the feed (the gallery takes over instead).
  */
-function CardSlot({ card, index, showEngagement, isEditing, onPickSlot, canEdit, onCoverChange }: CardSlotProps) {
+function CardSlot({ card, index, showEngagement, isEditing, onPickSlot, canEdit, onCoverChange, serviceStatuses }: CardSlotProps) {
   const pick = (event: React.SyntheticEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -140,7 +148,13 @@ function CardSlot({ card, index, showEngagement, isEditing, onPickSlot, canEdit,
           : undefined
       }
     >
-      <AppCardGridItem card={card} showEngagement={showEngagement} canEdit={canEdit} onCoverChange={onCoverChange} />
+      <AppCardGridItem
+        card={card}
+        showEngagement={showEngagement}
+        canEdit={canEdit}
+        onCoverChange={onCoverChange}
+        serviceStatuses={serviceStatuses}
+      />
     </div>
   );
 }
@@ -156,6 +170,7 @@ export function AppCardGrid({
   renderWidget,
   canEdit,
   onCoverChange,
+  serviceStatuses,
 }: AppCardGridProps) {
   const entries = useMemo(() => buildGridEntries(items, renderWidget ? widgets : []), [items, widgets, renderWidget]);
   const spans = useMemo(
@@ -195,6 +210,7 @@ export function AppCardGrid({
                 onPickSlot={onPickSlot}
                 canEdit={canEdit}
                 onCoverChange={onCoverChange}
+                serviceStatuses={serviceStatuses}
               />
             </div>
           ),

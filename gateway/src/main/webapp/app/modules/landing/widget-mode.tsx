@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 
 import { AppCardGrid } from './app-card-grid';
+import { type ServiceStatusMap } from './use-service-status';
 import { WidgetGallery } from './widget-gallery';
 import {
   WIDGET_KINDS,
@@ -167,6 +168,8 @@ export interface WidgetBoardProps {
   onCoverChange?: (card: IAppCard, file: File) => void;
   /** Kinds this build can render; persisted rails may still carry retired kinds. */
   availableKinds?: WidgetKind[];
+  /** Resolved service availability keyed by lower-cased `serviceKey`, forwarded to the cards. */
+  serviceStatuses?: ServiceStatusMap | null;
 }
 
 /**
@@ -185,6 +188,7 @@ export function WidgetBoard({
   availableKinds = WIDGET_KINDS,
   canEdit,
   onCoverChange,
+  serviceStatuses,
 }: WidgetBoardProps) {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [pickedSlot, setPickedSlot] = useState(0);
@@ -276,6 +280,7 @@ export function WidgetBoard({
         onPickSlot={handlePickSlot}
         canEdit={canEdit}
         onCoverChange={onCoverChange}
+        serviceStatuses={serviceStatuses}
         renderWidget={placement => (
           <WidgetShell
             placement={placement}

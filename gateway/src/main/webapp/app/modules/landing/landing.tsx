@@ -14,6 +14,7 @@ import { AppShell } from './landing-shell';
 import { ALL_CLASSIFICATIONS, DEFAULT_LANDING_SETTINGS, LANDING_PAGE_SIZE, type LandingSettings } from './landing-settings';
 import { WidgetBoard } from './widget-mode';
 import { persistWidgetRail, readWidgetRail, type WidgetRailState } from './widget-rail';
+import { useServiceStatus } from './use-service-status';
 
 import './landing.scss';
 
@@ -61,6 +62,8 @@ export function Landing() {
   const entities = useAppSelector(state => state.gateway.appCard.entities);
   const loading = useAppSelector(state => state.gateway.appCard.loading);
   const account = useAppSelector(state => state.authentication.account);
+  // The page's only service-status fetch: one GET on mount, no polling or refresh.
+  const serviceStatuses = useServiceStatus();
   // R26: the feed reads the optional `landingSettings.settings` slice. The drawer persists the same
   // contract to `portfolio-landing-settings`, so overlay the stored values on that slice instead of
   // introducing a second settings store.
@@ -271,6 +274,7 @@ export function Landing() {
           cards={visibleCards}
           hasMore={hasMore}
           loadMore={loadMore}
+          serviceStatuses={serviceStatuses}
           showEngagement={settings.showEngagement}
           rail={widgetRail}
           isEditing={widgetEditing}

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
+import { normalizePath } from 'vite';
 import { defineConfig, mergeConfig } from 'vitest/config';
 
 import viteConfig from './vite.config.ts';
@@ -10,6 +11,12 @@ export default mergeConfig(
     test: {
       globals: true,
       environment: 'happy-dom',
+      // Vite's root is src/main/webapp; wiring specs that inspect the shell sources live under src/test/javascript.
+      include: [
+        'app/**/*.spec.{ts,tsx}',
+        // normalizePath keeps the glob valid on Windows, where fileURLToPath returns backslash separators.
+        normalizePath(fileURLToPath(new URL('./src/test/javascript/**/*.spec.ts', import.meta.url))),
+      ],
       setupFiles: [fileURLToPath(new URL('./src/main/webapp/app/setup-tests.ts', import.meta.url))],
       reporters: ['default', 'vitest-sonar-reporter'],
       outputFile: {

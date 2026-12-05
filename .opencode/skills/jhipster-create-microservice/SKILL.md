@@ -1,0 +1,71 @@
+---
+name: jhipster-create-microservice
+description: Use when adding a new application to the reactive-mf JHipster monorepo (root AGENTS.md listing gateway, blog, store and orders; reactive-mf.jdl at the repo root). Covers a new microservice that must match the repo's existing Keycloak, Consul and microfrontend infrastructure.
+---
+
+# Creating a JHipster microservice
+
+**Applicability gate.** Stop unless root `AGENTS.md` describes `gateway`, `blog`, `store` and `orders` and a root `reactive-mf.jdl` exists.
+
+## FIRST — read the project's conventions
+
+Read root `AGENTS.md`, `reactive-mf.jdl`, each app's `.yo-rc.json` and `.jhipster/`, `GENERATED-CODE-DEFECTS.md`, and one comparable app end to end (`blog/` for Neo4j, `store/` for MongoDB). Repo rules win over this skill and jhipster.tech.
+
+## Infer, never ask
+
+| Setting                | Value                                  |
+| ---------------------- | -------------------------------------- |
+| `applicationType`      | `microservice`                         |
+| `authenticationType`   | `oauth2` — Keycloak, never jwt/session |
+| `buildTool`            | `gradle`                               |
+| `reactive`             | `true`                                 |
+| `serviceDiscoveryType` | `consul`                               |
+| `packageName`          | `com.okta.developer.<baseName>`        |
+| `clientFramework`      | `react` with front-end, else `none`    |
+| `testFrameworks`       | `[cypress]` with front-end             |
+| `enableHibernateCache` | `false` — R2DBC, not JPA               |
+| `jhipsterVersion`      | copy from an existing `.yo-rc.json`    |
+
+## Ask only these
+
+- **`baseName`** — directory, image and Consul app id.
+- **Backend-only vs with front-end** — a UI is a federation remote, never a new Gateway.
+- **`databaseType` + datastore** — offer every option the generator supports (`node_modules/generator-jhipster/dist/generators/server/command.js`): `sql`, `mongodb`, `couchbase`, `cassandra`, `neo4j`, `no`. For `sql`, `prodDatabaseType` is `postgresql`, `mysql`, `mariadb`, `oracle` or `mssql`; `devDatabaseType` adds `h2Disk` and `h2Memory`, dev-only and never prod. Precedent: gateway sql/postgresql, blog neo4j, store mongodb, orders sql/postgresql; couchbase, cassandra and no have none. SQL services include Liquibase; other stores use their own migration story.
+- **`packageName`** — confirm the pattern above.
+- **Entities** — now vs later; later ones go through the entity sub-generator (`jhipster-add-entity` skill).
+
+## Derive, don't ask
+
+Ports: scan `reactive-mf.jdl`, each `.yo-rc.json` and `AGENTS.md`, `docker-compose/docker-compose.yml` and root `kill:all` for the next free backend/dev pair; add it to `kill:all`.
+
+Datastore host port: if an earlier service publishes the store, read its `src/main/docker/<store>.yml` for the next free host port. Publish only the host side (`127.0.0.1:<host>:<container-default>`); keep container and cluster ports at the store default. Update every `localhost` URL in `application-dev.yml`, `application-prod.yml`, and `gradle/liquibase.gradle` (SQL). Leave container-internal URLs in `docker-compose/docker-compose.yml`, `src/main/docker/app.yml` and Kubernetes manifests alone. Confirm the port is free:
+
+```powershell
+Get-NetTCPConnection -LocalPort <port> -State Listen -ErrorAction SilentlyContinue
+```
+
+With front-end: a service-catalog card is automatic; backend-only: none.
+
+## JDL-first workflow
+
+1. Isolate and bootstrap per root `AGENTS.md` (Worktree policy): `npm ci` and `npm run build` before the first write; never work on `main`.
+2. Write `<baseName>.jdl` inside `<baseName>/` with exactly one application config block and no deployment blocks.
+3. From inside `<baseName>/` run `jhipster jdl <baseName>.jdl --skip-git --skip-install`. Keep it there as the generation record (`orders/orders.jdl` is the existing example); never leave a second copy at the repo root.
+4. Work the convergence checklist.
+5. Open a PR; never merge into `main` locally.
+
+## Gateway shell wiring (front-end services)
+
+Registering a remote is not integration. A front-end service is usable only once `routes.tsx` routes `<app>/*` before the catch-all, `menus/entities.tsx` loads `<app>/entities-menu`, `typings.d.ts` declares both `@<app>/*` modules, and `microfrontend-wiring.spec.ts` passes; see the "Gateway and root" convergence item.
+
+## Convergence
+
+Work every item in `references/convergence-checklist.md`; skip `[UI]` items when there is no webapp.
+
+## Pitfalls
+
+See `references/gotchas.md`.
+
+## Before changing this skill
+
+Run an "add a payments microservice" scenario without the skill; the failure modes recorded in `references/gotchas.md` are the baseline to reproduce after editing.

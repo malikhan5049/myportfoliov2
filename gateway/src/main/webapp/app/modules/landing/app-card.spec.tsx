@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { TranslatorContext } from 'react-jhipster';
 import dayjs from 'dayjs';
 
+import 'app/config/dayjs';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 
 import { AppCard, DEFAULT_AVATAR_SRC, DEFAULT_COVER_SRC } from './app-card';
@@ -19,6 +20,8 @@ const translations = {
   'landing.card.editCover': 'Change cover image',
   'landing.card.coverTooLarge': 'Choose an image of 1 MB or smaller',
   'landing.card.coverWrongType': 'Choose a PNG, JPEG, GIF or WebP image',
+  'landing.card.status.down': 'Down',
+  'landing.card.status.notRunning': 'Not running',
 };
 
 const baseCard: IAppCard = {
@@ -99,7 +102,8 @@ describe('AppCard', () => {
     expect(tags).toEqual(['#java', '#spring', '#graal']);
 
     expect(screen.getByText('3 min setup')).toBeTruthy();
-    expect(screen.getByText(`Added ${dayjs('2026-01-15').format('LL')}`)).toBeTruthy();
+    // Literal date proves the localizedFormat plugin is registered (without it `LL` renders as "LL").
+    expect(screen.getByText('Added January 15, 2026')).toBeTruthy();
   });
 
   it('uses the avatar and cover from the entity when present', () => {
@@ -240,5 +244,89 @@ describe('AppCard', () => {
   it('falls back to the default cover for an empty coverImageUrl', () => {
     const { container } = render(<AppCard card={{ ...baseCard, coverImageUrl: '' }} />);
     expect((container.querySelector('.app-card-cover') as HTMLImageElement).getAttribute('src')).toBe(DEFAULT_COVER_SRC);
+  });
+
+  it('keeps the card unchanged for UP', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="UP" />);
+    const article = container.querySelector('article')!;
+
+    expect(article.classList.contains('app-card--down')).toBe(false);
+    expect(article.classList.contains('app-card--not-running')).toBe(false);
+    expect(container.querySelector('[data-cy="appCard-status"]')).toBeNull();
+  });
+
+  it('adds the down modifier and pill while keeping links enabled', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="DOWN" />);
+    const pill = container.querySelector('[data-cy="appCard-status"]')!;
+
+    expect(container.querySelector('article')!.classList.contains('app-card--down')).toBe(true);
+    expect(pill.classList.contains('app-card-status--down')).toBe(true);
+    expect(pill.textContent).toContain('Down');
+    container.querySelectorAll('a').forEach(link => expect(link.hasAttribute('href')).toBe(true));
+  });
+
+  it('disables the card links and shows the not-running pill', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="NOT_RUNNING" />);
+    const pill = container.querySelector('[data-cy="appCard-status"]')!;
+
+    expect(container.querySelector('article')!.classList.contains('app-card--not-running')).toBe(true);
+    expect(pill.classList.contains('app-card-status--not-running')).toBe(true);
+    expect(pill.textContent).toContain('Not running');
+    container.querySelectorAll('a').forEach(link => {
+      expect(link.hasAttribute('href')).toBe(false);
+      expect(link.getAttribute('aria-disabled')).toBe('true');
+    });
+  });
+
+  it('stacks the not-running pill above the title inside the title band', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="NOT_RUNNING" />);
+    const band = container.querySelector('.app-card-title-band')!;
+    const pill = band.querySelector('[data-cy="appCard-status"]')!;
+    const heading = band.querySelector('h3.app-card-title')!;
+
+    expect(pill).not.toBeNull();
+    expect(heading).not.toBeNull();
+    // The pill is the first child, so the CSS column layout paints it above the title.
+    expect(band.firstElementChild).toBe(pill);
+    expect(pill.nextElementSibling).toBe(heading);
+    // compareDocumentPosition returns a bitmask, so the check needs a bitwise operator.
+    // eslint-disable-next-line no-bitwise
+    expect(pill.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('renders a disabled, non-interactive open pill and no cover editing for a not-running card', () => {
+    const onCoverChange = vi.fn();
+    const { container } = render(<AppCard card={baseCard} canEdit onCoverChange={onCoverChange} serviceStatus="NOT_RUNNING" />);
+
+    const openLink = container.querySelector('.app-card-open') as HTMLAnchorElement;
+    expect(openLink).not.toBeNull();
+    expect(openLink.hasAttribute('href')).toBe(false);
+    expect(openLink.getAttribute('aria-disabled')).toBe('true');
+
+    const titleLink = container.querySelector('.app-card-title-link') as HTMLAnchorElement;
+    expect(titleLink.hasAttribute('href')).toBe(false);
+    expect(titleLink.getAttribute('aria-disabled')).toBe('true');
+
+    expect(container.querySelector('[data-cy="appCardCoverEdit"]')).toBeNull();
+    expect(container.querySelector('[data-cy="appCardCoverInput"]')).toBeNull();
+    expect(container.querySelector('.app-card-cover-edit')).toBeNull();
+    expect(container.querySelector('.app-card-cover-error')).toBeNull();
+  });
+
+  it('keeps the cover edit affordance for a running admin-editable card', () => {
+    const { container } = render(<AppCard card={baseCard} canEdit onCoverChange={() => undefined} serviceStatus="UP" />);
+
+    expect(container.querySelector('[data-cy="appCardCoverEdit"]')).not.toBeNull();
+    expect(container.querySelector('[data-cy="appCardCoverInput"]')).not.toBeNull();
+    expect(container.querySelector('.app-card-open')!.hasAttribute('href')).toBe(true);
+  });
+
+  it('renders no status when serviceStatus is undefined', () => {
+    const { container } = render(<AppCard card={baseCard} />);
+    const article = container.querySelector('article')!;
+
+    expect(article.classList.contains('app-card--down')).toBe(false);
+    expect(article.classList.contains('app-card--not-running')).toBe(false);
+    expect(container.querySelector('[data-cy="appCard-status"]')).toBeNull();
   });
 });

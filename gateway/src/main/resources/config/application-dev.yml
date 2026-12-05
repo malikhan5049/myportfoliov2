@@ -69,6 +69,10 @@ server:
   port: 8080
   # make sure requests the proxy uri instead of the server one
   forward-headers-strategy: native
+  # Dev-only: keep the login session alive across long idle periods (Spring default is 30m).
+  reactive:
+    session:
+      timeout: 4h
 
 # ===================================================================
 # JHipster specific properties

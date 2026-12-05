@@ -1,0 +1,39 @@
+{
+  "annotations": {
+    "changelogDate": "20261203120000"
+  },
+  "applications": ["orders"],
+  "clientRootFolder": "orders",
+  "databaseType": "sql",
+  "entityTableName": "orders",
+  "fields": [
+    {
+      "fieldName": "orderNumber",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique", "minlength", "maxlength"],
+      "fieldValidateRulesMinlength": 5,
+      "fieldValidateRulesMaxlength": 50
+    },
+    {
+      "fieldName": "orderDate",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "totalAmount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "OrderStatus",
+      "fieldValues": "NEW,PAID,SHIPPED,DELIVERED,CANCELLED",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "microserviceName": "orders",
+  "name": "Order",
+  "pagination": "infinite-scroll",
+  "relationships": [],
+  "searchEngine": "no"
+}

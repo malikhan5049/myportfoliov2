@@ -75,7 +75,11 @@
       "tags": "Tags",
       "noTags": "No tags",
       "menuLinks": "Menu",
-      "noMenuLinks": "No menu links"
+      "noMenuLinks": "No menu links",
+      "status": {
+        "down": "Down",
+        "notRunning": "Not running"
+      }
     },
     "engagement": {
       "upvote": "Upvote",

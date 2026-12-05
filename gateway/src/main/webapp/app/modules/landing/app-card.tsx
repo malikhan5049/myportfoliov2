@@ -6,6 +6,7 @@ import dayjs from 'dayjs';
 import type { IAppCard } from 'app/shared/model/app-card.model';
 
 import { COVER_ACCEPT_ATTRIBUTE, cardCoverErrorKey, validateCoverFile, type CoverValidationError } from './cover-upload';
+import type { ServiceAvailability } from './use-service-status';
 
 import defaultAvatar from '/content/images/landing-default-avatar.svg';
 import defaultCover from '/content/images/landing-default-cover.svg';
@@ -23,6 +24,8 @@ export interface AppCardProps {
   footer?: React.ReactNode;
   canEdit?: boolean;
   onCoverChange?: (card: IAppCard, file: File) => void;
+  /** Availability of an internal service card; external (or unread) cards pass `undefined`. */
+  serviceStatus?: ServiceAvailability;
 }
 
 const parseTags = (tags?: string | null): string[] =>
@@ -35,16 +38,18 @@ const linkRel = (internal?: boolean) => (internal ? undefined : 'noopener norefe
 
 const ACCENT_KEYS = ['blog', 'store'] as const;
 
-export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange }: AppCardProps) {
+export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, serviceStatus }: AppCardProps) {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const [coverError, setCoverError] = useState<CoverValidationError | null>(null);
-  const coverEditable = canEdit === true && typeof onCoverChange === 'function';
+  // A stopped service is not editable: the pencil would suggest cover changes that no longer apply.
+  const coverEditable = canEdit === true && typeof onCoverChange === 'function' && serviceStatus !== 'NOT_RUNNING';
 
   const tags = parseTags(card.tags);
   const href = card.targetUrl || '#';
   const rel = linkRel(card.internal);
   const accentKey = ACCENT_KEYS.find(key => key === card.serviceKey?.toLowerCase());
-  const articleClass = `app-card${accentKey ? ` app-card--${accentKey}` : ''}`;
+  const statusClass = serviceStatus === 'DOWN' ? 'app-card--down' : serviceStatus === 'NOT_RUNNING' ? 'app-card--not-running' : '';
+  const articleClass = [`app-card${accentKey ? ` app-card--${accentKey}` : ''}`, statusClass].filter(Boolean).join(' ');
 
   const metadata: React.ReactNode[] = [];
   if (card.addedDate) {
@@ -82,6 +87,8 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange }
     }
   };
 
+  const linkProps = serviceStatus === 'NOT_RUNNING' ? { 'aria-disabled': 'true' as const } : { href, target: '_blank' as const, rel };
+
   return (
     <article className={articleClass} data-cy="appCard">
       <header className="app-card-header">
@@ -96,7 +103,7 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange }
           <Translate contentKey={card.internal ? 'landing.card.internal' : 'landing.card.external'}>Internal</Translate>
         </span>
         <div className="app-card-actions">
-          <a className="app-card-open" href={href} target="_blank" rel={rel} data-cy="appCard-open">
+          <a className="app-card-open" {...linkProps} data-cy="appCard-open">
             <Translate contentKey="landing.card.open">Open service</Translate>
             <FontAwesomeIcon icon="link" aria-hidden="true" />
           </a>
@@ -106,8 +113,18 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange }
       </header>
 
       <div className="app-card-title-band">
+        {(serviceStatus === 'DOWN' || serviceStatus === 'NOT_RUNNING') && (
+          <span
+            className={`app-card-status app-card-status--${serviceStatus === 'DOWN' ? 'down' : 'not-running'}`}
+            data-cy="appCard-status"
+          >
+            <Translate contentKey={serviceStatus === 'DOWN' ? 'landing.card.status.down' : 'landing.card.status.notRunning'}>
+              {serviceStatus === 'DOWN' ? 'Down' : 'Not running'}
+            </Translate>
+          </span>
+        )}
         <h3 className="app-card-title">
-          <a className="app-card-title-link" href={href} target="_blank" rel={rel}>
+          <a className="app-card-title-link" {...linkProps}>
             {card.title}
           </a>
         </h3>

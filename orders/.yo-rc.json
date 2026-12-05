@@ -1,0 +1,27 @@
+{
+  "generator-jhipster": {
+    "baseName": "orders",
+    "applicationType": "microservice",
+    "authenticationType": "oauth2",
+    "buildTool": "gradle",
+    "reactive": true,
+    "serviceDiscoveryType": "consul",
+    "packageName": "com.okta.developer.orders",
+    "clientFramework": "react",
+    "testFrameworks": ["cypress"],
+    "enableHibernateCache": false,
+    "databaseType": "sql",
+    "devDatabaseType": "postgresql",
+    "prodDatabaseType": "postgresql",
+    "serverPort": "8083",
+    "languages": ["en"],
+    "nativeLanguage": "en",
+    "entities": ["Order"],
+    "jhipsterVersion": "9.4.0",
+    "creationTimestamp": 1702131430462,
+    "jwtSecretKey": "NjBlZTkxN2E2NDdlZGQwN2UyNWNlYWMyM2Y3OWUzNjM1MzI0OTE5N2M2MTAyOTZkZDBiODU0MmVjNzNmN2VlMzMwYzk1NDk1MmQzZDA3ODQ1ZGEyYjQ2MmYzNDJiMWFiNDUwM2MwYjNiZGRmM2EzYjgwYWI2YjZmZmUwZTlmYWU=",
+    "defaultCommand": "app",
+    "monorepository": true,
+    "skipCommitHook": true
+  }
+}
