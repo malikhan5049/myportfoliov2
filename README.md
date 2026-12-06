@@ -1,6 +1,6 @@
 # myportfoliov2
 
-A JHipster 9 reactive microservices monorepo managed with npm workspaces. It contains a gateway with a React microfrontend shell and three backend microservices, all built with Spring WebFlux and Gradle.
+A JHipster 9 reactive microservices monorepo managed with npm workspaces. It contains a gateway with a React microfrontend shell and four backend microservices, all built with Spring WebFlux and Gradle.
 
 ## Architecture
 

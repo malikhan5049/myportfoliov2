@@ -96,6 +96,10 @@ describe('payments landing menu links', () => {
 
     for (const key of keys) {
       expect(key, `${key} is outside the paymentsLanding namespace`).toMatch(/^paymentsLanding\./);
+
+      const label = resolveLabel(landingTranslations, key);
+      expect(typeof label, `${key} does not resolve to a string`).toBe('string');
+      expect(label, `${key} resolves to an empty string`).not.toBe('');
     }
   });
 
