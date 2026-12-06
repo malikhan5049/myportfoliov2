@@ -10,7 +10,7 @@ A JHipster 9 reactive microservices monorepo managed with npm workspaces. It con
 | `blog`     | Microservice                  | 8081      | 9001            | Neo4j      | Blog, Post, Tag |
 | `store`    | Microservice                  | 8082      | 9002            | MongoDB    | Product         |
 | `orders`   | Microservice                  | 8083      | 9003            | PostgreSQL | Order           |
-| `payments` | Microservice                  | 8084      | 9004            | PostgreSQL | —               |
+| `payments` | Microservice                  | 8084      | 9004            | PostgreSQL | Payment         |
 
 **Core infrastructure** (Docker Compose): Consul (`8500`, also `8300`/`8600`), Keycloak (`9080` HTTP, `9443` HTTPS, admin console credentials `admin`/`admin` in local dev), and per-app databases.
 

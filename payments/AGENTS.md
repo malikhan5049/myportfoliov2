@@ -2,7 +2,7 @@
 
 ## Role
 
-Microservice behind the gateway. Owns the payment domain (no entities generated yet). Port 8084 (webapp dev server 9004); persists to PostgreSQL through R2DBC (compose host port 5434).
+Microservice behind the gateway. Owns the payment domain (`Payment`). Port 8084 (webapp dev server 9004); persists to PostgreSQL through R2DBC (compose host port 5434).
 
 ## Structure map
 
