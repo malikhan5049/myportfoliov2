@@ -13,7 +13,7 @@ const card = (id: number, serviceKey?: string, addedDate?: string): IAppCard => 
   addedDate: addedDate ? dayjs(addedDate) : undefined,
 });
 
-const ids = (cards: IAppCard[]): Array<number | undefined> => cards.map(item => item.id);
+const ids = (cards: IAppCard[]): (number | undefined)[] => cards.map(item => item.id);
 
 const statuses: ServiceStatusMap = { blog: 'UP', store: 'DOWN', orders: 'UP' };
 
