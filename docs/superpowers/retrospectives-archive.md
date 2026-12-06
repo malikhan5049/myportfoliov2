@@ -4,7 +4,51 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-12-03 · Ad-hoc · orders-postgres-host-port
+
+<!-- scanned: #edb763 -->
+
+**Headline:** Moved orders' PostgreSQL from the gateway-colliding host port 5432 to 5433 and taught the microservice skill to derive the next free datastore host port.
+
+**Went well:**
+
+- Mapped every host-port reference with grep before editing so the port change and connection URLs stayed in sync.
+- Kept container-internal and Kubernetes ports at the datastore default while moving only the host publish.
+- Proved the skill edit with the same scenario before and after the change instead of trusting a read-back.
+
+**Continue:**
+
+- Derive the next free host port when an earlier service already publishes the same datastore.
+- Update every localhost connection URL together with the published host port.
+
+**Stop:**
+
+- Reusing an earlier service datastore host port because both services use the same database engine.
+
+## 2026-12-03 · Plan 8 · orders-microservice
+
+<!-- scanned: #ccf036 -->
+
+**Headline:** Added the `orders` microservice (PostgreSQL + Liquibase, React microfrontend, `Order` entity) and wired it through the gateway, compose, Kubernetes, the service catalog and the docs.
+
+**Went well:**
+
+- Scaffolded the app JDL-first, then added the entity with the entity sub-generator so each step stayed with its own generator.
+- Split the convergence checklist into four parallel batches partitioned by file ownership, so no batch edited another's files.
+
+**Continue:**
+
+- Re-run the browser build, Vitest, Gradle unit and integration tests, and the asset scripts as the final whole-branch verification.
+- Check a suspected formatting or lint regression against a pristine HEAD copy before attributing it to the change.
+
+**Stop:**
+
+- Passing a root-level single-application JDL to jhipster jdl, which generates in place at the JDL file's directory.
+- Treating a verification-gate timeout as a passing acceptance result.
+
 ## 2026-12-02 · Ad-hoc · keycloak-persist-data
+
+<!-- scanned: #aaf992 -->
 
 **Headline:** Persisted Keycloak's dev H2 database in a named volume across all compose entrypoints and made teardown data-safe after a container recreation wiped a registered account.
 
@@ -26,6 +70,8 @@
 
 ## 2026-11-30 · Plan 7 · app-card-cover-upload
 
+<!-- scanned: #1dfb49 -->
+
 **Headline:** Added server-persisted cover-image uploads for catalog cards with admin-only editing, a widened column, default covers, and end-to-end size limits.
 
 **Went well:**
@@ -46,6 +92,8 @@
 
 ## 2026-11-30 · Plan 6 · admin-app-form-dropdowns
 
+<!-- scanned: #ad7f44 -->
+
 **Headline:** Replaced the admin add-service form's free-text Classification and Developer fields with data-backed selects and added dimmed example placeholders for Menu links and Tags.
 
 **Went well:**
@@ -63,6 +111,8 @@
 
 ## 2026-11-30 · Ad-hoc · gateway-density-compact-selector
 
+<!-- scanned: #7ca099 -->
+
 **Headline:** Fixed the display-settings Compact option by correcting a dead nested SCSS selector and adding a regression test.
 
 **Went well:**
@@ -78,6 +128,8 @@
 - Accepting a nested CSS modifier selector when both classes are applied to the same element.
 
 ## 2026-11-30 · Plan 5 · gateway-app-card-restyle
+
+<!-- scanned: #0b3b81 -->
 
 **Headline:** Restyled the gateway service catalog card into a theme-adaptive editorial tile without changing its data or behavior.
 
@@ -95,6 +147,8 @@
 
 ## 2026-11-30 · Ad-hoc · gateway-card-remote-entries
 
+<!-- scanned: #9ca9b9 -->
+
 **Headline:** Fixed the gateway blog card kebab menu so it lists every remote entity the blog service exposes.
 
 **Went well:**
@@ -110,6 +164,8 @@
 - Trusting a verification gate that timed out without direct command checks.
 
 ## 2026-11-30 · Plan Ad-hoc · gateway-liquibase-id-collision
+
+<!-- scanned: #026fb4 -->
 
 **Headline:** Diagnosed and fixed a faker/seed primary-key collision that blocked gateway startup on a seeded database.
 
@@ -127,6 +183,8 @@
 
 ## 2026-11-30 · Plan 4 · gateway-service-catalog
 
+<!-- scanned: #6ef581 -->
+
 **Headline:** Built and verified a gateway service-catalog landing page across 12 tasks with generated entities, widgets, and federation menus.
 
 **Went well:**
@@ -142,6 +200,8 @@
 - Raising a single test timeout when every test in the file pays the same setup cost.
 
 ## 2026-11-29 · Plan 3 · retro-lesson-pipeline
+
+<!-- scanned: #426bcd -->
 
 **Headline:** Replaced the plan-start retro ritual with a work-end lesson pipeline across six adapters and one consumer project.
 
@@ -159,6 +219,8 @@
 
 ## 2026-11-29 · Plan 2 · session-worktree-isolation
 
+<!-- scanned: #88d1c2 -->
+
 **Headline:** Added one written session-isolation rule to root `AGENTS.md` via a dedicated branch and worktree.
 
 **Went well:**
@@ -174,6 +236,8 @@
 - Bundling extra machinery (hooks, plugins, per-service rules) into a docs-only request.
 
 ## 2026-11-29 · Plan 1 · root-readme
+
+<!-- scanned: #36be2e -->
 
 **Headline:** Added a factual root README with a practical dev-setup quickstart, verified against repo scripts and paths.
 
@@ -265,15 +329,6 @@
 - **Sources:** 2026-11-30 · Plan 4 · Stop · `#9cb231` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-02 keycloak-persist-data analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
 
-### test-hand-written-contracts-against-generated-source
-
-- **Statement:** Guard hand-written federation contracts with tests that compare them to generated entity definitions.
-- **Count:** 1 / threshold 2
-- **Status:** archived
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-02 keycloak-persist-data analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
-
 ### trace-no-op-ui-settings-to-compiled-styles
 
 - **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
@@ -282,3 +337,12 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 2 open, 0 materialized
+
+### keep-teardown-consistent-with-persistent-data
+
+- **Statement:** When you make service data persistent, keep routine teardown non-destructive and expose a separate reset that removes volumes.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#599219` (open)
+- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes evicted at the 2026-12-06 payments-landing-menu-drift analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
