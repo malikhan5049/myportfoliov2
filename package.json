@@ -49,6 +49,7 @@
     "watch:blog": "npm run watch --workspace blog --if-present",
     "watch:gateway": "npm run watch --workspace gateway --if-present",
     "watch:gateway:blog:orders": "concurrently npm:watch:gateway npm:watch:blog npm:watch:orders",
+    "watch:gateway:blog:payments": "concurrently npm:watch:gateway npm:watch:blog npm:watch:payments",
     "watch:orders": "npm run watch --workspace orders --if-present",
     "watch:payments": "npm run watch --workspace payments --if-present",
     "watch:store": "npm run watch --workspace store --if-present",
