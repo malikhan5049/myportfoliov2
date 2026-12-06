@@ -1,5 +1,7 @@
 import { registerTranslations } from 'app/shared/reducers/locale';
 
+import entityMenuSource from '../entities/menu.tsx?raw';
+
 // Register the microfrontend translations as soon as the host loads this module, so the menu labels resolve.
 await registerTranslations();
 
@@ -9,15 +11,18 @@ export type LandingMenuLink = { id: string; labelKey: string; to: string; icon?:
 /**
  * Landing menu links of the payments service, rendered by the host service catalog.
  *
- * Deliberately empty: the gateway mounts only this remote's `entities/routes.tsx` under `payments/*`, and that module
- * wires up no route besides its `*` not-found page. Any link exported here would therefore 404 through the gateway.
- * The service-catalog card opens the standalone webapp instead (`target_url`, dev port 9004), where the service shell
- * and `/admin` exist; the quick links of `home.tsx` are unaffected because the home page is only rendered standalone.
- *
- * A link may only be added together with a gateway-reachable route (a generated entity registers one); the drift guard
- * in `menu-links.spec.tsx` fails until both sides match. Labels are namespaced (`paymentsLanding.*`) because all
+ * Derived from the generated entity menu so a `jhipster entity` run shows up in the card with no manual edit.
+ * Labels are the generated `global.menu.entities.*` keys, registered through `registerTranslations()` because all
  * microfrontend translations are merged into the translator shared with the host application.
+ * A link may only be exported together with a gateway-reachable route (the gateway mounts only this remote's
+ * `entities/routes.tsx` under `payments/*`); `menu-links.spec.tsx` guards the drift.
  */
-export const landingMenuLinks: LandingMenuLink[] = [];
+export const parseEntityMenuLinks = (source: string): LandingMenuLink[] =>
+  [...source.matchAll(/<MenuItem\b[^>]*\bto="([^"]+)"[^>]*>\s*<Translate\s+contentKey="([^"]+)"/g)]
+    .map(([, to, labelKey]) => ({ to, labelKey }))
+    .filter(link => link.to.startsWith('/payments/'))
+    .map(link => ({ id: link.to.split('/').filter(Boolean).pop() as string, labelKey: link.labelKey, to: link.to }));
+
+export const landingMenuLinks: LandingMenuLink[] = parseEntityMenuLinks(entityMenuSource);
 
 export default (): Promise<LandingMenuLink[]> => Promise.resolve(landingMenuLinks);
