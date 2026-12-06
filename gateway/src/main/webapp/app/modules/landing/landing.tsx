@@ -15,6 +15,7 @@ import { ALL_CLASSIFICATIONS, DEFAULT_LANDING_SETTINGS, LANDING_PAGE_SIZE, type 
 import { WidgetBoard } from './widget-mode';
 import { persistWidgetRail, readWidgetRail, type WidgetRailState } from './widget-rail';
 import { useServiceStatus } from './use-service-status';
+import { sortCardsByStatusThenDate } from './card-sort';
 
 import './landing.scss';
 
@@ -146,7 +147,7 @@ export function Landing() {
 
   const visibleCards = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return cards.filter(card => {
+    const filtered = cards.filter(card => {
       // The stored settings value is trimmed, so an untrimmed classification must be trimmed before
       // comparison or a hidden classification silently keeps its whitespace-padded cards visible.
       const classification = card.classification?.trim();
@@ -164,7 +165,8 @@ export function Landing() {
       }
       return true;
     });
-  }, [cards, active, query, settings.hiddenClassifications]);
+    return sortCardsByStatusThenDate(filtered, serviceStatuses);
+  }, [cards, active, query, settings.hiddenClassifications, serviceStatuses]);
 
   const loadMore = useCallback(() => {
     void loadPage(nextPageRef.current);

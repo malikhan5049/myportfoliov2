@@ -1,0 +1,11 @@
+{
+  "paymentsApp": {
+    "InvoiceStatus": {
+      "null": "",
+      "DRAFT": "DRAFT",
+      "SENT": "SENT",
+      "PAID": "PAID",
+      "CANCELLED": "CANCELLED"
+    }
+  }
+}

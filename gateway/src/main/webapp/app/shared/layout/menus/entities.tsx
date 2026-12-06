@@ -19,6 +19,10 @@ const OrdersEntitiesMenuItems = React.lazy(async () =>
   loadRemote<any>('orders/entities-menu').catch(() => import('app/shared/error/error-loading')),
 );
 
+const PaymentsEntitiesMenuItems = React.lazy(async () =>
+  loadRemote<any>('payments/entities-menu').catch(() => import('app/shared/error/error-loading')),
+);
+
 export const EntitiesMenu = () => (
   <NavDropdown
     icon="th-list"
@@ -38,6 +42,9 @@ export const EntitiesMenu = () => (
     </Suspense>
     <Suspense fallback={<div>loading...</div>}>
       <OrdersEntitiesMenuItems />
+    </Suspense>
+    <Suspense fallback={<div>loading...</div>}>
+      <PaymentsEntitiesMenuItems />
     </Suspense>
   </NavDropdown>
 );

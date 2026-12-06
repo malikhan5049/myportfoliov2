@@ -152,5 +152,6 @@ Desktop.ini
 ######################
 coverage/
 .nyc_output/
+payments/src/main/webapp/build/
 
 .superpowers/

@@ -1,0 +1,49 @@
+{
+  "paymentsHome": {
+    "landing": {
+      "title": "Reactive Payments",
+      "subtitle": "Payments for the portfolio platform",
+      "intro": "The payments service runs on its own behind the gateway, with a landing page that stays independent of the other services."
+    },
+    "logged": {
+      "message": "You are logged in as user \"{{username}}\"."
+    },
+    "login": {
+      "prompt": "Sign in to open the payments dashboard.",
+      "link": "Sign in"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "activity": "Activity"
+    },
+    "overview": {
+      "title": "What this service does",
+      "intro": "Payments is a reactive microservice without data entities of its own yet. It exposes its API through the gateway and shares the platform identity, discovery and observability setup.",
+      "features": {
+        "identity": {
+          "title": "Shared sign-in",
+          "body": "OAuth2 through Keycloak, the same identity provider as the rest of the platform."
+        },
+        "discovery": {
+          "title": "Service discovery",
+          "body": "Registered in Consul and proxied by the gateway at /services/payments."
+        },
+        "operations": {
+          "title": "Operations",
+          "body": "Health, metrics and API documentation exposed by Spring Boot Actuator."
+        }
+      },
+      "quickLinks": {
+        "title": "Quick links",
+        "dashboard": "Service home",
+        "admin": "Administration",
+        "docs": "API documentation"
+      }
+    },
+    "activity": {
+      "title": "Recent activity",
+      "empty": "No entries yet.",
+      "hint": "The feed stays empty until this service starts recording entries. No sample data is shown."
+    }
+  }
+}

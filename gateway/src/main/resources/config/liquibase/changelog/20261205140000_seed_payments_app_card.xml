@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Adds the payments microservice to the signed-in catalog, after the blog, store and orders cards.
+        A fixed, high id keeps the new row clear of the ids the dev faker data and any
+        admin-created cards already occupy, while the precondition keeps reruns idempotent.
+
+        target_url is the absolute payments dev origin, matching the values the blog, store and orders
+        cards were moved to by 20261130120000_point_internal_cards_at_service_origins.xml, so
+        the landing page link opens the standalone payments app (:9004) rather than the gateway shell.
+
+        added_date uses a raw timestamp literal (not valueDate) because Liquibase's valueDate goes
+        through JDBC setTimestamp in the JVM timezone, while R2DBC stores and reads Instant as UTC.
+    -->
+    <changeSet id="20261205140000-1" author="jhipster">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM app_card WHERE service_key = 'payments'</sqlCheck>
+        </preConditions>
+        <insert tableName="app_card">
+            <column name="id" valueNumeric="9004"/>
+            <column name="title" value="Payments"/>
+            <column name="description" value="Payment processing microservice backed by PostgreSQL."/>
+            <column name="classification" value="Platform"/>
+            <column name="tags" value="payments,postgresql,billing"/>
+            <column name="internal" valueBoolean="true"/>
+            <column name="service_key" value="payments"/>
+            <column name="developer_name" value="Portfolio Team"/>
+            <column name="target_url" value="http://localhost:9004"/>
+            <column name="added_date" valueComputed="'2026-12-05 00:00:00'::timestamp"/>
+            <column name="setup_minutes" valueNumeric="5"/>
+            <column name="upvotes" valueNumeric="68"/>
+            <column name="downvotes" valueNumeric="1"/>
+            <column name="comment_count" valueNumeric="4"/>
+            <column name="impressions" valueNumeric="437"/>
+            <column name="cover_image_url" value="/content/images/landing-payments-cover.svg"/>
+        </insert>
+        <rollback>
+            <delete tableName="app_card">
+                <where>service_key = 'payments' AND cover_image_url = '/content/images/landing-payments-cover.svg'</where>
+            </delete>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

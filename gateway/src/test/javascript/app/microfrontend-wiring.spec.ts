@@ -27,8 +27,8 @@ describe('microfrontend wiring', () => {
   const routesSource = readAppFile('routes.tsx');
   const entitiesMenuSource = readAppFile('shared/layout/menus/entities.tsx');
 
-  it('registers the blog, store and orders remotes', () => {
-    expect(remotes).toEqual(expect.arrayContaining(['blog', 'store', 'orders']));
+  it('registers the blog, store, orders and payments remotes', () => {
+    expect(remotes).toEqual(expect.arrayContaining(['blog', 'store', 'orders', 'payments']));
   });
 
   remotes.forEach(remote => {

@@ -4,14 +4,14 @@
 
 ## Standing lessons
 
-### keep-teardown-consistent-with-persistent-data
+### test-hand-written-contracts-against-generated-source
 
-- **Statement:** When you make service data persistent, keep routine teardown non-destructive and expose a separate reset that removes volumes.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
+- **Statement:** Guard hand-written federation contracts with tests that compare them to generated entity definitions.
+- **Count:** 3 / threshold 2
+- **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#599219` (open)
-- **Meta:** first_seen 2026-12-02 · implementation_ref — · notes new from the keycloak-persist-data fix; target proposed, not implemented · links: 1 open, 0 materialized
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (open) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · links: 4 open, 0 materialized
 
 ### single-app-jdl-generates-into-its-own-directory
 
@@ -39,6 +39,15 @@
 - **Target:** —
 - **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (open)
 - **Meta:** first_seen 2026-12-05 · implementation_ref — · notes new from the dev-session-timeout fix; target not yet decided · links: 3 open, 0 materialized
+
+### internal-app-card-links-come-from-the-remote
+
+- **Statement:** Read an internal app card's menu from the remote's `landing-menu-links` payload, and treat an empty list as legitimate when the service has no gateway-reachable route.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `.opencode/skills/jhipster-create-microservice/references/gotchas.md`
+- **Sources:** 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#c11b52` (open)
+- **Meta:** first_seen 2026-12-06 · implementation_ref — · notes new from the payments card fix; target proposed, not implemented · links: 1 open, 0 materialized
 
 ## Materialized lessons
 
@@ -87,7 +96,54 @@
 - **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#92a5df` (materialized) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a015c0` (materialized) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#3ba32a` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#389414` (materialized)
 - **Meta:** first_seen 2026-12-02 · implementation_ref `AGENTS.md` § Commands — compose source from container labels · notes implemented in this change; revived at the dev-session-timeout analysis · links: 0 open, 4 materialized
 
+## 2026-12-06 · Ad-hoc · payments-landing-menu-drift
+
+<!-- scanned: #3be26d -->
+
+**Headline:** Restored the throwaway `Payment` entity and made the payments app card derive its links from the generated entity menu, so the gateway card shows Payment and future entities need no manual edit.
+
+**Went well:**
+
+- Traced a source-missing entity to a deliberate throwaway cleanup and found the gitignored build still serving it.
+- Drove the change through per-task implement and review loops, then caught the tracked coverage artifacts and a dropped assertion in the final review.
+- Derived the card links from the generated entity menu, so the next generated entity needs no manual edit.
+
+**Continue:**
+
+- Compare a UI-visible entity against source and build output before assuming the source tree is the whole story.
+- Assert guards against generated source instead of a hand-coded empty list.
+- Check an internal card's link source — the remote's landing-menu-links payload — before treating 'No menu links' as a wiring bug.
+
+**Stop:**
+
+- Treating a flyout entry as proof the entity exists in source.
+- Hand-maintaining a per-service contract the generator can produce.
+
+## 2026-12-06 · Ad-hoc · payments-entity-skill-validation
+
+<!-- scanned: #92f5b8 -->
+
+**Headline:** Validated the entity sub-generator end to end in `payments` with a throwaway `Payment` entity — generator, Liquibase registration, 61/61 backend tests, ESLint and Prettier green — and surfaced that the hand-written landing guard fails as soon as payments has any entity.
+
+**Went well:**
+
+- Proved the generator's real output paths (`entities/payments/payment/` and `paymentsPayment.json`) before trusting the plan's guessed layout.
+- Read per-class JUnit counts from the backend run instead of trusting the BUILD SUCCESSFUL line alone.
+- Treated the drift-guard failure as the finding and left the hand-written landing spec untouched.
+
+**Continue:**
+
+- Derive generated file paths from an existing generated entity in a sibling app before writing existence checks.
+- Pass `--force` with `--regenerate` when the entity generator would rewrite a needle file such as `master.xml`.
+
+**Stop:**
+
+- Writing acceptance paths from expectation where the microservice `clientRootFolder` prefix changes them.
+- Assuming a throwaway validation leaves the suite green when a repo-level guard encodes the entity-free state.
+
 ## 2026-12-05 · Ad-hoc · dev-session-timeout
+
+<!-- scanned: #7ba6ab -->
 
 **Headline:** Root-caused local re-logins after ~30 minutes idle to the gateway WebSession and Keycloak SSO idle clocks, then raised both to 4 hours in dev config and in the running realm.
 
@@ -105,43 +161,5 @@
 **Stop:**
 
 - Raising only the IdP SSO timeout or only the gateway session timeout when both expire the same login.
-
-## 2026-12-03 · Ad-hoc · orders-postgres-host-port
-
-**Headline:** Moved orders' PostgreSQL from the gateway-colliding host port 5432 to 5433 and taught the microservice skill to derive the next free datastore host port.
-
-**Went well:**
-
-- Mapped every host-port reference with grep before editing so the port change and connection URLs stayed in sync.
-- Kept container-internal and Kubernetes ports at the datastore default while moving only the host publish.
-- Proved the skill edit with the same scenario before and after the change instead of trusting a read-back.
-
-**Continue:**
-
-- Derive the next free host port when an earlier service already publishes the same datastore.
-- Update every localhost connection URL together with the published host port.
-
-**Stop:**
-
-- Reusing an earlier service datastore host port because both services use the same database engine.
-
-## 2026-12-03 · Plan 8 · orders-microservice
-
-**Headline:** Added the `orders` microservice (PostgreSQL + Liquibase, React microfrontend, `Order` entity) and wired it through the gateway, compose, Kubernetes, the service catalog and the docs.
-
-**Went well:**
-
-- Scaffolded the app JDL-first, then added the entity with the entity sub-generator so each step stayed with its own generator.
-- Split the convergence checklist into four parallel batches partitioned by file ownership, so no batch edited another's files.
-
-**Continue:**
-
-- Re-run the browser build, Vitest, Gradle unit and integration tests, and the asset scripts as the final whole-branch verification.
-- Check a suspected formatting or lint regression against a pristine HEAD copy before attributing it to the change.
-
-**Stop:**
-
-- Passing a root-level single-application JDL to jhipster jdl, which generates in place at the JDL file's directory.
-- Treating a verification-gate timeout as a passing acceptance result.
 
 

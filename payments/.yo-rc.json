@@ -1,0 +1,27 @@
+{
+  "generator-jhipster": {
+    "applicationType": "microservice",
+    "authenticationType": "oauth2",
+    "baseName": "payments",
+    "buildTool": "gradle",
+    "clientFramework": "react",
+    "creationTimestamp": 1702543511765,
+    "databaseType": "sql",
+    "defaultCommand": "app",
+    "devDatabaseType": "postgresql",
+    "enableHibernateCache": false,
+    "entities": ["Payment", "Invoice"],
+    "jhipsterVersion": "9.4.0",
+    "jwtSecretKey": "YmUzZmJjMTBmZTc5MzYzOGE5MDhiNzdmOGNlZWNkZjg5NzBhMzA2ZWMzZWY2ZWQxMTFhYjFiZDRkZDJkM2NkNjUyMjg5N2MyOWZkN2Y0ZWM4MzM1OTYxYTEyMzM3NjY0NzQ3YzE3NzhkZWUxZDgwZmJjOGYxOGUwZWU4ZTQ1MjA=",
+    "languages": ["en"],
+    "monorepository": true,
+    "nativeLanguage": "en",
+    "packageName": "com.okta.developer.payments",
+    "prodDatabaseType": "postgresql",
+    "reactive": true,
+    "serverPort": "8084",
+    "serviceDiscoveryType": "consul",
+    "skipCommitHook": true,
+    "testFrameworks": ["cypress"]
+  }
+}
