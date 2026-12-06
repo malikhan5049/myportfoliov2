@@ -9,6 +9,7 @@ import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
 import PageNotFound from 'app/shared/error/page-not-found';
 import { registerTranslations } from 'app/shared/reducers/locale';
 
+import Payment from './payments/payment';
 import entitiesReducers from './reducers';
 
 // Register the microfrontend translations before the routes are rendered by the host application.
@@ -24,6 +25,7 @@ export default () => {
     <div>
       <ErrorBoundaryRoutes>
         {/* prettier-ignore */}
+        <Route path="/payment/*" element={<Payment />} />
         {/* jhipster-needle-add-route-path - JHipster will add routes here */}
         <Route path="*" element={<PageNotFound />} />
       </ErrorBoundaryRoutes>
