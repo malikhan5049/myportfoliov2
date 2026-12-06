@@ -20,8 +20,10 @@ const statuses: ServiceStatusMap = { blog: 'UP', store: 'DOWN', orders: 'UP' };
 describe('sortCardsByStatusThenDate', () => {
   it('orders UP, then DOWN, then NOT_RUNNING, then unknown', () => {
     const cards = [
-      card(1, undefined, '2026-01-05'),
-      card(2, 'payments', '2026-01-06'),
+      card(1, undefined, '2026-01-06'),
+      // `payments` is absent from `statuses`, so this resolves to NOT_RUNNING; its older date
+      // makes rank beat date against the unknown card below.
+      card(2, 'payments', '2026-01-05'),
       card(3, 'store', '2026-01-04'),
       card(4, 'blog', '2026-01-01'),
     ];
@@ -57,8 +59,9 @@ describe('sortCardsByStatusThenDate', () => {
     const cards = [card(1, 'store', '2026-01-01'), card(2, 'blog', '2026-01-02')];
     const before = ids(cards);
 
-    sortCardsByStatusThenDate(cards, statuses);
+    const result = sortCardsByStatusThenDate(cards, statuses);
 
+    expect(result).not.toBe(cards);
     expect(ids(cards)).toEqual(before);
   });
 });
