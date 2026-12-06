@@ -425,6 +425,40 @@ describe('Landing', { timeout: 20_000 }, () => {
     expect(external.classList.contains('app-card--not-running')).toBe(false);
     expect(external.querySelector('[data-cy="appCard-status"]')).toBeNull();
   });
+
+  it('orders running cards before down, not running, and unknown, newest first', async () => {
+    getMock.mockImplementation((url: string) => {
+      if (url === 'api/gateway/service-status') {
+        return Promise.resolve({
+          data: [
+            { serviceId: 'blog', status: 'UP' },
+            { serviceId: 'store', status: 'DOWN' },
+            { serviceId: 'orders', status: 'UP' },
+          ],
+        });
+      }
+      if (url.startsWith('api/app-cards')) {
+        return Promise.resolve({
+          data: [
+            { ...buildCard(1, 'Productivity', true), title: 'Silent', serviceKey: null, addedDate: dayjs('2026-03-01') },
+            { ...buildCard(2, 'Productivity', true), title: 'Down service', serviceKey: 'store', addedDate: dayjs('2026-02-01') },
+            { ...buildCard(3, 'Productivity', true), title: 'Running service', serviceKey: 'blog', addedDate: dayjs('2026-01-01') },
+            { ...buildCard(4, 'Productivity', true), title: 'Stopped service', serviceKey: 'payments', addedDate: dayjs('2026-04-01') },
+            { ...buildCard(5, 'Productivity', true), title: 'Finance service', serviceKey: 'orders', addedDate: dayjs('2026-05-01') },
+          ],
+          headers: { 'x-total-count': '5' },
+        });
+      }
+      return Promise.reject(new Error(`unexpected url: ${url}`));
+    });
+
+    const { container } = renderLanding();
+
+    await waitFor(() => {
+      const titles = [...container.querySelectorAll('[data-cy="appCard"]')].map(node => node.querySelector('h3')?.textContent ?? '');
+      expect(titles).toEqual(['Finance service', 'Running service', 'Down service', 'Stopped service', 'Silent']);
+    });
+  });
 });
 
 describe('landing density styles', () => {
