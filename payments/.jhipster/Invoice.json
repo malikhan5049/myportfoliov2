@@ -1,0 +1,43 @@
+{
+  "annotations": {
+    "changelogDate": "20261206220000"
+  },
+  "applications": ["payments"],
+  "clientRootFolder": "payments",
+  "databaseType": "sql",
+  "entityTableName": "invoice",
+  "fields": [
+    {
+      "fieldName": "invoiceNumber",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": 50
+    },
+    {
+      "fieldName": "invoiceDate",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "dueDate",
+      "fieldType": "LocalDate"
+    },
+    {
+      "fieldName": "amount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "InvoiceStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "DRAFT,SENT,PAID,CANCELLED"
+    }
+  ],
+  "microserviceName": "payments",
+  "name": "Invoice",
+  "pagination": "pagination",
+  "relationships": [],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

@@ -10,7 +10,7 @@
     "defaultCommand": "app",
     "devDatabaseType": "postgresql",
     "enableHibernateCache": false,
-    "entities": ["Payment"],
+    "entities": ["Payment", "Invoice"],
     "jhipsterVersion": "9.4.0",
     "jwtSecretKey": "YmUzZmJjMTBmZTc5MzYzOGE5MDhiNzdmOGNlZWNkZjg5NzBhMzA2ZWMzZWY2ZWQxMTFhYjFiZDRkZDJkM2NkNjUyMjg5N2MyOWZkN2Y0ZWM4MzM1OTYxYTEyMzM3NjY0NzQ3YzE3NzhkZWUxZDgwZmJjOGYxOGUwZWU4ZTQ1MjA=",
     "languages": ["en"],

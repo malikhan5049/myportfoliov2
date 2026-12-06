@@ -22,6 +22,9 @@ const EntitiesMenu = () => {
       <MenuItem icon="asterisk" to="/payments/payment">
         <Translate contentKey="global.menu.entities.paymentsPayment" />
       </MenuItem>
+      <MenuItem icon="asterisk" to="/payments/invoice">
+        <Translate contentKey="global.menu.entities.paymentsInvoice" />
+      </MenuItem>
       {/* jhipster-needle-add-entity-to-menu - JHipster will add entities to the menu here */}
     </>
   );

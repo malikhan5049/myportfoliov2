@@ -9,6 +9,7 @@ import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
 import PageNotFound from 'app/shared/error/page-not-found';
 import { registerTranslations } from 'app/shared/reducers/locale';
 
+import Invoice from './payments/invoice';
 import Payment from './payments/payment';
 import entitiesReducers from './reducers';
 
@@ -26,6 +27,7 @@ export default () => {
       <ErrorBoundaryRoutes>
         {/* prettier-ignore */}
         <Route path="/payment/*" element={<Payment />} />
+        <Route path="/invoice/*" element={<Invoice />} />
         {/* jhipster-needle-add-route-path - JHipster will add routes here */}
         <Route path="*" element={<PageNotFound />} />
       </ErrorBoundaryRoutes>
