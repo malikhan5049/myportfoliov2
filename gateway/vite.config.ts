@@ -34,6 +34,13 @@ const config = defineConfig({
             return `${'../'.repeat(rel === '.' ? 0 : rel.split('/').length)}${name}.${ext}`;
           },
         },
+        {
+          // Card covers are stored in the database as /content/images/*.svg URLs, so they must be
+          // emitted into the production bundle; Vite's publicDir does not include src/main/webapp/content.
+          src: normalizePath(fileURLToPath(new URL('./src/main/webapp/content/images/*', import.meta.url))),
+          dest: 'content/images',
+          rename: { stripBase: true },
+        },
       ],
     }),
     federation(federationConfig),
