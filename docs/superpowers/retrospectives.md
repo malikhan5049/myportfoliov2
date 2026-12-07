@@ -22,15 +22,6 @@
 - **Sources:** 2026-12-03 · Plan 8 · orders-microservice · Stop · `#200ce5`
 - **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders scaffold; target proposed, not implemented · links: 1 open, 0 materialized
 
-### derive-datastore-host-ports-from-existing-services
-
-- **Statement:** When adding a service that uses a datastore an earlier service already publishes, derive the next free host port and move every localhost connection URL with it.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#36c62e` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#5fbb0c` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#514aea` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#83f893` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Stop · `#a91465` (open)
-- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders PostgreSQL host-port fix; the matching rule was added to the global jhipster-create-microservice skill, which is not an allowed repo-local materialization target · links: 5 open, 0 materialized
-
 ### align-every-expiry-clock-that-ends-the-login
 
 - **Statement:** When a login dies after idle time, measure the idle interval and align every expiry clock (gateway session timeout and IdP SSO idle) that ends the same login before changing config.
@@ -48,6 +39,15 @@
 - **Target:** `.opencode/skills/jhipster-create-microservice/references/gotchas.md`
 - **Sources:** 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#c11b52` (open)
 - **Meta:** first_seen 2026-12-06 · implementation_ref — · notes new from the payments card fix; target proposed, not implemented · links: 1 open, 0 materialized
+
+### check-framework-config-metadata-before-property-changes
+
+- **Statement:** Check the framework's configuration metadata for a renamed property when an env override is silently ignored, before editing the application config.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Went well · `#b833d8` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#92fac5` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Stop · `#473185` (open)
+- **Meta:** first_seen 2026-12-07 · implementation_ref — · notes Spring Boot 4.1 moved `spring.data.mongodb.*` to `spring.mongodb.*`; the compose env var was the outdated side, so the config edit was reverted after reading the metadata · links: 3 open, 0 materialized
 
 ## Materialized lessons
 
@@ -96,6 +96,38 @@
 - **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#92a5df` (materialized) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a015c0` (materialized) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#3ba32a` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#389414` (materialized)
 - **Meta:** first_seen 2026-12-02 · implementation_ref `AGENTS.md` § Commands — compose source from container labels · notes implemented in this change; revived at the dev-session-timeout analysis · links: 0 open, 4 materialized
 
+### confirm-compose-published-ports-before-diagnosing
+
+- **Statement:** Check which host ports compose publishes before treating an unreachable service port as a bug.
+- **Count:** 1 / threshold 2
+- **Status:** materialized
+- **Target:** `docker-compose/README-DOCKER-COMPOSE.md` — Configured Docker services
+- **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#31801f` (materialized)
+- **Meta:** first_seen 2026-12-07 · implementation_ref `docker-compose/README-DOCKER-COMPOSE.md` § Configured Docker services · notes implemented in this change; the README now records that only the gateway publishes a port · links: 0 open, 1 materialized
+
+## 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes
+
+<!-- scanned: #7ef0b7 -->
+
+**Headline:** Root-caused four docker-compose symptoms to a Boot 4 property rename, stale seeded service links and missing production assets, then fixed them and verified each against the built artifacts and the running stack.
+
+**Went well:**
+
+- Treating the store's `localhost` address as evidence and confirming the Boot 4 property move from the `spring-boot-mongodb-4.1.1` configuration metadata.
+- Running the new changeset on a Testcontainers PostgreSQL and the store jar on the compose network before claiming the fixes worked.
+- Proving the covers were in the built jar under `BOOT-INF/classes/static/content/images` instead of trusting the dev server.
+
+**Continue:**
+
+- Read the framework's configuration metadata when an env override is silently ignored.
+- Verify a production asset from the built jar or container before calling it fixed.
+- Check which host ports compose publishes before treating an unreachable service as a bug.
+
+**Stop:**
+
+- Renaming an app config key to match an env var without checking which property name the framework version binds.
+- Assuming `npm run watch` proves production asset paths resolve.
+
 ## 2026-12-06 · Ad-hoc · payments-landing-menu-drift
 
 <!-- scanned: #3be26d -->
@@ -140,26 +172,5 @@
 
 - Writing acceptance paths from expectation where the microservice `clientRootFolder` prefix changes them.
 - Assuming a throwaway validation leaves the suite green when a repo-level guard encodes the entity-free state.
-
-## 2026-12-05 · Ad-hoc · dev-session-timeout
-
-<!-- scanned: #7ba6ab -->
-
-**Headline:** Root-caused local re-logins after ~30 minutes idle to the gateway WebSession and Keycloak SSO idle clocks, then raised both to 4 hours in dev config and in the running realm.
-
-**Went well:**
-
-- Correlated the reported ~30-minute idle failure with the two 30-minute clocks (Spring reactive session default and Keycloak `ssoSessionIdleTimeout`) before editing any config.
-- Checked which compose project was actually running (`gateway-keycloak-1`) before choosing which realm copy to change.
-- Applied the realm change through the Keycloak Admin API and read the values back, so the running instance matched the committed config without a data wipe.
-
-**Continue:**
-
-- Measure how long a session had been idle, and align every expiry clock (gateway session timeout and IdP SSO idle) that expires the same login, before changing config.
-- Confirm a config change is picked up by the running instance, not just present in the file.
-
-**Stop:**
-
-- Raising only the IdP SSO timeout or only the gateway session timeout when both expire the same login.
 
 

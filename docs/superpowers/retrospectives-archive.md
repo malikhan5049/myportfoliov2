@@ -4,6 +4,27 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-12-05 · Ad-hoc · dev-session-timeout
+
+<!-- scanned: #7ba6ab -->
+
+**Headline:** Root-caused local re-logins after ~30 minutes idle to the gateway WebSession and Keycloak SSO idle clocks, then raised both to 4 hours in dev config and in the running realm.
+
+**Went well:**
+
+- Correlated the reported ~30-minute idle failure with the two 30-minute clocks (Spring reactive session default and Keycloak `ssoSessionIdleTimeout`) before editing any config.
+- Checked which compose project was actually running (`gateway-keycloak-1`) before choosing which realm copy to change.
+- Applied the realm change through the Keycloak Admin API and read the values back, so the running instance matched the committed config without a data wipe.
+
+**Continue:**
+
+- Measure how long a session had been idle, and align every expiry clock (gateway session timeout and IdP SSO idle) that expires the same login, before changing config.
+- Confirm a config change is picked up by the running instance, not just present in the file.
+
+**Stop:**
+
+- Raising only the IdP SSO timeout or only the gateway session timeout when both expire the same login.
+
 ## 2026-12-03 · Ad-hoc · orders-postgres-host-port
 
 <!-- scanned: #edb763 -->
@@ -346,3 +367,12 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#599219` (open)
 - **Meta:** first_seen 2026-12-02 · implementation_ref — · notes evicted at the 2026-12-06 payments-landing-menu-drift analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
+
+### derive-datastore-host-ports-from-existing-services
+
+- **Statement:** When adding a service that uses a datastore an earlier service already publishes, derive the next free host port and move every localhost connection URL with it.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#36c62e` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#5fbb0c` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#514aea` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#83f893` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Stop · `#a91465` (open)
+- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders PostgreSQL host-port fix; the matching rule was added to the global jhipster-create-microservice skill, which is not an allowed repo-local materialization target; evicted at the 2026-12-07 docker-compose-runtime-fixes analysis under the five-active-slot cap (count 1 tie, earliest first_seen, lexicographic slug) · links: 5 open, 0 materialized
