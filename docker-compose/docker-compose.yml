@@ -1,3 +1,4 @@
+name: "${COMPOSE_PROJECT_NAME:?copy docker-compose/.env.example to docker-compose/.env and set a unique name}"
 services:
   gateway:
     image: gateway

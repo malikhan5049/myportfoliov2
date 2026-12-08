@@ -155,3 +155,9 @@ coverage/
 payments/src/main/webapp/build/
 
 .superpowers/
+
+######################
+# Docker Compose
+######################
+docker-compose/.env
+
