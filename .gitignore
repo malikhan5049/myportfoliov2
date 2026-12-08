@@ -160,4 +160,3 @@ payments/src/main/webapp/build/
 # Docker Compose
 ######################
 docker-compose/.env
-
