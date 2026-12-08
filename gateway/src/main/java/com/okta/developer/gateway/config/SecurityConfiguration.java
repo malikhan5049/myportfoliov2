@@ -113,6 +113,7 @@ public class SecurityConfiguration {
                         "/",
                         "/*.*",
                         "/assets/**",
+                        "/content/**",
                         "/swagger-ui/**"
                     ).permitAll()
                     .pathMatchers("/api/authenticate").permitAll()
