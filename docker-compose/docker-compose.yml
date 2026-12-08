@@ -247,6 +247,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+      # Empty volume: Quarkus build + realm import take ~140s before 9990 listens.
+      start_period: 180s
 
 volumes:
   keycloak-data:

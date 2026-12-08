@@ -20,6 +20,10 @@ clear message when the variable is unset or empty. Running from the repo root wi
 `COMPOSE_PROJECT_NAME` overrides the file. Named volumes are prefixed with the project name, so a
 new name starts with empty volumes and Keycloak re-imports the realm from `./realm-config`.
 
+The first start on empty volumes takes 2-3 minutes: Keycloak builds its Quarkus app and imports the
+realm before its management port answers. The Keycloak healthcheck allows 180s of start-up
+(`start_period`) before failures count, so dependent services wait instead of aborting the run.
+
 ## Keycloak data persistence
 
 Keycloak runs with `KC_DB=dev-file` (an H2 database under `/opt/keycloak/data`). A named volume
