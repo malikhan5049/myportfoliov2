@@ -4,6 +4,21 @@
 
 Launch all your infrastructure by running: `docker compose up -d`.
 
+## Before you start
+
+Each checkout (the main checkout or a worktree) must use its own Compose project name, or stacks
+share containers and volumes. Copy the example file and set a unique name:
+
+```powershell
+Copy-Item docker-compose/.env.example docker-compose/.env
+# then edit docker-compose/.env, e.g. COMPOSE_PROJECT_NAME=myportfolio-fix-docker-compose-runtime
+```
+
+Compose loads `docker-compose/.env` automatically (the project directory is the directory of the
+first `-f` file), and fails with a clear message when the variable is unset or empty. A shell-set
+`COMPOSE_PROJECT_NAME` overrides the file. Named volumes are prefixed with the project name, so a
+new name starts with empty volumes and Keycloak re-imports the realm from `./realm-config`.
+
 ## Keycloak data persistence
 
 Keycloak runs with `KC_DB=dev-file` (an H2 database under `/opt/keycloak/data`). A named volume
@@ -12,10 +27,10 @@ Keycloak runs with `KC_DB=dev-file` (an H2 database under `/opt/keycloak/data`).
 `blog/src/main/docker/keycloak.yml`, `store/src/main/docker/keycloak.yml`), so users survive both
 restarts and container recreation. Before this change, recreating the container wiped them.
 
-- Compose prefixes volume names with the project: `gateway_keycloak-data` (gateway stack),
-  `docker-compose_keycloak-data` (`docker-compose/docker-compose.yml`), `blog_keycloak-data` and
-  `store_keycloak-data` (per-app stacks). All stacks publish host ports 9080/9443, so run one at a
-  time.
+- Compose prefixes volume names with the project name set in `docker-compose/.env`:
+  `<project>_keycloak-data` for this stack (e.g. `myportfolio-main_keycloak-data`),
+  `gateway_keycloak-data` (gateway stack), `blog_keycloak-data` and `store_keycloak-data`
+  (per-app stacks). All stacks publish host ports 9080/9443, so run one at a time.
 - Realm JSON in `./realm-config` is only imported when the realm does not already exist. After
   editing the realm config, remove the volume to force a re-import.
 - `docker:keycloak:down` keeps the data; `docker:keycloak:reset` (`down -v`) wipes it.
