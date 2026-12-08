@@ -22,7 +22,9 @@ new name starts with empty volumes and Keycloak re-imports the realm from `./rea
 
 The first start on empty volumes takes 2-3 minutes: Keycloak builds its Quarkus app and imports the
 realm before its management port answers. The Keycloak healthcheck allows 180s of start-up
-(`start_period`) before failures count, so dependent services wait instead of aborting the run.
+(`start_period`) plus its usual 20 x 5s of retries, so dependent services wait instead of aborting
+the run. The flip side: a genuinely broken Keycloak (including the Dev Drive missing-script case
+below) only reports unhealthy after about 4m40s.
 
 ## Keycloak data persistence
 
@@ -32,7 +34,7 @@ Keycloak runs with `KC_DB=dev-file` (an H2 database under `/opt/keycloak/data`).
 `blog/src/main/docker/keycloak.yml`, `store/src/main/docker/keycloak.yml`), so users survive both
 restarts and container recreation. Before this change, recreating the container wiped them.
 
-- Compose prefixes volume names with the project name set in `docker-compose/.env`:
+- Compose prefixes volume names with the project name set in the compose directory's `.env`:
   `<project>_keycloak-data` for this stack (e.g. `myportfolio-main_keycloak-data`),
   `gateway_keycloak-data` (gateway stack), `blog_keycloak-data` and `store_keycloak-data`
   (per-app stacks). All stacks publish host ports 9080/9443, so run one at a time.
