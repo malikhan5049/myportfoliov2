@@ -53,6 +53,8 @@ services:
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_ID=internal
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_SECRET=internal
       - SPRING_NEO4J_URI=bolt://blog-neo4j:7687
+    ports:
+      - 8081:8081
     healthcheck:
       test:
         - CMD-SHELL
@@ -92,6 +94,8 @@ services:
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_ID=internal
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_SECRET=internal
       - SPRING_MONGODB_URI=mongodb://store-mongodb:27017/store
+    ports:
+      - 8082:8082
     healthcheck:
       test:
         - CMD-SHELL
@@ -134,6 +138,8 @@ services:
       - SPRING_R2DBC_USERNAME=orders
       - SPRING_R2DBC_PASSWORD=
       - SPRING_LIQUIBASE_URL=jdbc:postgresql://orders-postgresql:5432/orders
+    ports:
+      - 8083:8083
     healthcheck:
       test:
         - CMD-SHELL
@@ -174,6 +180,8 @@ services:
       - SPRING_R2DBC_USERNAME=payments
       - SPRING_R2DBC_PASSWORD=
       - SPRING_LIQUIBASE_URL=jdbc:postgresql://payments-postgresql:5432/payments
+    ports:
+      - 8084:8084
     healthcheck:
       test:
         - CMD-SHELL

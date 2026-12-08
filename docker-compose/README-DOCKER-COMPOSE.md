@@ -81,19 +81,22 @@ volume).
 
 ### Applications and dependencies:
 
-Only the gateway publishes a host port. The microservices listen on 8081-8084 inside the compose
-network and are reached through the gateway: the microfrontend routes below and the API proxy at
-`/services/<name>/...`. They are **not** available at `http://localhost:8081`-`8084` on the host.
+The gateway is the main entry point and publishes host port 8080. Each microservice's port is also
+published on the host (blog 8081, store 8082, orders 8083, payments 8084) so it can be opened
+directly in a browser. Inside the compose network they are still normally reached through the
+gateway: the microfrontend routes below and the API proxy at `/services/<name>/...`. Direct access
+bypasses the gateway's token handling, so protected `/api/**` calls return `401` without a bearer
+token.
 
 - [gateway](http://localhost:8080) (gateway application)
 - gateway's postgresql database
-- blog (microservice application, served by the gateway at http://localhost:8080/blog)
+- [blog](http://localhost:8081) (microservice application, served by the gateway at http://localhost:8080/blog)
 - blog's neo4j database
-- store (microservice application, served by the gateway at http://localhost:8080/store)
+- [store](http://localhost:8082) (microservice application, served by the gateway at http://localhost:8080/store)
 - store's mongodb database
-- orders (microservice application, served by the gateway at http://localhost:8080/orders)
+- [orders](http://localhost:8083) (microservice application, served by the gateway at http://localhost:8080/orders)
 - orders's postgresql database
-- payments (microservice application, served by the gateway at http://localhost:8080/payments)
+- [payments](http://localhost:8084) (microservice application, served by the gateway at http://localhost:8080/payments)
 - payments's postgresql database
 
 ### Additional Services:

@@ -36,7 +36,7 @@ Read root `AGENTS.md`, `reactive-mf.jdl`, each app's `.yo-rc.json` and `.jhipste
 
 ## Derive, don't ask
 
-Ports: scan `reactive-mf.jdl`, each `.yo-rc.json` and `AGENTS.md`, `docker-compose/docker-compose.yml` and root `kill:all` for the next free backend/dev pair; add it to `kill:all`.
+Ports: scan `reactive-mf.jdl`, each `.yo-rc.json` and `AGENTS.md`, `docker-compose/docker-compose.yml` and root `kill:all` for the next free backend/dev pair; add it to `kill:all`, and publish the derived backend port in the new service's compose block as `ports:` / `- <port>:<port>` (convergence checklist item 5 is its full form).
 
 Datastore host port: if an earlier service publishes the store, read its `src/main/docker/<store>.yml` for the next free host port. Publish only the host side (`127.0.0.1:<host>:<container-default>`); keep container and cluster ports at the store default. Update every `localhost` URL in `application-dev.yml`, `application-prod.yml`, and `gradle/liquibase.gradle` (SQL). Leave container-internal URLs in `docker-compose/docker-compose.yml`, `src/main/docker/app.yml` and Kubernetes manifests alone. Confirm the port is free:
 
