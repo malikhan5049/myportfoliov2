@@ -7,15 +7,16 @@ Launch all your infrastructure by running: `docker compose up -d`.
 ## Before you start
 
 Each checkout (the main checkout or a worktree) must use its own Compose project name, or stacks
-share containers and volumes. Copy the example file and set a unique name:
+share containers and volumes. From this directory, copy the example file and set a unique name:
 
 ```powershell
-Copy-Item docker-compose/.env.example docker-compose/.env
-# then edit docker-compose/.env, e.g. COMPOSE_PROJECT_NAME=myportfolio-fix-docker-compose-runtime
+Copy-Item .env.example .env
+# then edit .env, e.g. COMPOSE_PROJECT_NAME=myportfolio-fix-docker-compose-runtime
 ```
 
-Compose loads `docker-compose/.env` automatically (the project directory is the directory of the
-first `-f` file), and fails with a clear message when the variable is unset or empty. A shell-set
+Compose loads this directory's `.env` automatically (it is the project directory), and fails with a
+clear message when the variable is unset or empty. Running from the repo root with
+`docker compose -f docker-compose/docker-compose.yml ...` loads the same file. A shell-set
 `COMPOSE_PROJECT_NAME` overrides the file. Named volumes are prefixed with the project name, so a
 new name starts with empty volumes and Keycloak re-imports the realm from `./realm-config`.
 
