@@ -120,11 +120,13 @@ public class SecurityConfiguration {
                     .pathMatchers("/api/auth-info").permitAll()
                     .pathMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers("/api/**").authenticated()
-                    // microfrontend resources are loaded by webpack without authentication, they need to be public
+                    // microfrontend remote build assets (Vite assets/**, manifests, i18n) are loaded
+                    // by the browser without authentication, they need to be public
                     .pathMatchers("/services/*/*.js").permitAll()
                     .pathMatchers("/services/*/*.txt").permitAll()
                     .pathMatchers("/services/*/*.json").permitAll()
                     .pathMatchers("/services/*/i18n/*.json").permitAll()
+                    .pathMatchers("/services/*/assets/**").permitAll()
                     .pathMatchers("/services/*/*.js.map").permitAll()
                     .pathMatchers("/services/*/management/health/readiness").permitAll()
                     .pathMatchers("/services/*/v3/api-docs").hasAuthority(AuthoritiesConstants.ADMIN)
@@ -146,7 +148,7 @@ public class SecurityConfiguration {
     private DelegatingServerAuthenticationEntryPoint authenticationEntryPoint() {
         DelegatingServerAuthenticationEntryPoint entryPoint = new DelegatingServerAuthenticationEntryPoint(
             new DelegatingServerAuthenticationEntryPoint.DelegateEntry(
-                pathMatchers("/api/**"),
+                pathMatchers("/api/**", "/services/**", "/v3/api-docs/**", "/management/**"),
                 new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)
             )
         );
