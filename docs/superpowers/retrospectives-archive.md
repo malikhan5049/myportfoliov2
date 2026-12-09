@@ -4,6 +4,28 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-12-06 · Ad-hoc · payments-entity-skill-validation
+
+<!-- scanned: #92f5b8 -->
+
+**Headline:** Validated the entity sub-generator end to end in `payments` with a throwaway `Payment` entity — generator, Liquibase registration, 61/61 backend tests, ESLint and Prettier green — and surfaced that the hand-written landing guard fails as soon as payments has any entity.
+
+**Went well:**
+
+- Proved the generator's real output paths (`entities/payments/payment/` and `paymentsPayment.json`) before trusting the plan's guessed layout.
+- Read per-class JUnit counts from the backend run instead of trusting the BUILD SUCCESSFUL line alone.
+- Treated the drift-guard failure as the finding and left the hand-written landing spec untouched.
+
+**Continue:**
+
+- Derive generated file paths from an existing generated entity in a sibling app before writing existence checks.
+- Pass `--force` with `--regenerate` when the entity generator would rewrite a needle file such as `master.xml`.
+
+**Stop:**
+
+- Writing acceptance paths from expectation where the microservice `clientRootFolder` prefix changes them.
+- Assuming a throwaway validation leaves the suite green when a repo-level guard encodes the entity-free state.
+
 ## 2026-12-05 · Ad-hoc · dev-session-timeout
 
 <!-- scanned: #7ba6ab -->
@@ -277,6 +299,24 @@
 ## Archived lessons
 
 <!-- Evicted lessons with their counts and first-seen dates. -->
+
+### single-app-jdl-generates-into-its-own-directory
+
+- **Statement:** Keep a single-application JDL inside the app directory it targets, because the generator uses the JDL file's directory as the destination root.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-03 · Plan 8 · orders-microservice · Stop · `#200ce5` (open)
+- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders scaffold; evicted at the 2026-12-09 expired-session-redirect-host analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
+
+### internal-app-card-links-come-from-the-remote
+
+- **Statement:** Read an internal app card's menu from the remote's `landing-menu-links` payload, and treat an empty list as legitimate when the service has no gateway-reachable route.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `.opencode/skills/jhipster-create-microservice/references/gotchas.md`
+- **Sources:** 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#c11b52` (open)
+- **Meta:** first_seen 2026-12-06 · implementation_ref — · notes new from the payments card fix; evicted at the 2026-12-09 expired-session-redirect-host analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
 
 ### prove-durability-with-recreate-probe
 
