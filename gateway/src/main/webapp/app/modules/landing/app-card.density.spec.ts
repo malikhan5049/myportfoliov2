@@ -30,7 +30,14 @@ describe('AppCard compact density styles', () => {
   });
 
   it('collapses the third tag onward and reveals the overflow chip in compact', () => {
-    expect(cardStyles).toMatch(/\.landing--compact \.app-card-tags \.app-card-tag:nth-child\(n \+ 3\)\s*\{[^}]*display:\s*none/);
+    // Rendered order is tags 1..n followed by the chip, so for three tags the chip is child 4 and for
+    // four tags child 5 — always inside `nth-child(n + 3)`'s range. The cap must exclude the chip, or
+    // its higher specificity beats the reveal rule and no chip ever shows.
+    const capRule = cardStyles.match(/\.landing--compact \.app-card-tags \.app-card-tag:nth-child\(n \+ 3\)[^{]*\{[^}]*\}/)?.[0] ?? '';
+
+    expect(capRule).not.toBe('');
+    expect(capRule).toContain(':not(.app-card-tag--more)');
+    expect(capRule).toMatch(/display:\s*none/);
     expect(cardStyles).toMatch(/\.landing--compact \.app-card-tag--more\s*\{[^}]*display:\s*inline-flex/);
   });
 

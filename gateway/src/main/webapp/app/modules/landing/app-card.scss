@@ -664,7 +664,9 @@
   padding: 0 0.875rem 0.5rem;
 }
 
-.landing--compact .app-card-tags .app-card-tag:nth-child(n + 3) {
+// The chip is the third item of a three-tag card, so a bare `nth-child(n + 3)` would match it and, at
+// higher specificity, beat the reveal rule below. The `:not()` keeps the cap off the chip itself.
+.landing--compact .app-card-tags .app-card-tag:nth-child(n + 3):not(.app-card-tag--more) {
   display: none;
 }
 
