@@ -149,6 +149,12 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, 
                 #{tag}
               </li>
             ))}
+            {/* Compact shows two tags plus this chip. Rendered last so `nth-child(n + 3)` never hides it. */}
+            {tags.length > 2 ? (
+              <li className="app-card-tag app-card-tag--more" data-cy="appCardTagOverflow">
+                +{tags.length - 2}
+              </li>
+            ) : null}
           </ul>
         ) : (
           <p className="app-card-tags-empty">{translate('landing.card.noTags')}</p>

@@ -620,3 +620,80 @@
   position: relative;
   z-index: 2;
 }
+
+// The overflow chip is a compact-only affordance; comfortable already shows every tag.
+.app-card-tag--more {
+  display: none;
+}
+
+// Compact density. Every rule below is scoped to `.landing--compact`, stamped on the page section by
+// `landing.tsx`, so comfortable keeps its current appearance.
+.landing--compact .app-card-header {
+  padding: 0.875rem 0.875rem 0.375rem;
+  // Avatar + badge + pill + actions is wider than a three-across card at narrow widths, and the card
+  // clips rather than scrolls — so an unwrapped row silently drops the kebab off the right edge.
+  flex-wrap: wrap;
+}
+
+// After the header wraps, the actions group must still move as one unit and keep its intrinsic width;
+// without a non-shrinking basis the flex algorithm squeezes it to zero first.
+.landing--compact .app-card-actions {
+  flex: 0 0 auto;
+}
+
+// Same failure mode one element down: a squeezed pill would break "Not running" over two lines.
+.landing--compact .app-card-status {
+  white-space: nowrap;
+}
+
+.landing--compact .app-card-avatar {
+  width: 2rem;
+  height: 2rem;
+}
+
+.landing--compact .app-card-title-band {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem 0.5rem;
+}
+
+.landing--compact .app-card-title {
+  font-size: 1.25rem;
+}
+
+.landing--compact .app-card-tags-block {
+  padding: 0 0.875rem 0.5rem;
+}
+
+.landing--compact .app-card-tags .app-card-tag:nth-child(n + 3) {
+  display: none;
+}
+
+.landing--compact .app-card-tag--more {
+  display: inline-flex;
+}
+
+.landing--compact .app-card-meta {
+  // Leisure information: the added date and setup time do not drive a daily decision.
+  display: none;
+}
+
+.landing--compact .app-card-open {
+  // The card itself is the affordance once the hitbox exists; bookmark and kebab remain.
+  display: none;
+}
+
+.landing--compact .app-card-cover-wrap {
+  padding: 0 0.625rem 0.625rem;
+}
+
+.landing--compact .app-card-cover {
+  // A fixed strip, not an aspect ratio: at three-across a 16:9 cover is ~195px tall, which is the
+  // thing this redesign exists to remove. The base rule does declare `aspect-ratio: 16 / 9`, so it
+  // has to be reset here as well.
+  height: 4.75rem;
+  aspect-ratio: auto;
+}
+
+.landing--compact .app-card-footer {
+  padding: 0.5rem 0.625rem 0.625rem;
+}

@@ -116,12 +116,29 @@ describe('AppCard', () => {
     expect(screen.getByText('Blog')).toBeTruthy();
     expect(container.querySelector('.app-card-title-band')).not.toBeNull();
 
-    const tags = Array.from(container.querySelectorAll('.app-card-tag')).map(tag => tag.textContent);
+    // The overflow chip also carries `.app-card-tag`; exclude it so the real tags stay asserted.
+    const tags = Array.from(container.querySelectorAll('.app-card-tag:not(.app-card-tag--more)')).map(tag => tag.textContent);
     expect(tags).toEqual(['#java', '#spring', '#graal']);
 
     expect(screen.getByText('3 min setup')).toBeTruthy();
     // Literal date proves the localizedFormat plugin is registered (without it `LL` renders as "LL").
     expect(screen.getByText('Added January 15, 2026')).toBeTruthy();
+  });
+
+  it('renders a +N overflow chip only when there are more than two tags', () => {
+    const two = render(<AppCard card={{ ...baseCard, tags: 'alpha, beta' }} />);
+    expect(two.container.querySelector('[data-cy="appCardTagOverflow"]')).toBeNull();
+
+    const four = render(<AppCard card={{ ...baseCard, tags: 'alpha, beta, gamma, delta' }} />);
+    expect(four.container.querySelector('[data-cy="appCardTagOverflow"]')?.textContent).toBe('+2');
+  });
+
+  it('renders the overflow chip as the last tag sibling so the compact cap never hides it', () => {
+    const { container } = render(<AppCard card={{ ...baseCard, tags: 'alpha, beta, gamma' }} />);
+    const chip = container.querySelector('[data-cy="appCardTagOverflow"]');
+
+    expect(chip?.textContent).toBe('+1');
+    expect(chip?.parentElement?.lastElementChild).toBe(chip);
   });
 
   it('uses the avatar and cover from the entity when present', () => {
