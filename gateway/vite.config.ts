@@ -36,6 +36,21 @@ const config = defineConfig({
         },
       ],
     }),
+    // Card covers are stored in the database as /content/images/*.svg URLs, so they must be
+    // emitted into the production bundle; Vite's publicDir does not include src/main/webapp/content.
+    // Build-only: the plugin's dev middleware would otherwise serve the raw file and intercept
+    // `?import` requests that Vite's asset transform must answer with a JS module.
+    ...viteStaticCopy({
+      targets: [
+        {
+          src: normalizePath(fileURLToPath(new URL('./src/main/webapp/content/images/*', import.meta.url))),
+          dest: 'content/images',
+          rename: { stripBase: true },
+        },
+      ],
+      // viteStaticCopy returns [serve, build] plugins; keep only the build one so the dev
+      // middleware never intercepts asset requests.
+    }).filter(plugin => plugin.apply !== 'serve'),
     federation(federationConfig),
   ],
   root: fileURLToPath(new URL('./src/main/webapp/', import.meta.url)),

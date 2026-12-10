@@ -3,6 +3,7 @@ import { translate } from 'react-jhipster';
 
 import { loadRemote } from '@module-federation/runtime';
 
+import { ActiveService, MicroserviceName } from './active-service';
 import { NavDropdown } from './menu-components';
 
 const EntitiesMenuItems = React.lazy(() => import('app/entities/menu').catch(() => import('app/shared/error/error-loading')));
@@ -23,7 +24,64 @@ const PaymentsEntitiesMenuItems = React.lazy(async () =>
   loadRemote<any>('payments/entities-menu').catch(() => import('app/shared/error/error-loading')),
 );
 
-export const EntitiesMenu = () => (
+const loading = <div>loading...</div>;
+
+/**
+ * One lazy menu per remote, keyed by the `MicroserviceName` union. Adding a fifth service to that
+ * union fails compilation here until its menu is registered, instead of silently falling through to
+ * the gateway aggregate. Each entry keeps its own Suspense boundary so one slow remote cannot gate
+ * the other menu items.
+ */
+const serviceEntitiesMenus: Record<MicroserviceName, () => React.ReactNode> = {
+  blog: () => (
+    <Suspense fallback={loading}>
+      <BlogEntitiesMenuItems />
+    </Suspense>
+  ),
+  store: () => (
+    <Suspense fallback={loading}>
+      <StoreEntitiesMenuItems />
+    </Suspense>
+  ),
+  orders: () => (
+    <Suspense fallback={loading}>
+      <OrdersEntitiesMenuItems />
+    </Suspense>
+  ),
+  payments: () => (
+    <Suspense fallback={loading}>
+      <PaymentsEntitiesMenuItems />
+    </Suspense>
+  ),
+};
+
+/**
+ * A service route shows only that service's entities. The gateway route has no entities of its own to
+ * scope to, so it aggregates the gateway's own entities plus every remote service's entities.
+ * Keep this mapping in sync with the remotes registered in `app/routes.tsx`.
+ */
+export const selectEntitiesMenu = (activeService: ActiveService) => {
+  if (activeService === 'gateway') {
+    return (
+      <>
+        <Suspense fallback={loading}>
+          <EntitiesMenuItems />
+        </Suspense>
+        {serviceEntitiesMenus.blog()}
+        {serviceEntitiesMenus.store()}
+        {serviceEntitiesMenus.orders()}
+        {serviceEntitiesMenus.payments()}
+      </>
+    );
+  }
+  return serviceEntitiesMenus[activeService]();
+};
+
+export interface IEntitiesMenuProps {
+  activeService: ActiveService;
+}
+
+export const EntitiesMenu = ({ activeService }: IEntitiesMenuProps) => (
   <NavDropdown
     icon="th-list"
     name={translate('global.menu.entities.main')}
@@ -31,20 +89,6 @@ export const EntitiesMenu = () => (
     data-cy="entity"
     style={{ maxHeight: '80vh', overflow: 'auto' }}
   >
-    <Suspense fallback={<div>loading...</div>}>
-      <EntitiesMenuItems />
-    </Suspense>
-    <Suspense fallback={<div>loading...</div>}>
-      <BlogEntitiesMenuItems />
-    </Suspense>
-    <Suspense fallback={<div>loading...</div>}>
-      <StoreEntitiesMenuItems />
-    </Suspense>
-    <Suspense fallback={<div>loading...</div>}>
-      <OrdersEntitiesMenuItems />
-    </Suspense>
-    <Suspense fallback={<div>loading...</div>}>
-      <PaymentsEntitiesMenuItems />
-    </Suspense>
+    {selectEntitiesMenu(activeService)}
   </NavDropdown>
 );

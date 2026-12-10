@@ -140,7 +140,7 @@ describe('SettingsDrawer', () => {
 
   it('restores the previous values on Cancel without persisting the draft', () => {
     const onCancel = vi.fn();
-    render(<Harness onCancel={onCancel} />);
+    render(<Harness onCancel={onCancel} settings={{ ...DEFAULT_LANDING_SETTINGS, density: 'comfortable' }} />);
 
     fireEvent.click(within(drawer()).getByLabelText('Compact'));
     fireEvent.click(within(drawer()).getByRole('button', { name: 'Cancel' }));

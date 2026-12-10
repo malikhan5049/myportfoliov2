@@ -232,23 +232,25 @@ export function Landing() {
   return (
     <AppShell>
       <section className={`landing landing--${settings.density}`} data-cy="landing">
-        <header className="landing-header">
-          <h1 className="landing-title">{translate('landing.title')}</h1>
-          <p className="landing-subtitle">{translate('landing.subtitle')}</p>
-        </header>
+        <div className="landing-topbar">
+          <header className="landing-header">
+            <h1 className="landing-title">{translate('landing.title')}</h1>
+            <p className="landing-subtitle">{translate('landing.subtitle')}</p>
+          </header>
 
-        <LandingBar
-          classifications={classifications}
-          active={active}
-          onSelect={setActive}
-          isAdmin={isAdmin}
-          onAddApp={() => setAddingApp(true)}
-          onOpenSettings={openSettings}
-          onCustomizeWidgets={startWidgetCustomize}
-          widgetsHidden={widgetRail.hidden === true}
-          query={query}
-          onQuery={setQuery}
-        />
+          <LandingBar
+            classifications={classifications}
+            active={active}
+            onSelect={setActive}
+            isAdmin={isAdmin}
+            onAddApp={() => setAddingApp(true)}
+            onOpenSettings={openSettings}
+            onCustomizeWidgets={startWidgetCustomize}
+            widgetsHidden={widgetRail.hidden === true}
+            query={query}
+            onQuery={setQuery}
+          />
+        </div>
 
         <SettingsDrawer
           open={settingsOpen}

@@ -3,12 +3,16 @@ import './header.scss';
 import React, { useEffect, useRef } from 'react';
 import { Nav } from 'react-bootstrap';
 import { Storage, Translate } from 'react-jhipster';
+import { useLocation } from 'react-router';
 
 import LoadingBar, { LoadingBarRef } from 'react-top-loading-bar';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { setLocale } from 'app/shared/reducers/locale';
 import { AccountMenu, AdminMenu, EntitiesMenu, LocaleMenu, SettingsMenu } from '../menus';
+
+import { isMicroserviceName } from '../menus/active-service';
+import { useEntitiesScope } from '../menus/entities-scope';
 
 import { Brand, Home } from './header-components';
 
@@ -32,6 +36,22 @@ const Header = (props: IHeaderProps) => {
   const loadingBarRef = useRef<LoadingBarRef>(null);
   const loadingCount = useAppSelector(state => state.loadingBar.count);
 
+  const { pathname } = useLocation();
+  // The entities and administration menus share one in-memory scope, so browsing a remote's entities
+  // from the gateway menu keeps gateway context even though the route is now a service route.
+  const { scope: menuScope, onMenuNavigation } = useEntitiesScope(pathname);
+  const isServiceScope = menuScope !== 'gateway';
+  // A microfrontend only owns the OpenAPI admin item, so hide its empty administration menu otherwise.
+  const showAdminMenu = props.isAdmin && (!isServiceScope || props.isOpenAPIEnabled);
+
+  const handleEntitiesNavigation = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    // Only links inside the entities flyout keep the scope; other rail items and dropdown toggles are ignored.
+    if (target.closest('#entity-menu a')) {
+      onMenuNavigation();
+    }
+  };
+
   useEffect(() => {
     if (loadingCount > 0) {
       loadingBarRef.current?.continuousStart();
@@ -54,7 +74,7 @@ const Header = (props: IHeaderProps) => {
   /* jhipster-needle-add-element-to-menu - JHipster will add new menu items here */
 
   return (
-    <div id="app-header">
+    <div id="app-header" onClickCapture={handleEntitiesNavigation}>
       {renderDevRibbon()}
       <LoadingBar ref={loadingBarRef} className="loading-bar" color="#a855f7" />
       <nav data-cy="navbar" className="jh-sidebar">
@@ -62,8 +82,14 @@ const Header = (props: IHeaderProps) => {
           <Brand />
           <Nav className="jh-sidebar-nav flex-column">
             <Home />
-            {props.isAuthenticated && <EntitiesMenu />}
-            {props.isAuthenticated && props.isAdmin && <AdminMenu showOpenAPI={props.isOpenAPIEnabled} />}
+            {props.isAuthenticated && <EntitiesMenu activeService={menuScope} />}
+            {props.isAuthenticated && showAdminMenu && (
+              <AdminMenu
+                showOpenAPI={props.isOpenAPIEnabled}
+                scope={isServiceScope ? 'service' : 'gateway'}
+                service={isServiceScope && isMicroserviceName(menuScope) ? menuScope : undefined}
+              />
+            )}
             <LocaleMenu currentLocale={props.currentLocale} onClick={handleLocaleChange} />
             <SettingsMenu isAuthenticated={props.isAuthenticated} />
             {!props.isAuthenticated && <AccountMenu />}

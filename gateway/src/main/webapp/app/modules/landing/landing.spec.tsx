@@ -46,6 +46,7 @@ vi.mock('react-infinite-scroll-component', () => ({
 }));
 
 import { Landing } from './landing';
+import { LandingBar } from './landing-bar';
 
 const translations = {
   'landing.title': 'Service catalog',
@@ -165,6 +166,7 @@ describe('Landing', { timeout: 20_000 }, () => {
     const { container } = renderLanding();
 
     await waitFor(() => expect(cardCount(container)).toBe(12));
+    expect(container.querySelector('.landing')!.className).toContain('landing--compact');
     expect(screen.getByRole('button', { name: 'All classifications' }).getAttribute('aria-pressed')).toBe('true');
     expect(getMock).toHaveBeenCalledWith(expect.stringContaining('page=0'));
   });
@@ -318,12 +320,14 @@ describe('Landing', { timeout: 20_000 }, () => {
     await waitFor(() => expect(cardCount(container)).toBe(2));
 
     fireEvent.click(byCy('[data-cy="landingSettings"]'));
-    fireEvent.click(byCy('[data-cy="landingSettingsDensity-compact"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsDensity-comfortable"]'));
     fireEvent.click(byCy('[data-cy="landingSettingsSave"]'));
 
     await waitFor(() => expect(document.querySelector('[data-cy="landingSettingsDrawer"]')).toBeNull());
     expect(cardCount(container)).toBe(2);
     expect(screen.getByRole('button', { name: 'External' }).getAttribute('aria-pressed')).toBe('true');
+    // The radio only reaches the page through draft → save → `landing--${density}`; assert the stamp.
+    expect(container.querySelector('.landing')!.className).toContain('landing--comfortable');
   });
 
   it('keeps the feed paginating when the active classification matches nothing yet', async () => {
@@ -459,6 +463,54 @@ describe('Landing', { timeout: 20_000 }, () => {
       expect(titles).toEqual(['Finance service', 'Running service', 'Down service', 'Stopped service', 'Silent']);
     });
   });
+
+  it('wraps the title and the filter bar in one topbar element', () => {
+    const { container } = renderLanding();
+    const topbar = container.querySelector('.landing-topbar');
+
+    expect(topbar).not.toBeNull();
+    expect(topbar!.querySelector('.landing-header')).not.toBeNull();
+    expect(topbar!.querySelector('[data-cy="landingBar"]')).not.toBeNull();
+  });
+
+  it('groups the toolbar actions in their own element', () => {
+    const { container } = renderLanding();
+    const actions = container.querySelector('.landing-bar-actions');
+
+    expect(actions).not.toBeNull();
+    expect(actions!.querySelector('[data-cy="landingSettings"]')).not.toBeNull();
+  });
+
+  it('renders the action group even when the widgets button is not offered', () => {
+    // `landing.tsx` always supplies `onCustomizeWidgets`, so the wrapper's single-child case has to
+    // be pinned on `LandingBar` directly rather than through `renderLanding()`, which can never omit it.
+    const { container } = render(
+      <LandingBar classifications={[]} active="" onSelect={() => {}} isAdmin={false} onAddApp={() => {}} onOpenSettings={() => {}} />,
+    );
+    const actions = container.querySelector('.landing-bar-actions');
+
+    expect(actions).not.toBeNull();
+    expect(actions?.querySelector('[data-cy="landingCustomizeWidgets"]')).toBeNull();
+    expect(actions?.querySelector('[data-cy="landingSettings"]')).not.toBeNull();
+  });
+
+  it('keeps the admin add-service action inside the action group', () => {
+    const { container } = render(
+      <LandingBar
+        classifications={[]}
+        active=""
+        onSelect={() => {}}
+        isAdmin
+        onAddApp={() => {}}
+        onOpenSettings={() => {}}
+        onCustomizeWidgets={() => {}}
+      />,
+    );
+    const actions = container.querySelector('.landing-bar-actions');
+
+    expect(actions?.querySelector('[data-cy="landingAddService"]')).not.toBeNull();
+    expect(actions?.querySelectorAll('button').length).toBe(3);
+  });
 });
 
 describe('landing density styles', () => {
@@ -487,5 +539,12 @@ describe('landing density styles', () => {
     expect(rule).not.toBeNull();
     const selector = rule?.[0].trim() ?? '';
     expect(['&.landing--compact', '.landing.landing--compact'].some(form => selector.startsWith(form))).toBe(true);
+  });
+
+  it('sets the compact gutter to 1rem on both axes and drops the old 0.5rem', () => {
+    expect(landingStyles).toMatch(
+      /\.landing--compact[^\n{}]*\.landing-grid[^\n{}]*\{[^}]*--bs-gutter-x:\s*1rem;[^}]*--bs-gutter-y:\s*1rem;/,
+    );
+    expect(landingStyles).not.toMatch(/--bs-gutter-y:\s*0\.5rem/);
   });
 });

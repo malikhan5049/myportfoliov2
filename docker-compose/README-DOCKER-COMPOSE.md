@@ -4,6 +4,28 @@
 
 Launch all your infrastructure by running: `docker compose up -d`.
 
+## Before you start
+
+Each checkout (the main checkout or a worktree) must use its own Compose project name, or stacks
+share containers and volumes. From this directory, copy the example file and set a unique name:
+
+```powershell
+Copy-Item .env.example .env
+# then edit .env, e.g. COMPOSE_PROJECT_NAME=myportfolio-fix-docker-compose-runtime
+```
+
+Compose loads this directory's `.env` automatically (it is the project directory), and fails with a
+clear message when the variable is unset or empty. Running from the repo root with
+`docker compose -f docker-compose/docker-compose.yml ...` loads the same file. A shell-set
+`COMPOSE_PROJECT_NAME` overrides the file. Named volumes are prefixed with the project name, so a
+new name starts with empty volumes and Keycloak re-imports the realm from `./realm-config`.
+
+The first start on empty volumes takes 2-3 minutes: Keycloak builds its Quarkus app and imports the
+realm before its management port answers. The Keycloak healthcheck allows 180s of start-up
+(`start_period`) plus its usual 20 x 5s of retries, so dependent services wait instead of aborting
+the run. The flip side: a genuinely broken Keycloak (including the Dev Drive missing-script case
+below) only reports unhealthy after about 4m40s.
+
 ## Keycloak data persistence
 
 Keycloak runs with `KC_DB=dev-file` (an H2 database under `/opt/keycloak/data`). A named volume
@@ -12,10 +34,10 @@ Keycloak runs with `KC_DB=dev-file` (an H2 database under `/opt/keycloak/data`).
 `blog/src/main/docker/keycloak.yml`, `store/src/main/docker/keycloak.yml`), so users survive both
 restarts and container recreation. Before this change, recreating the container wiped them.
 
-- Compose prefixes volume names with the project: `gateway_keycloak-data` (gateway stack),
-  `docker-compose_keycloak-data` (`docker-compose/docker-compose.yml`), `blog_keycloak-data` and
-  `store_keycloak-data` (per-app stacks). All stacks publish host ports 9080/9443, so run one at a
-  time.
+- Compose prefixes volume names with the project name set in the compose directory's `.env`:
+  `<project>_keycloak-data` for this stack (e.g. `myportfolio-main_keycloak-data`),
+  `gateway_keycloak-data` (gateway stack), `blog_keycloak-data` and `store_keycloak-data`
+  (per-app stacks). All stacks publish host ports 9080/9443, so run one at a time.
 - Realm JSON in `./realm-config` is only imported when the realm does not already exist. After
   editing the realm config, remove the volume to force a re-import.
 - `docker:keycloak:down` keeps the data; `docker:keycloak:reset` (`down -v`) wipes it.
@@ -81,13 +103,40 @@ volume).
 
 ### Applications and dependencies:
 
-- gateway (gateway application)
+The gateway is the main entry point and publishes host port 8080. Each microservice's port is also
+published on the host (blog 8081, store 8082, orders 8083, payments 8084) so it can be opened
+directly in a browser. Inside the compose network they are still normally reached through the
+gateway: the microfrontend routes below and the API proxy at `/services/<name>/...`. Direct access
+bypasses the gateway's token handling, so protected `/api/**` calls return `401` without a bearer
+token. Direct browser visits to 8081-8084 now `302`-redirect to the corresponding gateway route
+(for example, localhost:8084 redirects to http://localhost:8080/payments). The redirect is
+landing-only: any document request (`Accept: text/html`) is answered with a `302` to
+`http://localhost:8080/<service>`, so the requested path is not carried over. A visit to
+`http://localhost:8081/blog/post/5` therefore lands on the blog landing page, not on that post; the
+gateway remains the entry point for deep links.
+
+- [gateway](http://localhost:8080) (gateway application)
 - gateway's postgresql database
-- blog (microservice application)
+- [blog](http://localhost:8081) (microservice application, served by the gateway at http://localhost:8080/blog)
 - blog's neo4j database
-- store (microservice application)
+- [store](http://localhost:8082) (microservice application, served by the gateway at http://localhost:8080/store)
 - store's mongodb database
+- [orders](http://localhost:8083) (microservice application, served by the gateway at http://localhost:8080/orders)
+- orders's postgresql database
+- [payments](http://localhost:8084) (microservice application, served by the gateway at http://localhost:8080/payments)
+- payments's postgresql database
 
 ### Additional Services:
 
 - [Keycloak server](http://localhost:9080)
+
+### Login redirects and the Keycloak host name
+
+The gateway no longer overrides `SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_OIDC_AUTHORIZATION_URI`.
+Keycloak runs without `KC_HOSTNAME`, so it advertises the host it was reached with: discovery over
+the compose network returns `http://keycloak:9080/...` for the browser-facing authorization
+endpoint. The browser must therefore be able to resolve `keycloak:9080`, for example with a hosts
+file entry such as `127.0.0.1 keycloak`; without it the login redirect cannot complete. Issuer,
+token and JWKS discovery remain on the internal `keycloak` name — the trade-off is that
+interactive login needs that hosts-file entry, and an environment whose browser cannot resolve
+`keycloak` must override the authorization URI again.

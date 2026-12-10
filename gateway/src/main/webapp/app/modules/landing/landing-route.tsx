@@ -5,6 +5,7 @@ import { useStore } from 'react-redux';
 
 import type { InjectableStore } from 'app/config/store';
 import entitiesReducers from 'app/entities/reducers';
+import { PostLoginRedirect } from 'app/shared/auth/post-login-redirect';
 
 import { Landing } from './landing';
 
@@ -16,7 +17,12 @@ export const LandingRoute = () => {
   // effect) keeps the very first selector call from reading an undefined slice.
   const store = useStore() as InjectableStore;
   store.injectReducer('gateway', combineReducers(entitiesReducers as ReducersMapObject));
-  return <Landing />;
+  return (
+    <>
+      <PostLoginRedirect />
+      <Landing />
+    </>
+  );
 };
 
 export default LandingRoute;

@@ -11,6 +11,9 @@ if (!fs.existsSync(path.join(appDir, 'index.tsx'))) {
 
 const readAppFile = (relativePath: string) => fs.readFileSync(path.join(appDir, relativePath), 'utf8');
 
+const readRemoteFederationConfig = (remote: string) =>
+  fs.readFileSync(path.resolve(process.cwd(), '..', remote, 'module-federation.config.ts'), 'utf8');
+
 const registeredRemotes = () => {
   const indexSource = readAppFile('index.tsx');
   const start = indexSource.indexOf('registerRemotes([');
@@ -35,6 +38,18 @@ describe('microfrontend wiring', () => {
     it(`routes "${remote}" through a dedicated route`, () => {
       expect(routesSource).toContain(`path="${remote}/*"`);
       expect(routesSource).toContain(`loadRemote<any>('${remote}/entities-routes')`);
+    });
+
+    it(`exposes the "${remote}" landing page`, () => {
+      expect(readRemoteFederationConfig(remote)).toContain(`'./landing': './app/modules/home/home'`);
+      expect(routesSource).toContain(`loadRemote<any>('${remote}/landing')`);
+    });
+
+    it(`routes the "${remote}" landing before the splat route`, () => {
+      const landingRoute = `path="${remote}"`;
+      const splatRoute = `path="${remote}/*"`;
+      expect(routesSource).toContain(landingRoute);
+      expect(routesSource.indexOf(landingRoute)).toBeLessThan(routesSource.indexOf(splatRoute));
     });
 
     it(`lists "${remote}" in the entities menu`, () => {

@@ -91,6 +91,17 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, 
 
   return (
     <article className={articleClass} data-cy="appCard">
+      {/* The overlay is `aria-hidden` + `tabIndex={-1}` so it stays out of the accessibility tree and the
+          tab order — the visible title link is the real affordance — and `onMouseDown` stops a mouse
+          click from focusing an element assistive tech can no longer see. */}
+      <a
+        className="app-card-hitbox"
+        {...linkProps}
+        tabIndex={-1}
+        aria-hidden="true"
+        onMouseDown={event => event.preventDefault()}
+        data-cy="appCardHitbox"
+      />
       <header className="app-card-header">
         <span className="app-card-avatar-wrap">
           <img className="app-card-avatar" src={card.developerAvatarUrl || DEFAULT_AVATAR_SRC} alt="" />
@@ -102,6 +113,16 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, 
           <FontAwesomeIcon icon={card.internal ? 'lock' : 'cloud'} aria-hidden="true" />
           <Translate contentKey={card.internal ? 'landing.card.internal' : 'landing.card.external'}>Internal</Translate>
         </span>
+        {(serviceStatus === 'DOWN' || serviceStatus === 'NOT_RUNNING') && (
+          <span
+            className={`app-card-status app-card-status--${serviceStatus === 'DOWN' ? 'down' : 'not-running'}`}
+            data-cy="appCard-status"
+          >
+            <Translate contentKey={serviceStatus === 'DOWN' ? 'landing.card.status.down' : 'landing.card.status.notRunning'}>
+              {serviceStatus === 'DOWN' ? 'Down' : 'Not running'}
+            </Translate>
+          </span>
+        )}
         <div className="app-card-actions">
           <a className="app-card-open" {...linkProps} data-cy="appCard-open">
             <Translate contentKey="landing.card.open">Open service</Translate>
@@ -113,16 +134,6 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, 
       </header>
 
       <div className="app-card-title-band">
-        {(serviceStatus === 'DOWN' || serviceStatus === 'NOT_RUNNING') && (
-          <span
-            className={`app-card-status app-card-status--${serviceStatus === 'DOWN' ? 'down' : 'not-running'}`}
-            data-cy="appCard-status"
-          >
-            <Translate contentKey={serviceStatus === 'DOWN' ? 'landing.card.status.down' : 'landing.card.status.notRunning'}>
-              {serviceStatus === 'DOWN' ? 'Down' : 'Not running'}
-            </Translate>
-          </span>
-        )}
         <h3 className="app-card-title">
           <a className="app-card-title-link" {...linkProps}>
             {card.title}
@@ -138,6 +149,12 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, 
                 #{tag}
               </li>
             ))}
+            {/* Rendered after the real tags; the compact cap excludes `.app-card-tag--more` so this chip survives it. */}
+            {tags.length > 2 ? (
+              <li className="app-card-tag app-card-tag--more" data-cy="appCardTagOverflow">
+                +{tags.length - 2}
+              </li>
+            ) : null}
           </ul>
         ) : (
           <p className="app-card-tags-empty">{translate('landing.card.noTags')}</p>

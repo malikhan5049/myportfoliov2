@@ -4,6 +4,72 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-12-06 · Ad-hoc · payments-landing-menu-drift
+
+<!-- scanned: #3be26d -->
+
+**Headline:** Restored the throwaway `Payment` entity and made the payments app card derive its links from the generated entity menu, so the gateway card shows Payment and future entities need no manual edit.
+
+**Went well:**
+
+- Traced a source-missing entity to a deliberate throwaway cleanup and found the gitignored build still serving it.
+- Drove the change through per-task implement and review loops, then caught the tracked coverage artifacts and a dropped assertion in the final review.
+- Derived the card links from the generated entity menu, so the next generated entity needs no manual edit.
+
+**Continue:**
+
+- Compare a UI-visible entity against source and build output before assuming the source tree is the whole story.
+- Assert guards against generated source instead of a hand-coded empty list.
+- Check an internal card's link source — the remote's landing-menu-links payload — before treating 'No menu links' as a wiring bug.
+
+**Stop:**
+
+- Treating a flyout entry as proof the entity exists in source.
+- Hand-maintaining a per-service contract the generator can produce.
+
+## 2026-12-06 · Ad-hoc · payments-entity-skill-validation
+
+<!-- scanned: #92f5b8 -->
+
+**Headline:** Validated the entity sub-generator end to end in `payments` with a throwaway `Payment` entity — generator, Liquibase registration, 61/61 backend tests, ESLint and Prettier green — and surfaced that the hand-written landing guard fails as soon as payments has any entity.
+
+**Went well:**
+
+- Proved the generator's real output paths (`entities/payments/payment/` and `paymentsPayment.json`) before trusting the plan's guessed layout.
+- Read per-class JUnit counts from the backend run instead of trusting the BUILD SUCCESSFUL line alone.
+- Treated the drift-guard failure as the finding and left the hand-written landing spec untouched.
+
+**Continue:**
+
+- Derive generated file paths from an existing generated entity in a sibling app before writing existence checks.
+- Pass `--force` with `--regenerate` when the entity generator would rewrite a needle file such as `master.xml`.
+
+**Stop:**
+
+- Writing acceptance paths from expectation where the microservice `clientRootFolder` prefix changes them.
+- Assuming a throwaway validation leaves the suite green when a repo-level guard encodes the entity-free state.
+
+## 2026-12-05 · Ad-hoc · dev-session-timeout
+
+<!-- scanned: #7ba6ab -->
+
+**Headline:** Root-caused local re-logins after ~30 minutes idle to the gateway WebSession and Keycloak SSO idle clocks, then raised both to 4 hours in dev config and in the running realm.
+
+**Went well:**
+
+- Correlated the reported ~30-minute idle failure with the two 30-minute clocks (Spring reactive session default and Keycloak `ssoSessionIdleTimeout`) before editing any config.
+- Checked which compose project was actually running (`gateway-keycloak-1`) before choosing which realm copy to change.
+- Applied the realm change through the Keycloak Admin API and read the values back, so the running instance matched the committed config without a data wipe.
+
+**Continue:**
+
+- Measure how long a session had been idle, and align every expiry clock (gateway session timeout and IdP SSO idle) that expires the same login, before changing config.
+- Confirm a config change is picked up by the running instance, not just present in the file.
+
+**Stop:**
+
+- Raising only the IdP SSO timeout or only the gateway session timeout when both expire the same login.
+
 ## 2026-12-03 · Ad-hoc · orders-postgres-host-port
 
 <!-- scanned: #edb763 -->
@@ -257,6 +323,24 @@
 
 <!-- Evicted lessons with their counts and first-seen dates. -->
 
+### single-app-jdl-generates-into-its-own-directory
+
+- **Statement:** Keep a single-application JDL inside the app directory it targets, because the generator uses the JDL file's directory as the destination root.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-03 · Plan 8 · orders-microservice · Stop · `#200ce5` (open)
+- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders scaffold; evicted at the 2026-12-09 expired-session-redirect-host analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
+
+### internal-app-card-links-come-from-the-remote
+
+- **Statement:** Read an internal app card's menu from the remote's `landing-menu-links` payload, and treat an empty list as legitimate when the service has no gateway-reachable route.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `.opencode/skills/jhipster-create-microservice/references/gotchas.md`
+- **Sources:** 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#c11b52` (open)
+- **Meta:** first_seen 2026-12-06 · implementation_ref — · notes new from the payments card fix; evicted at the 2026-12-09 expired-session-redirect-host analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
+
 ### prove-durability-with-recreate-probe
 
 - **Statement:** Prove a data-persistence fix with a create, recreate, verify-survival and clean-up probe instead of trusting the volume config.
@@ -346,3 +430,12 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#599219` (open)
 - **Meta:** first_seen 2026-12-02 · implementation_ref — · notes evicted at the 2026-12-06 payments-landing-menu-drift analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
+
+### derive-datastore-host-ports-from-existing-services
+
+- **Statement:** When adding a service that uses a datastore an earlier service already publishes, derive the next free host port and move every localhost connection URL with it.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#36c62e` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#5fbb0c` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#514aea` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#83f893` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Stop · `#a91465` (open)
+- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders PostgreSQL host-port fix; the matching rule was added to the global jhipster-create-microservice skill, which is not an allowed repo-local materialization target; evicted at the 2026-12-07 docker-compose-runtime-fixes analysis under the five-active-slot cap (count 1 tie, earliest first_seen, lexicographic slug) · links: 5 open, 0 materialized
