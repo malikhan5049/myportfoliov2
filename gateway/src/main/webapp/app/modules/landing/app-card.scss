@@ -16,6 +16,7 @@
   background-color: var(--app-surface);
   color: var(--bs-body-color);
   box-shadow: var(--app-card-shadow);
+  cursor: pointer;
   transition:
     border-color 0.25s ease,
     box-shadow 0.3s ease,
@@ -200,6 +201,8 @@
 }
 
 .app-card-title {
+  position: relative;
+  z-index: 2;
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
@@ -587,4 +590,20 @@
 .app-card--not-running:hover .app-card-open,
 .app-card--not-running:focus-within .app-card-open {
   opacity: 0.72;
+}
+
+// The card's click target. It sits at card level rather than on the title link because
+// `.app-card-title` clips overflow for its line clamp, which would clip a stretched-link overlay.
+.app-card-hitbox {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+// Anything interactive must sit above the hitbox, or a click lands on the card instead.
+.app-card-actions,
+.app-card-footer {
+  position: relative;
+  z-index: 2;
 }

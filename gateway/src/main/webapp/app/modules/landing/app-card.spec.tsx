@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -45,6 +48,21 @@ const linkAttributes = (container: HTMLElement) => {
   expect(openLink).not.toBeNull();
   return { titleLink: titleLink!, openLink: openLink! };
 };
+
+// jsdom never applies SCSS, so the source is read directly. The candidate list keeps the spec
+// working whether Vitest is launched from the app (workspace scripts) or from the repo root.
+const candidates = [
+  'app/modules/landing/app-card.scss',
+  'src/main/webapp/app/modules/landing/app-card.scss',
+  'gateway/src/main/webapp/app/modules/landing/app-card.scss',
+];
+const cardStyles = (() => {
+  const filePath = candidates.map(candidate => path.resolve(process.cwd(), candidate)).find(existsSync);
+  if (!filePath) {
+    throw new Error(`app-card.scss not found from ${process.cwd()}`);
+  }
+  return readFileSync(filePath, 'utf8');
+})();
 
 describe('AppCard', () => {
   beforeEach(() => {
@@ -328,5 +346,31 @@ describe('AppCard', () => {
     expect(article.classList.contains('app-card--down')).toBe(false);
     expect(article.classList.contains('app-card--not-running')).toBe(false);
     expect(container.querySelector('[data-cy="appCard-status"]')).toBeNull();
+  });
+
+  it('renders a card-level hitbox that mirrors the title link', () => {
+    const { container } = render(<AppCard card={baseCard} />);
+    const hitbox = container.querySelector('[data-cy="appCardHitbox"]') as HTMLAnchorElement;
+    const titleLink = container.querySelector('.app-card-title-link') as HTMLAnchorElement;
+
+    expect(hitbox).not.toBeNull();
+    expect(hitbox.getAttribute('href')).toBe(titleLink.getAttribute('href'));
+    expect(hitbox.getAttribute('tabindex')).toBe('-1');
+    expect(hitbox.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('makes the hitbox inert on a not-running card', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="NOT_RUNNING" />);
+    const hitbox = container.querySelector('[data-cy="appCardHitbox"]') as HTMLAnchorElement;
+
+    expect(hitbox.hasAttribute('href')).toBe(false);
+    expect(hitbox.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('keeps the engagement footer above the hitbox', () => {
+    const { container } = render(<AppCard card={baseCard} footer={<button type="button">Upvote</button>} />);
+
+    expect(container.querySelector('.app-card-footer')).not.toBeNull();
+    expect(cardStyles).toMatch(/\.app-card-footer[^{]*\{[^}]*z-index:\s*2/);
   });
 });
