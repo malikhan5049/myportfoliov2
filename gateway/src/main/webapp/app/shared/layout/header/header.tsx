@@ -41,6 +41,9 @@ const Header = (props: IHeaderProps) => {
   // from the gateway menu keeps gateway context even though the route is now a service route.
   const { scope: menuScope, onMenuNavigation } = useEntitiesScope(pathname);
   const isServiceScope = menuScope !== 'gateway';
+  // Inside a microfrontend the Home rail link returns to that service's landing page; gateway context
+  // (including remote entities browsed from the gateway menu) keeps the gateway landing page.
+  const homeTo = isServiceScope ? `/${menuScope}` : '/';
   // A microfrontend only owns the OpenAPI admin item, so hide its empty administration menu otherwise.
   const showAdminMenu = props.isAdmin && (!isServiceScope || props.isOpenAPIEnabled);
 
@@ -79,9 +82,9 @@ const Header = (props: IHeaderProps) => {
       <LoadingBar ref={loadingBarRef} className="loading-bar" color="#a855f7" />
       <nav data-cy="navbar" className="jh-sidebar">
         <div className="jh-sidebar-inner">
-          <Brand />
+          <Brand to={homeTo} titleKey={isServiceScope ? `global.service.${menuScope}` : 'global.title'} />
           <Nav className="jh-sidebar-nav flex-column">
-            <Home />
+            <Home to={homeTo} end={!isServiceScope} />
             {props.isAuthenticated && <EntitiesMenu activeService={menuScope} />}
             {props.isAuthenticated && showAdminMenu && (
               <AdminMenu

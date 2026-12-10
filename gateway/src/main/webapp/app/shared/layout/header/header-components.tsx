@@ -14,22 +14,22 @@ export const BrandIcon = props => (
   </div>
 );
 
-export const Brand = () => (
+export const Brand = ({ to = '/', titleKey = 'global.title' }: { to?: string; titleKey?: string }) => (
   <OverlayTrigger
     placement="right"
     overlay={tooltipProps => (
       <Tooltip {...tooltipProps}>
-        <Translate contentKey="global.title">Gateway</Translate>
+        <Translate contentKey={titleKey}>Gateway</Translate>
       </Tooltip>
     )}
   >
-    <NavbarBrand as={Link} to="/" className="brand-logo jh-rail-brand">
+    <NavbarBrand as={Link} to={to} className="brand-logo jh-rail-brand">
       <BrandIcon />
     </NavbarBrand>
   </OverlayTrigger>
 );
 
-export const Home = () => (
+export const Home = ({ to = '/', end = true }: { to?: string; end?: boolean }) => (
   <NavItem className="jh-rail-item">
     <OverlayTrigger
       placement="right"
@@ -39,7 +39,7 @@ export const Home = () => (
         </Tooltip>
       )}
     >
-      <NavLink as={Link} to="/" end className="jh-rail-link">
+      <NavLink as={Link} to={to} end={end} className="jh-rail-link">
         <FontAwesomeIcon icon={faHome} />
       </NavLink>
     </OverlayTrigger>

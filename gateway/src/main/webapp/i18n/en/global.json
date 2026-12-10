@@ -1,6 +1,12 @@
 {
   "global": {
     "title": "Gateway",
+    "service": {
+      "blog": "Blog",
+      "store": "Store",
+      "orders": "Orders",
+      "payments": "Payments"
+    },
     "menu": {
       "home": "Home",
       "jhipster-needle-menu-add-element": "JHipster will add additional menu entries here (do not translate!)",

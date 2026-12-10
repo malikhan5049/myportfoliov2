@@ -10,6 +10,8 @@ import { loadRemote } from '@module-federation/runtime';
 import initStore from 'app/config/store';
 import { ThemeProvider } from 'app/shared/theme/theme';
 
+import globalI18n from '../../../../i18n/en/global.json';
+
 import Header from './header';
 
 vi.mock('@module-federation/runtime', () => ({
@@ -27,6 +29,11 @@ const LocationProbe = () => {
   const { pathname } = useLocation();
   return <span data-testid="location">{pathname}</span>;
 };
+
+// The Home rail link carries only an icon (and is the first rail link), so read its target from href.
+const homeHref = (container: HTMLElement) => container.querySelector('a.jh-rail-link')?.getAttribute('href');
+// The brand logo is icon-only too, so read its target from href as well.
+const brandHref = (container: HTMLElement) => container.querySelector('a.jh-rail-brand')?.getAttribute('href');
 
 /**
  * Declared before the general Header suite on purpose: React.lazy caches a rejected remote import for
@@ -68,7 +75,7 @@ describe('Header entities navigation scope', () => {
   it('keeps every entities menu rendered after navigating to a remote entity from the gateway menu', async () => {
     resolveRemotes();
 
-    renderHeader();
+    const { container } = renderHeader();
 
     const blogLink = await screen.findByText('blog-entities', undefined, { timeout: 3000 });
     await screen.findByText('store-entities', undefined, { timeout: 3000 });
@@ -84,6 +91,63 @@ describe('Header entities navigation scope', () => {
     await screen.findByText('orders-entities', undefined, { timeout: 3000 });
     await screen.findByText('payments-entities', undefined, { timeout: 3000 });
     expect(screen.getByText('blog-entities')).not.toBeNull();
+    // Gateway context was kept by the entities flyout, so Home still targets the gateway landing page.
+    expect(homeHref(container)).toBe('/');
+  });
+
+  it('targets the service landing page from a nested service route', () => {
+    resolveRemotes();
+
+    const { container } = renderHeader('/blog/post');
+
+    expect(homeHref(container)).toBe('/blog');
+  });
+
+  it('targets the service landing page when a service route is loaded directly', () => {
+    resolveRemotes();
+
+    const { container } = renderHeader('/payments');
+
+    expect(homeHref(container)).toBe('/payments');
+    expect(homeHref(container)).not.toBe('/');
+  });
+
+  it('targets the gateway root from the brand logo on a gateway route', () => {
+    resolveRemotes();
+
+    const { container } = renderHeader('/');
+
+    expect(brandHref(container)).toBe('/');
+  });
+
+  it('targets the service landing page from the brand logo when a service route is loaded directly', () => {
+    resolveRemotes();
+
+    const { container } = renderHeader('/payments');
+
+    expect(brandHref(container)).toBe('/payments');
+    expect(brandHref(container)).not.toBe('/');
+  });
+
+  it('targets the service landing page from the brand logo on a nested service route', () => {
+    resolveRemotes();
+
+    const { container } = renderHeader('/blog/post');
+
+    expect(brandHref(container)).toBe('/blog');
+  });
+
+  it('keeps the gateway brand target after navigating to a remote entity from the gateway menu', async () => {
+    resolveRemotes();
+
+    const { container } = renderHeader();
+
+    const blogLink = await screen.findByText('blog-entities', undefined, { timeout: 3000 });
+    fireEvent.click(blogLink);
+    expect(screen.getByTestId('location').textContent).toBe('/blog/post');
+
+    // Gateway context was kept by the entities flyout, so the brand still targets the gateway root.
+    expect(brandHref(container)).toBe('/');
   });
 
   it('keeps the full gateway administration menu after navigating to a remote entity from the gateway menu', async () => {
@@ -146,12 +210,12 @@ describe('Header', () => {
     isAuthenticated: false,
   };
 
-  const wrapper = (props = devProps) => {
+  const wrapper = (props = devProps, initialPath = '/') => {
     if (!mountedWrapper) {
       const store = initStore();
       const { container } = render(
         <Provider store={store}>
-          <MemoryRouter>
+          <MemoryRouter initialEntries={[initialPath]}>
             <ThemeProvider>
               <Header {...props} />
             </ThemeProvider>
@@ -236,5 +300,35 @@ describe('Header', () => {
     wrapper();
 
     expect(mountedContainer.querySelector('nav[data-cy="navbar"]').getAttribute('data-bs-theme')).toBeNull();
+  });
+
+  it('targets the gateway root from Home on a gateway route', () => {
+    wrapper(devProps, '/');
+
+    expect(homeHref(mountedContainer)).toBe('/');
+  });
+
+  it('targets the gateway root from the brand logo on a gateway route', () => {
+    wrapper(devProps, '/');
+
+    expect(brandHref(mountedContainer)).toBe('/');
+  });
+
+  it('targets the service landing page from Home when a service route is loaded with the default (rejecting) remotes', () => {
+    wrapper(devProps, '/payments');
+
+    expect(homeHref(mountedContainer)).toBe('/payments');
+    expect(homeHref(mountedContainer)).not.toBe('/');
+  });
+});
+
+describe('global i18n service names', () => {
+  it('names every microfrontend service used by the brand tooltip', () => {
+    expect(globalI18n.global.service).toEqual({
+      blog: 'Blog',
+      store: 'Store',
+      orders: 'Orders',
+      payments: 'Payments',
+    });
   });
 });
