@@ -46,6 +46,7 @@ vi.mock('react-infinite-scroll-component', () => ({
 }));
 
 import { Landing } from './landing';
+import { LandingBar } from './landing-bar';
 
 const translations = {
   'landing.title': 'Service catalog',
@@ -477,14 +478,35 @@ describe('Landing', { timeout: 20_000 }, () => {
     expect(actions!.querySelector('[data-cy="landingSettings"]')).not.toBeNull();
   });
 
-  it('renders the action group even when the widgets button is absent', () => {
-    // `renderLanding()` drives a non-admin session in the default fixture, so the group must still
-    // exist with at least the settings button rather than rendering as a dangling divider.
-    const { container } = renderLanding();
-    const actions = container.querySelector('.landing-bar-actions')!;
+  it('renders the action group even when the widgets button is not offered', () => {
+    // `landing.tsx` always supplies `onCustomizeWidgets`, so the wrapper's single-child case has to
+    // be pinned on `LandingBar` directly rather than through `renderLanding()`, which can never omit it.
+    const { container } = render(
+      <LandingBar classifications={[]} active="" onSelect={() => {}} isAdmin={false} onAddApp={() => {}} onOpenSettings={() => {}} />,
+    );
+    const actions = container.querySelector('.landing-bar-actions');
 
-    expect(actions.children.length).toBeGreaterThan(0);
-    expect(container.querySelector('[data-cy="landingAddService"]')).toBeNull();
+    expect(actions).not.toBeNull();
+    expect(actions?.querySelector('[data-cy="landingCustomizeWidgets"]')).toBeNull();
+    expect(actions?.querySelector('[data-cy="landingSettings"]')).not.toBeNull();
+  });
+
+  it('keeps the admin add-service action inside the action group', () => {
+    const { container } = render(
+      <LandingBar
+        classifications={[]}
+        active=""
+        onSelect={() => {}}
+        isAdmin
+        onAddApp={() => {}}
+        onOpenSettings={() => {}}
+        onCustomizeWidgets={() => {}}
+      />,
+    );
+    const actions = container.querySelector('.landing-bar-actions');
+
+    expect(actions?.querySelector('[data-cy="landingAddService"]')).not.toBeNull();
+    expect(actions?.querySelectorAll('button').length).toBe(3);
   });
 });
 

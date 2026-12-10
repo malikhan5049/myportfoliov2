@@ -119,6 +119,13 @@
     height: 2.75rem;
   }
 
+  // `display: contents` puts the buttons straight back into `.landing-bar`'s flex row, so comfortable
+  // lays out exactly as it did before the wrapper existed: the bar's own gap, `align-items: flex-end`
+  // and independent wrapping all apply to the buttons again. Compact overrides this with a real group.
+  .landing-bar-actions {
+    display: contents;
+  }
+
   // The grid is a Bootstrap `row`; only the vertical gutter is ours so widgets and cards share rhythm.
   .landing-grid {
     --bs-gutter-x: 1.25rem;
