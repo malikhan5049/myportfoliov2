@@ -4,6 +4,29 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-12-06 · Ad-hoc · payments-landing-menu-drift
+
+<!-- scanned: #3be26d -->
+
+**Headline:** Restored the throwaway `Payment` entity and made the payments app card derive its links from the generated entity menu, so the gateway card shows Payment and future entities need no manual edit.
+
+**Went well:**
+
+- Traced a source-missing entity to a deliberate throwaway cleanup and found the gitignored build still serving it.
+- Drove the change through per-task implement and review loops, then caught the tracked coverage artifacts and a dropped assertion in the final review.
+- Derived the card links from the generated entity menu, so the next generated entity needs no manual edit.
+
+**Continue:**
+
+- Compare a UI-visible entity against source and build output before assuming the source tree is the whole story.
+- Assert guards against generated source instead of a hand-coded empty list.
+- Check an internal card's link source — the remote's landing-menu-links payload — before treating 'No menu links' as a wiring bug.
+
+**Stop:**
+
+- Treating a flyout entry as proof the entity exists in source.
+- Hand-maintaining a per-service contract the generator can produce.
+
 ## 2026-12-06 · Ad-hoc · payments-entity-skill-validation
 
 <!-- scanned: #92f5b8 -->
