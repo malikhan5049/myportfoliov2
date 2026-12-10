@@ -149,7 +149,7 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, 
                 #{tag}
               </li>
             ))}
-            {/* Compact shows two tags plus this chip. Rendered last so `nth-child(n + 3)` never hides it. */}
+            {/* Rendered after the real tags; the compact cap excludes `.app-card-tag--more` so this chip survives it. */}
             {tags.length > 2 ? (
               <li className="app-card-tag app-card-tag--more" data-cy="appCardTagOverflow">
                 +{tags.length - 2}

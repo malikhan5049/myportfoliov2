@@ -166,6 +166,7 @@ describe('Landing', { timeout: 20_000 }, () => {
     const { container } = renderLanding();
 
     await waitFor(() => expect(cardCount(container)).toBe(12));
+    expect(container.querySelector('.landing')!.className).toContain('landing--compact');
     expect(screen.getByRole('button', { name: 'All classifications' }).getAttribute('aria-pressed')).toBe('true');
     expect(getMock).toHaveBeenCalledWith(expect.stringContaining('page=0'));
   });
@@ -325,6 +326,8 @@ describe('Landing', { timeout: 20_000 }, () => {
     await waitFor(() => expect(document.querySelector('[data-cy="landingSettingsDrawer"]')).toBeNull());
     expect(cardCount(container)).toBe(2);
     expect(screen.getByRole('button', { name: 'External' }).getAttribute('aria-pressed')).toBe('true');
+    // The radio only reaches the page through draft → save → `landing--${density}`; assert the stamp.
+    expect(container.querySelector('.landing')!.className).toContain('landing--comfortable');
   });
 
   it('keeps the feed paginating when the active classification matches nothing yet', async () => {

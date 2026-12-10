@@ -41,13 +41,20 @@ describe('AppCard compact density styles', () => {
     expect(cardStyles).toMatch(/\.landing--compact \.app-card-tag--more\s*\{[^}]*display:\s*inline-flex/);
   });
 
-  it('lets the compact header wrap so the actions group is never clipped away', () => {
+  it('lets the header wrap at either density so the actions group is never clipped away', () => {
     // `.app-card` clips overflow instead of scrolling, so a header row that is wider than the card
-    // silently drops the kebab off the right edge. Wrapping moves that overflow onto a second line.
-    expect(cardStyles).toMatch(/\.landing--compact \.app-card-header\s*\{[^}]*flex-wrap:\s*wrap/);
+    // silently drops the kebab off the right edge. The protection sits on the base rules because the
+    // comfortable row over-subscribes too: the status pill lives in the header and two-up cards at `md`
+    // are only ~330px wide.
+    expect(cardStyles).toMatch(/\.app-card-header\s*\{[^}]*flex-wrap:\s*wrap/);
     // Without a non-shrinking basis the actions group is squeezed to zero before the header wraps.
-    expect(cardStyles).toMatch(/\.landing--compact \.app-card-actions\s*\{[^}]*flex:\s*0 0 auto/);
+    expect(cardStyles).toMatch(/\.app-card-actions\s*\{[^}]*flex:\s*0 0 auto/);
     // The pill is short text; left to wrap it would split "Not running" across two lines.
-    expect(cardStyles).toMatch(/\.landing--compact \.app-card-status\s*\{[^}]*white-space:\s*nowrap/);
+    expect(cardStyles).toMatch(/\.app-card-status\s*\{[^}]*white-space:\s*nowrap/);
+
+    // Declared exactly once: a compact-scoped duplicate could silently drift from the base rule.
+    expect(cardStyles).not.toMatch(/\.landing--compact \.app-card-header\s*\{[^}]*flex-wrap/);
+    expect(cardStyles).not.toMatch(/\.landing--compact \.app-card-actions\s*\{/);
+    expect(cardStyles).not.toMatch(/\.landing--compact \.app-card-status\s*\{/);
   });
 });
