@@ -318,7 +318,7 @@ describe('Landing', { timeout: 20_000 }, () => {
     await waitFor(() => expect(cardCount(container)).toBe(2));
 
     fireEvent.click(byCy('[data-cy="landingSettings"]'));
-    fireEvent.click(byCy('[data-cy="landingSettingsDensity-compact"]'));
+    fireEvent.click(byCy('[data-cy="landingSettingsDensity-comfortable"]'));
     fireEvent.click(byCy('[data-cy="landingSettingsSave"]'));
 
     await waitFor(() => expect(document.querySelector('[data-cy="landingSettingsDrawer"]')).toBeNull());
