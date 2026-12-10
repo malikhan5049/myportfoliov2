@@ -94,7 +94,9 @@
 
 .app-card-avatar {
   position: relative;
-  z-index: 1;
+  // Kept at 0 so the hitbox (z-index 1) stays clickable through the avatar; a positioned box still
+  // paints above its wrapper's gradient background, so the accent disc stays visible.
+  z-index: 0;
   flex: 0 0 auto;
   width: 2.25rem;
   height: 2.25rem;
@@ -522,6 +524,8 @@
 // to the chrome around the title band, never to the article itself, or the status pill would lose its hue.
 .app-card--not-running {
   border-style: dashed;
+  // The hitbox carries no `href` in this state, so a pointer would promise navigation that cannot happen.
+  cursor: default;
 }
 
 .app-card--not-running .app-card-header,
@@ -601,8 +605,14 @@
   border-radius: inherit;
 }
 
-// Anything interactive must sit above the hitbox, or a click lands on the card instead.
-.app-card-actions,
+// The actions group outranks the title band and the footer: its own children (`.card-menu-list`,
+// z-index 20) live inside its stacking context, so the whole context has to paint above the siblings
+// an open menu can overlap.
+.app-card-actions {
+  position: relative;
+  z-index: 3;
+}
+
 .app-card-footer {
   position: relative;
   z-index: 2;

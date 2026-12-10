@@ -367,10 +367,13 @@ describe('AppCard', () => {
     expect(hitbox.getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('keeps the engagement footer above the hitbox', () => {
+  it('keeps the card controls above the hitbox, with the actions tier above the title and footer', () => {
     const { container } = render(<AppCard card={baseCard} footer={<button type="button">Upvote</button>} />);
 
     expect(container.querySelector('.app-card-footer')).not.toBeNull();
     expect(cardStyles).toMatch(/\.app-card-footer[^{]*\{[^}]*z-index:\s*2/);
+    // The kebab dropdown is trapped inside the `.app-card-actions` stacking context, so that whole
+    // context has to outrank the title band and the footer the open menu overlaps.
+    expect(cardStyles).toMatch(/\.app-card-actions[^{]*\{[^}]*z-index:\s*3/);
   });
 });
