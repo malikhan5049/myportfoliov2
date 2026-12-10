@@ -43,6 +43,44 @@
         };
       }
 
+      // Must stay in sync with MICROSERVICE_ROUTES in app/shared/layout/menus/active-service.ts.
+      const SCOPED_SERVICES = ['blog', 'store', 'orders', 'payments'];
+
+      function getScopedService() {
+        const value = new URLSearchParams(window.location.search).get('service');
+        return SCOPED_SERVICES.includes(value) ? value : null;
+      }
+
+      // Mirrors the microservice docs pages: only this service's groups, then its default document.
+      // The gateway's own /v3/api-docs is deliberately not a fallback here.
+      async function fetchServiceUrls(service, axiosConfig, baseUrl) {
+        const servicePath = `/services/${service}`;
+
+        try {
+          const response = await axios.get(`${servicePath}/management/jhiopenapigroups`, axiosConfig);
+          if (Array.isArray(response.data) && response.data.length > 0) {
+            return response.data.map(({ group, description }) => ({
+              name: description,
+              url: `${servicePath}/${baseUrl}/${group}`,
+            }));
+          }
+        } catch (error) {
+          console.error(`Failed to fetch API docs groups from ${servicePath}/management/jhiopenapigroups`, error);
+        }
+
+        try {
+          const response = await axios.get(`${servicePath}/${baseUrl}`, axiosConfig);
+          if (response.data && response.data.openapi) {
+            return [{ name: `${service} (default)`, url: `${servicePath}/${baseUrl}` }];
+          }
+          console.error(`Ignoring non-OpenAPI response from ${servicePath}/${baseUrl}`);
+        } catch (error) {
+          console.error(`Failed to fetch API docs from ${servicePath}/${baseUrl}`, error);
+        }
+
+        return [];
+      }
+
       async function fetchUrls(serverBaseUri, axiosConfig, baseUrl) {
         let urls;
 
@@ -144,6 +182,22 @@
         const baseUrl = 'v3/api-docs';
         const serverBaseUri = document.baseURI.replace('swagger-ui/', '');
         const axiosConfig = createAxiosConfig(serverBaseUri);
+        const scopedService = getScopedService();
+
+        if (scopedService) {
+          const urls = await fetchServiceUrls(scopedService, axiosConfig, baseUrl);
+          if (urls.length === 0) {
+            // Static Swagger UI page outside the React i18n system, so this message is intentionally literal
+            // (no translation key applies here).
+            document.getElementById('swagger-ui').textContent =
+              'Failed to load the OpenAPI specification. Sign in as an administrator and reload.';
+            return;
+          }
+          const sortedUrls = sortUrls(urls);
+          initializeSwaggerUI(sortedUrls, sortedUrls[0].url);
+          return;
+        }
+
         const urls = await fetchUrls(serverBaseUri, axiosConfig, baseUrl);
         const sortedUrls = sortUrls(urls);
 
