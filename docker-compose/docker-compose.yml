@@ -1,4 +1,4 @@
-name: "${COMPOSE_PROJECT_NAME:?copy .env.example to .env in the compose directory and set a unique name}"
+name: '${COMPOSE_PROJECT_NAME:?copy .env.example to .env in the compose directory and set a unique name}'
 services:
   gateway:
     image: gateway
@@ -9,7 +9,6 @@ services:
       - SPRING_CLOUD_CONSUL_HOST=consul
       - SPRING_CLOUD_CONSUL_PORT=8500
       - SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_OIDC_ISSUER_URI=http://keycloak:9080/realms/jhipster
-      - SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_OIDC_AUTHORIZATION_URI=http://localhost:9080/realms/jhipster/protocol/openid-connect/auth
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_ID=web_app
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_SECRET=web_app
       - SPRING_R2DBC_URL=r2dbc:postgresql://gateway-postgresql:5432/gateway
@@ -55,6 +54,7 @@ services:
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_ID=internal
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_SECRET=internal
       - SPRING_NEO4J_URI=bolt://blog-neo4j:7687
+      - APP_GATEWAY_URL=http://localhost:8080
     ports:
       - 8081:8081
     healthcheck:
@@ -96,6 +96,7 @@ services:
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_ID=internal
       - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_SECRET=internal
       - SPRING_MONGODB_URI=mongodb://store-mongodb:27017/store
+      - APP_GATEWAY_URL=http://localhost:8080
     ports:
       - 8082:8082
     healthcheck:
@@ -140,6 +141,7 @@ services:
       - SPRING_R2DBC_USERNAME=orders
       - SPRING_R2DBC_PASSWORD=
       - SPRING_LIQUIBASE_URL=jdbc:postgresql://orders-postgresql:5432/orders
+      - APP_GATEWAY_URL=http://localhost:8080
     ports:
       - 8083:8083
     healthcheck:
@@ -182,6 +184,7 @@ services:
       - SPRING_R2DBC_USERNAME=payments
       - SPRING_R2DBC_PASSWORD=
       - SPRING_LIQUIBASE_URL=jdbc:postgresql://payments-postgresql:5432/payments
+      - APP_GATEWAY_URL=http://localhost:8080
     ports:
       - 8084:8084
     healthcheck:

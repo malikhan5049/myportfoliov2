@@ -108,7 +108,12 @@ published on the host (blog 8081, store 8082, orders 8083, payments 8084) so it 
 directly in a browser. Inside the compose network they are still normally reached through the
 gateway: the microfrontend routes below and the API proxy at `/services/<name>/...`. Direct access
 bypasses the gateway's token handling, so protected `/api/**` calls return `401` without a bearer
-token.
+token. Direct browser visits to 8081-8084 now `302`-redirect to the corresponding gateway route
+(for example, localhost:8084 redirects to http://localhost:8080/payments). The redirect is
+landing-only: any document request (`Accept: text/html`) is answered with a `302` to
+`http://localhost:8080/<service>`, so the requested path is not carried over. A visit to
+`http://localhost:8081/blog/post/5` therefore lands on the blog landing page, not on that post; the
+gateway remains the entry point for deep links.
 
 - [gateway](http://localhost:8080) (gateway application)
 - gateway's postgresql database
@@ -124,3 +129,14 @@ token.
 ### Additional Services:
 
 - [Keycloak server](http://localhost:9080)
+
+### Login redirects and the Keycloak host name
+
+The gateway no longer overrides `SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_OIDC_AUTHORIZATION_URI`.
+Keycloak runs without `KC_HOSTNAME`, so it advertises the host it was reached with: discovery over
+the compose network returns `http://keycloak:9080/...` for the browser-facing authorization
+endpoint. The browser must therefore be able to resolve `keycloak:9080`, for example with a hosts
+file entry such as `127.0.0.1 keycloak`; without it the login redirect cannot complete. Issuer,
+token and JWKS discovery remain on the internal `keycloak` name — the trade-off is that
+interactive login needs that hosts-file entry, and an environment whose browser cannot resolve
+`keycloak` must override the authorization URI again.

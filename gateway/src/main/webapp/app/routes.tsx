@@ -10,6 +10,7 @@ import Logout from 'app/modules/login/logout';
 import PrivateRoute from 'app/shared/auth/private-route';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
 import { Authority } from 'app/shared/jhipster/constants';
+import type { MicroserviceName } from 'app/shared/layout/menus/active-service';
 
 const loading = <div>loading ...</div>;
 
@@ -23,6 +24,27 @@ const StoreRoutes = React.lazy(() => loadRemote<any>('store/entities-routes').ca
 const OrdersRoutes = React.lazy(() => loadRemote<any>('orders/entities-routes').catch(() => import('app/shared/error/error-loading')));
 
 const PaymentsRoutes = React.lazy(() => loadRemote<any>('payments/entities-routes').catch(() => import('app/shared/error/error-loading')));
+
+const BlogLanding = React.lazy(() => loadRemote<any>('blog/landing').catch(() => import('app/shared/error/error-loading')));
+
+const StoreLanding = React.lazy(() => loadRemote<any>('store/landing').catch(() => import('app/shared/error/error-loading')));
+
+const OrdersLanding = React.lazy(() => loadRemote<any>('orders/landing').catch(() => import('app/shared/error/error-loading')));
+
+const PaymentsLanding = React.lazy(() => loadRemote<any>('payments/landing').catch(() => import('app/shared/error/error-loading')));
+
+/**
+ * Compile-time exhaustiveness guard: every `MicroserviceName` must map to a landing remote. The map
+ * also supplies the route elements below, so a new service cannot be added to the union without
+ * wiring its landing page. The route order below still keeps each exact `/<service>` landing route
+ * before its `/<service>/*` splat.
+ */
+const landingRemotes = {
+  blog: BlogLanding,
+  store: StoreLanding,
+  orders: OrdersLanding,
+  payments: PaymentsLanding,
+} satisfies Record<MicroserviceName, unknown>;
 
 const AppRoutes = () => {
   return (
@@ -56,10 +78,26 @@ const AppRoutes = () => {
             }
           />
           <Route
+            path="blog"
+            element={
+              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+                <landingRemotes.blog />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="blog/*"
             element={
               <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
                 <BlogRoutes />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="store"
+            element={
+              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+                <landingRemotes.store />
               </PrivateRoute>
             }
           />
@@ -72,10 +110,26 @@ const AppRoutes = () => {
             }
           />
           <Route
+            path="orders"
+            element={
+              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+                <landingRemotes.orders />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="orders/*"
             element={
               <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
                 <OrdersRoutes />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="payments"
+            element={
+              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+                <landingRemotes.payments />
               </PrivateRoute>
             }
           />
