@@ -165,6 +165,34 @@
     font-size: 0.9375rem;
   }
 
+  &.landing--compact .landing-bar {
+    padding: 0.625rem;
+    border-radius: 1rem;
+    box-shadow: none;
+  }
+
+  &.landing--compact .landing-bar-search .form-control,
+  &.landing--compact .landing-bar-add,
+  &.landing--compact .landing-bar-widgets,
+  &.landing--compact .landing-bar-settings {
+    // The bar aligns on flex-end, so the tallest child sets the band height: the buttons must
+    // shrink with the search field or the saving is lost.
+    height: 2.5rem;
+  }
+
+  &.landing--compact .landing-chip {
+    padding: 0.3rem 0.7rem;
+  }
+
+  &.landing--compact .landing-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--app-outline);
+  }
+
   .landing-feed-loader {
     margin: 1rem 0;
     text-align: center;

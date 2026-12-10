@@ -468,6 +468,24 @@ describe('Landing', { timeout: 20_000 }, () => {
     expect(topbar!.querySelector('.landing-header')).not.toBeNull();
     expect(topbar!.querySelector('[data-cy="landingBar"]')).not.toBeNull();
   });
+
+  it('groups the toolbar actions in their own element', () => {
+    const { container } = renderLanding();
+    const actions = container.querySelector('.landing-bar-actions');
+
+    expect(actions).not.toBeNull();
+    expect(actions!.querySelector('[data-cy="landingSettings"]')).not.toBeNull();
+  });
+
+  it('renders the action group even when the widgets button is absent', () => {
+    // `renderLanding()` drives a non-admin session in the default fixture, so the group must still
+    // exist with at least the settings button rather than rendering as a dangling divider.
+    const { container } = renderLanding();
+    const actions = container.querySelector('.landing-bar-actions')!;
+
+    expect(actions.children.length).toBeGreaterThan(0);
+    expect(container.querySelector('[data-cy="landingAddService"]')).toBeNull();
+  });
 });
 
 describe('landing density styles', () => {
