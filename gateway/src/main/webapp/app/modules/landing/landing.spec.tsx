@@ -459,6 +459,15 @@ describe('Landing', { timeout: 20_000 }, () => {
       expect(titles).toEqual(['Finance service', 'Running service', 'Down service', 'Stopped service', 'Silent']);
     });
   });
+
+  it('wraps the title and the filter bar in one topbar element', () => {
+    const { container } = renderLanding();
+    const topbar = container.querySelector('.landing-topbar');
+
+    expect(topbar).not.toBeNull();
+    expect(topbar!.querySelector('.landing-header')).not.toBeNull();
+    expect(topbar!.querySelector('[data-cy="landingBar"]')).not.toBeNull();
+  });
 });
 
 describe('landing density styles', () => {
@@ -487,5 +496,12 @@ describe('landing density styles', () => {
     expect(rule).not.toBeNull();
     const selector = rule?.[0].trim() ?? '';
     expect(['&.landing--compact', '.landing.landing--compact'].some(form => selector.startsWith(form))).toBe(true);
+  });
+
+  it('sets the compact gutter to 1rem on both axes and drops the old 0.5rem', () => {
+    expect(landingStyles).toMatch(
+      /\.landing--compact[^\n{}]*\.landing-grid[^\n{}]*\{[^}]*--bs-gutter-x:\s*1rem;[^}]*--bs-gutter-y:\s*1rem;/,
+    );
+    expect(landingStyles).not.toMatch(/--bs-gutter-y:\s*0\.5rem/);
   });
 });
