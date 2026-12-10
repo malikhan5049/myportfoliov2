@@ -139,8 +139,15 @@
     flex-direction: column;
     gap: 1rem;
     margin-bottom: 1rem;
-    // Reserves the top-right corner for the shell's DEVELOPMENT ribbon, which would otherwise
-    // sit on the toolbar once the hero shrinks. Measure the ribbon before trusting 4.5rem.
+  }
+
+  // The shell's DEVELOPMENT ribbon (`.ribbon-container`) only renders when `!isInProduction`
+  // (`header.tsx:63-72`), so keying the reserve off the ribbon's presence keeps it out of production
+  // screens, where it would be pure dead space over the toolbar.
+  body:has(.ribbon-container) &.landing--compact .landing-topbar {
+    // The ribbon is a 45deg banner anchored at the top-right corner (`header.scss:24-51`): its
+    // horizontal footprint is ~58px at the top of the band and ~135px lower down, so no finite inset
+    // clears it completely. 4.5rem keeps the title clear and pushes the toolbar's controls inwards.
     padding-right: 4.5rem;
   }
 
