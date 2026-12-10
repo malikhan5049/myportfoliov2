@@ -296,20 +296,15 @@ describe('AppCard', () => {
     });
   });
 
-  it('stacks the not-running pill above the title inside the title band', () => {
+  it('renders the not-running pill in the header, directly after the source badge', () => {
     const { container } = render(<AppCard card={baseCard} serviceStatus="NOT_RUNNING" />);
-    const band = container.querySelector('.app-card-title-band')!;
-    const pill = band.querySelector('[data-cy="appCard-status"]')!;
-    const heading = band.querySelector('h3.app-card-title')!;
+    const header = container.querySelector('.app-card-header')!;
+    const pill = header.querySelector('[data-cy="appCard-status"]')!;
+    const badge = header.querySelector('[data-cy="appCard-sourceBadge"]')!;
 
     expect(pill).not.toBeNull();
-    expect(heading).not.toBeNull();
-    // The pill is the first child, so the CSS column layout paints it above the title.
-    expect(band.firstElementChild).toBe(pill);
-    expect(pill.nextElementSibling).toBe(heading);
-    // compareDocumentPosition returns a bitmask, so the check needs a bitwise operator.
-    // eslint-disable-next-line no-bitwise
-    expect(pill.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(badge.nextElementSibling).toBe(pill);
+    expect(container.querySelector('.app-card-title-band')!.contains(pill)).toBe(false);
   });
 
   it('renders a disabled, non-interactive open pill and no cover editing for a not-running card', () => {
@@ -374,6 +369,19 @@ describe('AppCard', () => {
     expect(cardStyles).toMatch(/\.app-card-footer[^{]*\{[^}]*z-index:\s*2/);
     // The kebab dropdown is trapped inside the `.app-card-actions` stacking context, so that whole
     // context has to outrank the title band and the footer the open menu overlaps.
+    expect(cardStyles).toMatch(/\.app-card-actions[^{]*\{[^}]*z-index:\s*3/);
+  });
+
+  it('grayscales the not-running header chrome without trapping the kebab under the hitbox', () => {
+    // A non-`none` filter on `.app-card-header` would create a stacking context, and the whole header
+    // (kebab and bookmark included) would paint beneath the hitbox at `z-index: 1`. The pill now lives
+    // in the header, so the filter moves onto the individual chrome elements and the pill keeps its hue.
+    const grayscaleRule = cardStyles.match(/\.app-card--not-running[^{]*\{[^}]*filter:\s*grayscale\(1\)/)?.[0] ?? '';
+
+    expect(grayscaleRule).not.toBe('');
+    expect(grayscaleRule).not.toContain('.app-card-header');
+    expect(grayscaleRule).not.toContain('.app-card-status');
+    expect(grayscaleRule).toContain('.app-card-actions');
     expect(cardStyles).toMatch(/\.app-card-actions[^{]*\{[^}]*z-index:\s*3/);
   });
 });

@@ -113,6 +113,16 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, 
           <FontAwesomeIcon icon={card.internal ? 'lock' : 'cloud'} aria-hidden="true" />
           <Translate contentKey={card.internal ? 'landing.card.internal' : 'landing.card.external'}>Internal</Translate>
         </span>
+        {(serviceStatus === 'DOWN' || serviceStatus === 'NOT_RUNNING') && (
+          <span
+            className={`app-card-status app-card-status--${serviceStatus === 'DOWN' ? 'down' : 'not-running'}`}
+            data-cy="appCard-status"
+          >
+            <Translate contentKey={serviceStatus === 'DOWN' ? 'landing.card.status.down' : 'landing.card.status.notRunning'}>
+              {serviceStatus === 'DOWN' ? 'Down' : 'Not running'}
+            </Translate>
+          </span>
+        )}
         <div className="app-card-actions">
           <a className="app-card-open" {...linkProps} data-cy="appCard-open">
             <Translate contentKey="landing.card.open">Open service</Translate>
@@ -124,16 +134,6 @@ export function AppCard({ card, bookmark, menu, footer, canEdit, onCoverChange, 
       </header>
 
       <div className="app-card-title-band">
-        {(serviceStatus === 'DOWN' || serviceStatus === 'NOT_RUNNING') && (
-          <span
-            className={`app-card-status app-card-status--${serviceStatus === 'DOWN' ? 'down' : 'not-running'}`}
-            data-cy="appCard-status"
-          >
-            <Translate contentKey={serviceStatus === 'DOWN' ? 'landing.card.status.down' : 'landing.card.status.notRunning'}>
-              {serviceStatus === 'DOWN' ? 'Down' : 'Not running'}
-            </Translate>
-          </span>
-        )}
         <h3 className="app-card-title">
           <a className="app-card-title-link" {...linkProps}>
             {card.title}

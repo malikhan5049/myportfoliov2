@@ -189,9 +189,8 @@
   }
 }
 
-// Fixed height keeps every card in a row aligned, whatever the title length. The band stacks the
-// optional status pill above the title so both hug the card's left content edge; bottom alignment
-// keeps every title on the same baseline even when only some cards show a pill.
+// Fixed height keeps every card in a row aligned, whatever the title length. The band now holds only
+// the title — the status pill moved into the header — so its fixed height preserves the baseline.
 .app-card-title-band {
   display: flex;
   flex-direction: column;
@@ -520,15 +519,19 @@
   border-style: solid;
 }
 
-// Status is carried by the pill's text, so it must stay fully opaque (WCAG AA). Grayscale is applied
-// to the chrome around the title band, never to the article itself, or the status pill would lose its hue.
 .app-card--not-running {
   border-style: dashed;
   // The hitbox carries no `href` in this state, so a pointer would promise navigation that cannot happen.
   cursor: default;
 }
 
-.app-card--not-running .app-card-header,
+// Status is carried by the pill's text, so it must stay fully opaque (WCAG AA). Grayscale applies
+// to the chrome *inside* the header rather than the header itself, because the pill now lives there
+// and a child cannot undo a parent's filter. A non-`none` filter on `.app-card-header` would also
+// create a stacking context, painting the kebab and bookmark beneath the `z-index: 1` hitbox.
+.app-card--not-running .app-card-avatar-wrap,
+.app-card--not-running .app-card-source-badge,
+.app-card--not-running .app-card-actions,
 .app-card--not-running .app-card-tags-block,
 .app-card--not-running .app-card-meta,
 .app-card--not-running .app-card-cover-wrap {
