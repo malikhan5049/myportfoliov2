@@ -55,6 +55,8 @@
     flex-wrap: wrap;
     align-items: baseline;
     font-size: 0.8125rem;
+    // Below lg there is no separator dot, so the two spans need their own space.
+    gap: 0.25rem 0.5rem;
   }
 
   // One row at lg and up: the brand left, the legal line right-aligned. Below lg the legal line stacks
