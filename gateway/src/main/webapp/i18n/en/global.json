@@ -166,13 +166,7 @@
         "name": "Muhammad Ali Khan",
         "tagline": "Building and shipping software end to end."
       },
-      "nav": {
-        "label": "Explore"
-      },
-      "legal": {
-        "copyright": "© {{ year }} Muhammad Ali Khan",
-        "rights": "All rights reserved"
-      }
+      "legal": { "copyright": "© {{ year }} Muhammad Ali Khan", "rights": "All rights reserved" }
     }
   }
 }

@@ -50,34 +50,6 @@
     gap: 0.5rem 1rem;
   }
 
-  .site-footer-nav {
-    display: flex;
-    flex: 1 1 100%;
-    justify-content: flex-start;
-  }
-
-  .site-footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .site-footer-link {
-    display: inline-block;
-    padding: 0.125rem 0;
-    color: var(--bs-secondary-color);
-    text-decoration: none;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--bs-link-hover-color);
-      text-decoration: underline;
-    }
-  }
-
   .site-footer-legal {
     display: flex;
     flex-wrap: wrap;
@@ -85,15 +57,11 @@
     font-size: 0.8125rem;
   }
 
-  // One row at lg and up: nav, a vertical hairline, then the legal line, right-aligned. Below lg the
-  // group stacks (nav, then legal) with no rule and no separator dots.
+  // One row at lg and up: the brand left, the legal line right-aligned. Below lg the legal line stacks
+  // under the brand, with no rule and no separator dots.
   @media (min-width: 992px) {
     .site-footer-right {
       justify-content: flex-end;
-    }
-
-    .site-footer-nav {
-      flex: 0 1 auto;
     }
 
     .site-footer-identity {
@@ -110,8 +78,6 @@
 
     .site-footer-legal {
       gap: 0 0.25rem;
-      padding-left: 1rem;
-      border-left: 1px solid var(--bs-border-color);
     }
 
     .site-footer-rights::before {
@@ -120,8 +86,8 @@
     }
   }
 
-  // The name, five links and the legal line do not fit on one line between lg and xl, so the tagline
-  // drops out there rather than forcing the bar to wrap into a second line.
+  // The name, tagline and legal line do not fit on one line between lg and xl, so the tagline drops
+  // out there rather than forcing the bar to wrap into a second line.
   @media (min-width: 992px) and (max-width: 1199.98px) {
     .site-footer-tagline {
       display: none;

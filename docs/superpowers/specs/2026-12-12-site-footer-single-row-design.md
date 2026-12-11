@@ -106,6 +106,21 @@ reference strip rather than a two-line brand block. Ruling taken on their instru
 - Below `lg` the identity stacks name over tagline again, nav and legal stack under it, and the
   separator dots are absent.
 
+## Recast after review: the service nav is removed
+
+The owner then asked for the Home/Blog/Store/Orders/Payments links to come out of the footer: the
+header rail already carries them, and without them the bar is genuinely one line.
+
+- `<nav>`, its `<ul>` and the generated `MICROSERVICE_ROUTES` list leave `footer.tsx`; the component no
+  longer imports `Translate` or `MICROSERVICE_ROUTES`. The brand and legal blocks stay.
+- With nothing left to separate, the `lg` vertical hairline on the legal line and its `padding-left`
+  go as well. The `·` between the copyright and `All rights reserved` stays.
+- `gatewayApp.footer.nav.label` is removed from `i18n/en/global.json`; nothing references it.
+- Tests: the three nav assertions are replaced by one that asserts no `<nav>` renders, and the DOM
+  test now asserts the legal line sits inside `.site-footer-right`.
+- Struck from the original goals: "service navigation generated from `MICROSERVICE_ROUTES`" and the
+  anti-goal about link rows breaking as services are added. The header rail remains the generated nav.
+
 ## Left to the builder
 
 - Exact spacing/gap values, and whether alignment uses Bootstrap utilities or

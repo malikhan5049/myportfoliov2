@@ -2,10 +2,9 @@ import './footer.scss';
 
 import React from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { Translate, translate } from 'react-jhipster';
+import { translate } from 'react-jhipster';
 import { NavLink as Link } from 'react-router';
 
-import { MICROSERVICE_ROUTES } from 'app/shared/layout/menus/active-service';
 import { BrandIcon } from 'app/shared/layout/header/header-components';
 
 // Resolved once per page load: the footer never needs to roll over mid-session, and calling
@@ -29,22 +28,6 @@ const Footer = () => {
         </Col>
         <Col xs={12} lg={6}>
           <div className="site-footer-right">
-            <nav className="site-footer-nav" aria-label={translate('gatewayApp.footer.nav.label')}>
-              <ul className="site-footer-links">
-                <li>
-                  <Link to="/" end className="site-footer-link">
-                    <Translate contentKey="global.menu.home">Home</Translate>
-                  </Link>
-                </li>
-                {MICROSERVICE_ROUTES.map(service => (
-                  <li key={service}>
-                    <Link to={`/${service}`} className="site-footer-link">
-                      <Translate contentKey={`global.service.${service}`}>{service}</Translate>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
             <div className="site-footer-legal">
               <span className="site-footer-copyright">{translate('gatewayApp.footer.legal.copyright', { year })}</span>
               <span className="site-footer-rights">{translate('gatewayApp.footer.legal.rights')}</span>
