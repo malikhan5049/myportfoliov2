@@ -112,20 +112,28 @@ describe('SettingsMenu', () => {
     expect(container.querySelector('[data-cy="logout"]')).toBeNull();
   });
 
-  it('stores the payments landing page when signing out from /payments/7', () => {
+  it('stores the exact route when signing out from /payments/7', () => {
     const { container } = renderSettingsMenu({ isAuthenticated: true }, '/payments/7');
 
     clickSignOut(container);
 
-    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments');
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments/7');
   });
 
-  it('stores the blog landing page when signing out from /blog/post', () => {
+  it('stores the exact route when signing out from /blog/post', () => {
     const { container } = renderSettingsMenu({ isAuthenticated: true }, '/blog/post');
 
     clickSignOut(container);
 
-    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/blog');
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/blog/post');
+  });
+
+  it('stores the exact route including the query string', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/admin/docs?service=orders');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/admin/docs?service=orders');
   });
 
   it('captures the origin route at click time, before the router moves to /logout', () => {
@@ -136,7 +144,7 @@ describe('SettingsMenu', () => {
     // The click still navigates to the logout route...
     expect(container.querySelector('[data-cy="pathname"]')!.textContent).toBe('/logout');
     // ...so the target must have been captured before that navigation, not read afterwards.
-    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments');
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments/7');
   });
 
   it('stores the gateway root when signing out from the landing page', () => {

@@ -1,5 +1,3 @@
-import { isMicroserviceName, MICROSERVICE_ROUTES } from 'app/shared/layout/menus/active-service';
-
 /**
  * sessionStorage key holding the route to return to after authentication. sessionStorage keeps the
  * target scoped to the current tab, so signing out in one tab never redirects another one.
@@ -7,19 +5,12 @@ import { isMicroserviceName, MICROSERVICE_ROUTES } from 'app/shared/layout/menus
 export const POST_LOGIN_TARGET_KEY = 'postLoginTarget';
 
 /**
- * Route prefixes owned by the microfrontends. Signing out from any sub-route of these returns to the
- * microfrontend landing page instead of the deep link.
+ * Resolve the post-login target for a location: the exact route the user left, deep path and query
+ * string included (`/orders/order`, `/admin/docs?service=orders`). Returning the whole route is what
+ * lets the shell boot at the destination and derive its service scope from the URL, instead of
+ * inheriting the scope latched by the login landing page.
  */
-export const MFE_LANDING_PREFIXES = MICROSERVICE_ROUTES;
-
-/**
- * Resolve the post-login target for a pathname: any microfrontend sub-route normalises to its landing
- * page (`/payments/7` -> `/payments`), every other pathname is kept as-is.
- */
-export const resolvePostLoginTarget = (pathname: string): string => {
-  const [firstSegment] = pathname.split('/').filter(segment => segment.length > 0);
-  return isMicroserviceName(firstSegment) ? `/${firstSegment}` : pathname;
-};
+export const resolvePostLoginTarget = ({ pathname, search = '' }: { pathname: string; search?: string }): string => `${pathname}${search}`;
 
 /** Root-relative targets only: `//evil.example` and absolute URLs must never be navigated to. */
 export const isSafePostLoginTarget = (target: string | null): boolean =>

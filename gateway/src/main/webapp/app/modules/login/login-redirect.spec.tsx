@@ -37,24 +37,31 @@ describe('login-redirect', () => {
     vi.unstubAllGlobals();
   });
 
-  const renderSignIn = (from: string, stored?: string) => {
+  const renderSignIn = (from: string | { pathname: string; search?: string }, stored?: string) => {
     if (stored) {
       sessionStorage.setItem(POST_LOGIN_TARGET_KEY, stored);
     }
     const location = createLocationStub();
     vi.stubGlobal('location', location.stub);
+    const fromLocation = typeof from === 'string' ? { pathname: from } : from;
     render(
-      <MemoryRouter initialEntries={[{ pathname: '/sign-in', state: { from: { pathname: from } } }]}>
+      <MemoryRouter initialEntries={[{ pathname: '/sign-in', state: { from: fromLocation } }]}>
         <LoginRedirect />
       </MemoryRouter>,
     );
     return location;
   };
 
-  it('stores the microfrontend landing page for a deep link', () => {
+  it('stores the exact route for a microfrontend deep link', () => {
     renderSignIn('/orders/3');
 
-    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/orders');
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/orders/3');
+  });
+
+  it('stores the exact route including the query string', () => {
+    renderSignIn({ pathname: '/admin/docs', search: '?service=orders' });
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/admin/docs?service=orders');
   });
 
   it('stores a non-microfrontend deep link as-is', () => {

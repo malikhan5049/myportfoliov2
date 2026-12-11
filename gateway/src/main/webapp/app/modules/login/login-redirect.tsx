@@ -13,10 +13,12 @@ export const LoginRedirect = () => {
   const pageLocation = useLocation();
 
   useEffect(() => {
-    const from: string | undefined = pageLocation.state?.from?.pathname;
-    if (from) {
-      const target = resolvePostLoginTarget(from);
-      if (!NO_TARGET_PATHS.includes(target)) {
+    // The whole `from` location is needed: the query string is part of the intended destination
+    // (`/admin/docs?service=orders`), not just the pathname.
+    const from: { pathname: string; search?: string } | undefined = pageLocation.state?.from;
+    if (from?.pathname) {
+      const target = resolvePostLoginTarget({ pathname: from.pathname, search: from.search });
+      if (!NO_TARGET_PATHS.includes(from.pathname)) {
         storePostLoginTarget(target);
       }
     }

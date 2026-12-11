@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router';
 
 import { consumePostLoginTarget } from 'app/shared/auth/post-login-target';
 
 export const PostLoginRedirect = () => {
-  const navigate = useNavigate();
   const handledRef = useRef(false);
 
   useEffect(() => {
@@ -26,12 +24,15 @@ export const PostLoginRedirect = () => {
     const currentLocation = `${window.location.pathname}${window.location.search}`;
     if (target !== currentLocation) {
       try {
-        navigate(target, { replace: true });
+        // Full document navigation, not an SPA `navigate`: the shell must boot at the destination so
+        // `ServiceScopeProvider` derives the service scope from the URL instead of inheriting the
+        // gateway-locked latch acquired by rendering the login landing page (`/`).
+        globalThis.location.replace(target);
       } catch {
-        // A malformed target must never surface as an uncaught router error; the landing page stays.
+        // A malformed target must never surface as an uncaught error; the landing page stays.
       }
     }
-  }, [navigate]);
+  }, []);
 
   return null;
 };

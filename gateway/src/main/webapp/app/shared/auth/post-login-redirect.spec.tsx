@@ -1,31 +1,27 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import React from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import React, { StrictMode } from 'react';
 
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 
 import { POST_LOGIN_TARGET_KEY } from 'app/shared/auth/post-login-target';
 
 import { PostLoginRedirect } from './post-login-redirect';
 
-const renderAt = (path = '/') =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <>
-              <PostLoginRedirect />
-              <div>home landing</div>
-            </>
-          }
-        />
-        <Route path="/blog" element={<div>blog landing</div>} />
-        <Route path="/payments" element={<div>payments landing</div>} />
-      </Routes>
-    </MemoryRouter>,
-  );
+const createLocationStub = ({ pathname = '/', search = '' }: { pathname?: string; search?: string } = {}) => {
+  const replace = vi.fn();
+  const stub = {
+    pathname,
+    search,
+    replace,
+  };
+  vi.stubGlobal('location', stub);
+  return { stub, replace };
+};
+
+const renderRedirect = (strict = false) => {
+  const element = <PostLoginRedirect />;
+  return render(strict ? <StrictMode>{element}</StrictMode> : element);
+};
 
 describe('post-login-redirect', () => {
   beforeEach(() => {
@@ -35,51 +31,67 @@ describe('post-login-redirect', () => {
   afterEach(() => {
     cleanup();
     sessionStorage.clear();
+    vi.unstubAllGlobals();
   });
 
-  it('redirects to a stored microfrontend target and clears it', async () => {
-    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/payments');
+  it('performs a full document navigation to the stored target and clears it', () => {
+    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/orders/order');
 
-    const { container } = renderAt('/');
+    const { replace } = createLocationStub();
+    renderRedirect();
 
-    await waitFor(() => expect(container.textContent).toContain('payments landing'));
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith('/orders/order');
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
   });
 
-  it('redirects to the stored target and clears it', async () => {
-    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/blog');
+  it('preserves the query string of the stored target', () => {
+    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/admin/docs?service=orders');
 
-    const { container } = renderAt('/');
+    const { replace } = createLocationStub();
+    renderRedirect();
 
-    await waitFor(() => expect(container.textContent).toContain('blog landing'));
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith('/admin/docs?service=orders');
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
   });
 
   it('clears the key without navigating when the target is the current page', () => {
-    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/');
+    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/orders?service=orders');
 
-    const { container } = renderAt('/');
+    const { replace } = createLocationStub({ pathname: '/orders', search: '?service=orders' });
+    renderRedirect();
 
-    expect(container.textContent).toContain('home landing');
-    expect(container.textContent).not.toContain('blog landing');
+    expect(replace).not.toHaveBeenCalled();
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
   });
 
   it('does nothing when there is no stored target', () => {
-    const { container } = renderAt('/');
+    const { replace } = createLocationStub();
+    renderRedirect();
 
-    expect(container.textContent).toContain('home landing');
-    expect(container.textContent).not.toContain('blog landing');
+    expect(replace).not.toHaveBeenCalled();
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
   });
 
   it.each(['http://evil.example/x', '//evil.example'])('ignores and clears the unsafe target %s', target => {
     sessionStorage.setItem(POST_LOGIN_TARGET_KEY, target);
 
-    const { container } = renderAt('/');
+    const { replace } = createLocationStub();
+    renderRedirect();
 
-    expect(container.textContent).toContain('home landing');
-    expect(container.textContent).not.toContain('blog landing');
+    expect(replace).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
+  });
+
+  it('navigates only once when StrictMode runs the effect twice', () => {
+    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/payments');
+
+    const { replace } = createLocationStub();
+    renderRedirect(true);
+
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith('/payments');
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
   });
 });

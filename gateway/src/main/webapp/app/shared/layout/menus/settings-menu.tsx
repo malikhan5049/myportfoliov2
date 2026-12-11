@@ -18,7 +18,7 @@ const themeOptions = [
 
 export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
   const { theme, setTheme } = useTheme();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   return (
     <NavDropdown icon="cog" name={translate('global.menu.settings.main')} id="settings-menu" data-cy="settingsMenu">
@@ -50,9 +50,10 @@ export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
             icon="sign-out-alt"
             to="/logout"
             data-cy="logout"
-            // Capture the origin route before the router moves to `/logout`; Keycloak returns to
-            // `/` after the end-session, so this is the only chance to remember the microfrontend.
-            onClick={() => storePostLoginTarget(resolvePostLoginTarget(pathname))}
+            // Capture the exact origin route (path and query) before the router moves to `/logout`;
+            // Keycloak returns to `/` after the end-session, so this is the only chance to remember
+            // both the page and the service scope it implies.
+            onClick={() => storePostLoginTarget(resolvePostLoginTarget({ pathname, search }))}
           >
             <Translate contentKey="global.menu.account.logout">Sign out</Translate>
           </MenuItem>

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
-  MFE_LANDING_PREFIXES,
   POST_LOGIN_TARGET_KEY,
   consumePostLoginTarget,
   isSafePostLoginTarget,
@@ -20,25 +19,31 @@ describe('post-login-target', () => {
   });
 
   describe('resolvePostLoginTarget', () => {
-    it('exposes every microfrontend landing prefix', () => {
-      expect(MFE_LANDING_PREFIXES).toEqual(['blog', 'store', 'orders', 'payments']);
-    });
-
     it.each([
       ['/blog', '/blog'],
-      ['/blog/post', '/blog'],
+      ['/blog/post', '/blog/post'],
       ['/store', '/store'],
-      ['/store/products/3', '/store'],
+      ['/store/products/3', '/store/products/3'],
       ['/orders', '/orders'],
-      ['/orders/3', '/orders'],
+      ['/orders/order', '/orders/order'],
+      ['/orders/3', '/orders/3'],
       ['/payments', '/payments'],
-      ['/payments/7', '/payments'],
-    ])('normalises %s to its microfrontend landing page', (pathname, expected) => {
-      expect(resolvePostLoginTarget(pathname)).toBe(expected);
+      ['/payments/7', '/payments/7'],
+    ])('keeps the exact microfrontend route %s as %s', (pathname, expected) => {
+      expect(resolvePostLoginTarget({ pathname })).toBe(expected);
+    });
+
+    it('preserves the query string of the route', () => {
+      expect(resolvePostLoginTarget({ pathname: '/admin/docs', search: '?service=orders' })).toBe('/admin/docs?service=orders');
+    });
+
+    it('returns the pathname alone when the route has no query string', () => {
+      expect(resolvePostLoginTarget({ pathname: '/admin/docs' })).toBe('/admin/docs');
+      expect(resolvePostLoginTarget({ pathname: '/admin/docs', search: '' })).toBe('/admin/docs');
     });
 
     it.each(['/admin/metrics', '/authority/user', '/', '/blogger'])('keeps the non-microfrontend path %s as-is', pathname => {
-      expect(resolvePostLoginTarget(pathname)).toBe(pathname);
+      expect(resolvePostLoginTarget({ pathname })).toBe(pathname);
     });
   });
 
