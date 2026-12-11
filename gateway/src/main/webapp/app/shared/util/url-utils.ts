@@ -7,4 +7,3 @@ export const getLoginUrl = () => {
   // redirect stored in state (`http://<origin>/localhost:9000/sign-in`).
   return '/sign-in';
 };
-export const REDIRECT_URL = 'redirectURL';
