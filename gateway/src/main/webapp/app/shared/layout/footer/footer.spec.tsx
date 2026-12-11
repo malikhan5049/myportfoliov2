@@ -55,6 +55,15 @@ describe('Footer', () => {
     expect(screen.getByRole('navigation', { name: footerCopy.nav.label })).not.toBeNull();
   });
 
+  it('renders the legal line in the same column as the nav', () => {
+    const { container } = renderFooter();
+    const nav = container.querySelector('nav.site-footer-nav');
+    const legal = container.querySelector('.site-footer-legal');
+    expect(legal).not.toBeNull();
+    expect(nav?.parentElement?.contains(legal)).toBe(true);
+    expect(container.querySelector('footer > .site-footer-legal')).toBeNull();
+  });
+
   it('renders the copyright with the current year', () => {
     renderFooter();
     expect(screen.getByText(new RegExp(`© ${new Date().getFullYear()} ${footerCopy.brand.name}`))).not.toBeNull();

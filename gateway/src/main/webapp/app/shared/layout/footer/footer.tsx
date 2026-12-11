@@ -15,7 +15,7 @@ const year = new Date().getFullYear();
 const Footer = () => {
   return (
     <footer className="site-footer">
-      <Row className="site-footer-main gy-4">
+      <Row className="site-footer-main gy-4 align-items-lg-center">
         <Col xs={12} lg={6}>
           <div className="site-footer-brand">
             <Link to="/" className="site-footer-logo" aria-label={translate('gatewayApp.footer.brand.name')}>
@@ -28,28 +28,30 @@ const Footer = () => {
           </div>
         </Col>
         <Col xs={12} lg={6}>
-          <nav className="site-footer-nav" aria-label={translate('gatewayApp.footer.nav.label')}>
-            <ul className="site-footer-links">
-              <li>
-                <Link to="/" end className="site-footer-link">
-                  <Translate contentKey="global.menu.home">Home</Translate>
-                </Link>
-              </li>
-              {MICROSERVICE_ROUTES.map(service => (
-                <li key={service}>
-                  <Link to={`/${service}`} className="site-footer-link">
-                    <Translate contentKey={`global.service.${service}`}>{service}</Translate>
+          <div className="site-footer-right">
+            <nav className="site-footer-nav" aria-label={translate('gatewayApp.footer.nav.label')}>
+              <ul className="site-footer-links">
+                <li>
+                  <Link to="/" end className="site-footer-link">
+                    <Translate contentKey="global.menu.home">Home</Translate>
                   </Link>
                 </li>
-              ))}
-            </ul>
-          </nav>
+                {MICROSERVICE_ROUTES.map(service => (
+                  <li key={service}>
+                    <Link to={`/${service}`} className="site-footer-link">
+                      <Translate contentKey={`global.service.${service}`}>{service}</Translate>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="site-footer-legal">
+              <span className="site-footer-copyright">{translate('gatewayApp.footer.legal.copyright', { year })}</span>
+              <span className="site-footer-rights">{translate('gatewayApp.footer.legal.rights')}</span>
+            </div>
+          </div>
         </Col>
       </Row>
-      <div className="site-footer-legal">
-        <span className="site-footer-copyright">{translate('gatewayApp.footer.legal.copyright', { year })}</span>
-        <span className="site-footer-rights">{translate('gatewayApp.footer.legal.rights')}</span>
-      </div>
     </footer>
   );
 };
