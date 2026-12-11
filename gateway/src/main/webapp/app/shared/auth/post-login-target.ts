@@ -1,8 +1,18 @@
+import { ActiveService, isMicroserviceName } from 'app/shared/layout/menus/active-service';
+
 /**
  * sessionStorage key holding the route to return to after authentication. sessionStorage keeps the
  * target scoped to the current tab, so signing out in one tab never redirects another one.
  */
 export const POST_LOGIN_TARGET_KEY = 'postLoginTarget';
+
+/**
+ * sessionStorage key holding the application scope the tab had when it signed out. The target URL
+ * alone cannot carry it: `/orders/order` is gateway-scoped when reached from the aggregated Entities
+ * menu and orders-scoped when reached from the orders landing page, and the full document reload
+ * after login discards the in-memory latch. Storing the scope lets the landing page restore it.
+ */
+export const POST_LOGIN_SCOPE_KEY = 'postLoginScope';
 
 /**
  * Resolve the post-login target for a location: the exact route the user left, deep path and query
@@ -54,4 +64,43 @@ export const consumePostLoginTarget = (): string | null => {
     // A blocked storage area must never break the authentication flow.
   }
   return isSafePostLoginTarget(target) ? target : null;
+};
+
+/** Only the five real scopes are accepted, so a corrupted or hand-crafted value is ignored. */
+const isPostLoginScope = (value: string | null): value is ActiveService => value === 'gateway' || isMicroserviceName(value);
+
+/**
+ * Persist the scope the tab had at sign-out. The scope is derived from the in-memory gateway latch,
+ * so it cannot be recovered from the target URL after the full document reload that follows login.
+ */
+export const storePostLoginScope = (scope: ActiveService): void => {
+  try {
+    getSessionStorage()?.setItem(POST_LOGIN_SCOPE_KEY, scope);
+  } catch {
+    // A blocked storage area must never break the authentication flow.
+  }
+};
+
+/** Read the stored scope without clearing it. Invalid values are reported as `null`. */
+export const peekPostLoginScope = (): ActiveService | null => {
+  try {
+    const scope = getSessionStorage()?.getItem(POST_LOGIN_SCOPE_KEY) ?? null;
+    return isPostLoginScope(scope) ? scope : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Read and clear the stored scope. Callers consume it on every load, restored or not, so it can
+ * never leak into a later navigation or be inherited by a tab that copied the storage area.
+ */
+export const consumePostLoginScope = (): ActiveService | null => {
+  const scope = peekPostLoginScope();
+  try {
+    getSessionStorage()?.removeItem(POST_LOGIN_SCOPE_KEY);
+  } catch {
+    // A blocked storage area must never break the authentication flow.
+  }
+  return scope;
 };

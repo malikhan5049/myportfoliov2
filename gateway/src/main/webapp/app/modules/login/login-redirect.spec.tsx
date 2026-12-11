@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 
 import { cleanup, render } from '@testing-library/react';
 
-import { POST_LOGIN_TARGET_KEY } from 'app/shared/auth/post-login-target';
+import { POST_LOGIN_SCOPE_KEY, POST_LOGIN_TARGET_KEY } from 'app/shared/auth/post-login-target';
 
 import LoginRedirect from './login-redirect';
 
@@ -37,49 +37,61 @@ describe('login-redirect', () => {
     vi.unstubAllGlobals();
   });
 
-  const renderSignIn = (from: string | { pathname: string; search?: string }, stored?: string) => {
-    if (stored) {
-      sessionStorage.setItem(POST_LOGIN_TARGET_KEY, stored);
-    }
+  const renderSignIn = (from?: string | { pathname: string; search?: string }) => {
     const location = createLocationStub();
     vi.stubGlobal('location', location.stub);
     const fromLocation = typeof from === 'string' ? { pathname: from } : from;
     render(
-      <MemoryRouter initialEntries={[{ pathname: '/sign-in', state: { from: fromLocation } }]}>
+      <MemoryRouter initialEntries={[{ pathname: '/sign-in', state: fromLocation ? { from: fromLocation } : {} }]}>
         <LoginRedirect />
       </MemoryRouter>,
     );
     return location;
   };
 
-  it('stores the exact route for a microfrontend deep link', () => {
-    renderSignIn('/orders/3');
+  it('stores the exact route and source scope for a microfrontend deep link', () => {
+    renderSignIn('/orders/order');
 
-    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/orders/3');
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/orders/order');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('orders');
   });
 
-  it('stores the exact route including the query string', () => {
+  it('stores the exact route including the query string and derives the scope from it', () => {
     renderSignIn({ pathname: '/admin/docs', search: '?service=orders' });
 
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/admin/docs?service=orders');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('orders');
   });
 
-  it('stores a non-microfrontend deep link as-is', () => {
+  it('stores a gateway scope for a non-microfrontend deep link', () => {
     renderSignIn('/admin/metrics');
 
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/admin/metrics');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('gateway');
   });
 
-  it('keeps an existing target when arriving from the gateway landing page', () => {
-    renderSignIn('/', '/payments');
+  it('keeps an existing target and scope when arriving from the gateway landing page', () => {
+    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/payments');
+    sessionStorage.setItem(POST_LOGIN_SCOPE_KEY, 'orders');
+
+    renderSignIn('/');
 
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('orders');
   });
 
   it.each(['/', '/sign-in', '/logout'])('never stores the noise location %s', from => {
     renderSignIn(from);
 
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBeNull();
+  });
+
+  it('writes neither key when the location carries no source', () => {
+    renderSignIn();
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBeNull();
   });
 
   it('still navigates to the OIDC authorization endpoint', () => {

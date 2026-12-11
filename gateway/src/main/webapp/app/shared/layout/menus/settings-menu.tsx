@@ -4,7 +4,8 @@ import { Translate, translate } from 'react-jhipster';
 import { useLocation } from 'react-router';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
-import { resolvePostLoginTarget, storePostLoginTarget } from 'app/shared/auth/post-login-target';
+import { resolvePostLoginTarget, storePostLoginScope, storePostLoginTarget } from 'app/shared/auth/post-login-target';
+import { useServiceScope } from 'app/shared/layout/service-scope';
 import { useTheme } from 'app/shared/theme/theme';
 
 import { NavDropdown } from './menu-components';
@@ -19,6 +20,9 @@ const themeOptions = [
 export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
   const { theme, setTheme } = useTheme();
   const { pathname, search } = useLocation();
+  // The effective tab scope, not the scope implied by this route: a gateway-origin tab sitting on
+  // `/orders/order` must come back gateway-scoped after login.
+  const scope = useServiceScope();
 
   return (
     <NavDropdown icon="cog" name={translate('global.menu.settings.main')} id="settings-menu" data-cy="settingsMenu">
@@ -52,8 +56,13 @@ export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
             data-cy="logout"
             // Capture the exact origin route (path and query) before the router moves to `/logout`;
             // Keycloak returns to `/` after the end-session, so this is the only chance to remember
-            // both the page and the service scope it implies.
-            onClick={() => storePostLoginTarget(resolvePostLoginTarget({ pathname, search }))}
+            // both the page and the service scope it implies. The scope is captured alongside the
+            // route because the URL alone cannot distinguish a gateway tab on a remote page from a
+            // remote-scoped tab on the same page.
+            onClick={() => {
+              storePostLoginTarget(resolvePostLoginTarget({ pathname, search }));
+              storePostLoginScope(scope);
+            }}
           >
             <Translate contentKey="global.menu.account.logout">Sign out</Translate>
           </MenuItem>

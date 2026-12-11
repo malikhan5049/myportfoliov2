@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  POST_LOGIN_SCOPE_KEY,
   POST_LOGIN_TARGET_KEY,
+  consumePostLoginScope,
   consumePostLoginTarget,
   isSafePostLoginTarget,
+  peekPostLoginScope,
   peekPostLoginTarget,
   resolvePostLoginTarget,
+  storePostLoginScope,
   storePostLoginTarget,
 } from './post-login-target';
 
@@ -90,6 +94,45 @@ describe('post-login-target', () => {
 
       expect(consumePostLoginTarget()).toBeNull();
       expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
+    });
+  });
+
+  describe('post login scope storage', () => {
+    it('uses the documented sessionStorage key', () => {
+      expect(POST_LOGIN_SCOPE_KEY).toBe('postLoginScope');
+    });
+
+    it.each(['gateway', 'blog', 'store', 'orders', 'payments'] as const)('stores and peeks the %s scope without consuming it', scope => {
+      storePostLoginScope(scope);
+
+      expect(peekPostLoginScope()).toBe(scope);
+      expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe(scope);
+    });
+
+    it('returns null when no scope is stored', () => {
+      expect(peekPostLoginScope()).toBeNull();
+      expect(consumePostLoginScope()).toBeNull();
+    });
+
+    it('consumes a stored scope and clears the key', () => {
+      storePostLoginScope('gateway');
+
+      expect(consumePostLoginScope()).toBe('gateway');
+      expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBeNull();
+      expect(peekPostLoginScope()).toBeNull();
+    });
+
+    it.each(['', 'admin', 'orderss', 'GATEWAY', 'constructor'])('reports the invalid stored scope %j as null', value => {
+      sessionStorage.setItem(POST_LOGIN_SCOPE_KEY, value);
+
+      expect(peekPostLoginScope()).toBeNull();
+    });
+
+    it.each(['', 'admin', 'orderss', 'GATEWAY', 'constructor'])('clears the invalid stored scope %j without returning it', value => {
+      sessionStorage.setItem(POST_LOGIN_SCOPE_KEY, value);
+
+      expect(consumePostLoginScope()).toBeNull();
+      expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBeNull();
     });
   });
 });

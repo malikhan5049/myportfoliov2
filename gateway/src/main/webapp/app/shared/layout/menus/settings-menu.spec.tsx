@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { TranslatorContext } from 'react-jhipster';
 
-import { POST_LOGIN_TARGET_KEY } from 'app/shared/auth/post-login-target';
+import { POST_LOGIN_SCOPE_KEY, POST_LOGIN_TARGET_KEY } from 'app/shared/auth/post-login-target';
+import { ServiceScopeProvider } from 'app/shared/layout/service-scope';
 import { THEME_COOKIE_NAME, ThemeProvider } from 'app/shared/theme/theme';
 
 import { SettingsMenu } from './settings-menu';
@@ -33,6 +34,33 @@ const renderSettingsMenu = (props = {}, initialPath = '/') => {
   );
 };
 
+const ScopeNavigator = ({ to }: { to: string }) => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" data-cy="go-remote" onClick={() => navigate(to)}>
+      go
+    </button>
+  );
+};
+
+/** Renders inside a real provider, with a button that drives an in-app (SPA) navigation. */
+const renderScopedSettingsMenu = (initialPath = '/', to = '/orders/order') => {
+  clearThemeCookie();
+  return render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <ServiceScopeProvider>
+        <ThemeProvider>
+          <SettingsMenu isAuthenticated />
+        </ThemeProvider>
+        <ScopeNavigator to={to} />
+      </ServiceScopeProvider>
+      <Routes>
+        <Route path="*" element={<LocationProbe />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+};
+
 const clickSignOut = (container: HTMLElement) => {
   const logout = container.querySelector('[data-cy="logout"]');
   expect(logout).not.toBeNull();
@@ -42,6 +70,9 @@ const clickSignOut = (container: HTMLElement) => {
 describe('SettingsMenu', () => {
   beforeEach(() => {
     sessionStorage.clear();
+    // A gateway-latched provider stamps `window.history.state`; clear it so a later cold-entry test
+    // starts from a genuinely unstamped history entry.
+    window.history.replaceState(null, '');
     TranslatorContext.setDefaultLocale('en');
     TranslatorContext.setLocale('en');
     TranslatorContext.registerTranslations('en', {
@@ -66,6 +97,7 @@ describe('SettingsMenu', () => {
     document.documentElement.removeAttribute('data-bs-theme');
     clearThemeCookie();
     sessionStorage.clear();
+    window.history.replaceState(null, '');
   });
 
   it('renders the settings rail item', () => {
@@ -153,5 +185,37 @@ describe('SettingsMenu', () => {
     clickSignOut(container);
 
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/');
+  });
+
+  it('stores the gateway scope when a gateway-latched tab signs out from a remote URL', () => {
+    const { container } = renderScopedSettingsMenu('/');
+
+    fireEvent.click(container.querySelector('[data-cy="go-remote"]')!);
+    expect(container.querySelector('[data-cy="pathname"]')!.textContent).toBe('/orders/order');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/orders/order');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('gateway');
+  });
+
+  it('stores the orders scope when signing out from a direct orders entry', () => {
+    const { container } = renderScopedSettingsMenu('/orders/order');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/orders/order');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('orders');
+  });
+
+  it('keeps the query string in the target when signing out from the docs page', () => {
+    const { container } = renderScopedSettingsMenu('/', '/admin/docs?service=orders');
+
+    fireEvent.click(container.querySelector('[data-cy="go-remote"]')!);
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/admin/docs?service=orders');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('gateway');
   });
 });
