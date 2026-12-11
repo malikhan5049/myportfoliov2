@@ -8,9 +8,11 @@ import { NavLink as Link } from 'react-router';
 import { MICROSERVICE_ROUTES } from 'app/shared/layout/menus/active-service';
 import { BrandIcon } from 'app/shared/layout/header/header-components';
 
-const Footer = () => {
-  const year = new Date().getFullYear();
+// Resolved once per page load: the footer never needs to roll over mid-session, and calling
+// `new Date()` during render is impure (repo lint rule @eslint-react/purity).
+const year = new Date().getFullYear();
 
+const Footer = () => {
   return (
     <footer className="site-footer">
       <Row className="site-footer-main gy-4">
