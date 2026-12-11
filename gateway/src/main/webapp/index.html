@@ -2,7 +2,38 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
-    <title>gateway</title>
+    <title>Gateway</title>
+    <script>
+      (function () {
+        // A gateway-origin tab keeps the gateway title even when reloaded on a remote route; the shell
+        // stamps this history entry when it navigates out of the gateway.
+        var historyState = window.history && window.history.state;
+        if (historyState && historyState.gatewayScope === true) {
+          return;
+        }
+        var services = ['blog', 'store', 'orders', 'payments'];
+        var segments = window.location.pathname.split('/').filter(Boolean);
+        var segment = segments.length > 0 ? segments[0] : '';
+        if (services.indexOf(segment) === -1) {
+          // The API docs page is a gateway route that keeps its service in the query string
+          // (`/admin/docs?service=blog`), so fall back to it when the pathname has no service.
+          var search = typeof window.location.search === 'string' ? window.location.search : '';
+          var match = /[?&]service=([^&]+)/.exec(search);
+          var requested = '';
+          if (match) {
+            try {
+              requested = decodeURIComponent(match[1]);
+            } catch (e) {
+              requested = '';
+            }
+          }
+          segment = services.indexOf(requested) !== -1 ? requested : '';
+        }
+        if (services.indexOf(segment) !== -1) {
+          document.title = segment.charAt(0).toUpperCase() + segment.slice(1);
+        }
+      })();
+    </script>
     <meta name="description" content="Description for gateway" />
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

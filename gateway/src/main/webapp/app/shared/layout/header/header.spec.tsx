@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { Link, MemoryRouter, useLocation } from 'react-router';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { TranslatorContext } from 'react-jhipster';
 
 import { loadRemote } from '@module-federation/runtime';
 
 import initStore from 'app/config/store';
+import { ServiceScopeProvider } from 'app/shared/layout/service-scope';
 import { ThemeProvider } from 'app/shared/theme/theme';
 
 import globalI18n from '../../../../i18n/en/global.json';
@@ -26,8 +28,8 @@ vi.mock('app/entities/menu', () => ({
 }));
 
 const LocationProbe = () => {
-  const { pathname } = useLocation();
-  return <span data-testid="location">{pathname}</span>;
+  const { pathname, search } = useLocation();
+  return <span data-testid="location">{`${pathname}${search}`}</span>;
 };
 
 // The Home rail link carries only an icon (and is the first rail link), so read its target from href.
@@ -50,14 +52,22 @@ describe('Header entities navigation scope', () => {
     isOpenAPIEnabled: true,
   };
 
-  const renderHeader = (initialPath = '/') =>
+  beforeEach(() => {
+    TranslatorContext.registerTranslations('en', globalI18n);
+    window.history.replaceState(null, '');
+  });
+
+  const renderHeader = (initialPath = '/', extra?: React.ReactNode) =>
     render(
       <Provider store={initStore()}>
         <MemoryRouter initialEntries={[initialPath]}>
-          <ThemeProvider>
-            <Header {...devProps} />
-            <LocationProbe />
-          </ThemeProvider>
+          <ServiceScopeProvider>
+            <ThemeProvider>
+              <Header {...devProps} />
+              <LocationProbe />
+              {extra}
+            </ThemeProvider>
+          </ServiceScopeProvider>
         </MemoryRouter>
       </Provider>,
     );
@@ -93,6 +103,35 @@ describe('Header entities navigation scope', () => {
     expect(screen.getByText('blog-entities')).not.toBeNull();
     // Gateway context was kept by the entities flyout, so Home still targets the gateway landing page.
     expect(homeHref(container)).toBe('/');
+  });
+
+  it('keeps gateway branding after an app-card style navigation into a remote route', async () => {
+    resolveRemotes();
+
+    const { container } = renderHeader('/', <Link to="/payments/payment">payment-card</Link>);
+
+    fireEvent.click(screen.getByText('payment-card'));
+    expect(screen.getByTestId('location').textContent).toBe('/payments/payment');
+
+    // The tab booted at the gateway, so every branding surface stays on the gateway regardless of which
+    // link navigated: Home, brand target/tooltip, the administration menu and the entities menus.
+    expect(homeHref(container)).toBe('/');
+    expect(brandHref(container)).toBe('/');
+
+    fireEvent.mouseOver(container.querySelector('a.jh-rail-brand'));
+    await waitFor(() => {
+      expect(screen.queryAllByRole('tooltip').map(tooltip => tooltip.textContent)).toContain('Gateway');
+    });
+
+    await screen.findByText('gateway-entities', undefined, { timeout: 3000 });
+    await screen.findByText('blog-entities', undefined, { timeout: 3000 });
+    await screen.findByText('payments-entities', undefined, { timeout: 3000 });
+
+    const hrefs = adminMenuHrefs(container);
+    expect(hrefs).toContain('/admin/metrics');
+    expect(hrefs).toContain('/admin/logs');
+    expect(hrefs).toContain('/admin/docs');
+    expect(hrefs.some(href => href?.startsWith('/admin/docs?service='))).toBe(false);
   });
 
   it('targets the service landing page from a nested service route', () => {
@@ -181,6 +220,47 @@ describe('Header entities navigation scope', () => {
     expect(hrefs).not.toContain('/admin/logs');
     expect(hrefs).toContain('/admin/docs?service=blog');
   });
+
+  it('keeps the remote scope when the API docs page is loaded directly', async () => {
+    resolveRemotes();
+
+    const { container } = renderHeader('/admin/docs?service=blog');
+
+    const hrefs = adminMenuHrefs(container);
+    expect(hrefs).toContain('/admin/docs?service=blog');
+    expect(hrefs).not.toContain('/admin/metrics');
+    expect(hrefs).not.toContain('/admin/logs');
+    // No unscoped docs link: the service lives in the query string, not in the pathname.
+    expect(hrefs).not.toContain('/admin/docs');
+    expect(homeHref(container)).toBe('/blog');
+    expect(brandHref(container)).toBe('/blog');
+
+    await screen.findByText('blog-entities', undefined, { timeout: 3000 });
+    expect(screen.queryByText('gateway-entities')).toBeNull();
+  });
+
+  it('keeps the blog scope after clicking the API docs link from a service route', async () => {
+    resolveRemotes();
+
+    const { container } = renderHeader('/blog');
+
+    const apiLink = container.querySelector('a[href="/admin/docs?service=blog"]');
+    expect(apiLink).not.toBeNull();
+    fireEvent.click(apiLink);
+
+    expect(screen.getByTestId('location').textContent).toBe('/admin/docs?service=blog');
+
+    const hrefs = adminMenuHrefs(container);
+    expect(hrefs).toContain('/admin/docs?service=blog');
+    expect(hrefs).not.toContain('/admin/metrics');
+    expect(hrefs).not.toContain('/admin/logs');
+    expect(hrefs).not.toContain('/admin/docs');
+    expect(homeHref(container)).toBe('/blog');
+    expect(brandHref(container)).toBe('/blog');
+
+    await screen.findByText('blog-entities', undefined, { timeout: 3000 });
+    expect(screen.queryByText('gateway-entities')).toBeNull();
+  });
 });
 
 describe('Header', () => {
@@ -216,9 +296,11 @@ describe('Header', () => {
       const { container } = render(
         <Provider store={store}>
           <MemoryRouter initialEntries={[initialPath]}>
-            <ThemeProvider>
-              <Header {...props} />
-            </ThemeProvider>
+            <ServiceScopeProvider>
+              <ThemeProvider>
+                <Header {...props} />
+              </ThemeProvider>
+            </ServiceScopeProvider>
           </MemoryRouter>
         </Provider>,
       );
@@ -231,6 +313,7 @@ describe('Header', () => {
   beforeEach(() => {
     mountedWrapper = undefined;
     mountedContainer = undefined;
+    window.history.replaceState(null, '');
   });
 
   it('should render a Header component in dev profile with LoadingBar, Navbar, Nav and dev ribbon', () => {
@@ -325,10 +408,71 @@ describe('Header', () => {
 describe('global i18n service names', () => {
   it('names every microfrontend service used by the brand tooltip', () => {
     expect(globalI18n.global.service).toEqual({
+      gateway: 'Gateway',
       blog: 'Blog',
       store: 'Store',
       orders: 'Orders',
       payments: 'Payments',
     });
+  });
+});
+
+/**
+ * Every microfrontend registers its whole i18n bundle on load and react-jhipster merges the bundles with
+ * lodash/merge, so the last one registered wins. `global.title` is defined by all five apps, so the brand
+ * tooltip must read the collision-proof `global.service.*` namespace instead.
+ */
+describe('brand tooltip title', () => {
+  const props = {
+    isAuthenticated: true,
+    isAdmin: true,
+    currentLocale: 'en',
+    ribbonEnv: 'dev',
+    isInProduction: false,
+    isOpenAPIEnabled: true,
+  };
+
+  const renderHeader = (initialPath: string) =>
+    render(
+      <Provider store={initStore()}>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <ServiceScopeProvider>
+            <ThemeProvider>
+              <Header {...props} />
+            </ThemeProvider>
+          </ServiceScopeProvider>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+  beforeEach(() => {
+    window.history.replaceState(null, '');
+  });
+
+  // Simulates a microfrontend registering its own bundle last, after the gateway bundle.
+  const registerForeignBundle = (title: string) => {
+    TranslatorContext.registerTranslations('en', globalI18n);
+    TranslatorContext.registerTranslations('en', { global: { title } });
+  };
+
+  const brandTooltip = async (container: HTMLElement) => {
+    fireEvent.mouseOver(container.querySelector('a.jh-rail-brand'));
+    return screen.findByRole('tooltip');
+  };
+
+  it('keeps the gateway name on a gateway route when a microfrontend registers its bundle last', async () => {
+    registerForeignBundle('Payments');
+
+    const { container } = renderHeader('/');
+
+    expect((await brandTooltip(container)).textContent).toBe('Gateway');
+  });
+
+  it('keeps the service name on a service route when a microfrontend registers its bundle last', async () => {
+    registerForeignBundle('Store');
+
+    const { container } = renderHeader('/payments');
+
+    expect((await brandTooltip(container)).textContent).toBe('Payments');
   });
 });

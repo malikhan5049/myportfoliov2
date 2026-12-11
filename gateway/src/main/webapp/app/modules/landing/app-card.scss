@@ -348,7 +348,8 @@
 .app-card-cover-wrap > .app-card-cover {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  // Height doubled on purpose (was 16 / 9): same width, twice the rendered height.
+  aspect-ratio: 16 / 18;
   border: 1px solid var(--app-outline);
   border-radius: 0.875rem;
   object-fit: cover;
@@ -685,10 +686,9 @@
 }
 
 .landing--compact .app-card-cover {
-  // A fixed strip, not an aspect ratio: at three-across a 16:9 cover is ~195px tall, which is the
-  // thing this redesign exists to remove. The base rule does declare `aspect-ratio: 16 / 9`, so it
-  // has to be reset here as well.
-  height: 4.75rem;
+  // A fixed strip, not an aspect ratio: the base rule declares an aspect ratio, so it is reset here.
+  // Doubled on purpose (was 4.75rem) to match the taller base cover at every breakpoint.
+  height: 9.5rem;
   aspect-ratio: auto;
 }
 

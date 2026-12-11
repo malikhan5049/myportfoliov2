@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ActiveService, getActiveService, isMicroserviceName } from './active-service';
+import { ActiveService, getActiveService, getServiceFromSearch, isMicroserviceName } from './active-service';
 
 describe('getActiveService', () => {
   it.each<[string, ActiveService]>([
@@ -28,6 +28,46 @@ describe('getActiveService', () => {
   it('is case-sensitive like the routes', () => {
     expect(getActiveService('/Payments')).toBe('gateway');
   });
+});
+
+describe('getActiveService with a docs service query param', () => {
+  it('resolves the docs service from the query string', () => {
+    expect(getActiveService('/admin/docs', '?service=blog')).toBe('blog');
+  });
+
+  it('falls back to the gateway without a service query param', () => {
+    expect(getActiveService('/admin/docs')).toBe('gateway');
+    expect(getActiveService('/admin/docs', '')).toBe('gateway');
+    expect(getActiveService('/admin/docs', null)).toBe('gateway');
+  });
+
+  it('ignores an unknown or empty service query param', () => {
+    expect(getActiveService('/admin/docs', '?service=unknown')).toBe('gateway');
+    expect(getActiveService('/admin/docs', '?service=')).toBe('gateway');
+    expect(getActiveService('/admin/docs', '?service=gateway')).toBe('gateway');
+  });
+
+  it('prefers the pathname service over the query param', () => {
+    expect(getActiveService('/blog', '?service=store')).toBe('blog');
+    expect(getActiveService('/', '?service=store')).toBe('store');
+  });
+});
+
+describe('getServiceFromSearch', () => {
+  it.each([
+    ['?service=blog', 'blog'],
+    ['?service=store&foo=bar', 'store'],
+    ['?foo=bar&service=payments', 'payments'],
+  ])('reads the service from %s', (search, expected) => {
+    expect(getServiceFromSearch(search)).toBe(expected);
+  });
+
+  it.each(['', '?', '?service=', '?service=unknown', '?service=gateway', '?service=%20blog%20', '?other=blog', null, undefined])(
+    'rejects %s',
+    search => {
+      expect(getServiceFromSearch(search)).toBeUndefined();
+    },
+  );
 });
 
 describe('isMicroserviceName', () => {

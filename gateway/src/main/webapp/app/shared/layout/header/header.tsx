@@ -3,7 +3,6 @@ import './header.scss';
 import React, { useEffect, useRef } from 'react';
 import { Nav } from 'react-bootstrap';
 import { Storage, Translate } from 'react-jhipster';
-import { useLocation } from 'react-router';
 
 import LoadingBar, { LoadingBarRef } from 'react-top-loading-bar';
 
@@ -12,7 +11,7 @@ import { setLocale } from 'app/shared/reducers/locale';
 import { AccountMenu, AdminMenu, EntitiesMenu, LocaleMenu, SettingsMenu } from '../menus';
 
 import { isMicroserviceName } from '../menus/active-service';
-import { useEntitiesScope } from '../menus/entities-scope';
+import { useServiceScope } from '../service-scope';
 
 import { Brand, Home } from './header-components';
 
@@ -36,24 +35,15 @@ const Header = (props: IHeaderProps) => {
   const loadingBarRef = useRef<LoadingBarRef>(null);
   const loadingCount = useAppSelector(state => state.loadingBar.count);
 
-  const { pathname } = useLocation();
-  // The entities and administration menus share one in-memory scope, so browsing a remote's entities
-  // from the gateway menu keeps gateway context even though the route is now a service route.
-  const { scope: menuScope, onMenuNavigation } = useEntitiesScope(pathname);
+  // The entities and administration menus share the tab's scope, so browsing a remote's entities from
+  // the gateway keeps gateway context even though the route is now a service route.
+  const menuScope = useServiceScope();
   const isServiceScope = menuScope !== 'gateway';
   // Inside a microfrontend the Home rail link returns to that service's landing page; gateway context
   // (including remote entities browsed from the gateway menu) keeps the gateway landing page.
   const homeTo = isServiceScope ? `/${menuScope}` : '/';
   // A microfrontend only owns the OpenAPI admin item, so hide its empty administration menu otherwise.
   const showAdminMenu = props.isAdmin && (!isServiceScope || props.isOpenAPIEnabled);
-
-  const handleEntitiesNavigation = (event: React.MouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    // Only links inside the entities flyout keep the scope; other rail items and dropdown toggles are ignored.
-    if (target.closest('#entity-menu a')) {
-      onMenuNavigation();
-    }
-  };
 
   useEffect(() => {
     if (loadingCount > 0) {
@@ -77,12 +67,12 @@ const Header = (props: IHeaderProps) => {
   /* jhipster-needle-add-element-to-menu - JHipster will add new menu items here */
 
   return (
-    <div id="app-header" onClickCapture={handleEntitiesNavigation}>
+    <div id="app-header">
       {renderDevRibbon()}
       <LoadingBar ref={loadingBarRef} className="loading-bar" color="#a855f7" />
       <nav data-cy="navbar" className="jh-sidebar">
         <div className="jh-sidebar-inner">
-          <Brand to={homeTo} titleKey={isServiceScope ? `global.service.${menuScope}` : 'global.title'} />
+          <Brand to={homeTo} titleKey={`global.service.${menuScope}`} />
           <Nav className="jh-sidebar-nav flex-column">
             <Home to={homeTo} end={!isServiceScope} />
             {props.isAuthenticated && <EntitiesMenu activeService={menuScope} />}

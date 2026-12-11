@@ -26,7 +26,7 @@ describe('AppCard compact density styles', () => {
 
   it('hides the meta line and fixes the cover height in compact', () => {
     expect(cardStyles).toMatch(/\.landing--compact \.app-card-meta\s*\{[^}]*display:\s*none/);
-    expect(cardStyles).toMatch(/\.landing--compact \.app-card-cover\s*\{[^}]*height:\s*4\.75rem/);
+    expect(cardStyles).toMatch(/\.landing--compact \.app-card-cover\s*\{[^}]*height:\s*9\.5rem/);
   });
 
   it('collapses the third tag onward and reveals the overflow chip in compact', () => {

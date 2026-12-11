@@ -547,4 +547,11 @@ describe('landing density styles', () => {
     );
     expect(landingStyles).not.toMatch(/--bs-gutter-y:\s*0\.5rem/);
   });
+
+  // react-infinite-scroll-component adds `.infinite-scroll-component__outerdiv` around the feed; the
+  // two-space indentation pins the rule one level deep, i.e. directly under `.landing`, so it cannot
+  // leak into any other feed that uses the same library.
+  it('gives the landing feed wrapper a 1rem top margin', () => {
+    expect(landingStyles).toMatch(/^ {2}\.infinite-scroll-component__outerdiv \{\n[^}]*margin-top: 1rem;/m);
+  });
 });

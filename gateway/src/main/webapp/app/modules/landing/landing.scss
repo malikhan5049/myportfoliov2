@@ -132,6 +132,12 @@
     --bs-gutter-y: 1.25rem;
   }
 
+  // The feed itself renders inside react-infinite-scroll-component's own wrapper div, which is a plain
+  // block with no spacing, so the grid butts straight against the toolbar above it without this margin.
+  .infinite-scroll-component__outerdiv {
+    margin-top: 1rem;
+  }
+
   &.landing--compact .landing-grid {
     --bs-gutter-x: 1rem;
     --bs-gutter-y: 1rem;

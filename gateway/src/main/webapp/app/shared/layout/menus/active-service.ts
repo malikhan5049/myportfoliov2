@@ -10,13 +10,33 @@ export type ActiveService = 'gateway' | MicroserviceName;
 export const MICROSERVICE_ROUTES: readonly MicroserviceName[] = ['blog', 'store', 'orders', 'payments'];
 
 /**
- * Resolve which application owns the current route. Only an exact first-segment match counts, so
- * `/paymentsx` and `/blogger` stay on the gateway. Anything not owned by a remote defaults to the gateway.
+ * Resolve which application owns the current route. An exact first-segment match wins, so `/paymentsx`
+ * and `/blogger` stay on the gateway. The API docs page is a single gateway route that keeps the
+ * owning remote in its query string (`/admin/docs?service=blog`), so the `service` search param is the
+ * fallback. Anything else defaults to the gateway.
  */
-export const getActiveService = (pathname: string): ActiveService => {
+export const getActiveService = (pathname: string, search?: string | null): ActiveService => {
   const [firstSegment] = pathname.split('/').filter(segment => segment.length > 0);
   const activeService = MICROSERVICE_ROUTES.find(service => service === firstSegment);
-  return activeService ?? 'gateway';
+  return activeService ?? getServiceFromSearch(search) ?? 'gateway';
+};
+
+/**
+ * Read the `service` query param from a router search string (`?service=blog`) and accept it only when
+ * it names one of the remote-owned routes. Malformed, empty and unknown values resolve to `undefined`.
+ */
+export const getServiceFromSearch = (search?: string | null): MicroserviceName | undefined => {
+  const match = /[?&]service=([^&]*)/.exec(search ?? '');
+  if (!match) {
+    return undefined;
+  }
+  let service: string;
+  try {
+    service = decodeURIComponent(match[1]);
+  } catch {
+    return undefined;
+  }
+  return isMicroserviceName(service) ? service : undefined;
 };
 
 /** True only for the four remote-owned route prefixes, for values that can also be absent or user-supplied. */

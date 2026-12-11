@@ -11,10 +11,12 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import AppShell from 'app/modules/landing/landing-shell';
 import AppRoutes from 'app/routes';
 import { hasAnyAuthority } from 'app/shared/auth/private-route';
+import DocumentTitle from 'app/shared/document-title/document-title';
 import ErrorBoundary from 'app/shared/error/error-boundary';
 import { Authority } from 'app/shared/jhipster/constants';
 import Footer from 'app/shared/layout/footer/footer';
 import Header from 'app/shared/layout/header/header';
+import { ServiceScopeProvider } from 'app/shared/layout/service-scope';
 import { getProfile } from 'app/shared/reducers/application-profile';
 import { getSession } from 'app/shared/reducers/authentication';
 
@@ -39,27 +41,30 @@ export const App = () => {
 
   return (
     <BrowserRouter basename={baseHref}>
-      <div className="app-container">
-        <ToastContainer position="top-right" className="toastify-container" toastClassName="toastify-toast" />
-        <ErrorBoundary>
-          <Header
-            isAuthenticated={isAuthenticated}
-            isAdmin={isAdmin}
-            currentLocale={currentLocale}
-            ribbonEnv={ribbonEnv}
-            isInProduction={isInProduction}
-            isOpenAPIEnabled={isOpenAPIEnabled}
-          />
-        </ErrorBoundary>
-        <div className="container-fluid view-container" id="app-view-container">
-          <AppShell>
-            <ErrorBoundary>
-              <AppRoutes />
-            </ErrorBoundary>
-          </AppShell>
-          <Footer />
+      <ServiceScopeProvider>
+        <DocumentTitle />
+        <div className="app-container">
+          <ToastContainer position="top-right" className="toastify-container" toastClassName="toastify-toast" />
+          <ErrorBoundary>
+            <Header
+              isAuthenticated={isAuthenticated}
+              isAdmin={isAdmin}
+              currentLocale={currentLocale}
+              ribbonEnv={ribbonEnv}
+              isInProduction={isInProduction}
+              isOpenAPIEnabled={isOpenAPIEnabled}
+            />
+          </ErrorBoundary>
+          <div className="container-fluid view-container" id="app-view-container">
+            <AppShell>
+              <ErrorBoundary>
+                <AppRoutes />
+              </ErrorBoundary>
+            </AppShell>
+            <Footer />
+          </div>
         </div>
-      </div>
+      </ServiceScopeProvider>
     </BrowserRouter>
   );
 };

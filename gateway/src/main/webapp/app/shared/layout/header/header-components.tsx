@@ -14,7 +14,7 @@ export const BrandIcon = props => (
   </div>
 );
 
-export const Brand = ({ to = '/', titleKey = 'global.title' }: { to?: string; titleKey?: string }) => (
+export const Brand = ({ to = '/', titleKey = 'global.service.gateway' }: { to?: string; titleKey?: string }) => (
   <OverlayTrigger
     placement="right"
     overlay={tooltipProps => (
