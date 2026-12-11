@@ -15,7 +15,7 @@ const year = new Date().getFullYear();
 const Footer = () => {
   return (
     <footer className="site-footer">
-      <Row className="site-footer-main gy-4 align-items-lg-center">
+      <Row className="site-footer-main gy-3 align-items-lg-center">
         <Col xs={12} lg={6}>
           <div className="site-footer-brand">
             <Link to="/" className="site-footer-logo" aria-label={translate('gatewayApp.footer.brand.name')}>

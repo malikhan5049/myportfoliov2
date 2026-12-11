@@ -92,6 +92,20 @@ rather than squeezed.
   year. One assertion may be added confirming the legal line renders inside the
   same section as the nav; no test restructure.
 
+## Recast after review: a thin bar
+
+The owner reviewed the first rendering and asked for the footer to be thinner, matching a
+reference strip rather than a two-line brand block. Ruling taken on their instruction:
+
+- One line of content: the mark shrinks to `1.5rem`, and the name and tagline sit on the same
+  baseline, separated by a CSS `·` at `xl` and up.
+- `.site-footer` padding becomes `0.75rem 0` with `margin-top: 1.25rem`; the row gutter drops from
+  `gy-4` to `gy-3`. Rendered height lands around 48px plus the border.
+- Between `lg` and `xl` the tagline is hidden (`display: none`) because the name, five links and the
+  legal line do not fit beside it; the name, nav and legal line all remain.
+- Below `lg` the identity stacks name over tagline again, nav and legal stack under it, and the
+  separator dots are absent.
+
 ## Left to the builder
 
 - Exact spacing/gap values, and whether alignment uses Bootstrap utilities or

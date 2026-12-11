@@ -1,44 +1,65 @@
 .site-footer {
-  margin: 1.5rem 0.5rem 0;
-  padding: 1.5rem 0 1rem;
+  // A thin single bar: the padding is the only height above and below the one line of content.
+  margin: 1.25rem 0.5rem 0;
+  padding: 0.75rem 0;
   border-top: 1px solid var(--bs-border-color);
   color: var(--bs-secondary-color);
   font-size: 0.875rem;
 
   .site-footer-brand {
     display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
+    align-items: center;
+    gap: 0.625rem;
   }
 
   .site-footer-logo {
     // Scoped so the shared rail logo sizing does not leak into the footer.
     .brand-icon img {
-      width: 2rem;
-      height: 2rem;
+      width: 1.5rem;
+      height: 1.5rem;
       object-fit: contain;
     }
   }
 
+  // Stacked name over tagline below lg, one line from lg up.
+  .site-footer-identity {
+    display: flex;
+    flex-direction: column;
+  }
+
   .site-footer-name {
-    margin-bottom: 0.125rem;
+    margin-bottom: 0;
     color: var(--bs-body-color);
+    font-size: 0.9375rem;
     font-weight: 600;
+    line-height: 1.25;
   }
 
   .site-footer-tagline {
     margin-bottom: 0;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+
+  // Holds the nav and the legal line so they share one row at lg and stack below it.
+  .site-footer-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem 1rem;
   }
 
   .site-footer-nav {
     display: flex;
+    flex: 1 1 100%;
     justify-content: flex-start;
   }
 
   .site-footer-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1rem;
+    gap: 0.25rem 1.25rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -60,16 +81,50 @@
   .site-footer-legal {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-    margin-top: 1.25rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--bs-border-color);
+    align-items: baseline;
+    font-size: 0.8125rem;
   }
 
+  // One row at lg and up: nav, a vertical hairline, then the legal line, right-aligned. Below lg the
+  // group stacks (nav, then legal) with no rule and no separator dots.
   @media (min-width: 992px) {
-    .site-footer-nav {
+    .site-footer-right {
       justify-content: flex-end;
+    }
+
+    .site-footer-nav {
+      flex: 0 1 auto;
+    }
+
+    .site-footer-identity {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 0.5rem;
+    }
+
+    .site-footer-tagline::before {
+      content: '·';
+      margin-right: 0.5rem;
+    }
+
+    .site-footer-legal {
+      gap: 0 0.25rem;
+      padding-left: 1rem;
+      border-left: 1px solid var(--bs-border-color);
+    }
+
+    .site-footer-rights::before {
+      content: '·';
+      margin-right: 0.15rem;
+    }
+  }
+
+  // The name, five links and the legal line do not fit on one line between lg and xl, so the tagline
+  // drops out there rather than forcing the bar to wrap into a second line.
+  @media (min-width: 992px) and (max-width: 1199.98px) {
+    .site-footer-tagline {
+      display: none;
     }
   }
 }
