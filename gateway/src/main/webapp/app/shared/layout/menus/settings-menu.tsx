@@ -1,8 +1,10 @@
 import React from 'react';
 import { Dropdown } from 'react-bootstrap';
 import { Translate, translate } from 'react-jhipster';
+import { useLocation } from 'react-router';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
+import { resolvePostLoginTarget, storePostLoginTarget } from 'app/shared/auth/post-login-target';
 import { useTheme } from 'app/shared/theme/theme';
 
 import { NavDropdown } from './menu-components';
@@ -16,6 +18,7 @@ const themeOptions = [
 
 export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
   const { theme, setTheme } = useTheme();
+  const { pathname } = useLocation();
 
   return (
     <NavDropdown icon="cog" name={translate('global.menu.settings.main')} id="settings-menu" data-cy="settingsMenu">
@@ -43,7 +46,14 @@ export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
       {props.isAuthenticated && (
         <>
           <Dropdown.Divider />
-          <MenuItem icon="sign-out-alt" to="/logout" data-cy="logout">
+          <MenuItem
+            icon="sign-out-alt"
+            to="/logout"
+            data-cy="logout"
+            // Capture the origin route before the router moves to `/logout`; Keycloak returns to
+            // `/` after the end-session, so this is the only chance to remember the microfrontend.
+            onClick={() => storePostLoginTarget(resolvePostLoginTarget(pathname))}
+          >
             <Translate contentKey="global.menu.account.logout">Sign out</Translate>
           </MenuItem>
         </>

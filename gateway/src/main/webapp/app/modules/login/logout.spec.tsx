@@ -23,15 +23,15 @@ vi.mock('app/config/store', () => ({
     selector({ authentication: authState.current }),
 }));
 
-const createLocationStub = (pathname: string) => {
+const createLocationStub = () => {
   let navigatedTo: string | undefined;
   return {
     stub: {
       origin: 'http://localhost:9000',
-      pathname,
+      pathname: '/logout',
       search: '',
       get href() {
-        return navigatedTo ?? `http://localhost:9000${pathname}`;
+        return navigatedTo ?? 'http://localhost:9000/logout';
       },
       set href(value: string) {
         navigatedTo = value;
@@ -42,12 +42,17 @@ const createLocationStub = (pathname: string) => {
 };
 
 describe('logout', () => {
+  let locationStub: ReturnType<typeof createLocationStub>;
+
   beforeEach(() => {
     sessionStorage.clear();
+    dispatchMock.mockClear();
     authState.current = {
       logoutUrl: 'https://keycloak.example/realms/jhipster/protocol/openid-connect/logout',
       isAuthenticated: true,
     };
+    locationStub = createLocationStub();
+    vi.stubGlobal('location', locationStub.stub);
   });
 
   afterEach(() => {
@@ -56,37 +61,29 @@ describe('logout', () => {
     vi.unstubAllGlobals();
   });
 
-  const renderLogoutAt = (pathname: string) => {
-    const location = createLocationStub(pathname);
-    vi.stubGlobal('location', location.stub);
+  it('dispatches the logout action', () => {
     render(<Logout />);
-    return location;
-  };
 
-  it.each([
-    ['/payments/7', '/payments'],
-    ['/blog/post', '/blog'],
-    ['/store/products', '/store'],
-    ['/orders/3', '/orders'],
-    ['/', '/'],
-    ['/admin/metrics', '/admin/metrics'],
-  ])('stores the post-login target when signing out from %s', (pathname, expected) => {
-    renderLogoutAt(pathname);
-
-    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe(expected);
+    expect(dispatchMock).toHaveBeenCalled();
   });
 
-  it.each(['/logout', '/sign-in'])('does not overwrite the stored target when signing out from %s', pathname => {
-    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/payments');
+  it('navigates to the Keycloak end-session URL', () => {
+    render(<Logout />);
 
-    renderLogoutAt(pathname);
-
-    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments');
+    expect(locationStub.navigatedTo()).toBe(authState.current.logoutUrl);
   });
 
-  it('still navigates to the Keycloak end-session URL', () => {
-    const location = renderLogoutAt('/payments/7');
+  it('falls back to the gateway root when there is no logout URL and the user is logged out', () => {
+    authState.current = { logoutUrl: undefined, isAuthenticated: false };
 
-    expect(location.navigatedTo()).toBe(authState.current.logoutUrl);
+    render(<Logout />);
+
+    expect(locationStub.navigatedTo()).toBe('/');
+  });
+
+  it('does not capture a post-login target itself', () => {
+    render(<Logout />);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
   });
 });

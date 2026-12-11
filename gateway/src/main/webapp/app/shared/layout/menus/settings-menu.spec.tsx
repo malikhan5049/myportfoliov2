@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { TranslatorContext } from 'react-jhipster';
 
+import { POST_LOGIN_TARGET_KEY } from 'app/shared/auth/post-login-target';
 import { THEME_COOKIE_NAME, ThemeProvider } from 'app/shared/theme/theme';
 
 import { SettingsMenu } from './settings-menu';
@@ -13,19 +14,34 @@ const clearThemeCookie = () => {
   document.cookie = `${THEME_COOKIE_NAME}=; Max-Age=0; Path=/`;
 };
 
-const renderSettingsMenu = (props = {}) => {
+const LocationProbe = () => {
+  const { pathname } = useLocation();
+  return <div data-cy="pathname">{pathname}</div>;
+};
+
+const renderSettingsMenu = (props = {}, initialPath = '/') => {
   clearThemeCookie();
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialPath]}>
       <ThemeProvider>
         <SettingsMenu {...props} />
       </ThemeProvider>
+      <Routes>
+        <Route path="*" element={<LocationProbe />} />
+      </Routes>
     </MemoryRouter>,
   );
 };
 
+const clickSignOut = (container: HTMLElement) => {
+  const logout = container.querySelector('[data-cy="logout"]');
+  expect(logout).not.toBeNull();
+  fireEvent.click(logout!);
+};
+
 describe('SettingsMenu', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     TranslatorContext.setDefaultLocale('en');
     TranslatorContext.setLocale('en');
     TranslatorContext.registerTranslations('en', {
@@ -49,6 +65,7 @@ describe('SettingsMenu', () => {
     vi.restoreAllMocks();
     document.documentElement.removeAttribute('data-bs-theme');
     clearThemeCookie();
+    sessionStorage.clear();
   });
 
   it('renders the settings rail item', () => {
@@ -93,5 +110,40 @@ describe('SettingsMenu', () => {
   it('does not render the sign out item when unauthenticated', () => {
     const { container } = renderSettingsMenu({ isAuthenticated: false });
     expect(container.querySelector('[data-cy="logout"]')).toBeNull();
+  });
+
+  it('stores the payments landing page when signing out from /payments/7', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/payments/7');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments');
+  });
+
+  it('stores the blog landing page when signing out from /blog/post', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/blog/post');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/blog');
+  });
+
+  it('captures the origin route at click time, before the router moves to /logout', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/payments/7');
+
+    clickSignOut(container);
+
+    // The click still navigates to the logout route...
+    expect(container.querySelector('[data-cy="pathname"]')!.textContent).toBe('/logout');
+    // ...so the target must have been captured before that navigation, not read afterwards.
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments');
+  });
+
+  it('stores the gateway root when signing out from the landing page', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/');
   });
 });

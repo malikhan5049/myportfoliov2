@@ -25,7 +25,11 @@ export const PostLoginRedirect = () => {
 
     const currentLocation = `${window.location.pathname}${window.location.search}`;
     if (target !== currentLocation) {
-      navigate(target, { replace: true });
+      try {
+        navigate(target, { replace: true });
+      } catch {
+        // A malformed target must never surface as an uncaught router error; the landing page stays.
+      }
     }
   }, [navigate]);
 
