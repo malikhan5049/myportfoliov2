@@ -2,18 +2,54 @@ import './footer.scss';
 
 import React from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { Translate } from 'react-jhipster';
+import { Translate, translate } from 'react-jhipster';
+import { NavLink as Link } from 'react-router';
 
-const Footer = () => (
-  <div className="footer page-content">
-    <Row>
-      <Col md="12">
-        <p>
-          <Translate contentKey="footer">Your footer</Translate>
-        </p>
-      </Col>
-    </Row>
-  </div>
-);
+import { MICROSERVICE_ROUTES } from 'app/shared/layout/menus/active-service';
+import { BrandIcon } from 'app/shared/layout/header/header-components';
+
+const Footer = () => {
+  const year = new Date().getFullYear();
+
+  return (
+    <footer className="site-footer">
+      <Row className="site-footer-main gy-4">
+        <Col xs={12} lg={6}>
+          <div className="site-footer-brand">
+            <Link to="/" className="site-footer-logo" aria-label={translate('gatewayApp.footer.brand.name')}>
+              <BrandIcon />
+            </Link>
+            <div className="site-footer-identity">
+              <p className="site-footer-name">{translate('gatewayApp.footer.brand.name')}</p>
+              <p className="site-footer-tagline">{translate('gatewayApp.footer.brand.tagline')}</p>
+            </div>
+          </div>
+        </Col>
+        <Col xs={12} lg={6}>
+          <nav className="site-footer-nav" aria-label={translate('gatewayApp.footer.nav.label')}>
+            <ul className="site-footer-links">
+              <li>
+                <Link to="/" end className="site-footer-link">
+                  <Translate contentKey="global.menu.home">Home</Translate>
+                </Link>
+              </li>
+              {MICROSERVICE_ROUTES.map(service => (
+                <li key={service}>
+                  <Link to={`/${service}`} className="site-footer-link">
+                    <Translate contentKey={`global.service.${service}`}>{service}</Translate>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </Col>
+      </Row>
+      <div className="site-footer-legal">
+        <span className="site-footer-copyright">{translate('gatewayApp.footer.legal.copyright', { year })}</span>
+        <span className="site-footer-rights">{translate('gatewayApp.footer.legal.rights')}</span>
+      </div>
+    </footer>
+  );
+};
 
 export default Footer;

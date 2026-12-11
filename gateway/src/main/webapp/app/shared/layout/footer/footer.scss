@@ -1,3 +1,75 @@
-.footer {
-  height: 50px;
+.site-footer {
+  margin-top: 1.5rem;
+  padding: 1.5rem 0 1rem;
+  border-top: 1px solid var(--bs-border-color);
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+
+  .site-footer-brand {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .site-footer-logo {
+    // Scoped so the shared rail logo sizing does not leak into the footer.
+    .brand-icon img {
+      width: 2rem;
+      height: 2rem;
+      object-fit: contain;
+    }
+  }
+
+  .site-footer-name {
+    margin-bottom: 0.125rem;
+    color: var(--bs-body-color);
+    font-weight: 600;
+  }
+
+  .site-footer-tagline {
+    margin-bottom: 0;
+  }
+
+  .site-footer-nav {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .site-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-footer-link {
+    display: inline-block;
+    padding: 0.125rem 0;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--bs-link-hover-color);
+      text-decoration: underline;
+    }
+  }
+
+  .site-footer-legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-top: 1.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--bs-border-color);
+  }
+
+  @media (min-width: 992px) {
+    .site-footer-nav {
+      justify-content: flex-end;
+    }
+  }
 }

@@ -2,6 +2,7 @@
   "global": {
     "title": "Gateway",
     "service": {
+      "gateway": "Gateway",
       "blog": "Blog",
       "store": "Store",
       "orders": "Orders",
@@ -159,5 +160,19 @@
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
     }
   },
-  "footer": "This is your footer"
+  "gatewayApp": {
+    "footer": {
+      "brand": {
+        "name": "Muhammad Ali Khan",
+        "tagline": "Building and shipping software end to end."
+      },
+      "nav": {
+        "label": "Explore"
+      },
+      "legal": {
+        "copyright": "© {{ year }} Muhammad Ali Khan",
+        "rights": "All rights reserved"
+      }
+    }
+  }
 }
