@@ -1,0 +1,344 @@
+# My Finance Guy (MFG) — Design
+
+**Date:** 2026-12-12
+**Status:** Draft for approval
+**Scope:** A new `mfg` application in the monorepo, its gateway-resident microfrontend, and the first release built on it.
+**Author's note:** This document records a product conversation, not just an implementation. The product decisions below were made with the owner in that conversation; the engineering decisions that were mine to make are marked **Call**.
+
+## Intent
+
+MFG is a finance companion for households in Saudi Arabia. You tell it your minimal financial picture — what you earn, what you hold, what you owe — and it tells you the cheapest sane way to spend, save or invest what you have.
+
+The first release proves **one query completely** rather than sketching five:
+
+> "I'm out with my family. What's the best offer I can actually use right now, and should I buy today or wait?"
+
+That query was chosen because it is the only one that needs _all_ of the product: the user's cards (to know what they qualify for), their money (to know what fits), their location (to know what's near), a calendar (to know when to wait), and their history (to know what they'd actually use). If MFG can answer it end to end, the foundation is real.
+
+The day-out query is **one of the finance guy's queries, not the product.** The finance spine — cards, budget envelope, savings ledger — must stay visible in v1 so the product reads as a financial companion rather than a deals app.
+
+**Why this wedge.** Card-offer catalogues already exist and are well built: BetaqaMax (≈2,500 card offers across 36 GCC banks, "add your cards, see what you can use"), Bonokey and Bankkie (credit-card, loan, mortgage and SME-financing comparison). Price-history-in-Saudi also exists: Kanbkam, Beseyat, TechSALE, SaudiPrice. What none of them does is the _moment_: where you are now, what you were about to buy anyway, which of your cards unlocks it, whether waiting is worth it, and a record of what you actually saved. The moat is not the offer list — it is the commitment-and-savings ledger, which gets more valuable the longer the user owns it.
+
+## Goals
+
+### G1 — Moment discovery
+
+- User opens the app, states intent in two taps (`Eat · Fun · Shop`, plus an optional "just show me the best" and a free-text refine for "steakhouse", "gift", "tyre").
+- Results are offers near the user, ordered by a fit score, not by discount percentage alone.
+- Each result shows: brand, branch distance, price and original price, condition (**new / refurbished / used**), the membership or card it requires, and the time window it is valid.
+- Offer detail adds: branch address, opening hours, map, website, phone, app deep link, the eligibility rule spelled out ("needs any SNB credit card, Sunday to Wednesday"), and `verified 2 days ago`.
+- Filters: category, distance, price band, condition, "only offers my cards unlock", "open now", "valid tonight".
+
+### G2 — Timing answer
+
+- Every offer answers **now or later**, with a reason and a confidence level.
+- Signals, in order of availability: the Saudi sale calendar (White Friday, Founding Day, National Day, Ramadan/Eid, back-to-school, year-end), the offer's own recurrence (weekday-only, happy hour), then — only where it exists — observed price history.
+- A low-confidence answer says so ("usually drops in the last week of November; no price history yet").
+- Never invent price history. Never present a synthetic series as real.
+
+### G3 — Commitments and the savings ledger
+
+- A user can _commit_: plan tonight (hours), an occasion (days), or watch an item (months). Browsing creates nothing.
+- Commitments resolve to **at most one offer each** — which is what prevents double counting.
+- Confirmation is asked only of someone who committed, and only when they are already in the app for another reason ("last night — did you end up at Steakhouse?").
+- The ledger reports **saved so far**, split into `verified` (affiliate postback or partner redemption), `self-reported` (user confirmed), and never `potential` inside the claimed figure.
+
+### G4 — Budget envelope
+
+- One optional number: what this household can spend on going out this month.
+- The plan screen shows planned spend against it ("SAR 410 of 800 · 390 left").
+- Framed as a plan, never as a record of their real spending. MFG cannot see their transactions and must not imply it can.
+
+### G5 — Calendar
+
+- A month view combining three things: the sale calendar, recurring offers on their weekdays, dated offers and events, and **the user's own planned occasions**.
+- Filtered to the user's cards and city by default.
+- This is the surface where "wait until..." lives, and where the deferred watchlist will attach.
+
+### G6 — Bilingual and installable
+
+- Arabic and English from day one, full RTL, no hardcoded strings.
+- Installable PWA. Browsing tolerates a bad connection; the last result set and map tiles are cached.
+
+### G7 — Honest by construction
+
+- Every offer row carries `sourceUrl` and `lastVerifiedAt`; nothing reaches a user without both.
+- Demo data is marked as demo data in the row, not with a watermark.
+- No card number, expiry or CVV, ever.
+
+## Non-goals (v1)
+
+Recorded so they stop being re-litigated:
+
+1. **Watchlist / considered purchases** — price tracking, alerts and best-time-to-buy for phones, laptops, cars. Needs first-party price history; v1 ships the schema and the calendar.
+2. **Business self-serve listing portal** — the demo shows a seeded catalogue and a walkthrough of the flow.
+3. **Partner redemption verification** — QR or code at the till.
+4. **Subscription billing** — metering and entitlements ship; checkout does not.
+5. **Open banking / real card detection** — dropped permanently by design, not deferred.
+6. **Payments and checkout** — MFG redirects to the merchant; it never transacts.
+7. **Investment, card and loan recommendations** — the regulated surface. Even long term it stays "compare and educate".
+8. **Consumables** — groceries, fuel, pharmacy.
+9. **Receipt OCR** — rejected: taxes the user to fill our database.
+10. **Route/corridor search** — v1 is radius; "on the way home" is v1.5.
+11. **Conversational AI answers** — v1 answers are computed from data, not generated. See D9.
+12. **Push notifications**, beyond the one confirmation prompt delivered on next open.
+
+## Anti-goals
+
+These make the product a failure even if the code works:
+
+- A savings number computed from clicks. One loose claim poisons the ledger.
+- A paywall in front of the core browsing experience.
+- A map-first UI that bills a map load every time the app opens.
+- Storing payment credentials or asking for bank logins.
+- Presenting a large discount as "the best offer" when it requires a card the user doesn't hold.
+- Generating an entity from a JDL instead of the entity sub-generator (repo rule).
+- Adding a second gateway — the UI is a federation remote.
+- Copy hardcoded in components; every string goes through i18n.
+
+## Constraints
+
+- **Repo conventions** (from root `AGENTS.md`): reactive Spring WebFlux, Gradle, OAuth2 via Keycloak, Consul discovery, React client, Vitest for unit tests, Cypress for e2e, generated layers produced by generators rather than by hand.
+- **Ports**: 8085 backend, 9005 webapp dev — the next free pair after `payments` (8084/9004). Add to `kill:all`.
+- **PostGIS is not in the stock JHipster Postgres container.** The `mfg` datasource needs a `postgis/postgis` image in `src/main/docker/`.
+- **A PWA cannot track location in the background.** The browser only reports position while the app is open. "Along my route" therefore means _a route the user named_, not passive tracking.
+- **iOS web push requires the PWA to be installed.** Confirmations therefore default to the next app open, not a notification.
+- **JHipster 9.4.0 generates no PWA support** — verified: `jhipsterVersion` is `9.4.0` in `gateway/.yo-rc.json`, and `pwa` appears nowhere in `node_modules/generator-jhipster/dist`. There is no `pwa` key in JDL either. PWA is a post-generation `vite-plugin-pwa` addition.
+- **PDPL** applies to the financial profile: minimum collection, purpose limitation, deletion on request, and explicit consent for location.
+- **mada** is mandatory for later billing and is not supported by Stripe; **ZATCA** e-invoicing applies to B2C subscriptions; prices include 15% VAT.
+- **Offer data has no open API in KSA.** Coverage comes from affiliate feeds, partner agreements, card-network publisher programmes, or curated public sources.
+
+## Approaches considered
+
+### Where it is built
+
+1. **New JHipster app in the monorepo.** Chosen. React is already the repo's client, and the JHipster client brings i18n, RTL and OAuth2 plumbing that would otherwise be hand-built. Coherence with the fleet, CI and deployment come free.
+2. **Standalone PWA + separate backend.** Fastest to a demo, but a second auth system, a second CI, and a migration the owner would resent later.
+3. **Portfolio app with a purpose-built frontend.** Rejected once the React correction landed: its only advantage was avoiding an Angular client that the repo does not use.
+
+### How offer data is sourced
+
+Ranked best-to-worst; v1 uses a mix with a fixed order rather than one source.
+
+1. **Card-network publisher programmes** — Visa Offers Network, Mastercard's offers content platform. Structured, legal, publisher-facing. Slow to approve, thin KSA coverage today. Apply now, in parallel.
+2. **Affiliate publisher feeds** — ArabClicks, Admitad (215 KSA programmes), ArabyAds. Instant, legal, machine-readable, and they pay commission. Product discounts, not card-gated offers.
+3. **Merchant and POS partnerships** — direct, or via delivery middleware. The only route that yields branch-level, time-windowed truth for dining.
+4. **Deal-marketplace partnerships** — aggregator-to-aggregator.
+5. **Commercial data vendors** — structured delivery/price feeds. Acceptable for realistic demo data if labelled.
+6. **Crawling and curating** — last resort. Brittle, legally grey, hundreds of hours a year. Never the foundation.
+
+### How timing is computed
+
+- **Calendar-first** (chosen): sale seasons plus each offer's own recurrence. Shippable on day one, honest, no price data needed.
+- **Price-history-first** (rejected for v1): the honest version needs months of first-party observation; the licensed version does not exist for `amazon.sa` at all — Keepa covers 11 marketplaces and camelcamelcamel 8, neither includes Saudi Arabia.
+
+### How purchases are confirmed
+
+- **Ask everyone** (rejected): interrogates window shoppers, who never bought anything and cannot answer.
+- **Infer from clicks** (rejected): frictionless and dishonest.
+- **Receipt OCR** (rejected for v1): an entire product of its own.
+- **Commitment-only** (chosen): the question is asked only of someone who declared intent, and only when they reopen the app.
+
+### Map provider
+
+- **Google Maps** (rejected as default): best Arabic place search, `$7` per 1,000 dynamic map loads after 10,000 free, with volume bands. Fine at 1,000 users (~$0–70/month), painful at 10,000 (~$1,190/month).
+- **MapLibre + MapTiler** (chosen): `$30/month` for 25,000 sessions, better PWA citizenship because vector tiles cache, no per-load lock-in.
+- **Google Places behind a one-file adapter**: used only where Arabic place search quality is visibly worse, and cached hard — one lookup per merchant branch, refreshed quarterly, never per request.
+
+## Decisions
+
+### D1 — Shape in the monorepo
+
+`mfg` is a **microservice with a front-end**, registered as a federation remote in the gateway. Not a gateway. App config (written to `mfg/mfg.jdl` at generation time, then never regenerated): `applicationType microservice`, `reactive true`, `authenticationType oauth2`, `buildTool gradle`, `clientFramework react`, `databaseType sql`, `prodDatabaseType postgresql`, `enableHibernateCache false` (R2DBC, not JPA — the flag is meaningless here), `serviceDiscoveryType consul`, `serverPort 8085`, `testFrameworks [cypress]`, `languages [ar, en]`.
+
+Entities are **not** in that JDL. Per repo rule, each entity is added with the entity sub-generator using the generator's needles.
+
+Gateway wiring is the documented convergence work: `routes.tsx`, `menus/entities.tsx`, `typings.d.ts`, and the federation contract spec.
+
+### D2 — Storage
+
+**PostgreSQL + PostGIS.** No `JSONB` in v1 — that was speculative flexibility, and every attribute the offer model actually needs is now an explicit field. Adding a column later is cheaper than diverging from the generator now.
+
+Reasoning, in order: the ledger needs exact money (`NUMERIC`, not floating point); the graph of offer → eligibility → commitment → savings is relational and the audit question "why does it say SAR 1,240" must be a join; radius and corridor queries want `ST_DWithin`.
+
+**How spatial data survives a generator-owned schema.** The entity sub-generator has no geography field type, so `Branch` is generated with `latitude` and `longitude` as plain decimal fields — no hand-written column inside a generated layer. Distance and radius are resolved in a custom repository using `ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)`, and a Liquibase changeset adds a functional GiST index over that expression. The repo's generator rule stays intact and regenerating an entity cannot destroy the spatial model.
+
+`enableHibernateCache: false` follows from R2DBC, not from a performance judgement.
+
+### D3 — The domain model
+
+Thirteen entities in v1. Names are the generator's; fields are the design.
+
+| Entity                | Purpose                             | Key fields                                                                                                                                                                                         |
+| --------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CardProduct`         | A card as a product, not an account | issuer, name, network, type (credit/debit/prepaid/charge), tier, imageUrl                                                                                                                          |
+| `UserCard`            | Which products a household holds    | userKey, cardProduct, label ("mine", "husband's")                                                                                                                                                  |
+| `Merchant`            | The brand                           | nameEn, nameAr, slug, category, logo, website, phone, appUrl                                                                                                                                       |
+| `Branch`              | A physical location                 | merchant, addressEn, addressAr, city, latitude, longitude, placeId, hours, verifiedAt                                                                                                              |
+| `Offer`               | The commercial claim                | merchant, branch (null = national), titleEn/Ar, summaryEn/Ar, category, condition, price, originalPrice, currency, externalId, status, sourceTier, sourceUrl, lastVerifiedAt, confidence, deepLink |
+| `OfferWindow`         | When it is valid                    | offer, validFrom, validTo, daysOfWeek[], startTime, endTime, timezone                                                                                                                              |
+| `EligibilityRule`     | What unlocks it                     | offer, kind (CARD/PROGRAMME/NONE), cardProduct?, programme?, textEn/Ar                                                                                                                             |
+| `MembershipProgramme` | Non-card memberships                | name (Entertainer, Qitaf), price, renewalPeriod, affiliateUrl                                                                                                                                      |
+| `Commitment`          | Declared intent                     | userKey, kind (PLAN/OCCASION/WATCH), status, startsAt, deadline, city, budgetAmount                                                                                                                |
+| `CommitmentItem`      | One resolved line of intent         | commitment, offer, plannedAmount, outcome, resolvedAt                                                                                                                                              |
+| `SavingsEvent`        | The ledger                          | userKey, commitmentItem, offer, amount, grade (VERIFIED/SELF_REPORTED), evidenceRef, occurredAt                                                                                                    |
+| `BudgetEnvelope`      | The month                           | userKey, category, periodStart, periodEnd, amount                                                                                                                                                  |
+| `SaleSeason`          | Editorial calendar                  | key (white-friday, founding-day, national-day, ramadan), nameEn/Ar, startDate, endDate, region                                                                                                     |
+
+Supporting, also v1: `PreferenceSignal` (category/merchant/attribute weights, written by chip taps and confirmations), `UsageEvent` (feature, costUnits, occurredAt).
+
+Two model rules that matter more than the rest:
+
+- **A `CommitmentItem` resolves at most once**, to at most one offer. Every savings figure is a sum over resolved items, so the number is reproducible.
+- **`SavingsEvent.grade` is immutable.** An estimate can be upgraded to verified by an affiliate postback; nothing is ever downgraded silently.
+
+### D4 — Radius
+
+The owner's stated figure was 50 km. **Call:** default to **10 km**, with 50 km as the maximum the user can set. A 50 km radius from a mall in Riyadh is most of the city, which makes "near me" meaningless and the fit score uncomputable. 50 km stays as the ceiling, and as the default for the calendar's city filter.
+
+### D5 — Intent capture
+
+Chips plus optional free text, as decided. The chip tap is also a preference signal — the cheapest personalisation data in the product.
+
+### D6 — Identity, the anonymous surface, and the merge
+
+**Anonymous-first.** Location, chips and offer browsing work with no account. The account is created at the first commitment (a plan, an occasion, a watch) — the first moment there is something worth keeping.
+
+**The anonymous API surface is a deliberate departure from the rest of the fleet**, where every `/api/**` call answers 401 without a bearer token. `mfg` exposes these as public GETs, at both the gateway route and the service security config: offer search, offer detail, card catalogue, sale seasons, and the eligibility and window data those render. Nothing under commitments, savings or envelopes is public, and anonymous writes do not exist.
+
+**What the client sends with each anonymous query**: latitude/longitude, the card product ids it holds, and the optional envelope amount. The server scores with the same algorithm it uses for a signed-in user; an anonymous visitor simply has empty preference weights and no history. Nothing about an anonymous visitor is persisted server-side, and the public endpoints are rate-limited per IP — which is also the cost-control mechanism.
+
+**`userKey`** is a plain column holding the Keycloak `sub` claim for signed-in users, and an opaque device uuid for anonymous ones, prefixed `anon:`. It is **not** a relationship to the generator's shared `User` entity: `userKey` scopes rows inside this service, and coupling thirteen entities to a global user table buys nothing and costs a cross-service join.
+
+**The merge on first login** is one idempotent endpoint: `POST /api/identity/merge {anonKey}` re-keys `Commitment`, `CommitmentItem` (by cascade), `BudgetEnvelope`, `UserCard`, `PreferenceSignal` and `UsageEvent` from `anon:<uuid>` to `<sub>`, then tombstones the anonymous key so a replay is a no-op. `SavingsEvent` rows are re-keyed, never merged — they are immutable facts. Conflicts follow _server rows win, anonymous rows are attached, nothing is summed_: a user who already has an envelope on the server keeps it, and the anonymous envelope is closed at its `periodEnd`. A second device starts a fresh anonymous session and merges on login the same way.
+
+**An abandoned login loses nothing.** Draft state is device-local and keyed to the anonymous id, so returning to the app resumes where the redirect left off. The MFG realm's self-registration setting is part of this branch's Keycloak configuration, not an assumption.
+
+### D7 — Data tiers and the hard rule
+
+`Offer.sourceTier` is one of `SEED | AFFILIATE | PARTNER | CARD_NETWORK`.
+
+**v1 ships a working importer, not four adapters.** One `SourceAdapter` interface (`fetch() → OfferDraft[]`), one implementation that reads a CSV or JSON file, and one run trigger: an admin-only endpoint plus a Gradle-callable entry point — never a schedule. The affiliate, partner and card-network adapters are written against the same interface when their accounts exist. This is deliberately an operable path rather than a Liquibase fixture, because a fixture never exercises the pipeline that production will run.
+
+**Dedupe and withdrawal.** `Offer.externalId` is the stable key within a source, and a unique constraint on `(sourceTier, externalId)` makes re-ingestion an upsert. `sourceUrl` alone is not a key — merchant URLs change, and one page can carry many offers. Nothing is deleted: an offer missing from a new run becomes `status = WITHDRAWN`, and a passed `validTo` renders as `EXPIRED`. `SavingsEvent` rows keep pointing at the offer they resolved on, which is why withdrawal cannot mean deletion.
+
+**The rule: no offer is servable without `sourceUrl` and `lastVerifiedAt`.** Everything else about sourcing is negotiable.
+
+Demo policy: 250–400 curated offers across Riyadh, Jeddah and Dammam, drawn from real public sources, attributed, dated, and marked `SEED`. Two demo accounts: a **cold** account proving onboarding, and a **warm** account ("Sara, Riyadh, family of four, six months of history") whose `SavingsEvent` rows were written through the same path a real user would use.
+
+### D8 — Timing engine
+
+A signal ladder, each rung carrying a confidence:
+
+| Rung           | Source                                   | Confidence |
+| -------------- | ---------------------------------------- | ---------- |
+| Sale season    | `SaleSeason` editorial data              | high       |
+| Recurrence     | `OfferWindow`                            | high       |
+| Observed price | first-party history, when ≥90 days exist | high       |
+
+GASTAT's CPI is deliberately **not** a rung. A national monthly index says nothing about whether to buy a phone this weekend; it was drafted here, the reviewer caught the inconsistency with G2, and it does not survive. It returns only if a specific question it answers appears.
+
+The answer format is fixed: `buy now` / `wait until <date>` / `unknown`, plus a one-line reason and a confidence. `unknown` is a legitimate answer and must be rendered.
+
+### D9 — Answer surface, not a chatbot
+
+**Call:** v1's "Ask" is a structured entry point, not free-form generation. It captures intent and answers from computed data ("this fits your month", "cheaper at 7pm", "you qualify"). A conversational layer needs an LLM, guardrails against hallucinated financial claims, and a compliance story; that is v1.5, and it is the right ambition — just not the foundation.
+
+### D10 — Subscription seam
+
+Meter now, bill later.
+
+- **Free and unmetered**: list browsing, offer detail, the ledger.
+- **Metered**: the expensive verbs — `map_session`, `place_search`, `route_search`, `concierge_answer`. Each is a `UsageEvent` with a cost weight.
+- `QuotaPolicy` is configuration, not code: per feature, per period, per plan.
+- **v1 defaults**, all tunable without a deploy: `map_session` 120/month, `place_search` 60/month, `route_search` 20/month. `concierge_answer` has no v1 quota because the feature does not exist yet. A confirmed redemption earns 5 `map_session` and 2 `route_search` credits, capped at twice the monthly allowance. Anonymous visitors are metered against their device key with the same defaults.
+- `Entitlement` resolves plan + remaining quota + earned credit into "what may this user do now".
+- **Confirmed redemptions earn usage credit.** This reuses the ledger's confirmation step as the currency, rewards closing the loop honestly, and makes "more purchases → more quota" true without incentivising spending.
+- Exhaustion degrades gracefully to the cheaper surface ("today's route searches are used — here's the list"), never a hard wall.
+- No billing code in v1. When it lands: mada-capable gateway (Moyasar / Tap / HyperPay / PayTabs), ZATCA invoice, 15% VAT, web checkout (PWA means no app-store IAP obligation).
+
+### D11 — Maps
+
+MapLibre GL JS with MapTiler tiles; list-first results with the map behind a tap; navigation deep-links to the platform map app; the corridor is a buffered polyline in PostGIS rather than a paid routing call. Google Places sits behind a single adapter module, used only for Arabic place search, with results cached per branch.
+
+The ADR-level consequence: **map loads are a product design decision, not a vendor negotiation.** List-first cuts them by roughly 80%.
+
+### D12 — PWA
+
+`vite-plugin-pwa` after generation. Manifest, icons, an explicit update prompt, and a cache strategy that keeps the app shell, the last result set and recently viewed tiles. Not a generated service worker: we want control over what goes stale, because a stale offer is worse than no offer.
+
+### D13 — Anti-scope: what the app must never say
+
+Three sentences MFG may not produce without the evidence named:
+
+1. "You saved X" — unless X sums resolved commitments with a grade.
+2. "It's cheaper in November" — unless a `SaleSeason` or observed history backs it, and then with its confidence.
+3. "This fits your month" — as a plan against the envelope, never as a statement about money already spent.
+
+### D14 — Generated entity screens are admin-only
+
+Every entity gets its standard generated list/detail/edit screens, menu entry and i18n — that is what the generator produces, and hand-replacing it would break the repo's generator rule while throwing away the admin surface the demo needs.
+
+**All thirteen are routed under `ROLE_ADMIN` only.** No user-facing surface is a generated entity screen: intent chips, results, offer detail, plan, calendar and ledger are bespoke and read through purpose-built endpoints. This also gives the demo an operable way to edit offers without a redeploy, which is what makes a 250–400 row seed set maintainable at all.
+
+### D15 — Which integrations are live in v1
+
+| Integration         | v1 status                                                                                                                                                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MapLibre + MapTiler | Live. Falls back to a plain OSM raster style when no key is configured, so the app runs without secrets.                                                                                                                                                                |
+| Google Places       | Adapter with a stub. Live only when a key is present; the demo does not depend on it.                                                                                                                                                                                   |
+| Affiliate postback  | Endpoint and adapter exist. One live network **if an account is opened before the build starts** — ArabClicks and Admitad sign-ups are same-day. Without one, the demo's verified savings come from a signed test webhook driving the same code path, labelled as such. |
+| Partner feeds       | Interface only.                                                                                                                                                                                                                                                         |
+| GASTAT CPI          | Out of v1.                                                                                                                                                                                                                                                              |
+
+CI runs entirely against the stubs; no test requires a third-party key.
+
+## Serving and performance
+
+- Results come from the database, not from a map or search API: a bounding-box prefilter plus `ST_DWithin`, then fit scoring in the application.
+- Fit score inputs: distance, eligibility match, price against envelope headroom, preference weight, time-window validity, and discount against `originalPrice` — used only when `sourceUrl` and `lastVerifiedAt` back it, capped so it cannot dominate the ranking, and contributing zero when absent. Never a guessed baseline.
+- A result page must render from cache when the network is poor; the demo target is first useful result under 60 seconds from cold open, including intent capture.
+
+## Testing
+
+- **Backend**: unit tests for scoring, eligibility and the ledger's arithmetic; integration tests for PostGIS queries with Testcontainers on the `postgis/postgis` image; a contract test for the ingestion rule (no servable offer without `sourceUrl` and `lastVerifiedAt`).
+- **Webapp**: Vitest for the surfaces; the federation contract spec derives expected exposures from generated sources, per repo convention.
+- **e2e**: Cypress for the single path that matters — open → intent → result → plan → confirm → ledger increments.
+- **Fixtures**: a fixed seed dataset with known expected savings, so the ledger test asserts a number rather than a shape.
+
+## Rollout
+
+- **Demo**: three cities, three categories, two accounts, labelled demo data, real affiliate links where they exist.
+- **First real users**: Riyadh first — density decides whether a radius search ever returns three useful results.
+- **Success measures**: first useful result under 60 s; ≥3 relevant offers per query; commitment rate per session; confirmation rate per resolved commitment; verified share of claimed savings; share of sessions that never load the map.
+
+## Deferred (post-v1), in the order they should be picked up
+
+1. Watchlist and price timing — unlock when ≥90 days of first-party price history exists.
+2. Subscription billing and the paywall UI.
+3. Subscription audit ("you're paying for six, keep two").
+4. Partner redemption verification.
+5. Corridor search.
+6. Conversational Ask.
+7. Business self-serve listing.
+8. Household accounts (shared envelopes, multiple adults).
+9. Cities beyond the first three.
+
+## Left to the builder
+
+- Exact fit-score weights and their tuning method; the design fixes the inputs, not the arithmetic.
+- Whether `CommitmentItem` carries planned price or the offer's price; the ledger only needs the resolved amount.
+- The i18n namespace layout for a fifth app. Offer copy is data and must not live in translation files.
+- The importer's CSV column contract, and who signs off a row before it goes live.
+- The affiliate programme list still needs verification before the affiliate adapter is written: several entries are well known but were not confirmed in the research, and `amazon.sa` Associates in particular is ambiguous.
+- The precise MapTiler style, and the fallback when a tile request fails.
+- How the cold demo account is reset between demos.
+
+## Owner TODOs (none block implementation)
+
+Decided 2026-12-13: the **builder drafts the demo seed dataset**; the owner supplies the production dataset later, in the importer's CSV contract. That resolves the last open question, so it is a TODO rather than a blocker.
+
+- [ ] Supply the production seed dataset in the contract written alongside this design (`2026-12-13-mfg-seed-contract.md`). The draft rows under `2026-12-13-mfg-seed/` are the worked example and calibration set.
+- [ ] Open an affiliate account (ArabClicks or Admitad) so the postback adapter runs live instead of stubbed. This needs the owner's identity and payout details, so it cannot be done on their behalf.
+- [ ] Create a MapTiler account and put the key in the environment. The app runs without it on the plain-OSM fallback.
+- [ ] Optional: a Google Places key, only if Arabic place search proves visibly weak.
