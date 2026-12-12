@@ -132,10 +132,10 @@
 **Went well:**
 
 - Checking what the repo already did before writing the rule, and finding the guard existed in all four remotes, so the change stayed documentation-only.
-- Keeping the rule beside the generated-entity-test convention it extends instead of opening a new section.
 
 **Continue:**
 
+- Keeping the rule beside the generated-entity-test convention it extends instead of opening a new section.
 - Compare a hand-written contract to the generated source it mirrors (`entities/menu.tsx`, `entities/routes.tsx`) instead of a frozen copy of the generator's output.
 
 **Stop:**
