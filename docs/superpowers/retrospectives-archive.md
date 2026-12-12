@@ -4,6 +4,29 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes
+
+<!-- scanned: #7ef0b7 -->
+
+**Headline:** Root-caused four docker-compose symptoms to a Boot 4 property rename, stale seeded service links and missing production assets, then fixed them and verified each against the built artifacts and the running stack.
+
+**Went well:**
+
+- Treating the store's `localhost` address as evidence and confirming the Boot 4 property move from the `spring-boot-mongodb-4.1.1` configuration metadata.
+- Running the new changeset on a Testcontainers PostgreSQL and the store jar on the compose network before claiming the fixes worked.
+- Proving the covers were in the built jar under `BOOT-INF/classes/static/content/images` instead of trusting the dev server.
+
+**Continue:**
+
+- Read the framework's configuration metadata when an env override is silently ignored.
+- Verify a production asset from the built jar or container before calling it fixed.
+- Check which host ports compose publishes before treating an unreachable service as a bug.
+
+**Stop:**
+
+- Renaming an app config key to match an env var without checking which property name the framework version binds.
+- Assuming `npm run watch` proves production asset paths resolve.
+
 ## 2026-12-06 · Ad-hoc · payments-landing-menu-drift
 
 <!-- scanned: #3be26d -->
@@ -322,6 +345,15 @@
 ## Archived lessons
 
 <!-- Evicted lessons with their counts and first-seen dates. -->
+
+### browser-facing-oidc-endpoints-use-the-public-host
+
+- **Statement:** Point the browser-facing OIDC authorization URI at the host the browser can reach, and keep discovery, token and JWKS on the internal service name.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `docker-compose/README-DOCKER-COMPOSE.md`
+- **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#628b5a` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#7174b6` (open)
+- **Meta:** first_seen 2026-12-09 · implementation_ref — · notes evicted at the 2026-12-12 site-footer analysis under the five-active-slot cap (count 1 tie, earliest first_seen, lexicographic slug); the URI override itself shipped in the expired-session redirect change · links: 2 open, 0 materialized
 
 ### single-app-jdl-generates-into-its-own-directory
 

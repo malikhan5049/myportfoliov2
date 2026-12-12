@@ -4,6 +4,7 @@ import { Navigate, PathRouteProps, useLocation } from 'react-router';
 
 import { useAppSelector } from 'app/config/store';
 import ErrorBoundary from 'app/shared/error/error-boundary';
+import { useServiceScope } from 'app/shared/layout/service-scope';
 
 interface IOwnProps extends PathRouteProps {
   hasAnyAuthorities?: string[];
@@ -16,6 +17,9 @@ const PrivateRoute = ({ children, hasAnyAuthorities = [], ...rest }: IOwnProps) 
   const account = useAppSelector(state => state.authentication.account);
   const isAuthorized = hasAnyAuthority(account.authorities, hasAnyAuthorities);
   const pageLocation = useLocation();
+  // Capture the tab's effective scope here: the provider still holds the in-memory latch, whereas
+  // `/sign-in` is a gateway route and would report `gateway` for every source once we get there.
+  const scope = useServiceScope();
 
   if (!children) {
     throw new Error(`A component needs to be specified for private route for path ${rest.path}`);
@@ -46,7 +50,7 @@ const PrivateRoute = ({ children, hasAnyAuthorities = [], ...rest }: IOwnProps) 
         search: pageLocation.search,
       }}
       replace
-      state={{ from: pageLocation }}
+      state={{ from: pageLocation, fromScope: scope }}
     />
   );
 };

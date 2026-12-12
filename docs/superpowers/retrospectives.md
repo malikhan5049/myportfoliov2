@@ -13,6 +13,15 @@
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (open) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · links: 4 open, 0 materialized
 
+### check-framework-config-metadata-before-property-changes
+
+- **Statement:** Check the framework's configuration metadata or binding code for the property semantics when an env override behaves unexpectedly, before changing the application config.
+- **Count:** 3 / threshold 2
+- **Status:** ready
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Went well · `#b833d8` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#92fac5` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Stop · `#473185` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Went well · `#4c491a` (open) · 2026-12-12 · Plan 10 · site-footer · Went well · `#956d47` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#185a20` (open) · 2026-12-12 · Plan 10 · site-footer · Stop · `#7f46bc` (open)
+- **Meta:** first_seen 2026-12-07 · implementation_ref — · notes Spring Boot 4.1 moved `spring.data.mongodb.*` to `spring.mongodb.*`; the compose env var was the outdated side, so the config edit was reverted after reading the metadata. Matched again at the 2026-12-09 expired-session-redirect-host analysis, where the Spring Boot 4.1.1 mapper bytecode proved an explicit provider URI overrides the discovered one; matched again at the 2026-12-12 site-footer analysis, where Spring Security 7.1's default refresh handler replaced the app's role mapping and rotated the WebSession · links: 7 open, 0 materialized
+
 ### align-every-expiry-clock-that-ends-the-login
 
 - **Statement:** When a login dies after idle time, measure the idle interval and align every expiry clock (gateway session timeout and IdP SSO idle) that ends the same login before changing config.
@@ -22,24 +31,6 @@
 - **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#7f837f` (open)
 - **Meta:** first_seen 2026-12-05 · implementation_ref — · notes matched at the 2026-12-09 expired-session-redirect-host analysis: the compose stack runs the prod profile at the 30-minute default while dev sets 4h · links: 4 open, 0 materialized
 
-### check-framework-config-metadata-before-property-changes
-
-- **Statement:** Check the framework's configuration metadata or binding code for the property semantics when an env override behaves unexpectedly, before changing the application config.
-- **Count:** 2 / threshold 2
-- **Status:** ready
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Went well · `#b833d8` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#92fac5` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Stop · `#473185` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Went well · `#4c491a` (open)
-- **Meta:** first_seen 2026-12-07 · implementation_ref — · notes Spring Boot 4.1 moved `spring.data.mongodb.*` to `spring.mongodb.*`; the compose env var was the outdated side, so the config edit was reverted after reading the metadata. Matched again at the 2026-12-09 expired-session-redirect-host analysis, where the Spring Boot 4.1.1 mapper bytecode proved an explicit provider URI overrides the discovered one · links: 4 open, 0 materialized
-
-### browser-facing-oidc-endpoints-use-the-public-host
-
-- **Statement:** Point the browser-facing OIDC authorization URI at the host the browser can reach, and keep discovery, token and JWKS on the internal service name.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `docker-compose/README-DOCKER-COMPOSE.md`
-- **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#628b5a` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#7174b6` (open)
-- **Meta:** first_seen 2026-12-09 · implementation_ref — · notes new from the expired-session redirect fix; Keycloak without `KC_HOSTNAME` advertises the request host, so the compose gateway overrides `authorization-uri` with `localhost:9080` while issuer, token and JWKS stay on `keycloak:9080`; target proposed, not implemented · links: 2 open, 0 materialized
-
 ### permit-mfe-build-assets-and-401-xhr-paths
 
 - **Statement:** Permit the microfrontend build-asset paths the federation manifest actually serves, and answer XHR paths with 401 instead of an IdP redirect.
@@ -48,6 +39,15 @@
 - **Target:** `gateway/AGENTS.md`
 - **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#163085` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#da271c` (open)
 - **Meta:** first_seen 2026-12-09 · implementation_ref — · notes new from the expired-session redirect fix; Vite emits remote chunks under `/services/<svc>/assets/**` and only `/api/**` mapped to 401, so expired chunk and API fetches followed the IdP redirect; target proposed, not implemented · links: 2 open, 0 materialized
+
+### restore-exact-destination-and-scope-after-external-redirect
+
+- **Statement:** Restore the exact page, query and service scope a user left before an external sign-in, and test the round trip.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `gateway/AGENTS.md`
+- **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; target proposed, not implemented · links: 2 open, 0 materialized
 
 ## Materialized lessons
 
@@ -105,6 +105,29 @@
 - **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#31801f` (materialized)
 - **Meta:** first_seen 2026-12-07 · implementation_ref `docker-compose/README-DOCKER-COMPOSE.md` § Configured Docker services · notes implemented in this change; the README now records that only the gateway publishes a port · links: 0 open, 1 materialized
 
+## 2026-12-12 · Plan 10 · site-footer
+
+<!-- scanned: #4aef6e -->
+
+**Headline:** Replaced the gateway footer stub with a single-row site footer generated from the service catalog, and repaired every sign-out/sign-in round trip so users return to the exact page and service scope; verified by the frontend suite and a clean Prettier check.
+
+**Went well:**
+
+- Root-causing the forced re-login to Spring Security 7.1’s refresh handler rotating the WebSession, then fixing it by bumping Boot to 4.1.3 with an app-level oidcUserService instead of masking the 401s.
+- Reproducing each sign-out/sign-in round trip as a failing test — exact path, query string and service scope — before changing the redirect code.
+- Generating the footer from the service catalog instead of extending the stub, so the single row tracks the services it links.
+
+**Continue:**
+
+- Read a framework’s default handler behaviour — session rotation, authority mapping — when a session misbehaves, before adding app-level workarounds.
+- Assert the exact destination URL and service scope a sign-in returns to, not merely that it returns somewhere.
+- Update the shell’s header, footer and brand from the active service scope rather than hardcoded roots.
+
+**Stop:**
+
+- Assuming a refresh-token grant preserves the application’s roles and the web session id.
+- Hardcoding shell chrome links to '/' while the active service scope is known.
+
 ## 2026-12-11 · Plan 9 · fix-docker-compose-runtime
 
 <!-- scanned: #3835f2 -->
@@ -128,6 +151,7 @@
 
 - Dispatching implementers without budget headroom for the commit and report; three tasks ended uncommitted and had to be finished separately.
 - Treating "the tests pass" as evidence about layout — jsdom computes no cascade, so stacking and wrapping claims still need a browser.
+
 ## 2026-12-09 · Ad-hoc · expired-session-redirect-host
 
 <!-- scanned: #3931b4 -->
@@ -150,26 +174,3 @@
 
 - Blaming the CSP for a redirect whose target host the browser cannot resolve.
 - Leaving non-`/api` XHR paths on the redirect entry point, where their 302 can never be followed by a fetch.
-
-## 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes
-
-<!-- scanned: #7ef0b7 -->
-
-**Headline:** Root-caused four docker-compose symptoms to a Boot 4 property rename, stale seeded service links and missing production assets, then fixed them and verified each against the built artifacts and the running stack.
-
-**Went well:**
-
-- Treating the store's `localhost` address as evidence and confirming the Boot 4 property move from the `spring-boot-mongodb-4.1.1` configuration metadata.
-- Running the new changeset on a Testcontainers PostgreSQL and the store jar on the compose network before claiming the fixes worked.
-- Proving the covers were in the built jar under `BOOT-INF/classes/static/content/images` instead of trusting the dev server.
-
-**Continue:**
-
-- Read the framework's configuration metadata when an env override is silently ignored.
-- Verify a production asset from the built jar or container before calling it fixed.
-- Check which host ports compose publishes before treating an unreachable service as a bug.
-
-**Stop:**
-
-- Renaming an app config key to match an env var without checking which property name the framework version binds.
-- Assuming `npm run watch` proves production asset paths resolve.

@@ -37,12 +37,14 @@ describe('login-redirect', () => {
     vi.unstubAllGlobals();
   });
 
-  const renderSignIn = (from?: string | { pathname: string; search?: string }) => {
+  const renderSignIn = (from?: string | { pathname: string; search?: string }, fromScope?: string) => {
     const location = createLocationStub();
     vi.stubGlobal('location', location.stub);
     const fromLocation = typeof from === 'string' ? { pathname: from } : from;
     render(
-      <MemoryRouter initialEntries={[{ pathname: '/sign-in', state: fromLocation ? { from: fromLocation } : {} }]}>
+      <MemoryRouter
+        initialEntries={[{ pathname: '/sign-in', state: fromLocation ? { from: fromLocation, ...(fromScope ? { fromScope } : {}) } : {} }]}
+      >
         <LoginRedirect />
       </MemoryRouter>,
     );
@@ -92,6 +94,29 @@ describe('login-redirect', () => {
 
     expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
     expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBeNull();
+  });
+
+  it('prefers the scope latched by the tab over the one the source URL implies', () => {
+    // A gateway-scoped tab sitting on `/blog` when its session expires: without the captured scope
+    // the URL alone would relabel the tab as blog and "Home" would point at the blog landing page.
+    renderSignIn({ pathname: '/blog', search: '' }, 'gateway');
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/blog');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('gateway');
+  });
+
+  it('falls back to the URL-derived scope when the redirect state carries no scope', () => {
+    renderSignIn({ pathname: '/blog', search: '' });
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/blog');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('blog');
+  });
+
+  it('ignores an invalid scope in the redirect state and derives it from the URL', () => {
+    renderSignIn({ pathname: '/blog', search: '' }, 'admin');
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/blog');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('blog');
   });
 
   it('still navigates to the OIDC authorization endpoint', () => {

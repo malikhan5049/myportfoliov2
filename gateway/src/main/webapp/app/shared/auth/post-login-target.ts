@@ -67,7 +67,7 @@ export const consumePostLoginTarget = (): string | null => {
 };
 
 /** Only the five real scopes are accepted, so a corrupted or hand-crafted value is ignored. */
-const isPostLoginScope = (value: string | null): value is ActiveService => value === 'gateway' || isMicroserviceName(value);
+export const isPostLoginScope = (value: string | null): value is ActiveService => value === 'gateway' || isMicroserviceName(value);
 
 /**
  * Persist the scope the tab had at sign-out. The scope is derived from the in-memory gateway latch,
