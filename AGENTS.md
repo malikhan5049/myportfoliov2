@@ -42,13 +42,14 @@ Run npm only from the repo root; the root workspaces forward to each app.
 
 ## Build & test prerequisites
 
-Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a system Gradle installation. Docker must be running for integration tests that use Testcontainers. All apps are on Spring Boot 4.1 (gateway 4.1.3, the services 4.1.1). Boot 4.1 renamed property namespaces — for example `spring.data.mongodb.*` became `spring.mongodb.*` — so use the 4.1 names in config and compose overrides; an old name is silently ignored and the app falls back to its localhost default.
+Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a system Gradle installation. Docker must be running for integration tests that use Testcontainers. All apps are on Spring Boot 4.1 (gateway 4.1.3, the services 4.1.1). Boot 4.1 renamed property namespaces — for example `spring.data.mongodb.*` became `spring.mongodb.*` — so use the 4.1 names in config and compose overrides; an old name is silently ignored and the app falls back to its localhost default. When an env override or compose override does not take effect, check the framework's configuration metadata or binding code for the property's real name and semantics before changing the application config — a stale property name is ignored without error.
 
 ## Conventions
 
 - Frontend unit tests use Vitest — not the outdated test runner named in upstream docs. e2e tests use Cypress.
 - i18n: every UI string gets a translation key in the JSON i18n files; never hardcode strings.
 - **Verify claims with commands:** before publishing a document, or stating a factual claim (test/command results, file contents, behaviour), run the relevant command and report what it actually output — never report from memory or inference.
+- **Align every clock that ends a login:** when a login dies after idle time, measure the idle interval and align every clock that expires the same login — the gateway reactive session timeout and the IdP's `ssoSessionIdleTimeout` — before changing config; compose runs the prod profile at the 30-minute default while dev sets 4h.
 - If a generated-entity test fails validation, fix the test data — never the test architecture.
 - Module federation: in each app's `module-federation.config.ts`, shared-mapping `import` paths must be relative to the Vite `root` (`src/main/webapp`), e.g. `` `./${map}` `` — never prefix them with `./src/main/webapp/`, or the virtual `mf-localSharedImportMap` imports resolve to a doubled path and the dev server fails.
 
