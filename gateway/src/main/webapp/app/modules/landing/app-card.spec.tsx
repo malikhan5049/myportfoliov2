@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -45,6 +48,21 @@ const linkAttributes = (container: HTMLElement) => {
   expect(openLink).not.toBeNull();
   return { titleLink: titleLink!, openLink: openLink! };
 };
+
+// jsdom never applies SCSS, so the source is read directly. The candidate list keeps the spec
+// working whether Vitest is launched from the app (workspace scripts) or from the repo root.
+const candidates = [
+  'app/modules/landing/app-card.scss',
+  'src/main/webapp/app/modules/landing/app-card.scss',
+  'gateway/src/main/webapp/app/modules/landing/app-card.scss',
+];
+const cardStyles = (() => {
+  const filePath = candidates.map(candidate => path.resolve(process.cwd(), candidate)).find(existsSync);
+  if (!filePath) {
+    throw new Error(`app-card.scss not found from ${process.cwd()}`);
+  }
+  return readFileSync(filePath, 'utf8');
+})();
 
 describe('AppCard', () => {
   beforeEach(() => {
@@ -98,12 +116,29 @@ describe('AppCard', () => {
     expect(screen.getByText('Blog')).toBeTruthy();
     expect(container.querySelector('.app-card-title-band')).not.toBeNull();
 
-    const tags = Array.from(container.querySelectorAll('.app-card-tag')).map(tag => tag.textContent);
+    // The overflow chip also carries `.app-card-tag`; exclude it so the real tags stay asserted.
+    const tags = Array.from(container.querySelectorAll('.app-card-tag:not(.app-card-tag--more)')).map(tag => tag.textContent);
     expect(tags).toEqual(['#java', '#spring', '#graal']);
 
     expect(screen.getByText('3 min setup')).toBeTruthy();
     // Literal date proves the localizedFormat plugin is registered (without it `LL` renders as "LL").
     expect(screen.getByText('Added January 15, 2026')).toBeTruthy();
+  });
+
+  it('renders a +N overflow chip only when there are more than two tags', () => {
+    const two = render(<AppCard card={{ ...baseCard, tags: 'alpha, beta' }} />);
+    expect(two.container.querySelector('[data-cy="appCardTagOverflow"]')).toBeNull();
+
+    const four = render(<AppCard card={{ ...baseCard, tags: 'alpha, beta, gamma, delta' }} />);
+    expect(four.container.querySelector('[data-cy="appCardTagOverflow"]')?.textContent).toBe('+2');
+  });
+
+  it('renders the overflow chip as the last tag sibling so the compact cap never hides it', () => {
+    const { container } = render(<AppCard card={{ ...baseCard, tags: 'alpha, beta, gamma' }} />);
+    const chip = container.querySelector('[data-cy="appCardTagOverflow"]');
+
+    expect(chip?.textContent).toBe('+1');
+    expect(chip?.parentElement?.lastElementChild).toBe(chip);
   });
 
   it('uses the avatar and cover from the entity when present', () => {
@@ -278,20 +313,15 @@ describe('AppCard', () => {
     });
   });
 
-  it('stacks the not-running pill above the title inside the title band', () => {
+  it('renders the not-running pill in the header, directly after the source badge', () => {
     const { container } = render(<AppCard card={baseCard} serviceStatus="NOT_RUNNING" />);
-    const band = container.querySelector('.app-card-title-band')!;
-    const pill = band.querySelector('[data-cy="appCard-status"]')!;
-    const heading = band.querySelector('h3.app-card-title')!;
+    const header = container.querySelector('.app-card-header')!;
+    const pill = header.querySelector('[data-cy="appCard-status"]')!;
+    const badge = header.querySelector('[data-cy="appCard-sourceBadge"]')!;
 
     expect(pill).not.toBeNull();
-    expect(heading).not.toBeNull();
-    // The pill is the first child, so the CSS column layout paints it above the title.
-    expect(band.firstElementChild).toBe(pill);
-    expect(pill.nextElementSibling).toBe(heading);
-    // compareDocumentPosition returns a bitmask, so the check needs a bitwise operator.
-    // eslint-disable-next-line no-bitwise
-    expect(pill.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(badge.nextElementSibling).toBe(pill);
+    expect(container.querySelector('.app-card-title-band')!.contains(pill)).toBe(false);
   });
 
   it('renders a disabled, non-interactive open pill and no cover editing for a not-running card', () => {
@@ -328,5 +358,47 @@ describe('AppCard', () => {
     expect(article.classList.contains('app-card--down')).toBe(false);
     expect(article.classList.contains('app-card--not-running')).toBe(false);
     expect(container.querySelector('[data-cy="appCard-status"]')).toBeNull();
+  });
+
+  it('renders a card-level hitbox that mirrors the title link', () => {
+    const { container } = render(<AppCard card={baseCard} />);
+    const hitbox = container.querySelector('[data-cy="appCardHitbox"]') as HTMLAnchorElement;
+    const titleLink = container.querySelector('.app-card-title-link') as HTMLAnchorElement;
+
+    expect(hitbox).not.toBeNull();
+    expect(hitbox.getAttribute('href')).toBe(titleLink.getAttribute('href'));
+    expect(hitbox.getAttribute('tabindex')).toBe('-1');
+    expect(hitbox.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('makes the hitbox inert on a not-running card', () => {
+    const { container } = render(<AppCard card={baseCard} serviceStatus="NOT_RUNNING" />);
+    const hitbox = container.querySelector('[data-cy="appCardHitbox"]') as HTMLAnchorElement;
+
+    expect(hitbox.hasAttribute('href')).toBe(false);
+    expect(hitbox.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('keeps the card controls above the hitbox, with the actions tier above the title and footer', () => {
+    const { container } = render(<AppCard card={baseCard} footer={<button type="button">Upvote</button>} />);
+
+    expect(container.querySelector('.app-card-footer')).not.toBeNull();
+    expect(cardStyles).toMatch(/\.app-card-footer[^{]*\{[^}]*z-index:\s*2/);
+    // The kebab dropdown is trapped inside the `.app-card-actions` stacking context, so that whole
+    // context has to outrank the title band and the footer the open menu overlaps.
+    expect(cardStyles).toMatch(/\.app-card-actions[^{]*\{[^}]*z-index:\s*3/);
+  });
+
+  it('grayscales the not-running header chrome without trapping the kebab under the hitbox', () => {
+    // A non-`none` filter on `.app-card-header` would create a stacking context, and the whole header
+    // (kebab and bookmark included) would paint beneath the hitbox at `z-index: 1`. The pill now lives
+    // in the header, so the filter moves onto the individual chrome elements and the pill keeps its hue.
+    const grayscaleRule = cardStyles.match(/\.app-card--not-running[^{]*\{[^}]*filter:\s*grayscale\(1\)/)?.[0] ?? '';
+
+    expect(grayscaleRule).not.toBe('');
+    expect(grayscaleRule).not.toContain('.app-card-header');
+    expect(grayscaleRule).not.toContain('.app-card-status');
+    expect(grayscaleRule).toContain('.app-card-actions');
+    expect(cardStyles).toMatch(/\.app-card-actions[^{]*\{[^}]*z-index:\s*3/);
   });
 });

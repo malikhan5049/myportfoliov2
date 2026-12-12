@@ -28,3 +28,4 @@ Run from the repo root; `--workspace orders` scopes each command to this app.
 - **Liquibase:** schema changes live in `src/main/resources/config/liquibase/` and are registered in `master.xml`. Changelogs are date-prefixed (`yyyyMMddHHmmss_description.xml`); no raw SQL outside changelogs.
 - No Neo4j or MongoDB here — persistence is PostgreSQL only, like `gateway`.
 - `ci:server:await` waits on the gateway (port 8080), not this app's own port, because the readiness endpoint is proxied through the gateway. It polls `/services/orders/management/health/readiness`.
+- A browser document request to this app's own port 302-redirects to `<app.gateway.url>/orders` when `app.gateway.url` is set (Compose sets `APP_GATEWAY_URL`); `/api`, `/management` and `/v3/api-docs` are never redirected, and protected API calls without a bearer token return 401.

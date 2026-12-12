@@ -23,6 +23,7 @@ Run from the repo root; `--workspace store` scopes each command to this app.
 
 ## Gotchas
 
-- Backend integration tests use embedded MongoDB, so no Docker is needed for backend tests — unlike `blog`.
+- Backend integration tests use MongoDB Testcontainers (`MongoDbTestContainer`), so Docker must be running before `backend:unit:test` — like every other app.
 - The backend is reactive Spring Data MongoDB: no Liquibase, no JPA. Do not introduce blocking JPA-style patterns such as `JpaRepository` or blocking repositories.
 - `ci:server:await` waits on the gateway (port 8080), not this app's own port, because the readiness endpoint is proxied through the gateway.
+- A browser document request to this app's own port 302-redirects to `<app.gateway.url>/store` when `app.gateway.url` is set (Compose sets `APP_GATEWAY_URL`); `/api`, `/management` and `/v3/api-docs` are never redirected, and protected API calls without a bearer token return 401.

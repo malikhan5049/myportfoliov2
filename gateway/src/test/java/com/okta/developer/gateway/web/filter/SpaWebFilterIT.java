@@ -70,6 +70,19 @@ class SpaWebFilterIT {
     }
 
     @Test
+    @WithAnonymousUser
+    void contentAssetsArePubliclyAccessible() {
+        webTestClient
+            .get()
+            .uri("/content/images/test-cover.svg")
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectHeader()
+            .contentType("image/svg+xml");
+    }
+
+    @Test
     void getBackendEndpoint() {
         webTestClient
             .get()

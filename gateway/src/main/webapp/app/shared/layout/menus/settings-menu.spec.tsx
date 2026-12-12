@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { TranslatorContext } from 'react-jhipster';
 
+import { POST_LOGIN_SCOPE_KEY, POST_LOGIN_TARGET_KEY } from 'app/shared/auth/post-login-target';
+import { ServiceScopeProvider } from 'app/shared/layout/service-scope';
 import { THEME_COOKIE_NAME, ThemeProvider } from 'app/shared/theme/theme';
 
 import { SettingsMenu } from './settings-menu';
@@ -13,19 +15,64 @@ const clearThemeCookie = () => {
   document.cookie = `${THEME_COOKIE_NAME}=; Max-Age=0; Path=/`;
 };
 
-const renderSettingsMenu = (props = {}) => {
+const LocationProbe = () => {
+  const { pathname } = useLocation();
+  return <div data-cy="pathname">{pathname}</div>;
+};
+
+const renderSettingsMenu = (props = {}, initialPath = '/') => {
   clearThemeCookie();
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialPath]}>
       <ThemeProvider>
         <SettingsMenu {...props} />
       </ThemeProvider>
+      <Routes>
+        <Route path="*" element={<LocationProbe />} />
+      </Routes>
     </MemoryRouter>,
   );
 };
 
+const ScopeNavigator = ({ to }: { to: string }) => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" data-cy="go-remote" onClick={() => navigate(to)}>
+      go
+    </button>
+  );
+};
+
+/** Renders inside a real provider, with a button that drives an in-app (SPA) navigation. */
+const renderScopedSettingsMenu = (initialPath = '/', to = '/orders/order') => {
+  clearThemeCookie();
+  return render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <ServiceScopeProvider>
+        <ThemeProvider>
+          <SettingsMenu isAuthenticated />
+        </ThemeProvider>
+        <ScopeNavigator to={to} />
+      </ServiceScopeProvider>
+      <Routes>
+        <Route path="*" element={<LocationProbe />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+};
+
+const clickSignOut = (container: HTMLElement) => {
+  const logout = container.querySelector('[data-cy="logout"]');
+  expect(logout).not.toBeNull();
+  fireEvent.click(logout!);
+};
+
 describe('SettingsMenu', () => {
   beforeEach(() => {
+    sessionStorage.clear();
+    // A gateway-latched provider stamps `window.history.state`; clear it so a later cold-entry test
+    // starts from a genuinely unstamped history entry.
+    window.history.replaceState(null, '');
     TranslatorContext.setDefaultLocale('en');
     TranslatorContext.setLocale('en');
     TranslatorContext.registerTranslations('en', {
@@ -49,6 +96,8 @@ describe('SettingsMenu', () => {
     vi.restoreAllMocks();
     document.documentElement.removeAttribute('data-bs-theme');
     clearThemeCookie();
+    sessionStorage.clear();
+    window.history.replaceState(null, '');
   });
 
   it('renders the settings rail item', () => {
@@ -93,5 +142,80 @@ describe('SettingsMenu', () => {
   it('does not render the sign out item when unauthenticated', () => {
     const { container } = renderSettingsMenu({ isAuthenticated: false });
     expect(container.querySelector('[data-cy="logout"]')).toBeNull();
+  });
+
+  it('stores the exact route when signing out from /payments/7', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/payments/7');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments/7');
+  });
+
+  it('stores the exact route when signing out from /blog/post', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/blog/post');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/blog/post');
+  });
+
+  it('stores the exact route including the query string', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/admin/docs?service=orders');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/admin/docs?service=orders');
+  });
+
+  it('captures the origin route at click time, before the router moves to /logout', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/payments/7');
+
+    clickSignOut(container);
+
+    // The click still navigates to the logout route...
+    expect(container.querySelector('[data-cy="pathname"]')!.textContent).toBe('/logout');
+    // ...so the target must have been captured before that navigation, not read afterwards.
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/payments/7');
+  });
+
+  it('stores the gateway root when signing out from the landing page', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true }, '/');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/');
+  });
+
+  it('stores the gateway scope when a gateway-latched tab signs out from a remote URL', () => {
+    const { container } = renderScopedSettingsMenu('/');
+
+    fireEvent.click(container.querySelector('[data-cy="go-remote"]')!);
+    expect(container.querySelector('[data-cy="pathname"]')!.textContent).toBe('/orders/order');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/orders/order');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('gateway');
+  });
+
+  it('stores the orders scope when signing out from a direct orders entry', () => {
+    const { container } = renderScopedSettingsMenu('/orders/order');
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/orders/order');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('orders');
+  });
+
+  it('keeps the query string in the target when signing out from the docs page', () => {
+    const { container } = renderScopedSettingsMenu('/', '/admin/docs?service=orders');
+
+    fireEvent.click(container.querySelector('[data-cy="go-remote"]')!);
+
+    clickSignOut(container);
+
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBe('/admin/docs?service=orders');
+    expect(sessionStorage.getItem(POST_LOGIN_SCOPE_KEY)).toBe('gateway');
   });
 });

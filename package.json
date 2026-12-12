@@ -1,4 +1,5 @@
 {
+  "name": "myportfoliov2",
   "workspaces": {
     "packages": [
       "blog",

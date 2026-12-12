@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,13 +29,19 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.client.ReactiveOAuth2AuthorizedClientManager;
+import org.springframework.security.oauth2.client.ReactiveOAuth2AuthorizedClientProvider;
+import org.springframework.security.oauth2.client.ReactiveOAuth2AuthorizedClientProviderBuilder;
+import org.springframework.security.oauth2.client.RefreshOidcUserReactiveOAuth2AuthorizationSuccessHandler;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcReactiveOAuth2UserService;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
 import org.springframework.security.oauth2.client.userinfo.ReactiveOAuth2UserService;
+import org.springframework.security.oauth2.client.web.DefaultReactiveOAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.web.server.DefaultServerOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.server.ServerOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.server.ServerOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
@@ -113,17 +120,20 @@ public class SecurityConfiguration {
                         "/",
                         "/*.*",
                         "/assets/**",
+                        "/content/**",
                         "/swagger-ui/**"
                     ).permitAll()
                     .pathMatchers("/api/authenticate").permitAll()
                     .pathMatchers("/api/auth-info").permitAll()
                     .pathMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers("/api/**").authenticated()
-                    // microfrontend resources are loaded by webpack without authentication, they need to be public
+                    // microfrontend remote build assets (Vite assets/**, manifests, i18n) are loaded
+                    // by the browser without authentication, they need to be public
                     .pathMatchers("/services/*/*.js").permitAll()
                     .pathMatchers("/services/*/*.txt").permitAll()
                     .pathMatchers("/services/*/*.json").permitAll()
                     .pathMatchers("/services/*/i18n/*.json").permitAll()
+                    .pathMatchers("/services/*/assets/**").permitAll()
                     .pathMatchers("/services/*/*.js.map").permitAll()
                     .pathMatchers("/services/*/management/health/readiness").permitAll()
                     .pathMatchers("/services/*/v3/api-docs").hasAuthority(AuthoritiesConstants.ADMIN)
@@ -145,7 +155,7 @@ public class SecurityConfiguration {
     private DelegatingServerAuthenticationEntryPoint authenticationEntryPoint() {
         DelegatingServerAuthenticationEntryPoint entryPoint = new DelegatingServerAuthenticationEntryPoint(
             new DelegatingServerAuthenticationEntryPoint.DelegateEntry(
-                pathMatchers("/api/**"),
+                pathMatchers("/api/**", "/services/**", "/v3/api-docs/**", "/management/**"),
                 new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)
             )
         );
@@ -209,6 +219,38 @@ public class SecurityConfiguration {
                 return new DefaultOidcUser(mappedAuthorities, user.getIdToken(), user.getUserInfo(), PREFERRED_USERNAME);
             });
         };
+    }
+
+    /**
+     * Overrides the auto-configured {@link ReactiveOAuth2AuthorizedClientManager} so the token refresh flow
+     * reuses the application's {@link #oidcUserService()} authority mapping (for example {@code ROLE_USER}).
+     * <p>
+     * Spring Security 7.1 refreshes the {@link OidcUser} in the {@code SecurityContext} after a refresh token grant
+     * using {@code RefreshOidcUserReactiveOAuth2AuthorizationSuccessHandler}, which defaults to
+     * {@code OidcReactiveOAuth2UserService} with a no-op {@code GrantedAuthoritiesMapper}. That replaces the mapped
+     * authorities with {@code OIDC_USER}/{@code SCOPE_*} on every refresh.
+     */
+    @Bean
+    public ReactiveOAuth2AuthorizedClientManager reactiveOAuth2AuthorizedClientManager(
+        ReactiveClientRegistrationRepository clientRegistrationRepository,
+        ServerOAuth2AuthorizedClientRepository authorizedClientRepository,
+        @Qualifier("oidcUserService") ReactiveOAuth2UserService<OidcUserRequest, OidcUser> oidcUserService
+    ) {
+        RefreshOidcUserReactiveOAuth2AuthorizationSuccessHandler refreshSuccessHandler =
+            new RefreshOidcUserReactiveOAuth2AuthorizationSuccessHandler();
+        refreshSuccessHandler.setUserService(oidcUserService);
+
+        ReactiveOAuth2AuthorizedClientProvider authorizedClientProvider = ReactiveOAuth2AuthorizedClientProviderBuilder.builder()
+            .authorizationCode()
+            .refreshToken(configurer -> configurer.authorizationSuccessHandler(refreshSuccessHandler))
+            .build();
+
+        DefaultReactiveOAuth2AuthorizedClientManager authorizedClientManager = new DefaultReactiveOAuth2AuthorizedClientManager(
+            clientRegistrationRepository,
+            authorizedClientRepository
+        );
+        authorizedClientManager.setAuthorizedClientProvider(authorizedClientProvider);
+        return authorizedClientManager;
     }
 
     @Bean

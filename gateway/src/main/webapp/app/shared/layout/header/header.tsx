@@ -10,6 +10,9 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { setLocale } from 'app/shared/reducers/locale';
 import { AccountMenu, AdminMenu, EntitiesMenu, LocaleMenu, SettingsMenu } from '../menus';
 
+import { isMicroserviceName } from '../menus/active-service';
+import { useServiceScope } from '../service-scope';
+
 import { Brand, Home } from './header-components';
 
 export interface IHeaderProps {
@@ -31,6 +34,16 @@ const Header = (props: IHeaderProps) => {
 
   const loadingBarRef = useRef<LoadingBarRef>(null);
   const loadingCount = useAppSelector(state => state.loadingBar.count);
+
+  // The entities and administration menus share the tab's scope, so browsing a remote's entities from
+  // the gateway keeps gateway context even though the route is now a service route.
+  const menuScope = useServiceScope();
+  const isServiceScope = menuScope !== 'gateway';
+  // Inside a microfrontend the Home rail link returns to that service's landing page; gateway context
+  // (including remote entities browsed from the gateway menu) keeps the gateway landing page.
+  const homeTo = isServiceScope ? `/${menuScope}` : '/';
+  // A microfrontend only owns the OpenAPI admin item, so hide its empty administration menu otherwise.
+  const showAdminMenu = props.isAdmin && (!isServiceScope || props.isOpenAPIEnabled);
 
   useEffect(() => {
     if (loadingCount > 0) {
@@ -59,11 +72,17 @@ const Header = (props: IHeaderProps) => {
       <LoadingBar ref={loadingBarRef} className="loading-bar" color="#a855f7" />
       <nav data-cy="navbar" className="jh-sidebar">
         <div className="jh-sidebar-inner">
-          <Brand />
+          <Brand to={homeTo} titleKey={`global.service.${menuScope}`} />
           <Nav className="jh-sidebar-nav flex-column">
-            <Home />
-            {props.isAuthenticated && <EntitiesMenu />}
-            {props.isAuthenticated && props.isAdmin && <AdminMenu showOpenAPI={props.isOpenAPIEnabled} />}
+            <Home to={homeTo} end={!isServiceScope} />
+            {props.isAuthenticated && <EntitiesMenu activeService={menuScope} />}
+            {props.isAuthenticated && showAdminMenu && (
+              <AdminMenu
+                showOpenAPI={props.isOpenAPIEnabled}
+                scope={isServiceScope ? 'service' : 'gateway'}
+                service={isServiceScope && isMicroserviceName(menuScope) ? menuScope : undefined}
+              />
+            )}
             <LocaleMenu currentLocale={props.currentLocale} onClick={handleLocaleChange} />
             <SettingsMenu isAuthenticated={props.isAuthenticated} />
             {!props.isAuthenticated && <AccountMenu />}

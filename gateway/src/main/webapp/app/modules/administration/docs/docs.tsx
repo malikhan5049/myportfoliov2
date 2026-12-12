@@ -1,19 +1,20 @@
 import './docs.scss';
 
 import React from 'react';
+import { useSearchParams } from 'react-router';
 
-const DocsPage = () => (
-  <div>
-    <iframe
-      src="../swagger-ui/index.html"
-      width="100%"
-      height="800"
-      title="Swagger UI"
-      seamless
-      style={{ border: 'none' }}
-      data-cy="swagger-frame"
-    />
-  </div>
-);
+import { isMicroserviceName } from 'app/shared/layout/menus/active-service';
+
+const DocsPage = () => {
+  const [searchParams] = useSearchParams();
+  const service = searchParams.get('service');
+  const src = isMicroserviceName(service) ? `../swagger-ui/index.html?service=${service}` : '../swagger-ui/index.html';
+
+  return (
+    <div>
+      <iframe src={src} width="100%" height="800" title="Swagger UI" seamless style={{ border: 'none' }} data-cy="swagger-frame" />
+    </div>
+  );
+};
 
 export default DocsPage;

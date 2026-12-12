@@ -13,41 +13,41 @@
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (open) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · links: 4 open, 0 materialized
 
-### single-app-jdl-generates-into-its-own-directory
+### check-framework-config-metadata-before-property-changes
 
-- **Statement:** Keep a single-application JDL inside the app directory it targets, because the generator uses the JDL file's directory as the destination root.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
+- **Statement:** Check the framework's configuration metadata or binding code for the property semantics when an env override behaves unexpectedly, before changing the application config.
+- **Count:** 3 / threshold 2
+- **Status:** ready
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-03 · Plan 8 · orders-microservice · Stop · `#200ce5`
-- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders scaffold; target proposed, not implemented · links: 1 open, 0 materialized
-
-### derive-datastore-host-ports-from-existing-services
-
-- **Statement:** When adding a service that uses a datastore an earlier service already publishes, derive the next free host port and move every localhost connection URL with it.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#36c62e` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#5fbb0c` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#514aea` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#83f893` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Stop · `#a91465` (open)
-- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders PostgreSQL host-port fix; the matching rule was added to the global jhipster-create-microservice skill, which is not an allowed repo-local materialization target · links: 5 open, 0 materialized
+- **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Went well · `#b833d8` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#92fac5` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Stop · `#473185` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Went well · `#4c491a` (open) · 2026-12-12 · Plan 10 · site-footer · Went well · `#956d47` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#185a20` (open) · 2026-12-12 · Plan 10 · site-footer · Stop · `#7f46bc` (open)
+- **Meta:** first_seen 2026-12-07 · implementation_ref — · notes Spring Boot 4.1 moved `spring.data.mongodb.*` to `spring.mongodb.*`; the compose env var was the outdated side, so the config edit was reverted after reading the metadata. Matched again at the 2026-12-09 expired-session-redirect-host analysis, where the Spring Boot 4.1.1 mapper bytecode proved an explicit provider URI overrides the discovered one; matched again at the 2026-12-12 site-footer analysis, where Spring Security 7.1's default refresh handler replaced the app's role mapping and rotated the WebSession; queued 2026-12-12 · fix/docker-compose-runtime · links: 7 open, 0 materialized
 
 ### align-every-expiry-clock-that-ends-the-login
 
 - **Statement:** When a login dies after idle time, measure the idle interval and align every expiry clock (gateway session timeout and IdP SSO idle) that ends the same login before changing config.
+- **Count:** 2 / threshold 2
+- **Status:** ready
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#7f837f` (open)
+- **Meta:** first_seen 2026-12-05 · implementation_ref — · notes matched at the 2026-12-09 expired-session-redirect-host analysis: the compose stack runs the prod profile at the 30-minute default while dev sets 4h; queued 2026-12-12 · fix/docker-compose-runtime · links: 4 open, 0 materialized
+
+### permit-mfe-build-assets-and-401-xhr-paths
+
+- **Statement:** Permit the microfrontend build-asset paths the federation manifest actually serves, and answer XHR paths with 401 instead of an IdP redirect.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
-- **Target:** —
-- **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (open)
-- **Meta:** first_seen 2026-12-05 · implementation_ref — · notes new from the dev-session-timeout fix; target not yet decided · links: 3 open, 0 materialized
+- **Target:** `gateway/AGENTS.md`
+- **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#163085` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#da271c` (open)
+- **Meta:** first_seen 2026-12-09 · implementation_ref — · notes new from the expired-session redirect fix; Vite emits remote chunks under `/services/<svc>/assets/**` and only `/api/**` mapped to 401, so expired chunk and API fetches followed the IdP redirect; target proposed, not implemented · links: 2 open, 0 materialized
 
-### internal-app-card-links-come-from-the-remote
+### restore-exact-destination-and-scope-after-external-redirect
 
-- **Statement:** Read an internal app card's menu from the remote's `landing-menu-links` payload, and treat an empty list as legitimate when the service has no gateway-reachable route.
+- **Statement:** Restore the exact page, query and service scope a user left before an external sign-in, and test the round trip.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
-- **Target:** `.opencode/skills/jhipster-create-microservice/references/gotchas.md`
-- **Sources:** 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#c11b52` (open)
-- **Meta:** first_seen 2026-12-06 · implementation_ref — · notes new from the payments card fix; target proposed, not implemented · links: 1 open, 0 materialized
+- **Target:** `gateway/AGENTS.md`
+- **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; target proposed, not implemented · links: 2 open, 0 materialized
 
 ## Materialized lessons
 
@@ -96,70 +96,81 @@
 - **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Went well · `#92a5df` (materialized) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Continue · `#a015c0` (materialized) · 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#3ba32a` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#389414` (materialized)
 - **Meta:** first_seen 2026-12-02 · implementation_ref `AGENTS.md` § Commands — compose source from container labels · notes implemented in this change; revived at the dev-session-timeout analysis · links: 0 open, 4 materialized
 
-## 2026-12-06 · Ad-hoc · payments-landing-menu-drift
+### confirm-compose-published-ports-before-diagnosing
 
-<!-- scanned: #3be26d -->
+- **Statement:** Check which host ports compose publishes before treating an unreachable service port as a bug.
+- **Count:** 1 / threshold 2
+- **Status:** materialized
+- **Target:** `docker-compose/README-DOCKER-COMPOSE.md` — Configured Docker services
+- **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#31801f` (materialized)
+- **Meta:** first_seen 2026-12-07 · implementation_ref `docker-compose/README-DOCKER-COMPOSE.md` § Configured Docker services · notes implemented in this change; the README now records that only the gateway publishes a port · links: 0 open, 1 materialized
 
-**Headline:** Restored the throwaway `Payment` entity and made the payments app card derive its links from the generated entity menu, so the gateway card shows Payment and future entities need no manual edit.
+## 2026-12-12 · Plan 10 · site-footer
 
-**Went well:**
+<!-- scanned: #4aef6e -->
 
-- Traced a source-missing entity to a deliberate throwaway cleanup and found the gitignored build still serving it.
-- Drove the change through per-task implement and review loops, then caught the tracked coverage artifacts and a dropped assertion in the final review.
-- Derived the card links from the generated entity menu, so the next generated entity needs no manual edit.
-
-**Continue:**
-
-- Compare a UI-visible entity against source and build output before assuming the source tree is the whole story.
-- Assert guards against generated source instead of a hand-coded empty list.
-- Check an internal card's link source — the remote's landing-menu-links payload — before treating 'No menu links' as a wiring bug.
-
-**Stop:**
-
-- Treating a flyout entry as proof the entity exists in source.
-- Hand-maintaining a per-service contract the generator can produce.
-
-## 2026-12-06 · Ad-hoc · payments-entity-skill-validation
-
-<!-- scanned: #92f5b8 -->
-
-**Headline:** Validated the entity sub-generator end to end in `payments` with a throwaway `Payment` entity — generator, Liquibase registration, 61/61 backend tests, ESLint and Prettier green — and surfaced that the hand-written landing guard fails as soon as payments has any entity.
+**Headline:** Replaced the gateway footer stub with a single-row site footer generated from the service catalog, and repaired every sign-out/sign-in round trip so users return to the exact page and service scope; verified by the frontend suite and a clean Prettier check.
 
 **Went well:**
 
-- Proved the generator's real output paths (`entities/payments/payment/` and `paymentsPayment.json`) before trusting the plan's guessed layout.
-- Read per-class JUnit counts from the backend run instead of trusting the BUILD SUCCESSFUL line alone.
-- Treated the drift-guard failure as the finding and left the hand-written landing spec untouched.
+- Root-causing the forced re-login to Spring Security 7.1’s refresh handler rotating the WebSession, then fixing it by bumping Boot to 4.1.3 with an app-level oidcUserService instead of masking the 401s.
+- Reproducing each sign-out/sign-in round trip as a failing test — exact path, query string and service scope — before changing the redirect code.
+- Generating the footer from the service catalog instead of extending the stub, so the single row tracks the services it links.
 
 **Continue:**
 
-- Derive generated file paths from an existing generated entity in a sibling app before writing existence checks.
-- Pass `--force` with `--regenerate` when the entity generator would rewrite a needle file such as `master.xml`.
+- Read a framework’s default handler behaviour — session rotation, authority mapping — when a session misbehaves, before adding app-level workarounds.
+- Assert the exact destination URL and service scope a sign-in returns to, not merely that it returns somewhere.
+- Update the shell’s header, footer and brand from the active service scope rather than hardcoded roots.
 
 **Stop:**
 
-- Writing acceptance paths from expectation where the microservice `clientRootFolder` prefix changes them.
-- Assuming a throwaway validation leaves the suite green when a repo-level guard encodes the entity-free state.
+- Assuming a refresh-token grant preserves the application’s roles and the web session id.
+- Hardcoding shell chrome links to '/' while the active service scope is known.
 
-## 2026-12-05 · Ad-hoc · dev-session-timeout
+## 2026-12-11 · Plan 9 · fix-docker-compose-runtime
 
-<!-- scanned: #7ba6ab -->
+<!-- scanned: #3835f2 -->
 
-**Headline:** Root-caused local re-logins after ~30 minutes idle to the gateway WebSession and Keycloak SSO idle clocks, then raised both to 4 hours in dev config and in the running realm.
+**Headline:** Rebuilt the gateway service catalog around a dense default — a two-band top area, a short full-width cover strip, whole-card click, the status pill moved into the card header and a real compact density — verified by 396 passing frontend tests, a clean Prettier check and a green Vite build.
 
 **Went well:**
 
-- Correlated the reported ~30-minute idle failure with the two 30-minute clocks (Spring reactive session default and Keycloak `ssoSessionIdleTimeout`) before editing any config.
-- Checked which compose project was actually running (`gateway-keycloak-1`) before choosing which realm copy to change.
-- Applied the realm change through the Keycloak Admin API and read the values back, so the running instance matched the committed config without a data wipe.
+- Refusing the image generator when it failed on billing and screenshotting a real HTML mockup instead, so the design review judged exact pixels rather than an approximation.
+- Running a builder check against the real source before any code, which caught that the card's engagement footer would have sat under the new click overlay, so upvote would have opened the service.
+- Splitting the work into seven task-scoped reviews with a fresh reviewer each time, which caught two defects no test could see: a new `z-index` trapping the kebab dropdown under the title band, and the header's grayscale filter trapping every control under the click overlay.
+- Accepting an implementer's proof that the plan's own tag-cap CSS was wrong, and taking the `:not(.app-card-tag--more)` fix instead of following the plan into a permanently hidden `+N` chip.
 
 **Continue:**
 
-- Measure how long a session had been idle, and align every expiry clock (gateway session timeout and IdP SSO idle) that expires the same login, before changing config.
-- Confirm a config change is picked up by the running instance, not just present in the file.
+- Check a CSS mechanism against its real ancestors — `overflow`, `filter`, `z-index`, stacking contexts — before writing it into a plan; both `stretched-link` and the grayscale filter were plausible and wrong.
+- Assert the user-visible effect of a default you change, not only the constant, or the escape hatch can break behind a green suite.
+- Re-check a hand-written selector against the rendered DOM shape, because `nth-child` counts the element you just added.
 
 **Stop:**
 
-- Raising only the IdP SSO timeout or only the gateway session timeout when both expire the same login.
+- Dispatching implementers without budget headroom for the commit and report; three tasks ended uncommitted and had to be finished separately.
+- Treating "the tests pass" as evidence about layout — jsdom computes no cascade, so stacking and wrapping claims still need a browser.
 
+## 2026-12-09 · Ad-hoc · expired-session-redirect-host
 
+<!-- scanned: #3931b4 -->
+
+**Headline:** Root-caused idle-session 302s to Keycloak advertising its internal Docker host plus XHR paths that redirected to the IdP, and fixed both so the browser reaches the public Keycloak URL and expired calls fail with 401.
+
+**Went well:**
+
+- Reproduced the 302 and CSP failure with curl against the running compose stack, after confirming the stack's compose file from container labels.
+- Read the Spring Boot 4.1.1 mapper bytecode to prove an explicit provider authorization URI overrides the discovered one while token, JWKS and issuer stay internal.
+- Re-verified every affected path on the rebuilt image: IdP redirect to localhost, chunk 200, API 401, health 200.
+
+**Continue:**
+
+- Measure the effective session timeout for the running profile before treating an idle login failure as a defect (compose runs prod at 30m, dev sets 4h).
+- Keep browser-facing OIDC endpoints on the host the browser can reach while discovery, token and JWKS stay on the internal service name.
+- Permit the microfrontend build-asset paths the manifest actually serves (`/services/*/assets/**`) and return 401 for XHR paths instead of redirecting them to the IdP.
+
+**Stop:**
+
+- Blaming the CSP for a redirect whose target host the browser cannot resolve.
+- Leaving non-`/api` XHR paths on the redirect entry point, where their 302 can never be followed by a fetch.

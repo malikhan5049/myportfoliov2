@@ -2,7 +2,7 @@
 
 ## Role
 
-Microservice behind the gateway. Owns the payment domain (`Payment`). Port 8084 (webapp dev server 9004); persists to PostgreSQL through R2DBC (compose host port 5434).
+Microservice behind the gateway. Owns the payment domain (`Payment`). Port 8084 (webapp dev server 9004); persists to PostgreSQL through R2DBC; `src/main/docker/postgresql.yml` publishes it on host port 5434 (the stack compose does not publish database ports).
 
 ## Structure map
 
@@ -27,5 +27,6 @@ Run from the repo root; `--workspace payments` scopes each command to this app.
 - Backend integration tests use PostgreSQL Testcontainers, so Docker must be running before `backend:unit:test`.
 - **Liquibase:** schema changes live in `src/main/resources/config/liquibase/` and are registered in `master.xml`. Changelogs are date-prefixed (`yyyyMMddHHmmss_description.xml`); no raw SQL outside changelogs.
 - No Neo4j or MongoDB here — persistence is PostgreSQL only, like `gateway` and `orders`.
-- `ci:server:await` waits on the gateway (dev port 9000), not this app's own port, because the readiness endpoint is proxied through the gateway. It polls `/services/payments/management/health/readiness`.
+- `ci:server:await` waits on the gateway (port 8080), not this app's own port, because the readiness endpoint is proxied through the gateway. It polls `/services/payments/management/health/readiness`.
+- A browser document request to this app's own port 302-redirects to `<app.gateway.url>/payments` when `app.gateway.url` is set (Compose sets `APP_GATEWAY_URL`); `/api`, `/management` and `/v3/api-docs` are never redirected, and protected API calls without a bearer token return 401.
 - The vertical icon rail (`jh-sidebar`, `jh-rail-*`) renders icon-only links; every icon a rail item or the settings menu renders must be registered in `app/config/icon-loader.ts` or FontAwesome draws nothing.

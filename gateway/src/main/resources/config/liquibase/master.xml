@@ -20,6 +20,7 @@
     <include file="config/liquibase/changelog/20261130131000_seed_default_app_card_covers.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261203140000_seed_orders_app_card.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261205140000_seed_payments_app_card.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261207120000_point_service_cards_at_gateway_routes.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

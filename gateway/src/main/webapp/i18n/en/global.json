@@ -1,6 +1,13 @@
 {
   "global": {
     "title": "Gateway",
+    "service": {
+      "gateway": "Gateway",
+      "blog": "Blog",
+      "store": "Store",
+      "orders": "Orders",
+      "payments": "Payments"
+    },
     "menu": {
       "home": "Home",
       "jhipster-needle-menu-add-element": "JHipster will add additional menu entries here (do not translate!)",
@@ -153,5 +160,13 @@
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
     }
   },
-  "footer": "This is your footer"
+  "gatewayApp": {
+    "footer": {
+      "brand": {
+        "name": "Muhammad Ali Khan",
+        "tagline": "Building and shipping software end to end."
+      },
+      "legal": { "copyright": "© {{ year }} Muhammad Ali Khan", "rights": "All rights reserved" }
+    }
+  }
 }

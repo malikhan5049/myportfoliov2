@@ -66,40 +66,42 @@ export function LandingBar({
         ))}
       </div>
 
-      {onCustomizeWidgets ? (
+      <div className="landing-bar-actions">
+        {onCustomizeWidgets ? (
+          <button
+            type="button"
+            className="btn btn-outline-secondary landing-bar-widgets"
+            onClick={onCustomizeWidgets}
+            data-cy="landingCustomizeWidgets"
+          >
+            <FontAwesomeIcon icon="table-cells" aria-hidden="true" />
+            <span>{translate(widgetsHidden ? 'landing.widget.show' : 'landing.widget.customize')}</span>
+          </button>
+        ) : null}
+
         <button
           type="button"
-          className="btn btn-outline-secondary landing-bar-widgets"
-          onClick={onCustomizeWidgets}
-          data-cy="landingCustomizeWidgets"
-        >
-          <FontAwesomeIcon icon="table-cells" aria-hidden="true" />
-          <span>{translate(widgetsHidden ? 'landing.widget.show' : 'landing.widget.customize')}</span>
-        </button>
-      ) : null}
-
-      <button
-        type="button"
-        className="btn btn-outline-secondary landing-bar-settings"
-        onClick={onOpenSettings}
-        aria-haspopup="dialog"
-        data-cy="landingSettings"
-      >
-        <span>{translate('landing.bar.settings')}</span>
-      </button>
-
-      {isAdmin ? (
-        <button
-          type="button"
-          className="btn btn-primary landing-bar-add"
-          onClick={onAddApp}
+          className="btn btn-outline-secondary landing-bar-settings"
+          onClick={onOpenSettings}
           aria-haspopup="dialog"
-          data-cy="landingAddService"
+          data-cy="landingSettings"
         >
-          <FontAwesomeIcon icon="plus" aria-hidden="true" />
-          <span>{translate('landing.bar.addService')}</span>
+          <span>{translate('landing.bar.settings')}</span>
         </button>
-      ) : null}
+
+        {isAdmin ? (
+          <button
+            type="button"
+            className="btn btn-primary landing-bar-add"
+            onClick={onAddApp}
+            aria-haspopup="dialog"
+            data-cy="landingAddService"
+          >
+            <FontAwesomeIcon icon="plus" aria-hidden="true" />
+            <span>{translate('landing.bar.addService')}</span>
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

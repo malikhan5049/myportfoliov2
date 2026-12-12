@@ -25,5 +25,6 @@ Run from the repo root; `--workspace blog` scopes each command to this app.
 
 - Backend integration tests use Neo4j Testcontainers, so Docker must be running before `backend:unit:test`.
 - Graph schema changes belong in neo4j-migrations; do not run ad-hoc Cypher scripts against a live database.
-- No Liquibase here — SQL changelog work belongs to `gateway`.
+- No Liquibase here — SQL changelog work belongs to the SQL apps (`gateway`, `orders`, `payments`).
 - `ci:server:await` waits on the gateway (port 8080), not this app's own port, because the readiness endpoint is proxied through the gateway.
+- A browser document request to this app's own port 302-redirects to `<app.gateway.url>/blog` when `app.gateway.url` is set (Compose sets `APP_GATEWAY_URL`); `/api`, `/management` and `/v3/api-docs` are never redirected, and protected API calls without a bearer token return 401.

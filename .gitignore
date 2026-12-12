@@ -153,5 +153,11 @@ Desktop.ini
 coverage/
 .nyc_output/
 payments/src/main/webapp/build/
+*.tsbuildinfo
 
 .superpowers/
+
+######################
+# Docker Compose
+######################
+docker-compose/.env

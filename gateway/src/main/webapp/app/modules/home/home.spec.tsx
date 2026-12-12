@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { render } from '@testing-library/react';
 
 import getStore from 'app/config/store';
-import { REDIRECT_URL } from 'app/shared/util/url-utils';
+import { POST_LOGIN_TARGET_KEY } from 'app/shared/auth/post-login-target';
 
 import Home from './home';
 
@@ -34,14 +34,14 @@ describe('Home', () => {
   let locationStub: ReturnType<typeof createLocationStub>;
 
   beforeEach(() => {
-    localStorage.clear();
+    sessionStorage.clear();
     locationStub = createLocationStub();
     vi.stubGlobal('location', locationStub.stub);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
   const renderHome = () =>
@@ -54,21 +54,30 @@ describe('Home', () => {
     );
 
   it('should not reload when the stored redirect target is the page we are already on', () => {
-    localStorage.setItem(REDIRECT_URL, '/');
+    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/');
 
     renderHome();
 
     expect(locationStub.wasNavigated()).toBe(false);
-    expect(localStorage.getItem(REDIRECT_URL)).toBeNull();
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
   });
 
   it('should still redirect when the stored target is a different page', () => {
-    localStorage.setItem(REDIRECT_URL, '/admin/metrics');
+    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/admin/metrics');
 
     renderHome();
 
     expect(locationStub.navigatedTo()).toBe('http://localhost:9000/admin/metrics');
-    expect(localStorage.getItem(REDIRECT_URL)).toBeNull();
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
+  });
+
+  it('should redirect to a stored microfrontend landing page', () => {
+    sessionStorage.setItem(POST_LOGIN_TARGET_KEY, '/payments');
+
+    renderHome();
+
+    expect(locationStub.navigatedTo()).toBe('http://localhost:9000/payments');
+    expect(sessionStorage.getItem(POST_LOGIN_TARGET_KEY)).toBeNull();
   });
 
   it('should do nothing when no redirect is stored', () => {

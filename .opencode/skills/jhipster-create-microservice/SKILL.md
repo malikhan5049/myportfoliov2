@@ -9,7 +9,7 @@ description: Use when adding a new application to the reactive-mf JHipster monor
 
 ## FIRST — read the project's conventions
 
-Read root `AGENTS.md`, `reactive-mf.jdl`, each app's `.yo-rc.json` and `.jhipster/`, `GENERATED-CODE-DEFECTS.md`, and one comparable app end to end (`blog/` for Neo4j, `store/` for MongoDB). Repo rules win over this skill and jhipster.tech.
+Read root `AGENTS.md`, `docker-compose/README-DOCKER-COMPOSE.md`, `reactive-mf.jdl`, each app's `.yo-rc.json` and `.jhipster/`, `GENERATED-CODE-DEFECTS.md`, and one comparable app end to end (`blog/` for Neo4j, `store/` for MongoDB). Repo rules win over this skill and jhipster.tech.
 
 ## Infer, never ask
 
@@ -32,11 +32,11 @@ Read root `AGENTS.md`, `reactive-mf.jdl`, each app's `.yo-rc.json` and `.jhipste
 - **Backend-only vs with front-end** — a UI is a federation remote, never a new Gateway.
 - **`databaseType` + datastore** — offer every option the generator supports (`node_modules/generator-jhipster/dist/generators/server/command.js`): `sql`, `mongodb`, `couchbase`, `cassandra`, `neo4j`, `no`. For `sql`, `prodDatabaseType` is `postgresql`, `mysql`, `mariadb`, `oracle` or `mssql`; `devDatabaseType` adds `h2Disk` and `h2Memory`, dev-only and never prod. Precedent: gateway sql/postgresql, blog neo4j, store mongodb, orders sql/postgresql; couchbase, cassandra and no have none. SQL services include Liquibase; other stores use their own migration story.
 - **`packageName`** — confirm the pattern above.
-- **Entities** — now vs later; later ones go through the entity sub-generator (`jhipster-add-entity` skill).
+- **Entities** — now vs later; later ones go through the entity sub-generator (`jhipster-add-entity` skill; if that skill is not installed, run `jhipster entity <Name>` inside `<baseName>/`).
 
 ## Derive, don't ask
 
-Ports: scan `reactive-mf.jdl`, each `.yo-rc.json` and `AGENTS.md`, `docker-compose/docker-compose.yml` and root `kill:all` for the next free backend/dev pair; add it to `kill:all`.
+Ports: scan `reactive-mf.jdl`, each `.yo-rc.json` and `AGENTS.md`, `docker-compose/docker-compose.yml` and root `kill:all` for the next free backend/dev pair; add it to `kill:all`, and publish the derived backend port in the new service's compose block as `ports:` / `- <port>:<port>` (convergence checklist item 5 is its full form).
 
 Datastore host port: if an earlier service publishes the store, read its `src/main/docker/<store>.yml` for the next free host port. Publish only the host side (`127.0.0.1:<host>:<container-default>`); keep container and cluster ports at the store default. Update every `localhost` URL in `application-dev.yml`, `application-prod.yml`, and `gradle/liquibase.gradle` (SQL). Leave container-internal URLs in `docker-compose/docker-compose.yml`, `src/main/docker/app.yml` and Kubernetes manifests alone. Confirm the port is free:
 
@@ -44,7 +44,7 @@ Datastore host port: if an earlier service publishes the store, read its `src/ma
 Get-NetTCPConnection -LocalPort <port> -State Listen -ErrorAction SilentlyContinue
 ```
 
-With front-end: a service-catalog card is automatic; backend-only: none.
+With front-end: the service-catalog card is gateway-owned data, not generated — create or seed it with a gateway-relative target (`/<app>`, never a dev origin such as `:9001`), plus the cover asset and `./landing-menu-links` (see the checklist's Service catalog item); backend-only: none.
 
 ## JDL-first workflow
 
@@ -56,7 +56,7 @@ With front-end: a service-catalog card is automatic; backend-only: none.
 
 ## Gateway shell wiring (front-end services)
 
-Registering a remote is not integration. A front-end service is usable only once `routes.tsx` routes `<app>/*` before the catch-all, `menus/entities.tsx` loads `<app>/entities-menu`, `typings.d.ts` declares both `@<app>/*` modules, and `microfrontend-wiring.spec.ts` passes; see the "Gateway and root" convergence item.
+Registering a remote is not integration. A front-end service is usable only once all of these hold: `routes.tsx` has an exact `/<app>` landing route (the remote's `./landing`) plus `<app>/*` before the catch-all; `menus/entities.tsx` loads `<app>/entities-menu`; `typings.d.ts` declares both `@<app>/*` modules; the app's name is in the `MicroserviceName` union (`shared/layout/menus/active-service.ts`), in `serviceEntitiesMenus`, in `SCOPED_SERVICES` (`gateway/src/main/webapp/swagger-ui/index.html`), and in `i18n/en/global.json` as `global.service.<app>`; and `microfrontend-wiring.spec.ts` passes. See the "Gateway and root" convergence item.
 
 ## Convergence
 

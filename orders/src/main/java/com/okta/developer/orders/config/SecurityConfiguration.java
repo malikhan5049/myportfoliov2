@@ -46,6 +46,12 @@ public class SecurityConfiguration {
   @Value("${spring.security.oauth2.client.provider.oidc.issuer-uri}")
   private String issuerUri;
 
+  @Value("${spring.application.name}")
+  private String applicationName;
+
+  @Value("${app.gateway.url:}")
+  private String gatewayUrl;
+
   public SecurityConfiguration(JHipsterProperties jHipsterProperties) {
     this.jHipsterProperties = jHipsterProperties;
   }
@@ -54,7 +60,7 @@ public class SecurityConfiguration {
   public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
     http
       .csrf(csrf -> csrf.disable())
-      .addFilterAfter(new SpaWebFilter(), SecurityWebFiltersOrder.HTTPS_REDIRECT)
+      .addFilterAfter(new SpaWebFilter(gatewayUrl, applicationName), SecurityWebFiltersOrder.HTTPS_REDIRECT)
       .headers(headers ->
         headers
           .contentSecurityPolicy(csp -> csp.policyDirectives(jHipsterProperties.getSecurity().getContentSecurityPolicy()))

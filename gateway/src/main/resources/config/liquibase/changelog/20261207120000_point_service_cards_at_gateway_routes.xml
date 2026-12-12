@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        The landing page renders target_url unchanged as the "Open service" anchor href. The blog,
+        store, orders and payments cards currently point at the standalone dev servers (:9001-:9004),
+        which only exist while `npm run watch` is running. When the stack is started with
+        docker compose, only the gateway is published (:8080), so those links are unreachable.
+
+        The gateway already serves every remote at /blog, /store, /orders and /payments in both
+        environments, so gateway-relative paths fix docker compose without breaking the dev servers.
+
+        This is a follow-up changelog rather than an edit to the seed changelogs because they are
+        already applied in existing databases; editing them would break their checksums. The WHERE
+        clauses only match the old absolute dev origins, so admin-edited URLs are never overwritten
+        and the update is idempotent.
+    -->
+    <changeSet id="20261207120000-1" author="jhipster">
+        <update tableName="app_card">
+            <column name="target_url" value="/blog"/>
+            <where>service_key = 'blog' AND target_url = 'http://localhost:9001'</where>
+        </update>
+        <update tableName="app_card">
+            <column name="target_url" value="/store"/>
+            <where>service_key = 'store' AND target_url = 'http://localhost:9002'</where>
+        </update>
+        <update tableName="app_card">
+            <column name="target_url" value="/orders"/>
+            <where>service_key = 'orders' AND target_url = 'http://localhost:9003'</where>
+        </update>
+        <update tableName="app_card">
+            <column name="target_url" value="/payments"/>
+            <where>service_key = 'payments' AND target_url = 'http://localhost:9004'</where>
+        </update>
+        <rollback>
+            <update tableName="app_card">
+                <column name="target_url" value="http://localhost:9001"/>
+                <where>service_key = 'blog' AND target_url = '/blog'</where>
+            </update>
+            <update tableName="app_card">
+                <column name="target_url" value="http://localhost:9002"/>
+                <where>service_key = 'store' AND target_url = '/store'</where>
+            </update>
+            <update tableName="app_card">
+                <column name="target_url" value="http://localhost:9003"/>
+                <where>service_key = 'orders' AND target_url = '/orders'</where>
+            </update>
+            <update tableName="app_card">
+                <column name="target_url" value="http://localhost:9004"/>
+                <where>service_key = 'payments' AND target_url = '/payments'</where>
+            </update>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -1,13 +1,14 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { TranslatorContext } from 'react-jhipster';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 import { configureStore } from '@reduxjs/toolkit';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 
 import { Authority } from 'app/shared/jhipster/constants';
+import { ServiceScopeProvider } from 'app/shared/layout/service-scope';
 
 import PrivateRoute, { hasAnyAuthority } from './private-route';
 
@@ -103,6 +104,68 @@ describe('private-route component', () => {
     );
     expect(container.innerHTML).not.toEqual('<div>Test</div>');
     expect(container.innerHTML).toEqual('<div>Login</div>');
+  });
+});
+
+describe('private-route redirect state', () => {
+  const renderUnauthenticatedAt = (initialEntry: string) => {
+    const store = configureStore({
+      reducer: {
+        authentication: () => ({ isAuthenticated: false, sessionHasBeenFetched: true, account: { authorities: ['ADMIN'] } }),
+      },
+    });
+    let capturedState: Record<string, unknown> | undefined;
+    const CaptureState = () => {
+      capturedState = useLocation().state;
+      return <div>Login</div>;
+    };
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <ServiceScopeProvider>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <PrivateRoute>
+                    <TestComp />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/blog"
+                element={
+                  <PrivateRoute>
+                    <TestComp />
+                  </PrivateRoute>
+                }
+              />
+              <Route path="/sign-in" element={<CaptureState />} />
+            </Routes>
+          </ServiceScopeProvider>
+        </MemoryRouter>
+      </Provider>,
+    );
+    return () => capturedState;
+  };
+
+  afterEach(() => {
+    window.history.replaceState({}, '');
+  });
+
+  it('carries the scope latched by the tab so a gateway tab on a remote route stays gateway', () => {
+    window.history.replaceState({ gatewayScope: true }, '');
+    const state = renderUnauthenticatedAt('/blog')();
+
+    expect(state?.from).toMatchObject({ pathname: '/blog' });
+    expect(state?.fromScope).toBe('gateway');
+  });
+
+  it('carries the URL-derived scope for a direct render on a remote route', () => {
+    const state = renderUnauthenticatedAt('/blog')();
+
+    expect(state?.from).toMatchObject({ pathname: '/blog' });
+    expect(state?.fromScope).toBe('blog');
   });
 });
 

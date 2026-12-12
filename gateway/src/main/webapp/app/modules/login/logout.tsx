@@ -11,6 +11,8 @@ export const Logout = () => {
     dispatch(logout());
   }, [dispatch]);
 
+  // The post-login target is captured by the sign-out control (`SettingsMenu`) before it navigates
+  // here, because this component always renders at `/logout` and can no longer see the origin route.
   useLayoutEffect(() => {
     if (authentication.logoutUrl) {
       globalThis.location.href = authentication.logoutUrl;

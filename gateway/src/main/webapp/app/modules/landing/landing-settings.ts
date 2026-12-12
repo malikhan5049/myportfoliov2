@@ -19,7 +19,7 @@ export const LANDING_PAGE_SIZE = 12;
 
 export const DEFAULT_LANDING_SETTINGS: LandingSettings = {
   defaultClassification: ALL_CLASSIFICATIONS,
-  density: 'comfortable',
+  density: 'compact',
   hiddenClassifications: [],
   showEngagement: true,
 };

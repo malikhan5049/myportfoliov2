@@ -6,7 +6,8 @@ import { Translate } from 'react-jhipster';
 import { useLocation, useNavigate } from 'react-router';
 
 import { useAppSelector } from 'app/config/store';
-import { REDIRECT_URL, getLoginUrl } from 'app/shared/util/url-utils';
+import { consumePostLoginTarget } from 'app/shared/auth/post-login-target';
+import { getLoginUrl } from 'app/shared/util/url-utils';
 
 export const Home = () => {
   const account = useAppSelector(state => state.authentication.account);
@@ -14,9 +15,8 @@ export const Home = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const redirectURL = localStorage.getItem(REDIRECT_URL);
+    const redirectURL = consumePostLoginTarget();
     if (redirectURL) {
-      localStorage.removeItem(REDIRECT_URL);
       // Avoid a redundant full page reload when the stored target is the page we are
       // already on (e.g. login was initiated from the home page itself).
       if (redirectURL !== `${location.pathname}${location.search}`) {

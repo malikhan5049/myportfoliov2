@@ -3,6 +3,7 @@ import { Translate, translate } from 'react-jhipster';
 
 import MenuItem from 'app/shared/layout/menus/menu-item';
 
+import { MicroserviceName } from './active-service';
 import { NavDropdown } from './menu-components';
 
 const adminMenuItems = () => (
@@ -29,15 +30,28 @@ const adminMenuItems = () => (
   </>
 );
 
-const openAPIItem = () => (
-  <MenuItem icon="book" to="/admin/docs">
+const openAPIItem = (service?: MicroserviceName) => (
+  <MenuItem icon="book" to={service ? `/admin/docs?service=${service}` : '/admin/docs'}>
     <Translate contentKey="global.menu.admin.apidocs">API</Translate>
   </MenuItem>
 );
 
-export const AdminMenu = ({ showOpenAPI }) => (
+export type AdminMenuScope = 'gateway' | 'service';
+
+export interface IAdminMenuProps {
+  showOpenAPI: boolean;
+  /**
+   * Gateway routes show the full gateway administration menu. Microfrontend routes only expose the
+   * service's own admin submenu, which is the OpenAPI item shared by every remote.
+   */
+  scope?: AdminMenuScope;
+  /** Remote microservice owning the current route, used to scope the OpenAPI docs link. */
+  service?: MicroserviceName;
+}
+
+export const AdminMenu = ({ showOpenAPI, scope = 'gateway', service }: IAdminMenuProps) => (
   <NavDropdown icon="users-cog" name={translate('global.menu.admin.main')} id="admin-menu" data-cy="adminMenu">
-    {adminMenuItems()}
-    {showOpenAPI && openAPIItem()}
+    {scope === 'gateway' && adminMenuItems()}
+    {showOpenAPI && openAPIItem(scope === 'service' ? service : undefined)}
   </NavDropdown>
 );

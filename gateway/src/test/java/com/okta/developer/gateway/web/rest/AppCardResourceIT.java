@@ -11,6 +11,7 @@ import com.okta.developer.gateway.IntegrationTest;
 import com.okta.developer.gateway.domain.AppCard;
 import com.okta.developer.gateway.repository.AppCardRepository;
 import java.time.Instant;
+import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
@@ -90,6 +91,8 @@ class AppCardResourceIT {
 
     private static final String ENTITY_API_URL = "/api/app-cards";
     private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{id}";
+
+    private static final List<String> SEEDED_SERVICE_KEYS = List.of("blog", "store", "orders", "payments");
 
     private static final Random random = new Random();
     private static final AtomicLong longCount = new AtomicLong(random.nextInt() + 2L * Integer.MAX_VALUE);
@@ -181,10 +184,10 @@ class AppCardResourceIT {
             appCardRepository.delete(insertedAppCard).block();
             insertedAppCard = null;
         }
-        // Keep the Liquibase-seeded service cards (blog/store) intact so AppCardSeedIT is order-independent.
+        // Keep the Liquibase-seeded service cards intact so the seed and changelog ITs are order-independent.
         appCardRepository
             .findAll()
-            .filter(card -> !"blog".equals(card.getServiceKey()) && !"store".equals(card.getServiceKey()))
+            .filter(card -> !SEEDED_SERVICE_KEYS.contains(card.getServiceKey()))
             .flatMap(appCardRepository::delete)
             .then()
             .block();

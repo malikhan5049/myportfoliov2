@@ -8,13 +8,17 @@ JHipster microservices monorepo built with npm workspaces, originally scaffolded
 
 | App        | Kind                          | HTTP port | Webapp dev port | Database   | Entities        |
 | ---------- | ----------------------------- | --------- | --------------- | ---------- | --------------- |
-| `gateway`  | gateway + microfrontend shell | 8080      | 9000            | PostgreSQL | —               |
+| `gateway`  | gateway + microfrontend shell | 8080      | 9000            | PostgreSQL | AppCard         |
 | `blog`     | microservice                  | 8081      | 9001            | Neo4j      | Blog, Post, Tag |
 | `store`    | microservice                  | 8082      | 9002            | MongoDB    | Product         |
 | `orders`   | microservice                  | 8083      | 9003            | PostgreSQL | Order           |
 | `payments` | microservice                  | 8084      | 9004            | PostgreSQL | Payment         |
 
 Infrastructure via Docker Compose (`docker-compose/docker-compose.yml`): Consul 8500, Keycloak 9080 (HTTPS 9443).
+
+The compose stack publishes every app port on the host: the gateway on 8080 and each service on its port from the table above. A browser document request to a service's own port is 302-redirected to its gateway route when `app.gateway.url` is set (Compose sets `APP_GATEWAY_URL`); protected `/api/**` calls made directly to a service return 401 without a bearer token, so direct access is for debugging only.
+
+Keycloak advertises the host it was reached with: OIDC discovery, token and JWKS traffic use `http://keycloak:9080` over the compose network, and the gateway does not override the authorization endpoint. The browser must therefore be able to resolve `keycloak:9080` — for example with a hosts entry `127.0.0.1 keycloak` — or login cannot complete.
 
 ## Source of truth and entity generation
 
@@ -26,17 +30,19 @@ To add a new entity, always use the JHipster **entity sub-generator** (`jhipster
 
 Run npm only from the repo root; the root workspaces forward to each app.
 
-- `npm run watch` — dev servers for all three apps.
+- `npm run watch` — dev servers for the apps.
+- `npm run build` — production build for the apps; run it after creating a worktree (see `## Worktree policy`).
+- `npm run docker-compose` / `npm run docker-compose:down` — start the compose stack (waits for health) / stop it.
 - `npm run ci:backend:test --workspaces --if-present` / `npm run ci:frontend:test --workspaces --if-present` — backend / frontend tests.
 - `npm run webapp:test --workspace <app>` — frontend tests for a single app.
 - e2e flow: `ci:e2e:prepare` → `ci:e2e:run` → `ci:e2e:teardown` (all via `npm run`).
 - `npm run java:docker` — build the jib container images.
 - `npm run prettier:format` / `npm run prettier:check` — format / verify formatting.
-- Before editing a compose file, identify which compose project actually runs the stack from container labels (`docker inspect --format '{{ index .Config.Labels "com.docker.compose.project.config_files" }}' <container>`), not from the documented entrypoint.
+- The compose stack is per-checkout: copy `docker-compose/.env.example` to `docker-compose/.env` and set a unique `COMPOSE_PROJECT_NAME`. Compose refuses to start without it, and named volumes are prefixed with the project name, so reusing a name shares containers and volumes with another checkout. Before editing a compose file, still confirm which project actually runs the stack from container labels (`docker inspect --format '{{ index .Config.Labels "com.docker.compose.project.config_files" }}' <container>`), not from the documented entrypoint.
 
 ## Build & test prerequisites
 
-Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a system Gradle installation. Docker must be running for integration tests that use Testcontainers.
+Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a system Gradle installation. Docker must be running for integration tests that use Testcontainers. All apps are on Spring Boot 4.1 (gateway 4.1.3, the services 4.1.1). Boot 4.1 renamed property namespaces — for example `spring.data.mongodb.*` became `spring.mongodb.*` — so use the 4.1 names in config and compose overrides; an old name is silently ignored and the app falls back to its localhost default.
 
 ## Conventions
 
@@ -94,5 +100,5 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 
 ## Retrospectives
 
-- The retrospective record for this repo is `docs/superpowers/retrospectives.md` — it holds `## Standing lessons`, `## Materialized lessons`, and newest-first entries. Archived entries and older lessons live in `docs/superpowers/retrospectives-archive.md`. Never create a second retro file, and never delete entries. At work end, agents follow the installed `plan-retrospectives` skill at `.opencode/skills/plan-retrospectives/SKILL.md` to analyze the work, request one batched approval, and materialize lessons (subject to the skill's consent gate; if the file carries the opt-out marker, never record). No retro content is injected at session start.
+- The retrospective record for this repo is `docs/superpowers/retrospectives.md` — it holds `## Standing lessons`, `## Materialized lessons`, and newest-first entries. Archived entries and older lessons live in `docs/superpowers/retrospectives-archive.md`. Never create a second retro file, and never delete entries. Before opening the pull request, agents follow the installed `plan-retrospectives` skill at `.opencode/skills/plan-retrospectives/SKILL.md` to record and analyze the branch's work and request one batched approval; approved lessons are queued and implemented only after that PR merges (subject to the skill's consent gate; if the file carries the opt-out marker, never record). No retro content is injected at session start.
 - One data file for the whole monorepo — do not install per-app copies in `gateway/`, `blog/`, `store/`.
