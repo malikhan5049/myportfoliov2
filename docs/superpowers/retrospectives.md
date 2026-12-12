@@ -4,15 +4,6 @@
 
 ## Standing lessons
 
-### test-hand-written-contracts-against-generated-source
-
-- **Statement:** Guard hand-written federation contracts with tests that compare them to generated entity definitions.
-- **Count:** 3 / threshold 2
-- **Status:** deferred
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (open) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · links: 4 open, 0 materialized
-
 ### permit-mfe-build-assets-and-401-xhr-paths
 
 - **Statement:** Permit the microfrontend build-asset paths the federation manifest actually serves, and answer XHR paths with 401 instead of an IdP redirect.
@@ -34,11 +25,20 @@
 ### place-a-rule-where-its-topic-lives
 
 - **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
+- **Count:** 2 / threshold 2
+- **Status:** ready
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; queued 2026-12-12 · chore/retro-test-hand-written-contracts · links: 2 open, 0 materialized
+
+### write-the-convention-with-the-practice
+
+- **Statement:** When a change establishes a cross-app convention, write it into the repo guidance in that change instead of leaving it in one app's code.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; target proposed, not implemented · links: 1 open, 0 materialized
+- **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; target proposed, not implemented · links: 1 open, 0 materialized
 
 ## Materialized lessons
 
@@ -114,6 +114,34 @@
 - **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (materialized) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#7f837f` (materialized)
 - **Meta:** first_seen 2026-12-05 · implementation_ref `AGENTS.md` § Conventions · notes matched at the 2026-12-09 expired-session-redirect-host analysis: the compose stack runs the prod profile at the 30-minute default while dev sets 4h; queued 2026-12-12 · fix/docker-compose-runtime · implemented 2026-12-12 · chore/retro-agents-md-lessons · links: 0 open, 4 materialized
 
+### test-hand-written-contracts-against-generated-source
+
+- **Statement:** Guard hand-written federation contracts with tests that compare them to generated entity definitions.
+- **Count:** 3 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — rule added in § Conventions
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (materialized) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (materialized)
+- **Meta:** first_seen 2026-11-30 · implementation_ref `AGENTS.md` § Conventions · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · implemented 2026-12-12 · chore/retro-test-hand-written-contracts · links: 0 open, 4 materialized
+
+## 2026-12-12 · Ad-hoc · generated-entity-contract-guards
+
+<!-- scanned: #8fa6ab -->
+
+**Headline:** Wrote the generated-entity contract guard convention into `AGENTS.md` after recon showed all four remotes already test hand-written landing links against the generated entity menu, and closed the deferred lesson's four sources.
+
+**Went well:**
+
+- Checking what the repo already did before writing the rule, and finding the guard existed in all four remotes, so the change stayed documentation-only.
+
+**Continue:**
+
+- Keeping the rule beside the generated-entity-test convention it extends instead of opening a new section.
+- Compare a hand-written contract to the generated source it mirrors (`entities/menu.tsx`, `entities/routes.tsx`) instead of a frozen copy of the generator's output.
+
+**Stop:**
+
+- Leaving a cross-cutting convention unwritten while the practice ships in one app — the payments derive pattern had no repo rule, so the earlier zero-entity guard broke on the first generated entity.
+
 ## 2026-12-12 · Ad-hoc · agents-md-retro-lessons
 
 <!-- scanned: #630820 -->
@@ -156,27 +184,3 @@
 
 - Assuming a refresh-token grant preserves the application’s roles and the web session id.
 - Hardcoding shell chrome links to '/' while the active service scope is known.
-
-## 2026-12-11 · Plan 9 · fix-docker-compose-runtime
-
-<!-- scanned: #3835f2 -->
-
-**Headline:** Rebuilt the gateway service catalog around a dense default — a two-band top area, a short full-width cover strip, whole-card click, the status pill moved into the card header and a real compact density — verified by 396 passing frontend tests, a clean Prettier check and a green Vite build.
-
-**Went well:**
-
-- Refusing the image generator when it failed on billing and screenshotting a real HTML mockup instead, so the design review judged exact pixels rather than an approximation.
-- Running a builder check against the real source before any code, which caught that the card's engagement footer would have sat under the new click overlay, so upvote would have opened the service.
-- Splitting the work into seven task-scoped reviews with a fresh reviewer each time, which caught two defects no test could see: a new `z-index` trapping the kebab dropdown under the title band, and the header's grayscale filter trapping every control under the click overlay.
-- Accepting an implementer's proof that the plan's own tag-cap CSS was wrong, and taking the `:not(.app-card-tag--more)` fix instead of following the plan into a permanently hidden `+N` chip.
-
-**Continue:**
-
-- Check a CSS mechanism against its real ancestors — `overflow`, `filter`, `z-index`, stacking contexts — before writing it into a plan; both `stretched-link` and the grayscale filter were plausible and wrong.
-- Assert the user-visible effect of a default you change, not only the constant, or the escape hatch can break behind a green suite.
-- Re-check a hand-written selector against the rendered DOM shape, because `nth-child` counts the element you just added.
-
-**Stop:**
-
-- Dispatching implementers without budget headroom for the commit and report; three tasks ended uncommitted and had to be finished separately.
-- Treating "the tests pass" as evidence about layout — jsdom computes no cascade, so stacking and wrapping claims still need a browser.
