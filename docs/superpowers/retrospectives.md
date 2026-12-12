@@ -13,24 +13,6 @@
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (open) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · links: 4 open, 0 materialized
 
-### check-framework-config-metadata-before-property-changes
-
-- **Statement:** Check the framework's configuration metadata or binding code for the property semantics when an env override behaves unexpectedly, before changing the application config.
-- **Count:** 3 / threshold 2
-- **Status:** ready
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Went well · `#b833d8` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#92fac5` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Stop · `#473185` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Went well · `#4c491a` (open) · 2026-12-12 · Plan 10 · site-footer · Went well · `#956d47` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#185a20` (open) · 2026-12-12 · Plan 10 · site-footer · Stop · `#7f46bc` (open)
-- **Meta:** first_seen 2026-12-07 · implementation_ref — · notes Spring Boot 4.1 moved `spring.data.mongodb.*` to `spring.mongodb.*`; the compose env var was the outdated side, so the config edit was reverted after reading the metadata. Matched again at the 2026-12-09 expired-session-redirect-host analysis, where the Spring Boot 4.1.1 mapper bytecode proved an explicit provider URI overrides the discovered one; matched again at the 2026-12-12 site-footer analysis, where Spring Security 7.1's default refresh handler replaced the app's role mapping and rotated the WebSession; queued 2026-12-12 · fix/docker-compose-runtime · links: 7 open, 0 materialized
-
-### align-every-expiry-clock-that-ends-the-login
-
-- **Statement:** When a login dies after idle time, measure the idle interval and align every expiry clock (gateway session timeout and IdP SSO idle) that ends the same login before changing config.
-- **Count:** 2 / threshold 2
-- **Status:** ready
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#7f837f` (open)
-- **Meta:** first_seen 2026-12-05 · implementation_ref — · notes matched at the 2026-12-09 expired-session-redirect-host analysis: the compose stack runs the prod profile at the 30-minute default while dev sets 4h; queued 2026-12-12 · fix/docker-compose-runtime · links: 4 open, 0 materialized
-
 ### permit-mfe-build-assets-and-401-xhr-paths
 
 - **Statement:** Permit the microfrontend build-asset paths the federation manifest actually serves, and answer XHR paths with 401 instead of an IdP redirect.
@@ -48,6 +30,15 @@
 - **Target:** `gateway/AGENTS.md`
 - **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; target proposed, not implemented · links: 2 open, 0 materialized
+
+### place-a-rule-where-its-topic-lives
+
+- **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; target proposed, not implemented · links: 1 open, 0 materialized
 
 ## Materialized lessons
 
@@ -105,6 +96,44 @@
 - **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#31801f` (materialized)
 - **Meta:** first_seen 2026-12-07 · implementation_ref `docker-compose/README-DOCKER-COMPOSE.md` § Configured Docker services · notes implemented in this change; the README now records that only the gateway publishes a port · links: 0 open, 1 materialized
 
+### check-framework-config-metadata-before-property-changes
+
+- **Statement:** Check the framework's configuration metadata or binding code for the property semantics when an env override behaves unexpectedly, before changing the application config.
+- **Count:** 3 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — rule added in § Build & test prerequisites
+- **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Went well · `#b833d8` (materialized) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#92fac5` (materialized) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Stop · `#473185` (materialized) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Went well · `#4c491a` (materialized) · 2026-12-12 · Plan 10 · site-footer · Went well · `#956d47` (materialized) · 2026-12-12 · Plan 10 · site-footer · Continue · `#185a20` (materialized) · 2026-12-12 · Plan 10 · site-footer · Stop · `#7f46bc` (materialized)
+- **Meta:** first_seen 2026-12-07 · implementation_ref `AGENTS.md` § Build & test prerequisites · notes Spring Boot 4.1 moved `spring.data.mongodb.*` to `spring.mongodb.*`; the compose env var was the outdated side, so the config edit was reverted after reading the metadata. Matched again at the 2026-12-09 expired-session-redirect-host analysis, where the Spring Boot 4.1.1 mapper bytecode proved an explicit provider URI overrides the discovered one; matched again at the 2026-12-12 site-footer analysis, where Spring Security 7.1's default refresh handler replaced the app's role mapping and rotated the WebSession; queued 2026-12-12 · fix/docker-compose-runtime · implemented 2026-12-12 · chore/retro-agents-md-lessons · links: 0 open, 7 materialized
+
+### align-every-expiry-clock-that-ends-the-login
+
+- **Statement:** When a login dies after idle time, measure the idle interval and align every expiry clock (gateway session timeout and IdP SSO idle) that ends the same login before changing config.
+- **Count:** 2 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — rule added in § Conventions
+- **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (materialized) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#7f837f` (materialized)
+- **Meta:** first_seen 2026-12-05 · implementation_ref `AGENTS.md` § Conventions · notes matched at the 2026-12-09 expired-session-redirect-host analysis: the compose stack runs the prod profile at the 30-minute default while dev sets 4h; queued 2026-12-12 · fix/docker-compose-runtime · implemented 2026-12-12 · chore/retro-agents-md-lessons · links: 0 open, 4 materialized
+
+## 2026-12-12 · Ad-hoc · agents-md-retro-lessons
+
+<!-- scanned: #630820 -->
+
+**Headline:** Materialized the two queued retro lessons into root `AGENTS.md` — a config-metadata check beside the Boot 4.1 paragraph and a login-expiry-clock convention — and closed all eleven source links, verified by Prettier and a read-back of the lesson moves.
+
+**Went well:**
+
+- Splitting the rules by topic — the property rule joined the paragraph that already teaches Boot 4.1 naming instead of starting a new section.
+- Verifying each edit from a zero-match baseline to a one-match check before committing, so placement was proven rather than assumed.
+
+**Continue:**
+
+- Cut a queue-drain branch from the merged base (`origin/main` after the queuing PR), never from the queuing branch.
+- Close a lesson's source links in the same commit that moves it to Materialized.
+
+**Stop:**
+
+- Leaving `ready` lessons queued past a branch end, where the batch must list them as overdue.
+
 ## 2026-12-12 · Plan 10 · site-footer
 
 <!-- scanned: #4aef6e -->
@@ -151,26 +180,3 @@
 
 - Dispatching implementers without budget headroom for the commit and report; three tasks ended uncommitted and had to be finished separately.
 - Treating "the tests pass" as evidence about layout — jsdom computes no cascade, so stacking and wrapping claims still need a browser.
-
-## 2026-12-09 · Ad-hoc · expired-session-redirect-host
-
-<!-- scanned: #3931b4 -->
-
-**Headline:** Root-caused idle-session 302s to Keycloak advertising its internal Docker host plus XHR paths that redirected to the IdP, and fixed both so the browser reaches the public Keycloak URL and expired calls fail with 401.
-
-**Went well:**
-
-- Reproduced the 302 and CSP failure with curl against the running compose stack, after confirming the stack's compose file from container labels.
-- Read the Spring Boot 4.1.1 mapper bytecode to prove an explicit provider authorization URI overrides the discovered one while token, JWKS and issuer stay internal.
-- Re-verified every affected path on the rebuilt image: IdP redirect to localhost, chunk 200, API 401, health 200.
-
-**Continue:**
-
-- Measure the effective session timeout for the running profile before treating an idle login failure as a defect (compose runs prod at 30m, dev sets 4h).
-- Keep browser-facing OIDC endpoints on the host the browser can reach while discovery, token and JWKS stay on the internal service name.
-- Permit the microfrontend build-asset paths the manifest actually serves (`/services/*/assets/**`) and return 401 for XHR paths instead of redirecting them to the IdP.
-
-**Stop:**
-
-- Blaming the CSP for a redirect whose target host the browser cannot resolve.
-- Leaving non-`/api` XHR paths on the redirect entry point, where their 302 can never be followed by a fetch.
