@@ -303,6 +303,20 @@ Three findings from building the first 44 rows changed decisions, so they belong
 
 **D18 — Branch enrichment is part of ingestion.** Only venue pages publish coordinates (the ENTERTAINER pages expose `geo` in their `ld+json`). Offer text from issuers is national, so the pipeline needs a geocoding step that resolves merchant and branch names to coordinates before those offers can appear on the map. That is a first-class pipeline stage with its own budget, not a later optimisation.
 
+## Delivery sequence
+
+This is five subsystems, not one. Each ships working, testable software on its own, and each gets its own step-level implementation plan once this design is approved — one plan per subsystem, so a reviewer can reject one without reopening the others.
+
+| #   | Plan                         | Delivers                                                                                                                                                                                                        | Depends on |
+| --- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 1   | **Foundation**               | `mfg` generated from its JDL app config, gateway microfrontend wiring, PostGIS container, the 13 entities via the entity sub-generator, admin-only CRUD, ports 8085/9005 in `kill:all`, build and tests green   | —          |
+| 2   | **Offer pipeline**           | CSV importer with upsert and withdrawal, branch enrichment by geocoding, the search API with radius, national-offer handling and eligibility filtering, plus the contract test for `sourceUrl`/`lastVerifiedAt` | 1          |
+| 3   | **Consumer core**            | intent chips and refine, results list, offer detail, the public read surface with rate limiting, auth-on-first-commitment with the merge endpoint, plan → confirm → savings ledger, budget envelope             | 2          |
+| 4   | **Calendar and timing**      | sale seasons, recurring windows, the month view with planned occasions, and the `buy now` / `wait until` / `unknown` answers with confidence                                                                    | 3          |
+| 5   | **PWA, metering and polish** | installable PWA with offline cache, usage metering and entitlements with graceful degradation, the Arabic fallback rule, accessibility pass                                                                     | 2, 3       |
+
+Plan 1 is the only one that can start before the seed dataset is complete; plans 2 and 3 exercise the 44 calibration rows already committed.
+
 ## Serving and performance
 
 - Results come from the database, not from a map or search API: a bounding-box prefilter plus `ST_DWithin`, then fit scoring in the application.
