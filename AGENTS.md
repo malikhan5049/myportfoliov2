@@ -51,6 +51,7 @@ Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a sys
 - **Verify claims with commands:** before publishing a document, or stating a factual claim (test/command results, file contents, behaviour), run the relevant command and report what it actually output — never report from memory or inference.
 - **Align every clock that ends a login:** when a login dies after idle time, measure the idle interval and align every clock that expires the same login — the gateway reactive session timeout and the IdP's `ssoSessionIdleTimeout` — before changing config; compose runs the prod profile at the 30-minute default while dev sets 4h.
 - If a generated-entity test fails validation, fix the test data — never the test architecture.
+- **Guard contracts on generated entities:** a hand-written list that mirrors what the entity generator produces — landing menu links, federation exposes, route lists — gets a test that derives its expected values from the generated source (`entities/menu.tsx`, `entities/routes.tsx`), never from a frozen copy of the generator's output. Prefer deriving the list itself, as the `payments` landing menu does, over maintaining it by hand.
 - Module federation: in each app's `module-federation.config.ts`, shared-mapping `import` paths must be relative to the Vite `root` (`src/main/webapp`), e.g. `` `./${map}` `` — never prefix them with `./src/main/webapp/`, or the virtual `mf-localSharedImportMap` imports resolve to a doubled path and the dev server fails.
 
 ## Clarifying questions
