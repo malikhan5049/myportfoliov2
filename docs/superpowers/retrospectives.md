@@ -4,15 +4,6 @@
 
 ## Standing lessons
 
-### test-hand-written-contracts-against-generated-source
-
-- **Statement:** Guard hand-written federation contracts with tests that compare them to generated entity definitions.
-- **Count:** 3 / threshold 2
-- **Status:** deferred
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (open) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (open) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · links: 4 open, 0 materialized
-
 ### permit-mfe-build-assets-and-401-xhr-paths
 
 - **Statement:** Permit the microfrontend build-asset paths the federation manifest actually serves, and answer XHR paths with 401 instead of an IdP redirect.
@@ -113,6 +104,15 @@
 - **Target:** `AGENTS.md` (repo root) — rule added in § Conventions
 - **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (materialized) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#7f837f` (materialized)
 - **Meta:** first_seen 2026-12-05 · implementation_ref `AGENTS.md` § Conventions · notes matched at the 2026-12-09 expired-session-redirect-host analysis: the compose stack runs the prod profile at the 30-minute default while dev sets 4h; queued 2026-12-12 · fix/docker-compose-runtime · implemented 2026-12-12 · chore/retro-agents-md-lessons · links: 0 open, 4 materialized
+
+### test-hand-written-contracts-against-generated-source
+
+- **Statement:** Guard hand-written federation contracts with tests that compare them to generated entity definitions.
+- **Count:** 3 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — rule added in § Conventions
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (materialized) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (materialized)
+- **Meta:** first_seen 2026-11-30 · implementation_ref `AGENTS.md` § Conventions · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · implemented 2026-12-12 · chore/retro-test-hand-written-contracts · links: 0 open, 4 materialized
 
 ## 2026-12-12 · Ad-hoc · agents-md-retro-lessons
 
