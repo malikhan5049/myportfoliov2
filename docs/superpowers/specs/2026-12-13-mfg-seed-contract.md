@@ -106,6 +106,21 @@ The demo tranche below is drafted from public sources. The rest of the 250–400
 
 Dammam (no source produced a Dammam venue in the pages that loaded), any Arabic copy, and the D360 offers. All three are gaps with known refills, not unknowns. Twenty-five offers were extracted from STC and then dropped on purpose: prize draws, cashback and fee campaigns, groceries, car services and education platforms are outside the three v1 categories, and a handful of merchants never state what they sell, so classifying them would have been a guess.
 
+### How this tranche was produced, so the next one is cheaper
+
+Index pages that returned usable data, with what made them work:
+
+| Index                                                                                         | Why it worked                                                                                                                                |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `https://www.riyadbank.com/en/personal-banking/credit-cards/offers`                           | server-rendered merchant list; each merchant has its own page with the terms                                                                 |
+| `https://www.sab.com/en/personal/compare-credit-cards/credit-card-special-offers/all-offers/` | one page carries 20 offers with applicable cards and validity dates                                                                          |
+| `https://www.stcbank.com.sa/en/offers`                                                        | server-rendered, 49 detail links, and each detail page states title, description, promo code, validity and eligible card tiers in clean text |
+| `https://theentertainerme.com/en/saudi-arabia`                                                | exposes coordinates in `ld+json`; outlet pages publish offer tiles without login                                                             |
+
+Index pages that did not work on the survey date: `alahli.com` (TLS error), `saib.com` and `albilad.com` (transport errors), `alrajhibank.com.sa` offers pages (client-rendered, "Loading component"), `bankaljazira.com` (client-rendered), `riyadbank.com/en/card-offers1` (navigation hub, not a list), `d360.com/offers` (HTTP 500).
+
+Two mechanical notes the next curator needs. STC detail pages print "Valid until 31 Dec" without a year; the year has to be derived from the offer period, and four offers have a terms date that disagrees with the index. ENTERTAINER pages put the street into `addressLocality`, so a city must come from the address text, a single named city on the page, or the branch coordinates — never from that field.
+
 The drafted rows live beside this file in the same directory:
 
 - `2026-12-13-mfg-seed/card-products.csv`
