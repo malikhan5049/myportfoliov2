@@ -4,6 +4,30 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-12-11 · Plan 9 · fix-docker-compose-runtime
+
+<!-- scanned: #3835f2 -->
+
+**Headline:** Rebuilt the gateway service catalog around a dense default — a two-band top area, a short full-width cover strip, whole-card click, the status pill moved into the card header and a real compact density — verified by 396 passing frontend tests, a clean Prettier check and a green Vite build.
+
+**Went well:**
+
+- Refusing the image generator when it failed on billing and screenshotting a real HTML mockup instead, so the design review judged exact pixels rather than an approximation.
+- Running a builder check against the real source before any code, which caught that the card's engagement footer would have sat under the new click overlay, so upvote would have opened the service.
+- Splitting the work into seven task-scoped reviews with a fresh reviewer each time, which caught two defects no test could see: a new `z-index` trapping the kebab dropdown under the title band, and the header's grayscale filter trapping every control under the click overlay.
+- Accepting an implementer's proof that the plan's own tag-cap CSS was wrong, and taking the `:not(.app-card-tag--more)` fix instead of following the plan into a permanently hidden `+N` chip.
+
+**Continue:**
+
+- Check a CSS mechanism against its real ancestors — `overflow`, `filter`, `z-index`, stacking contexts — before writing it into a plan; both `stretched-link` and the grayscale filter were plausible and wrong.
+- Assert the user-visible effect of a default you change, not only the constant, or the escape hatch can break behind a green suite.
+- Re-check a hand-written selector against the rendered DOM shape, because `nth-child` counts the element you just added.
+
+**Stop:**
+
+- Dispatching implementers without budget headroom for the commit and report; three tasks ended uncommitted and had to be finished separately.
+- Treating "the tests pass" as evidence about layout — jsdom computes no cascade, so stacking and wrapping claims still need a browser.
+
 ## 2026-12-09 · Ad-hoc · expired-session-redirect-host
 
 <!-- scanned: #3931b4 -->
