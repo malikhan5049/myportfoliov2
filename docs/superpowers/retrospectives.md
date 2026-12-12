@@ -31,6 +31,15 @@
 - **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; target proposed, not implemented · links: 2 open, 0 materialized
 
+### place-a-rule-where-its-topic-lives
+
+- **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; target proposed, not implemented · links: 1 open, 0 materialized
+
 ## Materialized lessons
 
 ### create-branch-before-first-write
@@ -105,6 +114,26 @@
 - **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (materialized) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (materialized) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#7f837f` (materialized)
 - **Meta:** first_seen 2026-12-05 · implementation_ref `AGENTS.md` § Conventions · notes matched at the 2026-12-09 expired-session-redirect-host analysis: the compose stack runs the prod profile at the 30-minute default while dev sets 4h; queued 2026-12-12 · fix/docker-compose-runtime · implemented 2026-12-12 · chore/retro-agents-md-lessons · links: 0 open, 4 materialized
 
+## 2026-12-12 · Ad-hoc · agents-md-retro-lessons
+
+<!-- scanned: #630820 -->
+
+**Headline:** Materialized the two queued retro lessons into root `AGENTS.md` — a config-metadata check beside the Boot 4.1 paragraph and a login-expiry-clock convention — and closed all eleven source links, verified by Prettier and a read-back of the lesson moves.
+
+**Went well:**
+
+- Splitting the rules by topic — the property rule joined the paragraph that already teaches Boot 4.1 naming instead of starting a new section.
+- Verifying each edit from a zero-match baseline to a one-match check before committing, so placement was proven rather than assumed.
+
+**Continue:**
+
+- Cut a queue-drain branch from the merged base (`origin/main` after the queuing PR), never from the queuing branch.
+- Close a lesson's source links in the same commit that moves it to Materialized.
+
+**Stop:**
+
+- Leaving `ready` lessons queued past a branch end, where the batch must list them as overdue.
+
 ## 2026-12-12 · Plan 10 · site-footer
 
 <!-- scanned: #4aef6e -->
@@ -151,26 +180,3 @@
 
 - Dispatching implementers without budget headroom for the commit and report; three tasks ended uncommitted and had to be finished separately.
 - Treating "the tests pass" as evidence about layout — jsdom computes no cascade, so stacking and wrapping claims still need a browser.
-
-## 2026-12-09 · Ad-hoc · expired-session-redirect-host
-
-<!-- scanned: #3931b4 -->
-
-**Headline:** Root-caused idle-session 302s to Keycloak advertising its internal Docker host plus XHR paths that redirected to the IdP, and fixed both so the browser reaches the public Keycloak URL and expired calls fail with 401.
-
-**Went well:**
-
-- Reproduced the 302 and CSP failure with curl against the running compose stack, after confirming the stack's compose file from container labels.
-- Read the Spring Boot 4.1.1 mapper bytecode to prove an explicit provider authorization URI overrides the discovered one while token, JWKS and issuer stay internal.
-- Re-verified every affected path on the rebuilt image: IdP redirect to localhost, chunk 200, API 401, health 200.
-
-**Continue:**
-
-- Measure the effective session timeout for the running profile before treating an idle login failure as a defect (compose runs prod at 30m, dev sets 4h).
-- Keep browser-facing OIDC endpoints on the host the browser can reach while discovery, token and JWKS stay on the internal service name.
-- Permit the microfrontend build-asset paths the manifest actually serves (`/services/*/assets/**`) and return 401 for XHR paths instead of redirecting them to the IdP.
-
-**Stop:**
-
-- Blaming the CSP for a redirect whose target host the browser cannot resolve.
-- Leaving non-`/api` XHR paths on the redirect entry point, where their 302 can never be followed by a fetch.

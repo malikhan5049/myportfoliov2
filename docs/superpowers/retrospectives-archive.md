@@ -4,6 +4,29 @@
 
 <!-- Older entries moved here from the main retro file, newest first. -->
 
+## 2026-12-09 · Ad-hoc · expired-session-redirect-host
+
+<!-- scanned: #3931b4 -->
+
+**Headline:** Root-caused idle-session 302s to Keycloak advertising its internal Docker host plus XHR paths that redirected to the IdP, and fixed both so the browser reaches the public Keycloak URL and expired calls fail with 401.
+
+**Went well:**
+
+- Reproduced the 302 and CSP failure with curl against the running compose stack, after confirming the stack's compose file from container labels.
+- Read the Spring Boot 4.1.1 mapper bytecode to prove an explicit provider authorization URI overrides the discovered one while token, JWKS and issuer stay internal.
+- Re-verified every affected path on the rebuilt image: IdP redirect to localhost, chunk 200, API 401, health 200.
+
+**Continue:**
+
+- Measure the effective session timeout for the running profile before treating an idle login failure as a defect (compose runs prod at 30m, dev sets 4h).
+- Keep browser-facing OIDC endpoints on the host the browser can reach while discovery, token and JWKS stay on the internal service name.
+- Permit the microfrontend build-asset paths the manifest actually serves (`/services/*/assets/**`) and return 401 for XHR paths instead of redirecting them to the IdP.
+
+**Stop:**
+
+- Blaming the CSP for a redirect whose target host the browser cannot resolve.
+- Leaving non-`/api` XHR paths on the redirect entry point, where their 302 can never be followed by a fetch.
+
 ## 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes
 
 <!-- scanned: #7ef0b7 -->
