@@ -82,29 +82,29 @@ The demo tranche below is drafted from public sources. The rest of the 250–400
 
 ## Draft set: what was actually produced (2026-12-13)
 
-44 rows, 37 merchants, three source domains. Every one of the 17 distinct `source_url` values was re-fetched: HTTP 200, page larger than 100 KB, and the merchant name present in the body. Nothing in the set was invented to fill a gap.
+56 rows, 49 merchants, four source domains. Every one of the 29 distinct `source_url` values was re-fetched: HTTP 200, page larger than 100 KB, and the merchant name present in the body. Nothing in the set was invented to fill a gap.
 
-| Dimension   | Result                                                              |
-| ----------- | ------------------------------------------------------------------- |
-| Rows        | 44                                                                  |
-| Categories  | 29 DINING · 10 SHOPPING · 5 ENTERTAINMENT                           |
-| Cities      | 13 Riyadh · 1 Jeddah · 30 national (no branch) · 0 Dammam           |
-| Eligibility | 29 card-gated · 15 membership-gated                                 |
-| Arabic      | 0 of 44 — see finding 2                                             |
-| Confidence  | 43 HIGH · 1 MEDIUM                                                  |
-| Sources     | 7 Riyad Bank pages · 1 SAB offers page · 9 ENTERTAINER outlet pages |
+| Dimension   | Result                                                                           |
+| ----------- | -------------------------------------------------------------------------------- |
+| Rows        | 56                                                                               |
+| Categories  | 32 DINING · 16 SHOPPING · 8 ENTERTAINMENT                                        |
+| Cities      | 13 Riyadh · 1 Jeddah · 42 national (no branch) · 0 Dammam                        |
+| Eligibility | 41 card-gated · 15 membership-gated                                              |
+| Arabic      | 0 of 56 — see finding 2                                                          |
+| Confidence  | 55 HIGH · 1 MEDIUM                                                               |
+| Sources     | 7 Riyad Bank pages · 1 SAB offers page · 12 STC Bank pages · 9 ENTERTAINER pages |
 
 ### Findings that change the build
 
 1. **Card offers are branchless.** Every bank offer is national: no branch, no coordinates, no city. Radius search must treat a null branch as "applies at any location" rather than "unknown location", and the relevance in "near me" comes from venue offers, not card offers.
-2. **Arabic offer copy is not published in the English sources.** All 44 rows have an empty `title_ar`. Either the `/ar/` version of each source is harvested in a second pass, or the UI needs an explicit fallback. A bilingual app showing an empty Arabic offer title is worse than an English fallback with a badge.
+2. **Arabic offer copy is not published in the English sources.** All 56 rows have an empty `title_ar`. Either the `/ar/` version of each source is harvested in a second pass, or the UI needs an explicit fallback. A bilingual app showing an empty Arabic offer title is worse than an English fallback with a badge.
 3. **Only venue pages carry coordinates.** The ENTERTAINER pages expose `geo` in their `ld+json`, which is what makes them placeable on a map. Card offers need branch enrichment by geocoding merchant/branch names before they can appear in a radius search — a pipeline step, not a nicety.
-4. **STC Bank and D360 were the highest-yield card sources.** 22 verified offers between them, reproducible from `stcbank.com.sa/en/offers` and `d360.com/offers`. They are missing from this tranche only because that harvest ran out of tool budget, not because the data was unavailable.
-5. **Scale.** Reaching 250–400 rows needs roughly six issuer domains plus ENTERTAINER plus geocoding — about one focused session per two sources. The 44-row set is the calibration set the importer needs, not the demo catalogue.
+4. **STC Bank is the highest-yield card source.** Its offers index is server-rendered, lists 49 detail pages, and its detail pages state the title, description, promo code, validity and eligible card tiers in clean text. Twelve offers were kept; the rest were prize draws, cashback campaigns, groceries, car services, or non-Saudi retail, and were excluded because their product domain was either out of scope or unstated. D360 remains unharvested and reproducible from `d360.com/offers`.
+5. **Scale.** Reaching 250–400 rows needs roughly six issuer domains plus ENTERTAINER plus geocoding — about one focused session per two sources. The 56-row set is the calibration set the importer needs, not the demo catalogue.
 
 ### What is deliberately not in this set
 
-Dammam (no source produced a Dammam venue in the pages that loaded), any Arabic copy, and the STC/D360 offers described above. All three are gaps with known refills, not unknowns.
+Dammam (no source produced a Dammam venue in the pages that loaded), any Arabic copy, and the D360 offers. All three are gaps with known refills, not unknowns. Twenty-five offers were extracted from STC and then dropped on purpose: prize draws, cashback and fee campaigns, groceries, car services and education platforms are outside the three v1 categories, and a handful of merchants never state what they sell, so classifying them would have been a guess.
 
 The drafted rows live beside this file in the same directory:
 

@@ -295,11 +295,11 @@ CI runs entirely against the stubs; no test requires a third-party key.
 
 ## What the seed run taught us
 
-Three findings from building the first 44 rows changed decisions, so they belong here rather than in a side note.
+Three findings from building the first 56 rows changed decisions, so they belong here rather than in a side note.
 
 **D16 — A null branch means "everywhere", not "unknown".** Bank card offers publish no branch, no city and no coordinates. Radius search must include them at every location, with a neutral distance term, or a Riyadh user will never see the majority of real offers. The design already allowed `branch = null`; the seed run shows that is the _common_ case, not an edge case.
 
-**D17 — Arabic fallback is a UI rule, not a data hope.** No English source published Arabic offer copy: 44 of 44 drafted rows have an empty `title_ar`. Either the `/ar/` pages are harvested in a second pass, or the UI renders the English title with an explicit "English only" marker. Silently showing an empty title in the Arabic UI is the one option that is not allowed.
+**D17 — Arabic fallback is a UI rule, not a data hope.** No English source published Arabic offer copy: 56 of 56 drafted rows have an empty `title_ar`. Either the `/ar/` pages are harvested in a second pass, or the UI renders the English title with an explicit "English only" marker. Silently showing an empty title in the Arabic UI is the one option that is not allowed.
 
 **D18 — Branch enrichment is part of ingestion.** Only venue pages publish coordinates (the ENTERTAINER pages expose `geo` in their `ld+json`). Offer text from issuers is national, so the pipeline needs a geocoding step that resolves merchant and branch names to coordinates before those offers can appear on the map. That is a first-class pipeline stage with its own budget, not a later optimisation.
 
