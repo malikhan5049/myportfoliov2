@@ -20,7 +20,7 @@
 - **Status:** ready
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Went well · `#b833d8` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Continue · `#92fac5` (open) · 2026-12-07 · Ad-hoc · docker-compose-runtime-fixes · Stop · `#473185` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Went well · `#4c491a` (open) · 2026-12-12 · Plan 10 · site-footer · Went well · `#956d47` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#185a20` (open) · 2026-12-12 · Plan 10 · site-footer · Stop · `#7f46bc` (open)
-- **Meta:** first_seen 2026-12-07 · implementation_ref — · notes Spring Boot 4.1 moved `spring.data.mongodb.*` to `spring.mongodb.*`; the compose env var was the outdated side, so the config edit was reverted after reading the metadata. Matched again at the 2026-12-09 expired-session-redirect-host analysis, where the Spring Boot 4.1.1 mapper bytecode proved an explicit provider URI overrides the discovered one; matched again at the 2026-12-12 site-footer analysis, where Spring Security 7.1's default refresh handler replaced the app's role mapping and rotated the WebSession · links: 7 open, 0 materialized
+- **Meta:** first_seen 2026-12-07 · implementation_ref — · notes Spring Boot 4.1 moved `spring.data.mongodb.*` to `spring.mongodb.*`; the compose env var was the outdated side, so the config edit was reverted after reading the metadata. Matched again at the 2026-12-09 expired-session-redirect-host analysis, where the Spring Boot 4.1.1 mapper bytecode proved an explicit provider URI overrides the discovered one; matched again at the 2026-12-12 site-footer analysis, where Spring Security 7.1's default refresh handler replaced the app's role mapping and rotated the WebSession; queued 2026-12-12 · fix/docker-compose-runtime · links: 7 open, 0 materialized
 
 ### align-every-expiry-clock-that-ends-the-login
 
@@ -29,7 +29,7 @@
 - **Status:** ready
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-05 · Ad-hoc · dev-session-timeout · Went well · `#7ad921` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Continue · `#1d2e7f` (open) · 2026-12-05 · Ad-hoc · dev-session-timeout · Stop · `#48e648` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#7f837f` (open)
-- **Meta:** first_seen 2026-12-05 · implementation_ref — · notes matched at the 2026-12-09 expired-session-redirect-host analysis: the compose stack runs the prod profile at the 30-minute default while dev sets 4h · links: 4 open, 0 materialized
+- **Meta:** first_seen 2026-12-05 · implementation_ref — · notes matched at the 2026-12-09 expired-session-redirect-host analysis: the compose stack runs the prod profile at the 30-minute default while dev sets 4h; queued 2026-12-12 · fix/docker-compose-runtime · links: 4 open, 0 materialized
 
 ### permit-mfe-build-assets-and-401-xhr-paths
 
