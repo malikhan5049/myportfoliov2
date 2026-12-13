@@ -21,19 +21,19 @@
 
 `branches.csv` is the load-bearing file. An offer names a merchant, not a street address, so "20% off at Panda" only becomes visible when a Panda branch falls inside the user's radius. Without branch rows the offer exists and can never be shown. See design decision D16.
 
-| Column                     | Type    | Notes                                                              |
-| -------------------------- | ------- | ------------------------------------------------------------------ |
-| `merchant_slug`            | string  | Joins to `offers.csv`.                                             |
-| `merchant_name_en` / `_ar` | string  | Required once per merchant.                                        |
-| `category`                 | enum    | `DINING` \| `ENTERTAINMENT` \| `SHOPPING`; the offer may override. |
-| `branch_key`               | string  | `<merchant_slug>-<city>-<short-slug>`, stable.                     |
-| `city`                     | enum    | `Riyadh` \| `Jeddah` \| `Dammam`. Required.                        |
-| `address_en` / `_ar`       | string  | The branch address as published.                                   |
-| `latitude` / `longitude`   | decimal | **Required.** The entire point of the file.                        |
-| `phone`                    | string  | Where published.                                                   |
-| `place_id`                 | string  | Provider id once geocoded, so it is never looked up twice.         |
-| `hours`                    | string  | Where published.                                                   |
-| `source_url`               | URL     | Where the branch list came from.                                   |
+| Column                     | Type    | Notes                                                                           |
+| -------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `merchant_slug`            | string  | Joins to `offers.csv`.                                                          |
+| `merchant_name_en` / `_ar` | string  | Required once per merchant.                                                     |
+| `category`                 | enum    | `DINING` \| `ENTERTAINMENT` \| `SHOPPING` \| `GROCERY`; the offer may override. |
+| `branch_key`               | string  | `<merchant_slug>-<city>-<short-slug>`, stable.                                  |
+| `city`                     | enum    | `Riyadh` \| `Jeddah` \| `Dammam`. Required.                                     |
+| `address_en` / `_ar`       | string  | The branch address as published.                                                |
+| `latitude` / `longitude`   | decimal | **Required.** The entire point of the file.                                     |
+| `phone`                    | string  | Where published.                                                                |
+| `place_id`                 | string  | Provider id once geocoded, so it is never looked up twice.                      |
+| `hours`                    | string  | Where published.                                                                |
+| `source_url`               | URL     | Where the branch list came from.                                                |
 
 A single `offers.csv` row flattens five entities. The importer upserts `Merchant` by `merchant_slug`, `Branch` from `branches.csv`, and the offer itself by `(source_tier, offer_key)`.
 
@@ -56,7 +56,7 @@ A single `offers.csv` row flattens five entities. The importer upserts `Merchant
 | `last_verified_at`                         | date      | Required. Transcription date.                                                                                                                 |
 | `merchant_slug`                            | string    | Lowercase, hyphenated. Joins rows for the same brand.                                                                                         |
 | `merchant_name_en` / `_ar`                 | string    | Arabic required for all demo rows.                                                                                                            |
-| `category`                                 | enum      | `DINING` \| `ENTERTAINMENT` \| `SHOPPING`                                                                                                     |
+| `category`                                 | enum      | `DINING` \| `ENTERTAINMENT` \| `SHOPPING` \| `GROCERY`                                                                                        |
 | `channel`                                  | enum      | `IN_STORE` \| `ONLINE` \| `BOTH`. Derived from the page wording; when the page names neither, the row is `BOTH` and the curator must confirm. |
 | `title_en` / `_ar`                         | string    | The offer as the merchant states it ("25% off à la carte").                                                                                   |
 | `summary_en` / `_ar`                       | string    | One sentence of terms.                                                                                                                        |
@@ -77,6 +77,8 @@ A single `offers.csv` row flattens five entities. The importer upserts `Merchant
 | `timezone`                                 | string    | `Asia/Riyadh`                                                                                                                                 |
 | `confidence`                               | enum      | `HIGH` \| `MEDIUM` \| `LOW` — how sure the transcription is                                                                                   |
 | `notes`                                    | string    | Anything the next curator must know.                                                                                                          |
+
+Two columns exist only for catalogue-style offers: `flyer_url` (the published catalogue) and `flyer_pages` (its page count). A row may carry a price, a flyer, or both — never neither. Groceries are a category, not a different file (design D21).
 
 ## Validation the importer must enforce
 
@@ -104,7 +106,7 @@ Investigated 2026-12-13, prompted by the "20% off at Panda" example. The card-of
 
 D4D (Voix.me; 10M+ downloads, 400+ paying retail clients) aggregates exactly those flyers — Hyper Panda, Carrefour, Lulu, Othaim, Tamimi, Nesto, Prime — and its own data model is _merchant + flyer title + page count + days remaining_, because **the flyers are images**. Even the market leader cannot express "20% off"; it expresses "Panda has a catalogue until Thursday".
 
-Consequence: grocery offers need a second shape — `CATALOGUE` (merchant + flyer link + validity window) alongside the `DISCOUNT` shape this contract describes. Whether that ships in v1 is an open owner decision; the finding stands either way, and the retailer's own site is the clean source rather than D4D, whose content is licensed from those retailers.
+Consequence, decided 2026-12-13 (design D21): **no second shape.** Groceries are a category; a flyer is an offer whose `flyer_url` is populated instead of a price. So this contract gains three columns rather than a parallel file — `category` accepts `GROCERY`, and `flyer_url` / `flyer_pages` carry the catalogue artefact. The retailer's own site is the clean source where it exists; D4D-class platforms are evidence that the information is public and per-city, not a licence to copy their content.
 
 ## Draft set: what was actually produced (2026-12-13)
 
