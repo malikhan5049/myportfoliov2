@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Adds the mfg microservice to the signed-in catalog, after the blog, store, orders and payments
+        cards. A fixed, high id keeps the new row clear of the ids the dev faker data and any
+        admin-created cards already occupy, while the precondition keeps reruns idempotent.
+
+        target_url is gateway-relative (/mfg), the convention 20261207120000_point_service_cards_at_gateway_routes.xml
+        moved every earlier card to: the link works under docker compose, where only the gateway is
+        published, and under `npm run watch`, where the gateway serves the remote at the same path.
+
+        added_date uses a raw timestamp literal (not valueDate) because Liquibase's valueDate goes
+        through JDBC setTimestamp in the JVM timezone, while R2DBC stores and reads Instant as UTC.
+    -->
+    <changeSet id="20261213120000-1" author="jhipster">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM app_card WHERE service_key = 'mfg'</sqlCheck>
+        </preConditions>
+        <insert tableName="app_card">
+            <column name="id" valueNumeric="9005"/>
+            <column name="title" value="My Finance Guy"/>
+            <column name="description" value="Offer discovery for Saudi Arabia: dining, entertainment, shopping and groceries, with eligibility and timing."/>
+            <column name="classification" value="Platform"/>
+            <column name="tags" value="mfg,offers,postgis,saudi"/>
+            <column name="internal" valueBoolean="true"/>
+            <column name="service_key" value="mfg"/>
+            <column name="developer_name" value="Portfolio Team"/>
+            <column name="target_url" value="/mfg"/>
+            <column name="added_date" valueComputed="'2026-12-13 00:00:00'::timestamp"/>
+            <column name="setup_minutes" valueNumeric="5"/>
+            <column name="upvotes" valueNumeric="42"/>
+            <column name="downvotes" valueNumeric="0"/>
+            <column name="comment_count" valueNumeric="0"/>
+            <column name="impressions" valueNumeric="0"/>
+            <column name="cover_image_url" value="/content/images/landing-mfg-cover.svg"/>
+        </insert>
+        <rollback>
+            <delete tableName="app_card">
+                <where>service_key = 'mfg' AND cover_image_url = '/content/images/landing-mfg-cover.svg'</where>
+            </delete>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
