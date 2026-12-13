@@ -116,7 +116,7 @@ The demo tranche below is drafted from public sources. The rest of the 250–400
 
 1. **Card offers name a merchant, not an address.** Every bank offer in the set is merchant-wide: it says "at Shovel" or "at Panda", never which branch. That is not a defect in the data — it is how card offers work — but it means the offer cannot appear in a radius result until the merchant's branches exist. 42 of the 56 rows are in exactly that state; 13 arrive with coordinates because the ENTERTAINER pages publish them.
 2. **Arabic offer copy is not published in the English sources.** All 56 rows have an empty `title_ar`. Either the `/ar/` version of each source is harvested in a second pass, or the UI needs an explicit fallback. A bilingual app showing an empty Arabic offer title is worse than an English fallback with a badge.
-3. **Only venue pages carry coordinates.** The ENTERTAINER pages expose `geo` in their `ld+json`, which is why those venues are already placeable. The other merchants need a branch registry built from MapTiler geocoding plus curated entries — a pipeline stage and its own work item, not a by-product of import.
+3. **The branch registry came from OSM, not from the geocoder.** Tested 2026-12-13: MapTiler geocoding resolved 10 of 49 brand names and most matches were wrong, while one Overpass query per city produced 29 usable branches across 11 merchants. MapTiler stays for map tiles and for turning a known address into coordinates; OSM Overpass is the brand-to-branch tool, with Google Places as the paid fallback.
 4. **STC Bank is the highest-yield card source.** Its offers index is server-rendered, lists 49 detail pages, and its detail pages state the title, description, promo code, validity and eligible card tiers in clean text. Twelve offers were kept; the rest were prize draws, cashback campaigns, groceries, car services, or non-Saudi retail, and were excluded because their product domain was either out of scope or unstated. D360 remains unharvested and reproducible from `d360.com/offers`.
 5. **Scale.** Reaching 250–400 rows needs roughly six issuer domains plus ENTERTAINER plus geocoding — about one focused session per two sources. The 56-row set is the calibration set the importer needs, not the demo catalogue.
 
@@ -144,6 +144,9 @@ The drafted rows live beside this file in the same directory:
 - `2026-12-13-mfg-seed/card-products.csv`
 - `2026-12-13-mfg-seed/membership-programmes.csv`
 - `2026-12-13-mfg-seed/sale-seasons.csv`
+- `2026-12-13-mfg-seed/branches.csv`
 - `2026-12-13-mfg-seed/offers.csv`
+
+The branch registry holds **29 branches across 11 merchants and all three cities** (17 Riyadh, 6 Jeddah, 6 Dammam), built from coordinates published on the source pages plus OSM POIs, with a strict name and category match. That makes **17 of the 56 offers placeable today**, 6 online-only by nature, and 33 still waiting on a branch. The registry, not the offer count, is what the demo's radius is limited by.
 
 They are a calibration set, not a finished catalogue: enough to exercise the importer, the model and the demo's three categories across three cities, with every row traceable.
