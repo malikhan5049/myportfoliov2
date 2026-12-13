@@ -1,0 +1,43 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031503"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "userKey",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "category",
+      "fieldType": "OfferCategory",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "DINING,ENTERTAINMENT,SHOPPING,GROCERY"
+    },
+    {
+      "fieldName": "periodStart",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "periodEnd",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "amount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "BudgetEnvelope",
+  "pagination": "pagination",
+  "relationships": [],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

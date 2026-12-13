@@ -1,0 +1,155 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031456"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "offerKey",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "titleEn",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "titleAr",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "summaryEn",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "summaryAr",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "channel",
+      "fieldType": "OfferChannel",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "IN_STORE,ONLINE,BOTH"
+    },
+    {
+      "fieldName": "category",
+      "fieldType": "OfferCategory",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "DINING,ENTERTAINMENT,SHOPPING,GROCERY"
+    },
+    {
+      "fieldName": "condition",
+      "fieldType": "OfferCondition",
+      "fieldValues": "NEW,REFURBISHED,USED,SERVICE"
+    },
+    {
+      "fieldName": "price",
+      "fieldType": "BigDecimal"
+    },
+    {
+      "fieldName": "originalPrice",
+      "fieldType": "BigDecimal"
+    },
+    {
+      "fieldName": "currency",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "externalId",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "OfferStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "ACTIVE,WITHDRAWN,EXPIRED"
+    },
+    {
+      "fieldName": "sourceTier",
+      "fieldType": "SourceTier",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "SEED,AFFILIATE,PARTNER,CARD_NETWORK"
+    },
+    {
+      "fieldName": "sourceUrl",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "lastVerifiedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "confidence",
+      "fieldType": "OfferConfidence",
+      "fieldValues": "HIGH,MEDIUM,LOW"
+    },
+    {
+      "fieldName": "deepLink",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "flyerUrl",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "flyerPages",
+      "fieldType": "Integer"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "Offer",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "merchant",
+      "otherEntityRelationshipName": "offers",
+      "relationshipName": "merchant",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "branch",
+      "otherEntityRelationshipName": "offers",
+      "relationshipName": "branch",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "offerWindow",
+      "otherEntityRelationshipName": "offer",
+      "relationshipName": "windows",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityName": "eligibilityRule",
+      "otherEntityRelationshipName": "offer",
+      "relationshipName": "eligibilityRules",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityName": "commitmentItem",
+      "otherEntityRelationshipName": "offer",
+      "relationshipName": "commitmentItems",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityName": "savingsEvent",
+      "otherEntityRelationshipName": "offer",
+      "relationshipName": "savingsEvents",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

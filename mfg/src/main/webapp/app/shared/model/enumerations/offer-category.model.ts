@@ -1,0 +1,9 @@
+export enum OfferCategory {
+  DINING = 'DINING',
+
+  ENTERTAINMENT = 'ENTERTAINMENT',
+
+  SHOPPING = 'SHOPPING',
+
+  GROCERY = 'GROCERY',
+}

@@ -16,29 +16,29 @@
 ### restore-exact-destination-and-scope-after-external-redirect
 
 - **Statement:** Restore the exact page, query and service scope a user left before an external sign-in, and test the round trip.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
+- **Count:** 2 / threshold 2
+- **Status:** ready
 - **Target:** `gateway/AGENTS.md`
-- **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; target proposed, not implemented · links: 2 open, 0 materialized
+- **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#6ce873` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; matched at the 2026-12-13 mfg-foundation analysis, where the sign-in redirect was ported from the reference app instead of rediscovered · links: 3 open, 0 materialized
 
 ### place-a-rule-where-its-topic-lives
 
 - **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
-- **Count:** 2 / threshold 2
+- **Count:** 3 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 2 open, 0 materialized
+- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 3 open, 0 materialized
 
 ### write-the-convention-with-the-practice
 
 - **Statement:** When a change establishes a cross-app convention, write it into the repo guidance in that change instead of leaving it in one app's code.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
+- **Count:** 2 / threshold 2
+- **Status:** ready
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; target proposed, not implemented · links: 1 open, 0 materialized
+- **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them · links: 2 open, 0 materialized
 
 ## Materialized lessons
 
@@ -123,6 +123,32 @@
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (materialized) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (materialized)
 - **Meta:** first_seen 2026-11-30 · implementation_ref `AGENTS.md` § Conventions · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · implemented 2026-12-12 · chore/retro-test-hand-written-contracts · links: 0 open, 4 materialized
 
+## 2026-12-13 · Plan 11 · mfg-foundation
+
+<!-- scanned: #eb9396 -->
+
+**Headline:** The sixth application went from JDL to a wired, PostGIS-backed, bilingual microfrontend, and every generator trap it exposed is now written down.
+
+**Went well:**
+
+- Reuse the reference app's sign-in redirect fix instead of rediscovering it: the ported getLoginUrl returns a root-relative /sign-in.
+- Dry-run a JDL before writing it: the first run surfaced the relationship syntax error in seconds instead of after a full regeneration.
+- Register a remote before its routes exist, so the wiring guard fails on five named assertions instead of passing silently.
+- Prove a database extension with real queries (postgis_version and SRID 4326) instead of an assertion that returns true.
+- Record each generator trap in mfg/AGENTS.md beside the existing facts about the same generator, not in a new section.
+- Write the JDL and ar-ly conventions into mfg/AGENTS.md in the change that established them.
+
+**Continue:**
+
+- Generate a new service and its entities in the same JDL pass: creation is the only moment the JDL can do it.
+- Diff a new app against a reference app before porting its shell, so the port follows the reference implementation.
+- Verify a delegated workstream with commands when it ends before running any.
+
+**Stop:**
+
+- Chain node -e one-liners inside double-quoted PowerShell: the shell expands $1 and $2, and a JSON repair silently corrupted the file.
+- Treat a JDL languages list as proof the non-native bundle was generated: enableTranslation defaults to false.
+
 ## 2026-12-12 · Ad-hoc · generated-entity-contract-guards
 
 <!-- scanned: #8fa6ab -->
@@ -161,26 +187,3 @@
 **Stop:**
 
 - Leaving `ready` lessons queued past a branch end, where the batch must list them as overdue.
-
-## 2026-12-12 · Plan 10 · site-footer
-
-<!-- scanned: #4aef6e -->
-
-**Headline:** Replaced the gateway footer stub with a single-row site footer generated from the service catalog, and repaired every sign-out/sign-in round trip so users return to the exact page and service scope; verified by the frontend suite and a clean Prettier check.
-
-**Went well:**
-
-- Root-causing the forced re-login to Spring Security 7.1’s refresh handler rotating the WebSession, then fixing it by bumping Boot to 4.1.3 with an app-level oidcUserService instead of masking the 401s.
-- Reproducing each sign-out/sign-in round trip as a failing test — exact path, query string and service scope — before changing the redirect code.
-- Generating the footer from the service catalog instead of extending the stub, so the single row tracks the services it links.
-
-**Continue:**
-
-- Read a framework’s default handler behaviour — session rotation, authority mapping — when a session misbehaves, before adding app-level workarounds.
-- Assert the exact destination URL and service scope a sign-in returns to, not merely that it returns somewhere.
-- Update the shell’s header, footer and brand from the active service scope rather than hardcoded roots.
-
-**Stop:**
-
-- Assuming a refresh-token grant preserves the application’s roles and the web session id.
-- Hardcoding shell chrome links to '/' while the active service scope is known.

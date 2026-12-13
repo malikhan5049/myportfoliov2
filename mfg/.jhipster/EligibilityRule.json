@@ -1,0 +1,54 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031458"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "kind",
+      "fieldType": "EligibilityKind",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "NONE,CARD,PROGRAMME"
+    },
+    {
+      "fieldName": "textEn",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "textAr",
+      "fieldType": "String"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "EligibilityRule",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "offer",
+      "otherEntityRelationshipName": "eligibilityRules",
+      "relationshipName": "offer",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "cardProduct",
+      "otherEntityRelationshipName": "eligibilityRules",
+      "relationshipName": "cardProduct",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "membershipProgramme",
+      "otherEntityRelationshipName": "eligibilityRules",
+      "relationshipName": "programme",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

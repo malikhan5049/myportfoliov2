@@ -1,0 +1,47 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031505"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "userKey",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "category",
+      "fieldType": "OfferCategory",
+      "fieldValues": "DINING,ENTERTAINMENT,SHOPPING,GROCERY"
+    },
+    {
+      "fieldName": "attribute",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "weight",
+      "fieldType": "Double"
+    },
+    {
+      "fieldName": "updatedAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "PreferenceSignal",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "merchant",
+      "otherEntityRelationshipName": "preferenceSignals",
+      "relationshipName": "merchant",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

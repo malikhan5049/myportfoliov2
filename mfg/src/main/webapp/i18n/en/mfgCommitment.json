@@ -1,0 +1,31 @@
+{
+  "mfgApp": {
+    "mfgCommitment": {
+      "home": {
+        "title": "Commitments",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Commitment",
+        "createOrEditLabel": "Create or edit a Commitment",
+        "notFound": "No Commitments found"
+      },
+      "created": "A new Commitment is created with identifier {{ param }}",
+      "updated": "A Commitment is updated with identifier {{ param }}",
+      "deleted": "A Commitment is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Commitment {{ id }}?"
+      },
+      "detail": {
+        "title": "Commitment"
+      },
+      "id": "ID",
+      "userKey": "User Key",
+      "kind": "Kind",
+      "status": "Status",
+      "startsAt": "Starts At",
+      "deadline": "Deadline",
+      "city": "City",
+      "budgetAmount": "Budget Amount",
+      "items": "Items"
+    }
+  }
+}

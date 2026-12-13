@@ -1,0 +1,310 @@
+package com.okta.developer.mfg.service.dto;
+
+import com.okta.developer.mfg.domain.enumeration.OfferCategory;
+import com.okta.developer.mfg.domain.enumeration.OfferChannel;
+import com.okta.developer.mfg.domain.enumeration.OfferCondition;
+import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
+import com.okta.developer.mfg.domain.enumeration.OfferStatus;
+import com.okta.developer.mfg.domain.enumeration.SourceTier;
+import jakarta.validation.constraints.*;
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Objects;
+
+/**
+ * A DTO for the {@link com.okta.developer.mfg.domain.Offer} entity.
+ */
+@SuppressWarnings("common-java:DuplicatedBlocks")
+public class OfferDTO implements Serializable {
+
+    private Long id;
+
+    @NotNull
+    private String offerKey;
+
+    @NotNull
+    private String titleEn;
+
+    private String titleAr;
+
+    private String summaryEn;
+
+    private String summaryAr;
+
+    @NotNull
+    private OfferChannel channel;
+
+    @NotNull
+    private OfferCategory category;
+
+    private OfferCondition condition;
+
+    private BigDecimal price;
+
+    private BigDecimal originalPrice;
+
+    private String currency;
+
+    private String externalId;
+
+    @NotNull
+    private OfferStatus status;
+
+    @NotNull
+    private SourceTier sourceTier;
+
+    @NotNull
+    private String sourceUrl;
+
+    @NotNull
+    private Instant lastVerifiedAt;
+
+    private OfferConfidence confidence;
+
+    private String deepLink;
+
+    private String flyerUrl;
+
+    private Integer flyerPages;
+
+    @NotNull
+    private MerchantDTO merchant;
+
+    private BranchDTO branch;
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getOfferKey() {
+        return offerKey;
+    }
+
+    public void setOfferKey(String offerKey) {
+        this.offerKey = offerKey;
+    }
+
+    public String getTitleEn() {
+        return titleEn;
+    }
+
+    public void setTitleEn(String titleEn) {
+        this.titleEn = titleEn;
+    }
+
+    public String getTitleAr() {
+        return titleAr;
+    }
+
+    public void setTitleAr(String titleAr) {
+        this.titleAr = titleAr;
+    }
+
+    public String getSummaryEn() {
+        return summaryEn;
+    }
+
+    public void setSummaryEn(String summaryEn) {
+        this.summaryEn = summaryEn;
+    }
+
+    public String getSummaryAr() {
+        return summaryAr;
+    }
+
+    public void setSummaryAr(String summaryAr) {
+        this.summaryAr = summaryAr;
+    }
+
+    public OfferChannel getChannel() {
+        return channel;
+    }
+
+    public void setChannel(OfferChannel channel) {
+        this.channel = channel;
+    }
+
+    public OfferCategory getCategory() {
+        return category;
+    }
+
+    public void setCategory(OfferCategory category) {
+        this.category = category;
+    }
+
+    public OfferCondition getCondition() {
+        return condition;
+    }
+
+    public void setCondition(OfferCondition condition) {
+        this.condition = condition;
+    }
+
+    public BigDecimal getPrice() {
+        return price;
+    }
+
+    public void setPrice(BigDecimal price) {
+        this.price = price;
+    }
+
+    public BigDecimal getOriginalPrice() {
+        return originalPrice;
+    }
+
+    public void setOriginalPrice(BigDecimal originalPrice) {
+        this.originalPrice = originalPrice;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public String getExternalId() {
+        return externalId;
+    }
+
+    public void setExternalId(String externalId) {
+        this.externalId = externalId;
+    }
+
+    public OfferStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(OfferStatus status) {
+        this.status = status;
+    }
+
+    public SourceTier getSourceTier() {
+        return sourceTier;
+    }
+
+    public void setSourceTier(SourceTier sourceTier) {
+        this.sourceTier = sourceTier;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
+    }
+
+    public void setSourceUrl(String sourceUrl) {
+        this.sourceUrl = sourceUrl;
+    }
+
+    public Instant getLastVerifiedAt() {
+        return lastVerifiedAt;
+    }
+
+    public void setLastVerifiedAt(Instant lastVerifiedAt) {
+        this.lastVerifiedAt = lastVerifiedAt;
+    }
+
+    public OfferConfidence getConfidence() {
+        return confidence;
+    }
+
+    public void setConfidence(OfferConfidence confidence) {
+        this.confidence = confidence;
+    }
+
+    public String getDeepLink() {
+        return deepLink;
+    }
+
+    public void setDeepLink(String deepLink) {
+        this.deepLink = deepLink;
+    }
+
+    public String getFlyerUrl() {
+        return flyerUrl;
+    }
+
+    public void setFlyerUrl(String flyerUrl) {
+        this.flyerUrl = flyerUrl;
+    }
+
+    public Integer getFlyerPages() {
+        return flyerPages;
+    }
+
+    public void setFlyerPages(Integer flyerPages) {
+        this.flyerPages = flyerPages;
+    }
+
+    public MerchantDTO getMerchant() {
+        return merchant;
+    }
+
+    public void setMerchant(MerchantDTO merchant) {
+        this.merchant = merchant;
+    }
+
+    public BranchDTO getBranch() {
+        return branch;
+    }
+
+    public void setBranch(BranchDTO branch) {
+        this.branch = branch;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof OfferDTO)) {
+            return false;
+        }
+
+        OfferDTO offerDTO = (OfferDTO) o;
+        if (this.id == null) {
+            return false;
+        }
+        return Objects.equals(this.id, offerDTO.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.id);
+    }
+
+    // prettier-ignore
+    @Override
+    public String toString() {
+        return "OfferDTO{" +
+            "id=" + getId() +
+            ", offerKey='" + getOfferKey() + "'" +
+            ", titleEn='" + getTitleEn() + "'" +
+            ", titleAr='" + getTitleAr() + "'" +
+            ", summaryEn='" + getSummaryEn() + "'" +
+            ", summaryAr='" + getSummaryAr() + "'" +
+            ", channel='" + getChannel() + "'" +
+            ", category='" + getCategory() + "'" +
+            ", condition='" + getCondition() + "'" +
+            ", price=" + getPrice() +
+            ", originalPrice=" + getOriginalPrice() +
+            ", currency='" + getCurrency() + "'" +
+            ", externalId='" + getExternalId() + "'" +
+            ", status='" + getStatus() + "'" +
+            ", sourceTier='" + getSourceTier() + "'" +
+            ", sourceUrl='" + getSourceUrl() + "'" +
+            ", lastVerifiedAt='" + getLastVerifiedAt() + "'" +
+            ", confidence='" + getConfidence() + "'" +
+            ", deepLink='" + getDeepLink() + "'" +
+            ", flyerUrl='" + getFlyerUrl() + "'" +
+            ", flyerPages=" + getFlyerPages() +
+            ", merchant=" + getMerchant() +
+            ", branch=" + getBranch() +
+            "}";
+    }
+}

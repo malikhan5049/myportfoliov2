@@ -44,7 +44,7 @@
       }
 
       // Must stay in sync with MICROSERVICE_ROUTES in app/shared/layout/menus/active-service.ts.
-      const SCOPED_SERVICES = ['blog', 'store', 'orders', 'payments'];
+      const SCOPED_SERVICES = ['blog', 'store', 'orders', 'payments', 'mfg'];
 
       function getScopedService() {
         const value = new URLSearchParams(window.location.search).get('service');

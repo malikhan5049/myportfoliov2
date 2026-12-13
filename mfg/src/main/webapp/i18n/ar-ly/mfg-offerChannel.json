@@ -1,0 +1,10 @@
+{
+  "mfgApp": {
+    "OfferChannel": {
+      "null": "",
+      "IN_STORE": "IN_STORE",
+      "ONLINE": "ONLINE",
+      "BOTH": "BOTH"
+    }
+  }
+}

@@ -22,6 +22,11 @@
         "applicationIndex": 4,
         "clientFramework": "react",
         "serverPort": "8084"
+      },
+      "mfg": {
+        "applicationIndex": 5,
+        "clientFramework": "react",
+        "serverPort": "8085"
       }
     },
     "authenticationType": "oauth2",
@@ -46,6 +51,9 @@
       },
       {
         "baseName": "payments"
+      },
+      {
+        "baseName": "mfg"
       }
     ],
     "monorepository": true,

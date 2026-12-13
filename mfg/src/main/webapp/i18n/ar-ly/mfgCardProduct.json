@@ -1,0 +1,31 @@
+{
+  "mfgApp": {
+    "mfgCardProduct": {
+      "home": {
+        "title": "Card Products",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Card Product جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Card Product",
+        "notFound": "لم يتم العثور على Card Products"
+      },
+      "created": "Card Product جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Card Product تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Card Product تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Card Product {{ id }}؟"
+      },
+      "detail": {
+        "title": "Card Product"
+      },
+      "id": "ID",
+      "issuer": "Issuer",
+      "name": "Name",
+      "network": "Network",
+      "type": "Type",
+      "tier": "Tier",
+      "imageUrl": "Image Url",
+      "userCards": "User Cards",
+      "eligibilityRules": "Eligibility Rules"
+    }
+  }
+}

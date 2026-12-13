@@ -212,6 +212,50 @@ services:
       timeout: 5s
       retries: 10
 
+  mfg:
+    image: mfg
+    environment:
+      - _JAVA_OPTIONS=-Xmx512m -Xms256m
+      - SPRING_PROFILES_ACTIVE=prod,api-docs,secret-samples
+      - MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED=true
+      - SPRING_CLOUD_CONSUL_HOST=consul
+      - SPRING_CLOUD_CONSUL_PORT=8500
+      - SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_OIDC_ISSUER_URI=http://keycloak:9080/realms/jhipster
+      - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_ID=internal
+      - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_OIDC_CLIENT_SECRET=internal
+      - SPRING_R2DBC_URL=r2dbc:postgresql://mfg-postgresql:5432/mfg
+      - SPRING_R2DBC_USERNAME=mfg
+      - SPRING_R2DBC_PASSWORD=
+      - SPRING_LIQUIBASE_URL=jdbc:postgresql://mfg-postgresql:5432/mfg
+      - APP_GATEWAY_URL=http://localhost:8080
+    ports:
+      - 8085:8085
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8085; printf \"GET /management/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3; grep -q \"\\\"status\\\":\\\"UP\\\"\" <&3'"
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    depends_on:
+      mfg-postgresql:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+  mfg-postgresql:
+    # PostGIS, not plain PostgreSQL: the radius search in Plan 2 runs on real spatial queries.
+    image: postgis/postgis:18-3.6
+    environment:
+      - POSTGRES_USER=mfg
+      - POSTGRES_HOST_AUTH_METHOD=trust
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER}
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   consul:
     image: hashicorp/consul:2.0.4
     ports:

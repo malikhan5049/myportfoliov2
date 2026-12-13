@@ -1,0 +1,26 @@
+{
+  "mfgApp": {
+    "mfgUserCard": {
+      "home": {
+        "title": "User Cards",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new User Card",
+        "createOrEditLabel": "Create or edit a User Card",
+        "notFound": "No User Cards found"
+      },
+      "created": "A new User Card is created with identifier {{ param }}",
+      "updated": "A User Card is updated with identifier {{ param }}",
+      "deleted": "A User Card is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete User Card {{ id }}?"
+      },
+      "detail": {
+        "title": "User Card"
+      },
+      "id": "ID",
+      "userKey": "User Key",
+      "label": "Label",
+      "cardProduct": "Card Product"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031457"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "validFrom",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "validTo",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "daysOfWeek",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "startTime",
+      "fieldType": "LocalTime"
+    },
+    {
+      "fieldName": "endTime",
+      "fieldType": "LocalTime"
+    },
+    {
+      "fieldName": "timezone",
+      "fieldType": "String"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "OfferWindow",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "offer",
+      "otherEntityRelationshipName": "windows",
+      "relationshipName": "offer",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

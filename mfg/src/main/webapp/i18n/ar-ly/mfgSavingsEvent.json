@@ -1,0 +1,30 @@
+{
+  "mfgApp": {
+    "mfgSavingsEvent": {
+      "home": {
+        "title": "Savings Events",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Savings Event جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Savings Event",
+        "notFound": "لم يتم العثور على Savings Events"
+      },
+      "created": "Savings Event جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Savings Event تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Savings Event تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Savings Event {{ id }}؟"
+      },
+      "detail": {
+        "title": "Savings Event"
+      },
+      "id": "ID",
+      "userKey": "User Key",
+      "amount": "Amount",
+      "grade": "Grade",
+      "evidenceRef": "Evidence Ref",
+      "occurredAt": "Occurred At",
+      "commitmentItem": "Commitment Item",
+      "offer": "Offer"
+    }
+  }
+}

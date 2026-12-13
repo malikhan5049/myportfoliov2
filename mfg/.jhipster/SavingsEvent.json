@@ -1,0 +1,57 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031502"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "userKey",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "amount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "grade",
+      "fieldType": "SavingsGrade",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "VERIFIED,SELF_REPORTED"
+    },
+    {
+      "fieldName": "evidenceRef",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "occurredAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "SavingsEvent",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "commitmentItem",
+      "otherEntityRelationshipName": "savingsEvents",
+      "relationshipName": "commitmentItem",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "offer",
+      "otherEntityRelationshipName": "savingsEvents",
+      "relationshipName": "offer",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

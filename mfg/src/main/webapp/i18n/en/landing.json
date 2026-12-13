@@ -1,0 +1,21 @@
+{
+  "mfgLanding": {
+    "menu": {
+      "cardProduct": "Card Products",
+      "userCard": "Your Cards",
+      "merchant": "Merchants",
+      "branch": "Branches",
+      "offer": "Offers",
+      "offerWindow": "Offer Windows",
+      "eligibilityRule": "Eligibility Rules",
+      "membershipProgramme": "Membership Programmes",
+      "commitment": "Commitments",
+      "commitmentItem": "Commitment Items",
+      "savingsEvent": "Savings Events",
+      "budgetEnvelope": "Budget Envelopes",
+      "saleSeason": "Sale Seasons",
+      "preferenceSignal": "Preference Signals",
+      "usageEvent": "Usage Events"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "mfgApp": {
+    "mfgOffer": {
+      "home": {
+        "title": "Offers",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Offer",
+        "createOrEditLabel": "Create or edit a Offer",
+        "notFound": "No Offers found"
+      },
+      "created": "A new Offer is created with identifier {{ param }}",
+      "updated": "A Offer is updated with identifier {{ param }}",
+      "deleted": "A Offer is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Offer {{ id }}?"
+      },
+      "detail": {
+        "title": "Offer"
+      },
+      "id": "ID",
+      "offerKey": "Offer Key",
+      "titleEn": "Title En",
+      "titleAr": "Title Ar",
+      "summaryEn": "Summary En",
+      "summaryAr": "Summary Ar",
+      "channel": "Channel",
+      "category": "Category",
+      "condition": "Condition",
+      "price": "Price",
+      "originalPrice": "Original Price",
+      "currency": "Currency",
+      "externalId": "External Id",
+      "status": "Status",
+      "sourceTier": "Source Tier",
+      "sourceUrl": "Source Url",
+      "lastVerifiedAt": "Last Verified At",
+      "confidence": "Confidence",
+      "deepLink": "Deep Link",
+      "flyerUrl": "Flyer Url",
+      "flyerPages": "Flyer Pages",
+      "merchant": "Merchant",
+      "branch": "Branch",
+      "windows": "Windows",
+      "eligibilityRules": "Eligibility Rules",
+      "commitmentItems": "Commitment Items",
+      "savingsEvents": "Savings Events"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "mfgApp": {
+    "mfgBranch": {
+      "home": {
+        "title": "Branches",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Branch",
+        "createOrEditLabel": "Create or edit a Branch",
+        "notFound": "No Branches found"
+      },
+      "created": "A new Branch is created with identifier {{ param }}",
+      "updated": "A Branch is updated with identifier {{ param }}",
+      "deleted": "A Branch is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Branch {{ id }}?"
+      },
+      "detail": {
+        "title": "Branch"
+      },
+      "id": "ID",
+      "addressEn": "Address En",
+      "addressAr": "Address Ar",
+      "city": "City",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "placeId": "Place Id",
+      "hours": "Hours",
+      "verifiedAt": "Verified At",
+      "merchant": "Merchant",
+      "offers": "Offers"
+    }
+  }
+}

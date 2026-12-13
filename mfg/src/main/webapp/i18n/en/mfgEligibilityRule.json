@@ -1,0 +1,29 @@
+{
+  "mfgApp": {
+    "mfgEligibilityRule": {
+      "home": {
+        "title": "Eligibility Rules",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Eligibility Rule",
+        "createOrEditLabel": "Create or edit a Eligibility Rule",
+        "notFound": "No Eligibility Rules found"
+      },
+      "created": "A new Eligibility Rule is created with identifier {{ param }}",
+      "updated": "A Eligibility Rule is updated with identifier {{ param }}",
+      "deleted": "A Eligibility Rule is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Eligibility Rule {{ id }}?"
+      },
+      "detail": {
+        "title": "Eligibility Rule"
+      },
+      "id": "ID",
+      "kind": "Kind",
+      "textEn": "Text En",
+      "textAr": "Text Ar",
+      "offer": "Offer",
+      "cardProduct": "Card Product",
+      "programme": "Programme"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031459"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "name",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "price",
+      "fieldType": "BigDecimal"
+    },
+    {
+      "fieldName": "renewalPeriod",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "affiliateUrl",
+      "fieldType": "String"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "MembershipProgramme",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "eligibilityRule",
+      "otherEntityRelationshipName": "programme",
+      "relationshipName": "eligibilityRules",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

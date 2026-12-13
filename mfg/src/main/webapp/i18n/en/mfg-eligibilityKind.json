@@ -1,0 +1,10 @@
+{
+  "mfgApp": {
+    "EligibilityKind": {
+      "null": "",
+      "NONE": "NONE",
+      "CARD": "CARD",
+      "PROGRAMME": "PROGRAMME"
+    }
+  }
+}

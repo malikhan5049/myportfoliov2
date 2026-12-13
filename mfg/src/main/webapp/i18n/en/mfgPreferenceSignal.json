@@ -1,0 +1,29 @@
+{
+  "mfgApp": {
+    "mfgPreferenceSignal": {
+      "home": {
+        "title": "Preference Signals",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Preference Signal",
+        "createOrEditLabel": "Create or edit a Preference Signal",
+        "notFound": "No Preference Signals found"
+      },
+      "created": "A new Preference Signal is created with identifier {{ param }}",
+      "updated": "A Preference Signal is updated with identifier {{ param }}",
+      "deleted": "A Preference Signal is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Preference Signal {{ id }}?"
+      },
+      "detail": {
+        "title": "Preference Signal"
+      },
+      "id": "ID",
+      "userKey": "User Key",
+      "category": "Category",
+      "attribute": "Attribute",
+      "weight": "Weight",
+      "updatedAt": "Updated At",
+      "merchant": "Merchant"
+    }
+  }
+}

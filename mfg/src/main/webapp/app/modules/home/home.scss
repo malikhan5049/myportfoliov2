@@ -1,0 +1,11 @@
+/* ==========================================================================
+Main page styles
+========================================================================== */
+.hero,
+.hipster {
+  display: inline-block;
+  width: 100%;
+  height: 497px;
+  background: url('/content/images/my-app-store-hero.svg') no-repeat center top;
+  background-size: contain;
+}

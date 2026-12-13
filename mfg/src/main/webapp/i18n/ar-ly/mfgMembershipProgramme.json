@@ -1,0 +1,28 @@
+{
+  "mfgApp": {
+    "mfgMembershipProgramme": {
+      "home": {
+        "title": "Membership Programmes",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Membership Programme جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Membership Programme",
+        "notFound": "لم يتم العثور على Membership Programmes"
+      },
+      "created": "Membership Programme جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Membership Programme تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Membership Programme تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Membership Programme {{ id }}؟"
+      },
+      "detail": {
+        "title": "Membership Programme"
+      },
+      "id": "ID",
+      "name": "Name",
+      "price": "Price",
+      "renewalPeriod": "Renewal Period",
+      "affiliateUrl": "Affiliate Url",
+      "eligibilityRules": "Eligibility Rules"
+    }
+  }
+}

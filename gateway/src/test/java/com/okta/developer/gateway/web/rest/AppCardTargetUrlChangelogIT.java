@@ -31,5 +31,6 @@ class AppCardTargetUrlChangelogIT {
         assertThat(targetUrl("store")).isEqualTo("/store");
         assertThat(targetUrl("orders")).isEqualTo("/orders");
         assertThat(targetUrl("payments")).isEqualTo("/payments");
+        assertThat(targetUrl("mfg")).isEqualTo("/mfg");
     }
 }

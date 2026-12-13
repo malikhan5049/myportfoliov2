@@ -25,6 +25,8 @@ const OrdersRoutes = React.lazy(() => loadRemote<any>('orders/entities-routes').
 
 const PaymentsRoutes = React.lazy(() => loadRemote<any>('payments/entities-routes').catch(() => import('app/shared/error/error-loading')));
 
+const MfgRoutes = React.lazy(() => loadRemote<any>('mfg/entities-routes').catch(() => import('app/shared/error/error-loading')));
+
 const BlogLanding = React.lazy(() => loadRemote<any>('blog/landing').catch(() => import('app/shared/error/error-loading')));
 
 const StoreLanding = React.lazy(() => loadRemote<any>('store/landing').catch(() => import('app/shared/error/error-loading')));
@@ -32,6 +34,8 @@ const StoreLanding = React.lazy(() => loadRemote<any>('store/landing').catch(() 
 const OrdersLanding = React.lazy(() => loadRemote<any>('orders/landing').catch(() => import('app/shared/error/error-loading')));
 
 const PaymentsLanding = React.lazy(() => loadRemote<any>('payments/landing').catch(() => import('app/shared/error/error-loading')));
+
+const MfgLanding = React.lazy(() => loadRemote<any>('mfg/landing').catch(() => import('app/shared/error/error-loading')));
 
 /**
  * Compile-time exhaustiveness guard: every `MicroserviceName` must map to a landing remote. The map
@@ -44,6 +48,7 @@ const landingRemotes = {
   store: StoreLanding,
   orders: OrdersLanding,
   payments: PaymentsLanding,
+  mfg: MfgLanding,
 } satisfies Record<MicroserviceName, unknown>;
 
 const AppRoutes = () => {
@@ -138,6 +143,22 @@ const AppRoutes = () => {
             element={
               <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
                 <PaymentsRoutes />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="mfg"
+            element={
+              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+                <landingRemotes.mfg />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="mfg/*"
+            element={
+              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+                <MfgRoutes />
               </PrivateRoute>
             }
           />

@@ -1,0 +1,10 @@
+{
+  "mfgApp": {
+    "OfferStatus": {
+      "null": "",
+      "ACTIVE": "ACTIVE",
+      "WITHDRAWN": "WITHDRAWN",
+      "EXPIRED": "EXPIRED"
+    }
+  }
+}

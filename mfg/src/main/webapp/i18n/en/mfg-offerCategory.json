@@ -1,0 +1,11 @@
+{
+  "mfgApp": {
+    "OfferCategory": {
+      "null": "",
+      "DINING": "DINING",
+      "ENTERTAINMENT": "ENTERTAINMENT",
+      "SHOPPING": "SHOPPING",
+      "GROCERY": "GROCERY"
+    }
+  }
+}

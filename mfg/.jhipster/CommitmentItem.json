@@ -1,0 +1,52 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031501"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "plannedAmount",
+      "fieldType": "BigDecimal"
+    },
+    {
+      "fieldName": "outcome",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "resolvedAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "CommitmentItem",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "commitment",
+      "otherEntityRelationshipName": "items",
+      "relationshipName": "commitment",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "offer",
+      "otherEntityRelationshipName": "commitmentItems",
+      "relationshipName": "offer",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "savingsEvent",
+      "otherEntityRelationshipName": "commitmentItem",
+      "relationshipName": "savingsEvents",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

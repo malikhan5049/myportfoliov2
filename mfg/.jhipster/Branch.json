@@ -1,0 +1,68 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031455"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "addressEn",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "addressAr",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "city",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "latitude",
+      "fieldType": "Double",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "longitude",
+      "fieldType": "Double",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "placeId",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "hours",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "verifiedAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "Branch",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "merchant",
+      "otherEntityRelationshipName": "branches",
+      "relationshipName": "merchant",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "offer",
+      "otherEntityRelationshipName": "branch",
+      "relationshipName": "offers",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

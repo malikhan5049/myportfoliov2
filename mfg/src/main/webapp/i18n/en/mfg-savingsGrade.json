@@ -1,0 +1,9 @@
+{
+  "mfgApp": {
+    "SavingsGrade": {
+      "null": "",
+      "VERIFIED": "VERIFIED",
+      "SELF_REPORTED": "SELF_REPORTED"
+    }
+  }
+}
