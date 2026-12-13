@@ -2,6 +2,29 @@
 
 ## Archived retro entries
 
+## 2026-12-12 · Plan 10 · site-footer
+
+<!-- scanned: #4aef6e -->
+
+**Headline:** Replaced the gateway footer stub with a single-row site footer generated from the service catalog, and repaired every sign-out/sign-in round trip so users return to the exact page and service scope; verified by the frontend suite and a clean Prettier check.
+
+**Went well:**
+
+- Root-causing the forced re-login to Spring Security 7.1’s refresh handler rotating the WebSession, then fixing it by bumping Boot to 4.1.3 with an app-level oidcUserService instead of masking the 401s.
+- Reproducing each sign-out/sign-in round trip as a failing test — exact path, query string and service scope — before changing the redirect code.
+- Generating the footer from the service catalog instead of extending the stub, so the single row tracks the services it links.
+
+**Continue:**
+
+- Read a framework’s default handler behaviour — session rotation, authority mapping — when a session misbehaves, before adding app-level workarounds.
+- Assert the exact destination URL and service scope a sign-in returns to, not merely that it returns somewhere.
+- Update the shell’s header, footer and brand from the active service scope rather than hardcoded roots.
+
+**Stop:**
+
+- Assuming a refresh-token grant preserves the application’s roles and the web session id.
+- Hardcoding shell chrome links to '/' while the active service scope is known.
+
 <!-- Older entries moved here from the main retro file, newest first. -->
 
 ## 2026-12-11 · Plan 9 · fix-docker-compose-runtime
