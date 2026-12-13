@@ -1,5 +1,3 @@
-import './home.scss';
-
 import React, { useEffect } from 'react';
 import { Badge } from 'react-bootstrap';
 import { Translate } from 'react-jhipster';
@@ -10,7 +8,6 @@ import { REDIRECT_URL, getLoginUrl } from 'app/shared/util/url-utils';
 
 const Hero = ({ login }: { login?: string }) => (
   <header className="mb-4">
-    <span className="hero mb-4" />
     <h1 className="display-5 fw-bold">
       <Translate contentKey="home.landing.title">Reactive Finance Companion</Translate>
     </h1>

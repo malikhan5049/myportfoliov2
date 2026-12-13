@@ -4,23 +4,23 @@
 
 ## Standing lessons
 
-### permit-mfe-build-assets-and-401-xhr-paths
+### derive-datastore-host-ports-from-existing-services
 
-- **Statement:** Permit the microfrontend build-asset paths the federation manifest actually serves, and answer XHR paths with 401 instead of an IdP redirect.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `gateway/AGENTS.md`
-- **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#163085` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#da271c` (open)
-- **Meta:** first_seen 2026-12-09 · implementation_ref — · notes new from the expired-session redirect fix; Vite emits remote chunks under `/services/<svc>/assets/**` and only `/api/**` mapped to 401, so expired chunk and API fetches followed the IdP redirect; target proposed, not implemented · links: 2 open, 0 materialized
+- **Statement:** When adding a service that uses a datastore an earlier service already publishes, derive the next free host port and move every localhost connection URL with it.
+- **Count:** 2 / threshold 2
+- **Status:** deferred
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#36c62e` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#5fbb0c` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#514aea` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#83f893` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Stop · `#a91465` (open) · 2026-12-14 · Ad-hoc · mfg-foundation-followups · Went well · `#bdbe8e` (open) · 2026-12-14 · Ad-hoc · mfg-foundation-followups · Stop · `#ef563f` (open)
+- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders PostgreSQL host-port fix; the matching rule was added to the global jhipster-create-microservice skill, which is not an allowed repo-local materialization target; evicted at the 2026-12-07 docker-compose-runtime-fixes analysis under the five-active-slot cap (count 1 tie, earliest first_seen, lexicographic slug); revived 2026-12-14 at the mfg-foundation-followups analysis, where mfg's 5434 collided with a payments dev database running from another worktree and the port is now derived by bind-probing `127.0.0.1` with `scripts/verify-datastore-ports.mjs`; deferred 2026-12-14 · owner decision at the mfg-foundation-followups batch, re-listed at the next branch end · links: 7 open, 0 materialized
 
 ### restore-exact-destination-and-scope-after-external-redirect
 
 - **Statement:** Restore the exact page, query and service scope a user left before an external sign-in, and test the round trip.
 - **Count:** 2 / threshold 2
-- **Status:** ready
+- **Status:** deferred
 - **Target:** `gateway/AGENTS.md`
 - **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#6ce873` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; matched at the 2026-12-13 mfg-foundation analysis, where the sign-in redirect was ported from the reference app instead of rediscovered · links: 3 open, 0 materialized
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; matched at the 2026-12-13 mfg-foundation analysis, where the sign-in redirect was ported from the reference app instead of rediscovered; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
 ### place-a-rule-where-its-topic-lives
 
@@ -35,10 +35,19 @@
 
 - **Statement:** When a change establishes a cross-app convention, write it into the repo guidance in that change instead of leaving it in one app's code.
 - **Count:** 2 / threshold 2
-- **Status:** ready
+- **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them · links: 2 open, 0 materialized
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 2 open, 0 materialized
+
+### reconcile-a-branch-tip-with-its-merge-commit
+
+- **Statement:** When a branch's pull request merges, compare its tip with the merge commit and port or park anything the merge left behind before the branch is deleted.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-14 · Ad-hoc · mfg-foundation-followups · Went well · `#991785` (open) · 2026-12-14 · Ad-hoc · mfg-foundation-followups · Continue · `#0920b4` (open) · 2026-12-14 · Ad-hoc · mfg-foundation-followups · Stop · `#ebf84f` (open)
+- **Meta:** first_seen 2026-12-14 · implementation_ref — · notes new from the stranded mfg commit: the PR merged one commit short of the local tip, the commit reached no remote, and nothing recorded it; the tip was ported by cherry-pick onto current `origin/main` · links: 3 open, 0 materialized
 
 ## Materialized lessons
 
@@ -123,6 +132,30 @@
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (materialized) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (materialized)
 - **Meta:** first_seen 2026-11-30 · implementation_ref `AGENTS.md` § Conventions · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · implemented 2026-12-12 · chore/retro-test-hand-written-contracts · links: 0 open, 4 materialized
 
+## 2026-12-14 · Ad-hoc · mfg-foundation-followups
+
+<!-- scanned: #dccc26 -->
+
+**Headline:** Rescued the single commit that never reached `main` from the merged `feat/mfg` branch, ported it onto a fresh branch, and verified the port with the repo's own guards.
+
+**Went well:**
+
+- Prove where a branch ended before rewriting history: `df074f1`'s parent was the merge commit's second parent, so only that one commit was missing.
+- Derive mfg's datastore host port by probing the host with `scripts/verify-datastore-ports.mjs` instead of counting apps, after 5434 turned out to be payments' from another worktree.
+- Guard the federation contract by deriving the loaded remotes from the `loadRemote` calls in `routes.tsx` and `entities.tsx`, so a registration drift fails by name.
+- Re-run the repo's own guards after porting (port script `OK`, 38 gateway tests, both app builds) instead of trusting the original commit.
+- Fix the four guard gaps an independent review of the ported commit found, proving the strongest one by breaking mfg's dev URL on purpose and watching the new check fail.
+
+**Continue:**
+
+- Cherry-pick a stale branch tip onto current `origin/main` instead of pushing the branch its pull request already merged.
+- Restore a shared worktree's branch after a short errand so the other session finds its checkout as it left it.
+
+**Stop:**
+
+- Leaving a commit only on a local branch after its pull request merges; nothing recorded it and it surfaced only when someone asked.
+- Choosing a datastore host port by counting the apps before it: 5434 belonged to payments' dev database in another worktree and `backend:start` died on the collision.
+
 ## 2026-12-13 · Plan 11 · mfg-foundation
 
 <!-- scanned: #eb9396 -->
@@ -167,23 +200,3 @@
 **Stop:**
 
 - Leaving a cross-cutting convention unwritten while the practice ships in one app — the payments derive pattern had no repo rule, so the earlier zero-entity guard broke on the first generated entity.
-
-## 2026-12-12 · Ad-hoc · agents-md-retro-lessons
-
-<!-- scanned: #630820 -->
-
-**Headline:** Materialized the two queued retro lessons into root `AGENTS.md` — a config-metadata check beside the Boot 4.1 paragraph and a login-expiry-clock convention — and closed all eleven source links, verified by Prettier and a read-back of the lesson moves.
-
-**Went well:**
-
-- Splitting the rules by topic — the property rule joined the paragraph that already teaches Boot 4.1 naming instead of starting a new section.
-- Verifying each edit from a zero-match baseline to a one-match check before committing, so placement was proven rather than assumed.
-
-**Continue:**
-
-- Cut a queue-drain branch from the merged base (`origin/main` after the queuing PR), never from the queuing branch.
-- Close a lesson's source links in the same commit that moves it to Materialized.
-
-**Stop:**
-
-- Leaving `ready` lessons queued past a branch end, where the batch must list them as overdue.

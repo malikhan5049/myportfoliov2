@@ -25,13 +25,35 @@ const registeredRemotes = () => {
   return Array.from(registerRemotesCall.matchAll(/name:\s*'([^']+)'/g), match => match[1]);
 };
 
+/**
+ * The remotes the shell actually loads: every `<remote>/...` named in a `loadRemote(...)` call in the
+ * routing or the entities menu. Derived from the sources rather than listed by hand, so registering a
+ * remote without routing and loading it fails the test below.
+ */
+const loadedRemotes = () => {
+  const sources = [readAppFile('routes.tsx'), readAppFile('shared/layout/menus/entities.tsx')];
+  const names = sources.flatMap(source => Array.from(source.matchAll(/loadRemote(?:<[^>]*>)?\(\s*'([^/']+)\/[^']*'/g), match => match[1]));
+  return Array.from(new Set(names)).sort();
+};
+
 describe('microfrontend wiring', () => {
   const remotes = registeredRemotes();
   const routesSource = readAppFile('routes.tsx');
   const entitiesMenuSource = readAppFile('shared/layout/menus/entities.tsx');
 
-  it('registers the blog, store, orders and payments remotes', () => {
-    expect(remotes).toEqual(expect.arrayContaining(['blog', 'store', 'orders', 'payments']));
+  it('registers exactly the remotes it routes and loads', () => {
+    const registered = Array.from(new Set(remotes)).sort();
+    const loaded = loadedRemotes();
+
+    // Both directions at once, so a failure names the offending remote and the side it is missing from.
+    expect({
+      'loaded but not registered': loaded.filter(name => !registered.includes(name)),
+      'registered but not loaded': registered.filter(name => !loaded.includes(name)),
+    }).toEqual({
+      'loaded but not registered': [],
+      'registered but not loaded': [],
+    });
+    expect(loaded).toEqual(registered);
   });
 
   remotes.forEach(remote => {
@@ -42,6 +64,7 @@ describe('microfrontend wiring', () => {
 
     it(`exposes the "${remote}" landing page`, () => {
       expect(readRemoteFederationConfig(remote)).toContain(`'./landing': './app/modules/home/home'`);
+      expect(readRemoteFederationConfig(remote)).toContain(`'./landing-menu-links'`);
       expect(routesSource).toContain(`loadRemote<any>('${remote}/landing')`);
     });
 
@@ -54,6 +77,12 @@ describe('microfrontend wiring', () => {
 
     it(`lists "${remote}" in the entities menu`, () => {
       expect(entitiesMenuSource).toContain(`loadRemote<any>('${remote}/entities-menu')`);
+    });
+
+    it(`resolves the "${remote}" shared mappings from the Vite root`, () => {
+      const config = readRemoteFederationConfig(remote);
+      expect(config).toContain('import: `./${map}`');
+      expect(config).not.toContain('./src/main/webapp/');
     });
   });
 });

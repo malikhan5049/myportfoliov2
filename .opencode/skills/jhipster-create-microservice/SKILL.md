@@ -38,11 +38,12 @@ Read root `AGENTS.md`, `docker-compose/README-DOCKER-COMPOSE.md`, `reactive-mf.j
 
 Ports: scan `reactive-mf.jdl`, each `.yo-rc.json` and `AGENTS.md`, `docker-compose/docker-compose.yml` and root `kill:all` for the next free backend/dev pair; add it to `kill:all`, and publish the derived backend port in the new service's compose block as `ports:` / `- <port>:<port>` (convergence checklist item 5 is its full form).
 
-Datastore host port: if an earlier service publishes the store, read its `src/main/docker/<store>.yml` for the next free host port. Publish only the host side (`127.0.0.1:<host>:<container-default>`); keep container and cluster ports at the store default. Update every `localhost` URL in `application-dev.yml`, `application-prod.yml`, and `gradle/liquibase.gradle` (SQL). Leave container-internal URLs in `docker-compose/docker-compose.yml`, `src/main/docker/app.yml` and Kubernetes manifests alone. Confirm the port is free:
+Datastore host port — derive it, never count it:
 
-```powershell
-Get-NetTCPConnection -LocalPort <port> -State Listen -ErrorAction SilentlyContinue
-```
+1. Run `node scripts/verify-datastore-ports.mjs --next <family>` (`postgresql`, `mysql`, `mongodb`, `neo4j-bolt`, `neo4j-http`) and take the number it prints. Never pick it by hand and never extrapolate from gateway 5432, orders 5433, payments 5434 — that ordering is a coincidence, not a formula. The script scans every `<app>/src/main/docker/*.yml` plus `docker-compose/docker-compose.yml` and bind-probes `127.0.0.1`, because host ports are machine-global: a datastore running from another worktree holds one and no file in this checkout records it. Check mode also compares each app's local `application-dev.yml`, `application-prod.yml` and `gradle/liquibase.gradle` `localhost` URLs with those compose claims.
+2. Write that literal into all of: `src/main/docker/<store>.yml` `ports:` (host side only — `127.0.0.1:<host>:<container-default>`), `application-dev.yml`, `application-prod.yml`, and `gradle/liquibase.gradle` (SQL), plus the app's own `AGENTS.md`.
+3. Leave container-internal URLs alone — `docker-compose/docker-compose.yml`, `src/main/docker/app.yml` and Kubernetes manifests keep the store default.
+4. Guard: `node scripts/verify-datastore-ports.mjs` must print `OK` before the PR opens. Check mode compares the compose mappings with each app's local `application-dev.yml`, `application-prod.yml` and `gradle/liquibase.gradle` URLs, so a partial move fails.
 
 With front-end: the service-catalog card is gateway-owned data, not generated — create or seed it with a gateway-relative target (`/<app>`, never a dev origin such as `:9001`), plus the cover asset and `./landing-menu-links` (see the checklist's Service catalog item); backend-only: none.
 
@@ -56,7 +57,7 @@ With front-end: the service-catalog card is gateway-owned data, not generated �
 
 ## Gateway shell wiring (front-end services)
 
-Registering a remote is not integration. A front-end service is usable only once all of these hold: `routes.tsx` has an exact `/<app>` landing route (the remote's `./landing`) plus `<app>/*` before the catch-all; `menus/entities.tsx` loads `<app>/entities-menu`; `typings.d.ts` declares both `@<app>/*` modules; the app's name is in the `MicroserviceName` union (`shared/layout/menus/active-service.ts`), in `serviceEntitiesMenus`, in `SCOPED_SERVICES` (`gateway/src/main/webapp/swagger-ui/index.html`), and in `i18n/en/global.json` as `global.service.<app>`; and `microfrontend-wiring.spec.ts` passes. See the "Gateway and root" convergence item.
+Registering a remote is not integration. A front-end service is usable only once all of these hold: `routes.tsx` has an exact `/<app>` landing route (the remote's `./landing`) plus `<app>/*` before the catch-all; `menus/entities.tsx` loads `<app>/entities-menu`; `typings.d.ts` declares both `@<app>/*` modules; the app's name is in the `MicroserviceName` union (`shared/layout/menus/active-service.ts`), in `serviceEntitiesMenus`, in `SCOPED_SERVICES` (`gateway/src/main/webapp/swagger-ui/index.html`), and in `i18n/en/global.json` as `global.service.<app>`; and `microfrontend-wiring.spec.ts` passes. See the "Gateway and root" convergence item. The remote must also build: its `module-federation.config.ts` imports shared mappings from the Vite root (`` `./${map}` ``, never `./src/main/webapp/...`) and `npm run build --workspace <app>` produces `<app>/build/generated/webapp/remoteEntry.js` and `mf-manifest.json` (the shell fetches `/services/<app>/mf-manifest.json`, and Gradle writes that webapp output under `build/generated/webapp`, never `dist`) — a prefixed path leaves the shell with nothing to load, so `/<app>` shows `PageNotFound` and the menu links come back empty with no console error.
 
 ## Convergence
 
