@@ -20,7 +20,7 @@ liquibase {
   activities {
     main {
       driver "org.postgresql.Driver"
-      url "jdbc:postgresql://localhost:5434/mfg"
+      url "jdbc:postgresql://localhost:5435/mfg"
       username "mfg"
       changelogFile "src/main/resources/config/liquibase/master.xml"
       logLevel "debug"
@@ -28,7 +28,7 @@ liquibase {
     }
     diffLog {
       driver "org.postgresql.Driver"
-      url "jdbc:postgresql://localhost:5434/mfg"
+      url "jdbc:postgresql://localhost:5435/mfg"
       username "mfg"
       changelogFile project.ext.diffChangelogFile
       logLevel "debug"

@@ -218,6 +218,17 @@
     color: var(--bs-secondary-color);
   }
 
+  // The card's own elevation only orders it against its siblings *inside this cell*: the moment the
+  // slot becomes a stacking context - a `transform`, `filter`, `isolation`, `contain`, or a `z-index`
+  // added later on a positioned slot - the card's `z-index` is trapped in it and the popover is hidden
+  // behind the next row again. Lifting the cell itself keeps the pair rising together, and
+  // `position: relative` is what lets the `z-index` take effect on a slot that is static today. Same
+  // modest value as the card: it only has to beat the sibling cells of this grid, not page chrome.
+  .landing-slot:has(.card-menu--open) {
+    position: relative;
+    z-index: 1;
+  }
+
   // Customize mode: the card cell advertises that clicking it picks the widget's place.
   .landing-slot--editing {
     outline: 2px dashed #a78bfa;

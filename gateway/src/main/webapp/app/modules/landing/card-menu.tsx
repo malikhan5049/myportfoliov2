@@ -151,6 +151,13 @@ export function CardMenu({ card }: CardMenuProps) {
       </Dropdown.Toggle>
       <Dropdown.Menu
         className="card-menu-list"
+        // The item count is unbounded - a service exposes as many landing links as it likes (mfg ships
+        // seven today) - so an uncapped popover grows one row per link, paints past the bottom of the
+        // viewport and leaves the tail of the list unreachable. Capping against the viewport and
+        // scrolling moves that overflow inside the menu; `overscroll-behavior` keeps a scroll that
+        // reaches either end from scrolling the page behind it. Same approach as the header Entities
+        // dropdown; the popover surface/positioning stay in `app-card.scss`.
+        style={{ maxHeight: '80vh', overflowY: 'auto', overscrollBehavior: 'contain' }}
         // An empty catalog contributes no `menuitem`: `role="menu"` would then have an invalid child
         // (`aria-required-children`), so the empty state renders as a plain status region instead.
         role={linkCount ? 'menu' : undefined}
