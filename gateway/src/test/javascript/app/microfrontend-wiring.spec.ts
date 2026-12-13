@@ -32,7 +32,7 @@ const registeredRemotes = () => {
  */
 const loadedRemotes = () => {
   const sources = [readAppFile('routes.tsx'), readAppFile('shared/layout/menus/entities.tsx')];
-  const names = sources.flatMap(source => Array.from(source.matchAll(/loadRemote<[^>]*>\('([^/']+)\/[^']*'\)/g), match => match[1]));
+  const names = sources.flatMap(source => Array.from(source.matchAll(/loadRemote(?:<[^>]*>)?\(\s*'([^/']+)\/[^']*'/g), match => match[1]));
   return Array.from(new Set(names)).sort();
 };
 

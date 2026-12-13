@@ -40,10 +40,10 @@ Ports: scan `reactive-mf.jdl`, each `.yo-rc.json` and `AGENTS.md`, `docker-compo
 
 Datastore host port — derive it, never count it:
 
-1. Run `node scripts/verify-datastore-ports.mjs --next <family>` (`postgresql`, `mysql`, `mongodb`, `neo4j-bolt`, `neo4j-http`) and take the number it prints. Never pick it by hand and never extrapolate from gateway 5432, orders 5433, payments 5434 — that ordering is a coincidence, not a formula. The script scans every `<app>/src/main/docker/*.yml` plus `docker-compose/docker-compose.yml` and bind-probes `127.0.0.1`, because host ports are machine-global: a datastore running from another worktree holds one and no file in this checkout records it.
+1. Run `node scripts/verify-datastore-ports.mjs --next <family>` (`postgresql`, `mysql`, `mongodb`, `neo4j-bolt`, `neo4j-http`) and take the number it prints. Never pick it by hand and never extrapolate from gateway 5432, orders 5433, payments 5434 — that ordering is a coincidence, not a formula. The script scans every `<app>/src/main/docker/*.yml` plus `docker-compose/docker-compose.yml` and bind-probes `127.0.0.1`, because host ports are machine-global: a datastore running from another worktree holds one and no file in this checkout records it. Check mode also compares each app's local `application-dev.yml`, `application-prod.yml` and `gradle/liquibase.gradle` `localhost` URLs with those compose claims.
 2. Write that literal into all of: `src/main/docker/<store>.yml` `ports:` (host side only — `127.0.0.1:<host>:<container-default>`), `application-dev.yml`, `application-prod.yml`, and `gradle/liquibase.gradle` (SQL), plus the app's own `AGENTS.md`.
 3. Leave container-internal URLs alone — `docker-compose/docker-compose.yml`, `src/main/docker/app.yml` and Kubernetes manifests keep the store default.
-4. Guard: `node scripts/verify-datastore-ports.mjs` must print `OK` before the PR opens.
+4. Guard: `node scripts/verify-datastore-ports.mjs` must print `OK` before the PR opens. Check mode compares the compose mappings with each app's local `application-dev.yml`, `application-prod.yml` and `gradle/liquibase.gradle` URLs, so a partial move fails.
 
 With front-end: the service-catalog card is gateway-owned data, not generated — create or seed it with a gateway-relative target (`/<app>`, never a dev origin such as `:9001`), plus the cover asset and `./landing-menu-links` (see the checklist's Service catalog item); backend-only: none.
 

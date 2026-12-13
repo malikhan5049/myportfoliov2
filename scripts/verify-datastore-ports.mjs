@@ -17,12 +17,17 @@
 //
 // Check mode scans every `<app>/src/main/docker/*.yml` and
 // `docker-compose/docker-compose.yml`, groups the published host ports by
-// datastore family (keyed by the CONTAINER port), prints the claim map and fails
-// when one host port is published for the same family by two different apps.
-// The app, not the file, is the collision unit: one app may ship alternative
-// compose files for the same store (`store`'s `mongodb.yml` and
-// `mongodb-cluster.yml` both publish 27018) because only one of them runs at a
-// time. Prints OK and exits 0 when clean.
+// datastore family (keyed by the CONTAINER port), and prints the claim map. It
+// fails when two different apps publish the same host port, whatever their
+// families: host ports are machine-global, so keying duplicates by family would
+// miss a postgresql/mysql collision. It also reads each app's
+// `application-dev.yml`, `application-prod.yml` and `gradle/liquibase.gradle`
+// and fails when a datastore `localhost:<port>` URL disagrees with that app's own
+// claim, or is not claimed by any app, so a partial move that updates compose but
+// not the app config is caught. The app, not the file, is the collision unit: one
+// app may ship alternative compose files for the same store (`store`'s
+// `mongodb.yml` and `mongodb-cluster.yml` both publish 27018) because only one of
+// them runs at a time. Prints OK and exits 0 when clean.
 //
 // Next mode prints the first candidate host port for a family that is neither
 // claimed by any scanned mapping nor bindable on 127.0.0.1 — the bind probe is
@@ -71,22 +76,32 @@ const SHORT_MAPPING = /^\s*-\s*["']?(?:\d{1,3}(?:\.\d{1,3}){3}:)?(\d+):(\d+)(?:\
 const LONG_PUBLISHED = /^\s*(?:-\s*)?published:\s*["']?(\d+)/;
 const LONG_TARGET = /^\s*(?:-\s*)?target:\s*["']?(\d+)/;
 
-/** Every compose file that may publish a host port. */
-function composeFiles() {
-  const files = [];
+/** Top-level app directories that ship compose files, sorted for stable output. */
+function appDirectories() {
+  const directories = [];
 
   for (const entry of readdirSync(ROOT, { withFileTypes: true })) {
     if (!entry.isDirectory() || SKIP.has(entry.name)) {
       continue;
     }
-    const dockerDir = join(ROOT, entry.name, 'src', 'main', 'docker');
-    let names;
     try {
-      names = readdirSync(dockerDir);
+      readdirSync(join(ROOT, entry.name, 'src', 'main', 'docker'));
     } catch {
       continue;
     }
-    for (const name of names.filter(candidate => /\.ya?ml$/.test(candidate)).sort()) {
+    directories.push(entry.name);
+  }
+
+  return directories.sort();
+}
+
+/** Every compose file that may publish a host port. */
+function composeFiles() {
+  const files = [];
+
+  for (const app of appDirectories()) {
+    const dockerDir = join(ROOT, app, 'src', 'main', 'docker');
+    for (const name of readdirSync(dockerDir).filter(candidate => /\.ya?ml$/.test(candidate)).sort()) {
       files.push(join(dockerDir, name));
     }
   }
@@ -166,6 +181,77 @@ function scan() {
   return claims;
 }
 
+/** App files whose `localhost` URLs must agree with the compose host-port claims. */
+const LOCAL_CONFIG_FILES = [
+  'src/main/resources/config/application-dev.yml',
+  'src/main/resources/config/application-prod.yml',
+  'gradle/liquibase.gradle',
+];
+
+/** `scheme://localhost:<port>`, including `jdbc:postgresql://` and `r2dbc:postgresql://`. */
+const LOCAL_URL = /([a-z][a-z0-9+.-]*(?::[a-z][a-z0-9+.-]*)?):\/\/localhost:(\d+)/gi;
+
+/** Store family implied by a URL scheme, or undefined when it is not a datastore. */
+function familyOfScheme(scheme) {
+  switch (scheme.toLowerCase().split(':').pop()) {
+    case 'postgresql':
+    case 'postgres':
+      return 'postgresql';
+    case 'mysql':
+    case 'mariadb':
+      return 'mysql';
+    case 'mongodb':
+      return 'mongodb';
+    case 'neo4j':
+    case 'bolt':
+      return 'neo4j-bolt';
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Local URLs that disagree with the compose claims. A datastore `localhost:<port>`
+ * in an app's dev, prod or Liquibase config points at the port compose publishes,
+ * so updating the compose file without moving these leaves the app broken.
+ * Unrecognised schemes are skipped rather than guessed.
+ */
+function localUrlFindings(claims) {
+  const findings = [];
+
+  for (const app of appDirectories()) {
+    for (const relativePath of LOCAL_CONFIG_FILES) {
+      const file = join(ROOT, app, relativePath);
+      if (!existsSync(file)) {
+        continue;
+      }
+      readFileSync(file, 'utf8')
+        .split(/\r?\n/)
+        .forEach((line, index) => {
+          for (const match of line.matchAll(LOCAL_URL)) {
+            const family = familyOfScheme(match[1]);
+            if (family === undefined) {
+              continue;
+            }
+            const port = Number(match[2]);
+            const location = `${app}: ${relative(file)}:${index + 1}`;
+            const ownClaims = claims.filter(claim => claim.app === app && claim.family === family);
+            if (ownClaims.length > 0) {
+              if (!ownClaims.some(claim => claim.host === port)) {
+                const expected = [...new Set(ownClaims.map(claim => claim.host))].join(', ');
+                findings.push(`${location} uses localhost:${port} but its ${family} host port is ${expected}`);
+              }
+            } else if (!claims.some(claim => claim.family === family && claim.host === port)) {
+              findings.push(`${location} uses localhost:${port} but no app claims a ${family} host port`);
+            }
+          }
+        });
+    }
+  }
+
+  return findings;
+}
+
 /** Resolves true when 127.0.0.1:<port> can be bound right now. */
 function isBindable(port) {
   return new Promise(done => {
@@ -200,14 +286,16 @@ function check(claims) {
   const grouped = new Map();
 
   for (const claim of claims) {
-    const key = `${claim.family}:${claim.host}`;
+    // Host ports are machine-global: key on the port alone, not the family, or a
+    // cross-family collision (one app's postgresql vs another's mysql) is missed.
+    const key = String(claim.host);
     if (!grouped.has(key)) {
       grouped.set(key, []);
     }
     grouped.get(key).push(claim);
   }
 
-  for (const [, owners] of [...grouped].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [, owners] of [...grouped].sort(([a], [b]) => Number(a) - Number(b))) {
     // One claim per app: an app's alternative compose files share a mapping.
     const byApp = new Map();
     for (const owner of owners) {
@@ -219,7 +307,8 @@ function check(claims) {
       continue;
     }
     const [first, second] = [...byApp.values()];
-    failures.push(`DUPLICATE host port ${first.host} (${first.family}): ${first.location}, ${second.location}`);
+    const families = [...new Set(owners.map(owner => owner.family))].join('/');
+    failures.push(`DUPLICATE host port ${first.host} (${families}): ${first.location}, ${second.location}`);
   }
 
   if (failures.length > 0) {
@@ -227,6 +316,15 @@ function check(claims) {
       console.error(`FAIL ${failure}`);
     }
     console.error(`\n${failures.length} datastore port collision(s) found.`);
+    process.exit(1);
+  }
+
+  const localFailures = localUrlFindings(claims);
+  if (localFailures.length > 0) {
+    for (const failure of localFailures) {
+      console.error(`FAIL ${failure}`);
+    }
+    console.error(`\n${localFailures.length} datastore local URL problem(s) found.`);
     process.exit(1);
   }
 
@@ -367,7 +465,7 @@ if (args.includes('--help') || args.includes('-h')) {
     fail('--next needs a datastore family.');
   }
   const app = flagValue('--app');
-  if (app !== undefined && app.startsWith('-')) {
+  if (args.includes('--app') && (app === undefined || app.startsWith('-'))) {
     fail('--app needs an app name.');
   }
   await next(family, app);
