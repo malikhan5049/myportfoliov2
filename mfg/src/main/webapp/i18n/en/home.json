@@ -5,6 +5,14 @@
     "logged": {
       "message": "You are logged in as user \"{{username}}\"."
     },
+    "landing": {
+      "title": "Reactive Finance Companion",
+      "subtitle": "Offers, merchants and savings from the mfg service",
+      "intro": "Explore the offers, card products and commitments this service curates."
+    },
+    "login": {
+      "prompt": "Sign in to explore your cards, offers and savings."
+    },
     "question": "If you have any questions on JHipster:",
     "link": {
       "homepage": "JHipster homepage",

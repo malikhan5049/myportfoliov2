@@ -44,7 +44,16 @@
         "database": "Database",
         "jhipster-needle-menu-add-admin-element": "JHipster will add additional menu entries here (do not translate!)"
       },
-      "language": "Language"
+      "language": "Language",
+      "theme": {
+        "main": "Theme",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      },
+      "settings": {
+        "main": "Settings"
+      }
     },
     "form": {
       "username.label": "Username",

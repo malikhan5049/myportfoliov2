@@ -44,7 +44,16 @@
         "database": "قاعدة البيانات",
         "jhipster-needle-menu-add-admin-element": "JHipster will add additional menu entries here (do not translate!)"
       },
-      "language": "اللغة"
+      "language": "اللغة",
+      "theme": {
+        "main": "المظهر",
+        "light": "فاتح",
+        "dark": "داكن",
+        "system": "النظام"
+      },
+      "settings": {
+        "main": "الإعدادات"
+      }
     },
     "form": {
       "username.label": "اسم المستخدم",

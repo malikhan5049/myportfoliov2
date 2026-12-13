@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 
+import { ThemeProvider } from 'app/shared/theme/theme';
+
 import initStore from 'app/config/store';
 
 import Header from './header';
@@ -41,7 +43,9 @@ describe('Header', () => {
       const { container } = render(
         <Provider store={store}>
           <MemoryRouter>
-            <Header {...props} />
+            <ThemeProvider>
+              <Header {...props} />
+            </ThemeProvider>
           </MemoryRouter>
         </Provider>,
       );
@@ -63,8 +67,8 @@ describe('Header', () => {
     expect(html).toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
     // Ribbon
     expect(html).toContain('ribbon');
   });
@@ -78,8 +82,8 @@ describe('Header', () => {
     expect(html).toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
     // No Ribbon
     expect(html).not.toContain('ribbon');
   });
@@ -93,8 +97,8 @@ describe('Header', () => {
     expect(html).not.toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
   });
 
   it('should render a Header component in prod profile with no logged-in User', () => {
@@ -108,5 +112,7 @@ describe('Header', () => {
     expect(html).not.toContain('entity-menu');
     // Find AccountMenu component
     expect(html).toContain('account-menu');
+    // Find SettingsMenu component
+    expect(html).toContain('settings-menu');
   });
 });

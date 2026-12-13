@@ -1,15 +1,38 @@
 import './home.scss';
 
 import React, { useEffect } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Badge } from 'react-bootstrap';
 import { Translate } from 'react-jhipster';
 import { useLocation, useNavigate } from 'react-router';
 
 import { useAppSelector } from 'app/config/store';
 import { REDIRECT_URL, getLoginUrl } from 'app/shared/util/url-utils';
 
+const Hero = ({ login }: { login?: string }) => (
+  <header className="mb-4">
+    <span className="hero mb-4" />
+    <h1 className="display-5 fw-bold">
+      <Translate contentKey="home.landing.title">Reactive Finance Companion</Translate>
+    </h1>
+    <p className="lead mb-2">
+      <Translate contentKey="home.landing.subtitle">Offers, merchants and savings from the mfg service</Translate>
+    </p>
+    <p className="text-body-secondary mb-3">
+      <Translate contentKey="home.landing.intro">Explore the offers, card products and commitments this service curates.</Translate>
+    </p>
+    {login ? (
+      <p className="mb-0">
+        <Badge bg="success" className="fw-normal">
+          <Translate contentKey="home.logged.message" interpolate={{ username: login }} />
+        </Badge>
+      </p>
+    ) : null}
+  </header>
+);
+
 export const Home = () => {
   const account = useAppSelector(state => state.authentication.account);
+  const isAuthenticated = useAppSelector(state => state.authentication.isAuthenticated);
   const pageLocation = useLocation();
   const navigate = useNavigate();
 
@@ -17,94 +40,36 @@ export const Home = () => {
     const redirectURL = localStorage.getItem(REDIRECT_URL);
     if (redirectURL) {
       localStorage.removeItem(REDIRECT_URL);
-      location.href = `${location.origin}${redirectURL}`;
+      // Avoid a redundant full page reload when the stored target is the page we are
+      // already on (e.g. login was initiated from the home page itself).
+      if (redirectURL !== `${location.pathname}${location.search}`) {
+        location.href = `${location.origin}${redirectURL}`;
+      }
     }
-  });
+  }, [pageLocation]);
 
   return (
-    <Row>
-      <Col md="3" className="pad">
-        <span className="hipster rounded" />
-      </Col>
-      <Col md="9">
-        <h1 className="display-4">
-          <Translate contentKey="home.title">Welcome, Java Hipster!</Translate>
-        </h1>
-        <p className="lead">
-          <Translate contentKey="home.subtitle">This is your homepage</Translate>
+    <div className="mfg-home">
+      <Hero login={isAuthenticated ? account?.login : undefined} />
+      {!isAuthenticated ? (
+        <p className="text-body-secondary">
+          <Translate contentKey="home.login.prompt">Sign in to explore your cards, offers and savings.</Translate>
         </p>
-        {account?.login ? (
-          <div>
-            <Alert variant="success">
-              <Translate contentKey="home.logged.message" interpolate={{ username: account.login }}>
-                You are logged in as user {account.login}.
-              </Translate>
-            </Alert>
-          </div>
-        ) : (
-          <div>
-            <Alert variant="warning">
-              <Translate contentKey="global.messages.info.authenticated.prefix">If you want to </Translate>
-
-              <a
-                className="alert-link"
-                onClick={() =>
-                  navigate(getLoginUrl(), {
-                    state: { from: pageLocation },
-                  })
-                }
-              >
-                <Translate contentKey="global.messages.info.authenticated.link">sign in</Translate>
-              </a>
-              <Translate contentKey="global.messages.info.authenticated.suffix">
-                , you can try the default accounts:
-                <br />- Administrator (login=&quot;admin&quot; and password=&quot;admin&quot;)
-                <br />- User (login=&quot;user&quot; and password=&quot;user&quot;).
-              </Translate>
-            </Alert>
-          </div>
-        )}
-        <p>
-          <Translate contentKey="home.question">If you have any questions on JHipster:</Translate>
-        </p>
-
-        <ul>
-          <li>
-            <a href="https://www.jhipster.tech/" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.homepage">JHipster homepage</Translate>
-            </a>
-          </li>
-          <li>
-            <a href="https://stackoverflow.com/tags/jhipster/info" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.stackoverflow">JHipster on Stack Overflow</Translate>
-            </a>
-          </li>
-          <li>
-            <a href="https://github.com/jhipster/generator-jhipster/issues?state=open" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.bugtracker">JHipster bug tracker</Translate>
-            </a>
-          </li>
-          <li>
-            <a href="https://gitter.im/jhipster/generator-jhipster" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.chat">JHipster public chat room</Translate>
-            </a>
-          </li>
-          <li>
-            <a href="https://twitter.com/jhipster" target="_blank" rel="noopener noreferrer">
-              <Translate contentKey="home.link.follow">follow @jhipster on Twitter</Translate>
-            </a>
-          </li>
-        </ul>
-
-        <p>
-          <Translate contentKey="home.like">If you like JHipster, do not forget to give us a star on</Translate>{' '}
-          <a href="https://github.com/jhipster/generator-jhipster" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
-          !
-        </p>
-      </Col>
-    </Row>
+      ) : null}
+      {!isAuthenticated ? (
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() =>
+            navigate(getLoginUrl(), {
+              state: { from: pageLocation },
+            })
+          }
+        >
+          <Translate contentKey="global.menu.account.login">Sign in</Translate>
+        </button>
+      ) : null}
+    </div>
   );
 };
 
