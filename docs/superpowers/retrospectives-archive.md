@@ -25,6 +25,26 @@
 - Assuming a refresh-token grant preserves the application’s roles and the web session id.
 - Hardcoding shell chrome links to '/' while the active service scope is known.
 
+## 2026-12-12 · Ad-hoc · agents-md-retro-lessons
+
+<!-- scanned: #630820 -->
+
+**Headline:** Materialized the two queued retro lessons into root `AGENTS.md` — a config-metadata check beside the Boot 4.1 paragraph and a login-expiry-clock convention — and closed all eleven source links, verified by Prettier and a read-back of the lesson moves.
+
+**Went well:**
+
+- Splitting the rules by topic — the property rule joined the paragraph that already teaches Boot 4.1 naming instead of starting a new section.
+- Verifying each edit from a zero-match baseline to a one-match check before committing, so placement was proven rather than assumed.
+
+**Continue:**
+
+- Cut a queue-drain branch from the merged base (`origin/main` after the queuing PR), never from the queuing branch.
+- Close a lesson's source links in the same commit that moves it to Materialized.
+
+**Stop:**
+
+- Leaving `ready` lessons queued past a branch end, where the batch must list them as overdue.
+
 <!-- Older entries moved here from the main retro file, newest first. -->
 
 ## 2026-12-11 · Plan 9 · fix-docker-compose-runtime
@@ -533,11 +553,11 @@
 - **Sources:** 2026-12-02 · Ad-hoc · keycloak-persist-data · Stop · `#599219` (open)
 - **Meta:** first_seen 2026-12-02 · implementation_ref — · notes evicted at the 2026-12-06 payments-landing-menu-drift analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
 
-### derive-datastore-host-ports-from-existing-services
+### permit-mfe-build-assets-and-401-xhr-paths
 
-- **Statement:** When adding a service that uses a datastore an earlier service already publishes, derive the next free host port and move every localhost connection URL with it.
+- **Statement:** Permit the microfrontend build-asset paths the federation manifest actually serves, and answer XHR paths with 401 instead of an IdP redirect.
 - **Count:** 1 / threshold 2
 - **Status:** archived
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#36c62e` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#5fbb0c` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#514aea` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#83f893` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Stop · `#a91465` (open)
-- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders PostgreSQL host-port fix; the matching rule was added to the global jhipster-create-microservice skill, which is not an allowed repo-local materialization target; evicted at the 2026-12-07 docker-compose-runtime-fixes analysis under the five-active-slot cap (count 1 tie, earliest first_seen, lexicographic slug) · links: 5 open, 0 materialized
+- **Target:** `gateway/AGENTS.md`
+- **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#163085` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#da271c` (open)
+- **Meta:** first_seen 2026-12-09 · implementation_ref — · notes new from the expired-session redirect fix; Vite emits remote chunks under `/services/<svc>/assets/**` and only `/api/**` mapped to 401, so expired chunk and API fetches followed the IdP redirect; target proposed, not implemented; evicted at the 2026-12-14 mfg-foundation-followups analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 2 open, 0 materialized
