@@ -1,0 +1,26 @@
+{
+  "mfgApp": {
+    "mfgUserCard": {
+      "home": {
+        "title": "User Cards",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء User Card جديد",
+        "createOrEditLabel": "إنشاء أو تعديل User Card",
+        "notFound": "لم يتم العثور على User Cards"
+      },
+      "created": "User Card جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "User Card تم تحديثه بالمعرف {{ param }}",
+      "deleted": "User Card تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف User Card {{ id }}؟"
+      },
+      "detail": {
+        "title": "User Card"
+      },
+      "id": "ID",
+      "userKey": "User Key",
+      "label": "Label",
+      "cardProduct": "Card Product"
+    }
+  }
+}

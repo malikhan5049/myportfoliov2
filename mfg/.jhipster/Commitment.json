@@ -1,0 +1,56 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031500"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "userKey",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "kind",
+      "fieldType": "CommitmentKind",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "PLAN,OCCASION,WATCH"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "startsAt",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "deadline",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "city",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "budgetAmount",
+      "fieldType": "BigDecimal"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "Commitment",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "commitmentItem",
+      "otherEntityRelationshipName": "commitment",
+      "relationshipName": "items",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

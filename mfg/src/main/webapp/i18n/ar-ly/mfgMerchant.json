@@ -1,0 +1,34 @@
+{
+  "mfgApp": {
+    "mfgMerchant": {
+      "home": {
+        "title": "Merchants",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Merchant جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Merchant",
+        "notFound": "لم يتم العثور على Merchants"
+      },
+      "created": "Merchant جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Merchant تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Merchant تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Merchant {{ id }}؟"
+      },
+      "detail": {
+        "title": "Merchant"
+      },
+      "id": "ID",
+      "nameEn": "Name En",
+      "nameAr": "Name Ar",
+      "slug": "Slug",
+      "category": "Category",
+      "logo": "Logo",
+      "website": "Website",
+      "phone": "Phone",
+      "appUrl": "App Url",
+      "branches": "Branches",
+      "offers": "Offers",
+      "preferenceSignals": "Preference Signals"
+    }
+  }
+}

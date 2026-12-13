@@ -1,0 +1,30 @@
+{
+  "mfgApp": {
+    "mfgOfferWindow": {
+      "home": {
+        "title": "Offer Windows",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Offer Window جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Offer Window",
+        "notFound": "لم يتم العثور على Offer Windows"
+      },
+      "created": "Offer Window جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Offer Window تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Offer Window تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Offer Window {{ id }}؟"
+      },
+      "detail": {
+        "title": "Offer Window"
+      },
+      "id": "ID",
+      "validFrom": "Valid From",
+      "validTo": "Valid To",
+      "daysOfWeek": "Days Of Week",
+      "startTime": "Start Time",
+      "endTime": "End Time",
+      "timezone": "Timezone",
+      "offer": "Offer"
+    }
+  }
+}

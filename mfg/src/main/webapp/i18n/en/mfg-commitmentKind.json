@@ -1,0 +1,10 @@
+{
+  "mfgApp": {
+    "CommitmentKind": {
+      "null": "",
+      "PLAN": "PLAN",
+      "OCCASION": "OCCASION",
+      "WATCH": "WATCH"
+    }
+  }
+}

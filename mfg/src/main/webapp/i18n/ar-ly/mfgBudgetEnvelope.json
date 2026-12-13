@@ -1,0 +1,28 @@
+{
+  "mfgApp": {
+    "mfgBudgetEnvelope": {
+      "home": {
+        "title": "Budget Envelopes",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Budget Envelope جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Budget Envelope",
+        "notFound": "لم يتم العثور على Budget Envelopes"
+      },
+      "created": "Budget Envelope جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Budget Envelope تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Budget Envelope تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Budget Envelope {{ id }}؟"
+      },
+      "detail": {
+        "title": "Budget Envelope"
+      },
+      "id": "ID",
+      "userKey": "User Key",
+      "category": "Category",
+      "periodStart": "Period Start",
+      "periodEnd": "Period End",
+      "amount": "Amount"
+    }
+  }
+}

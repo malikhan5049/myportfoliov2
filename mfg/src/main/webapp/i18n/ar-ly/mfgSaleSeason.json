@@ -1,0 +1,29 @@
+{
+  "mfgApp": {
+    "mfgSaleSeason": {
+      "home": {
+        "title": "Sale Seasons",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Sale Season جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Sale Season",
+        "notFound": "لم يتم العثور على Sale Seasons"
+      },
+      "created": "Sale Season جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Sale Season تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Sale Season تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Sale Season {{ id }}؟"
+      },
+      "detail": {
+        "title": "Sale Season"
+      },
+      "id": "ID",
+      "key": "Key",
+      "nameEn": "Name En",
+      "nameAr": "Name Ar",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "region": "Region"
+    }
+  }
+}

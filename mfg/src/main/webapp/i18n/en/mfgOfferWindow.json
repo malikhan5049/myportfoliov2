@@ -1,0 +1,30 @@
+{
+  "mfgApp": {
+    "mfgOfferWindow": {
+      "home": {
+        "title": "Offer Windows",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Offer Window",
+        "createOrEditLabel": "Create or edit a Offer Window",
+        "notFound": "No Offer Windows found"
+      },
+      "created": "A new Offer Window is created with identifier {{ param }}",
+      "updated": "A Offer Window is updated with identifier {{ param }}",
+      "deleted": "A Offer Window is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Offer Window {{ id }}?"
+      },
+      "detail": {
+        "title": "Offer Window"
+      },
+      "id": "ID",
+      "validFrom": "Valid From",
+      "validTo": "Valid To",
+      "daysOfWeek": "Days Of Week",
+      "startTime": "Start Time",
+      "endTime": "End Time",
+      "timezone": "Timezone",
+      "offer": "Offer"
+    }
+  }
+}

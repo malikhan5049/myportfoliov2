@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity EligibilityRule.
+    -->
+    <changeSet id="20261213031458-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="offer_id"
+                                 baseTableName="eligibility_rule"
+                                 constraintName="fk_eligibility_rule__offer_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="offer"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="card_product_id"
+                                 baseTableName="eligibility_rule"
+                                 constraintName="fk_eligibility_rule__card_product_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="card_product"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="programme_id"
+                                 baseTableName="eligibility_rule"
+                                 constraintName="fk_eligibility_rule__programme_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="membership_programme"
+                                 />
+    </changeSet>
+</databaseChangeLog>

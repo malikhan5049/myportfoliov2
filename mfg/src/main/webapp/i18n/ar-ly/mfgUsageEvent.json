@@ -1,0 +1,26 @@
+{
+  "mfgApp": {
+    "mfgUsageEvent": {
+      "home": {
+        "title": "Usage Events",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Usage Event جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Usage Event",
+        "notFound": "لم يتم العثور على Usage Events"
+      },
+      "created": "Usage Event جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Usage Event تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Usage Event تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Usage Event {{ id }}؟"
+      },
+      "detail": {
+        "title": "Usage Event"
+      },
+      "id": "ID",
+      "feature": "Feature",
+      "costUnits": "Cost Units",
+      "occurredAt": "Occurred At"
+    }
+  }
+}

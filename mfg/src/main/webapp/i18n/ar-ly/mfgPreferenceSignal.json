@@ -1,0 +1,29 @@
+{
+  "mfgApp": {
+    "mfgPreferenceSignal": {
+      "home": {
+        "title": "Preference Signals",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Preference Signal جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Preference Signal",
+        "notFound": "لم يتم العثور على Preference Signals"
+      },
+      "created": "Preference Signal جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Preference Signal تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Preference Signal تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Preference Signal {{ id }}؟"
+      },
+      "detail": {
+        "title": "Preference Signal"
+      },
+      "id": "ID",
+      "userKey": "User Key",
+      "category": "Category",
+      "attribute": "Attribute",
+      "weight": "Weight",
+      "updatedAt": "Updated At",
+      "merchant": "Merchant"
+    }
+  }
+}

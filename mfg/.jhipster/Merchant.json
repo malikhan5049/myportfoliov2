@@ -1,0 +1,75 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031454"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "nameEn",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "nameAr",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "slug",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique"]
+    },
+    {
+      "fieldName": "category",
+      "fieldType": "OfferCategory",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "DINING,ENTERTAINMENT,SHOPPING,GROCERY"
+    },
+    {
+      "fieldName": "logo",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "website",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "phone",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "appUrl",
+      "fieldType": "String"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "Merchant",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "branch",
+      "otherEntityRelationshipName": "merchant",
+      "relationshipName": "branches",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityName": "offer",
+      "otherEntityRelationshipName": "merchant",
+      "relationshipName": "offers",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityName": "preferenceSignal",
+      "otherEntityRelationshipName": "merchant",
+      "relationshipName": "preferenceSignals",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

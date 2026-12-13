@@ -1,0 +1,28 @@
+{
+  "mfgApp": {
+    "mfgMembershipProgramme": {
+      "home": {
+        "title": "Membership Programmes",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Membership Programme",
+        "createOrEditLabel": "Create or edit a Membership Programme",
+        "notFound": "No Membership Programmes found"
+      },
+      "created": "A new Membership Programme is created with identifier {{ param }}",
+      "updated": "A Membership Programme is updated with identifier {{ param }}",
+      "deleted": "A Membership Programme is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Membership Programme {{ id }}?"
+      },
+      "detail": {
+        "title": "Membership Programme"
+      },
+      "id": "ID",
+      "name": "Name",
+      "price": "Price",
+      "renewalPeriod": "Renewal Period",
+      "affiliateUrl": "Affiliate Url",
+      "eligibilityRules": "Eligibility Rules"
+    }
+  }
+}

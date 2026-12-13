@@ -1,0 +1,29 @@
+{
+  "mfgApp": {
+    "mfgCommitmentItem": {
+      "home": {
+        "title": "Commitment Items",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Commitment Item جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Commitment Item",
+        "notFound": "لم يتم العثور على Commitment Items"
+      },
+      "created": "Commitment Item جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Commitment Item تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Commitment Item تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Commitment Item {{ id }}؟"
+      },
+      "detail": {
+        "title": "Commitment Item"
+      },
+      "id": "ID",
+      "plannedAmount": "Planned Amount",
+      "outcome": "Outcome",
+      "resolvedAt": "Resolved At",
+      "commitment": "Commitment",
+      "offer": "Offer",
+      "savingsEvents": "Savings Events"
+    }
+  }
+}

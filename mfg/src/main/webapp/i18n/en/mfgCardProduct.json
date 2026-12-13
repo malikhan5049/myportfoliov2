@@ -1,0 +1,31 @@
+{
+  "mfgApp": {
+    "mfgCardProduct": {
+      "home": {
+        "title": "Card Products",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Card Product",
+        "createOrEditLabel": "Create or edit a Card Product",
+        "notFound": "No Card Products found"
+      },
+      "created": "A new Card Product is created with identifier {{ param }}",
+      "updated": "A Card Product is updated with identifier {{ param }}",
+      "deleted": "A Card Product is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Card Product {{ id }}?"
+      },
+      "detail": {
+        "title": "Card Product"
+      },
+      "id": "ID",
+      "issuer": "Issuer",
+      "name": "Name",
+      "network": "Network",
+      "type": "Type",
+      "tier": "Tier",
+      "imageUrl": "Image Url",
+      "userCards": "User Cards",
+      "eligibilityRules": "Eligibility Rules"
+    }
+  }
+}

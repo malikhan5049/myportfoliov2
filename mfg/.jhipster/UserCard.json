@@ -1,0 +1,35 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031453"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "userKey",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "label",
+      "fieldType": "String"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "UserCard",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "cardProduct",
+      "otherEntityRelationshipName": "userCards",
+      "relationshipName": "cardProduct",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

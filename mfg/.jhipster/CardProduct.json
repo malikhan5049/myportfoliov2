@@ -1,0 +1,58 @@
+{
+  "annotations": {
+    "changelogDate": "20261213031452"
+  },
+  "applications": ["mfg"],
+  "clientRootFolder": "mfg",
+  "databaseType": "sql",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "issuer",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "name",
+      "fieldType": "String",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "network",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "type",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "tier",
+      "fieldType": "String"
+    },
+    {
+      "fieldName": "imageUrl",
+      "fieldType": "String"
+    }
+  ],
+  "microserviceName": "mfg",
+  "name": "CardProduct",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "userCard",
+      "otherEntityRelationshipName": "cardProduct",
+      "relationshipName": "userCards",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    },
+    {
+      "otherEntityName": "eligibilityRule",
+      "otherEntityRelationshipName": "cardProduct",
+      "relationshipName": "eligibilityRules",
+      "relationshipSide": "right",
+      "relationshipType": "one-to-many"
+    }
+  ],
+  "searchEngine": "no",
+  "service": "serviceClass"
+}

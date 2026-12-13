@@ -1,0 +1,245 @@
+// Scaffold for the `mfg` microservice.
+// This file records the generation input for this app only. It is NOT the repo-wide
+// source of truth (that stays `reactive-mf.jdl`, which must never be edited) and must
+// never be re-applied over generated code. Entities added after this scaffold are
+// created with the entity sub-generator inside `mfg/`.
+//
+// Field types follow design D3. Where the design names a closed set of values the field
+// is an enum; where it does not, the field stays a String and the values are settled by
+// the plan that first writes them.
+application {
+  config {
+    baseName mfg
+    applicationType microservice
+    authenticationType oauth2
+    buildTool gradle
+    reactive true
+    serviceDiscoveryType consul
+    packageName com.okta.developer.mfg
+    clientFramework react
+    testFrameworks [cypress]
+    enableHibernateCache false
+    databaseType sql
+    devDatabaseType postgresql
+    prodDatabaseType postgresql
+    serverPort 8085
+    enableTranslation true
+    languages [en, ar-ly]
+    nativeLanguage en
+  }
+  entities CardProduct, UserCard, Merchant, Branch, Offer, OfferWindow, EligibilityRule, MembershipProgramme, Commitment, CommitmentItem, SavingsEvent, BudgetEnvelope, SaleSeason, PreferenceSignal, UsageEvent
+}
+
+enum OfferCategory {
+  DINING
+  ENTERTAINMENT
+  SHOPPING
+  GROCERY
+}
+
+enum OfferChannel {
+  IN_STORE
+  ONLINE
+  BOTH
+}
+
+enum OfferCondition {
+  NEW
+  REFURBISHED
+  USED
+  SERVICE
+}
+
+enum OfferStatus {
+  ACTIVE
+  WITHDRAWN
+  EXPIRED
+}
+
+enum SourceTier {
+  SEED
+  AFFILIATE
+  PARTNER
+  CARD_NETWORK
+}
+
+enum OfferConfidence {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum EligibilityKind {
+  NONE
+  CARD
+  PROGRAMME
+}
+
+enum CommitmentKind {
+  PLAN
+  OCCASION
+  WATCH
+}
+
+enum SavingsGrade {
+  VERIFIED
+  SELF_REPORTED
+}
+
+entity CardProduct {
+  issuer String required
+  name String required
+  network String
+  type String
+  tier String
+  imageUrl String
+}
+
+entity UserCard {
+  userKey String required
+  label String
+}
+
+entity Merchant {
+  nameEn String required
+  nameAr String
+  slug String required unique
+  category OfferCategory required
+  logo String
+  website String
+  phone String
+  appUrl String
+}
+
+entity Branch {
+  addressEn String
+  addressAr String
+  city String required
+  latitude Double required
+  longitude Double required
+  placeId String
+  hours String
+  verifiedAt Instant
+}
+
+entity Offer {
+  offerKey String required
+  titleEn String required
+  titleAr String
+  summaryEn String
+  summaryAr String
+  channel OfferChannel required
+  category OfferCategory required
+  condition OfferCondition
+  price BigDecimal
+  originalPrice BigDecimal
+  currency String
+  externalId String
+  status OfferStatus required
+  sourceTier SourceTier required
+  sourceUrl String required
+  lastVerifiedAt Instant required
+  confidence OfferConfidence
+  deepLink String
+  flyerUrl String
+  flyerPages Integer
+}
+
+entity OfferWindow {
+  validFrom Instant
+  validTo Instant
+  daysOfWeek String
+  startTime LocalTime
+  endTime LocalTime
+  timezone String
+}
+
+entity EligibilityRule {
+  kind EligibilityKind required
+  textEn String
+  textAr String
+}
+
+entity MembershipProgramme {
+  name String required
+  price BigDecimal
+  renewalPeriod String
+  affiliateUrl String
+}
+
+entity Commitment {
+  userKey String required
+  kind CommitmentKind required
+  status String
+  startsAt Instant
+  deadline Instant
+  city String
+  budgetAmount BigDecimal
+}
+
+entity CommitmentItem {
+  plannedAmount BigDecimal
+  outcome String
+  resolvedAt Instant
+}
+
+entity SavingsEvent {
+  userKey String required
+  amount BigDecimal required
+  grade SavingsGrade required
+  evidenceRef String
+  occurredAt Instant required
+}
+
+entity BudgetEnvelope {
+  userKey String required
+  category OfferCategory required
+  periodStart Instant required
+  periodEnd Instant required
+  amount BigDecimal required
+}
+
+entity SaleSeason {
+  key String required
+  nameEn String
+  nameAr String
+  startDate LocalDate
+  endDate LocalDate
+  region String
+}
+
+entity PreferenceSignal {
+  userKey String required
+  category OfferCategory
+  attribute String
+  weight Double
+  updatedAt Instant
+}
+
+entity UsageEvent {
+  feature String required
+  costUnits Integer required
+  occurredAt Instant required
+}
+
+// Every link is many-to-one from the owning child; the inverse field is named because
+// the generator's DTO mapper cannot resolve an unidirectional relationship.
+relationship ManyToOne {
+  UserCard{cardProduct required} to CardProduct{userCards}
+  Branch{merchant required} to Merchant{branches}
+  Offer{merchant required} to Merchant{offers}
+  Offer{branch} to Branch{offers}
+  OfferWindow{offer required} to Offer{windows}
+  EligibilityRule{offer required} to Offer{eligibilityRules}
+  EligibilityRule{cardProduct} to CardProduct{eligibilityRules}
+  EligibilityRule{programme} to MembershipProgramme{eligibilityRules}
+  CommitmentItem{commitment required} to Commitment{items}
+  CommitmentItem{offer} to Offer{commitmentItems}
+  SavingsEvent{commitmentItem} to CommitmentItem{savingsEvents}
+  SavingsEvent{offer} to Offer{savingsEvents}
+  PreferenceSignal{merchant} to Merchant{preferenceSignals}
+}
+
+dto * with mapstruct
+service * with serviceClass
+paginate * with pagination

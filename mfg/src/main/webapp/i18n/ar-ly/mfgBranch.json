@@ -1,0 +1,33 @@
+{
+  "mfgApp": {
+    "mfgBranch": {
+      "home": {
+        "title": "Branches",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Branch جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Branch",
+        "notFound": "لم يتم العثور على Branches"
+      },
+      "created": "Branch جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Branch تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Branch تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Branch {{ id }}؟"
+      },
+      "detail": {
+        "title": "Branch"
+      },
+      "id": "ID",
+      "addressEn": "Address En",
+      "addressAr": "Address Ar",
+      "city": "City",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "placeId": "Place Id",
+      "hours": "Hours",
+      "verifiedAt": "Verified At",
+      "merchant": "Merchant",
+      "offers": "Offers"
+    }
+  }
+}
