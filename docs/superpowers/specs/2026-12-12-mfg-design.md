@@ -23,7 +23,7 @@ The day-out query is **one of the finance guy's queries, not the product.** The 
 
 ### G1 — Moment discovery
 
-- User opens the app, states intent in two taps (`Eat · Fun · Shop`, plus an optional "just show me the best" and a free-text refine for "steakhouse", "gift", "tyre").
+- User opens the app and immediately sees offers near them. A **What do you want?** button captures intent when they choose to narrow — `Eat · Fun · Shop`, plus a free-text refine for "steakhouse", "gift", "tyre".
 - Results are offers near the user, ordered by a fit score, not by discount percentage alone.
 - Each result shows: brand, branch distance, price and original price, condition (**new / refurbished / used**), the membership or card it requires, and the time window it is valid.
 - Offer detail adds: branch address, opening hours, map, website, phone, app deep link, the eligibility rule spelled out ("needs any SNB credit card, Sunday to Wednesday"), and `verified 2 days ago`.
@@ -196,9 +196,15 @@ Two model rules that matter more than the rest:
 
 The owner's stated figure was 50 km. **Call:** default to **10 km**, with 50 km as the maximum the user can set. A 50 km radius from a mall in Riyadh is most of the city, which makes "near me" meaningless and the fit score uncomputable. 50 km stays as the ceiling, and as the default for the calendar's city filter.
 
-### D5 — Intent capture
+### D5 — Home opens on offers, not on a question
 
-Chips plus optional free text, as decided. The chip tap is also a preference signal — the cheapest personalisation data in the product.
+Supersedes the earlier "chips first" choice (decided 2026-12-13). Opening the app shows every offer near the user immediately, with a prominent **What do you want?** button above the list. Chips are a filter bar on the results, not a gate in front of them.
+
+- The first screen paints from the last known location, then refines when a fresh fix arrives. Something useful must be on screen before the location resolves.
+- **What do you want?** opens intent capture: chips (`Eat · Fun · Shop`) plus free text. It narrows an existing list; it does not create one.
+- A chip tap remains a preference signal, and so does ignoring a chip.
+
+Why: the promise is "open it and see what's good around you". A mandatory question before any value delays that promise at the exact moment the user is standing in a car park.
 
 ### D6 — Identity, the anonymous surface, and the merge
 
