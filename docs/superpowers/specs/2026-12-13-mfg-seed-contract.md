@@ -11,14 +11,31 @@
 
 ## Files
 
-| File                        | Rows (target)       | Entity                                                          |
-| --------------------------- | ------------------- | --------------------------------------------------------------- |
-| `card-products.csv`         | 20–25               | `CardProduct`                                                   |
-| `membership-programmes.csv` | 3–5                 | `MembershipProgramme`                                           |
-| `sale-seasons.csv`          | 6–8                 | `SaleSeason`                                                    |
-| `offers.csv`                | 250–400 (demo: 60+) | `Merchant`, `Branch`, `Offer`, `OfferWindow`, `EligibilityRule` |
+| File                        | Rows (target)                      | Entity                                    |
+| --------------------------- | ---------------------------------- | ----------------------------------------- |
+| `card-products.csv`         | 20–25                              | `CardProduct`                             |
+| `membership-programmes.csv` | 3–5                                | `MembershipProgramme`                     |
+| `sale-seasons.csv`          | 6–8                                | `SaleSeason`                              |
+| `branches.csv`              | 2–5 branches per merchant per city | `Merchant`, `Branch`                      |
+| `offers.csv`                | 250–400 (demo: 56+)                | `Offer`, `OfferWindow`, `EligibilityRule` |
 
-A single `offers.csv` row flattens five entities. The importer's job is to upsert `Merchant` by `merchant_slug`, `Branch` by `(merchant_slug, city, address_en)`, and the offer itself by `(source_tier, offer_key)`.
+`branches.csv` is the load-bearing file. An offer names a merchant, not a street address, so "20% off at Panda" only becomes visible when a Panda branch falls inside the user's radius. Without branch rows the offer exists and can never be shown. See design decision D16.
+
+| Column                     | Type    | Notes                                                              |
+| -------------------------- | ------- | ------------------------------------------------------------------ |
+| `merchant_slug`            | string  | Joins to `offers.csv`.                                             |
+| `merchant_name_en` / `_ar` | string  | Required once per merchant.                                        |
+| `category`                 | enum    | `DINING` \| `ENTERTAINMENT` \| `SHOPPING`; the offer may override. |
+| `branch_key`               | string  | `<merchant_slug>-<city>-<short-slug>`, stable.                     |
+| `city`                     | enum    | `Riyadh` \| `Jeddah` \| `Dammam`. Required.                        |
+| `address_en` / `_ar`       | string  | The branch address as published.                                   |
+| `latitude` / `longitude`   | decimal | **Required.** The entire point of the file.                        |
+| `phone`                    | string  | Where published.                                                   |
+| `place_id`                 | string  | Provider id once geocoded, so it is never looked up twice.         |
+| `hours`                    | string  | Where published.                                                   |
+| `source_url`               | URL     | Where the branch list came from.                                   |
+
+A single `offers.csv` row flattens five entities. The importer upserts `Merchant` by `merchant_slug`, `Branch` from `branches.csv`, and the offer itself by `(source_tier, offer_key)`.
 
 ## Rules that are not negotiable
 
@@ -31,34 +48,35 @@ A single `offers.csv` row flattens five entities. The importer's job is to upser
 
 ## `offers.csv` columns
 
-| Column                                     | Type      | Notes                                                                                       |
-| ------------------------------------------ | --------- | ------------------------------------------------------------------------------------------- |
-| `offer_key`                                | string    | Stable within `source_tier`. Required, unique.                                              |
-| `source_tier`                              | enum      | `SEED` \| `AFFILIATE` \| `PARTNER` \| `CARD_NETWORK`                                        |
-| `source_url`                               | URL       | Required. The publishing page.                                                              |
-| `last_verified_at`                         | date      | Required. Transcription date.                                                               |
-| `merchant_slug`                            | string    | Lowercase, hyphenated. Joins rows for the same brand.                                       |
-| `merchant_name_en` / `_ar`                 | string    | Arabic required for all demo rows.                                                          |
-| `category`                                 | enum      | `DINING` \| `ENTERTAINMENT` \| `SHOPPING`                                                   |
-| `title_en` / `_ar`                         | string    | The offer as the merchant states it ("25% off à la carte").                                 |
-| `summary_en` / `_ar`                       | string    | One sentence of terms.                                                                      |
-| `condition`                                | enum      | `NEW` \| `REFURBISHED` \| `USED` \| `SERVICE`                                               |
-| `price_sar`                                | decimal   | The price the user pays, where the source publishes one. Empty for percentage offers.       |
-| `original_price_sar`                       | decimal   | Only when the source publishes a was-price.                                                 |
-| `city`                                     | string    | `Riyadh` \| `Jeddah` \| `Dammam`. Empty = national offer.                                   |
-| `address_en` / `_ar`                       | string    | Branch address. Empty for national.                                                         |
-| `latitude` / `longitude`                   | decimal   | Branch coordinates. Empty for national; the importer geocodes only if a row reaches a user. |
-| `phone`, `website`, `app_url`, `deep_link` | string    | Any that the source publishes.                                                              |
-| `eligibility_kind`                         | enum      | `NONE` \| `CARD` \| `PROGRAMME`                                                             |
-| `card_keys`                                | pipe list | References `card-products.csv`. Required when `eligibility_kind=CARD`.                      |
-| `programme_key`                            | string    | References `membership-programmes.csv`. Required when `eligibility_kind=PROGRAMME`.         |
-| `eligibility_text_en` / `_ar`              | string    | How the user reads the rule ("any SNB credit card, Sun–Wed").                               |
-| `valid_from` / `valid_to`                  | date      | Empty = open-ended.                                                                         |
-| `days_of_week`                             | pipe list | `MON\|TUE\|WED`. Empty = every day.                                                         |
-| `start_time` / `end_time`                  | time      | Empty = all day.                                                                            |
-| `timezone`                                 | string    | `Asia/Riyadh`                                                                               |
-| `confidence`                               | enum      | `HIGH` \| `MEDIUM` \| `LOW` — how sure the transcription is                                 |
-| `notes`                                    | string    | Anything the next curator must know.                                                        |
+| Column                                     | Type      | Notes                                                                                                                                         |
+| ------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `offer_key`                                | string    | Stable within `source_tier`. Required, unique.                                                                                                |
+| `source_tier`                              | enum      | `SEED` \| `AFFILIATE` \| `PARTNER` \| `CARD_NETWORK`                                                                                          |
+| `source_url`                               | URL       | Required. The publishing page.                                                                                                                |
+| `last_verified_at`                         | date      | Required. Transcription date.                                                                                                                 |
+| `merchant_slug`                            | string    | Lowercase, hyphenated. Joins rows for the same brand.                                                                                         |
+| `merchant_name_en` / `_ar`                 | string    | Arabic required for all demo rows.                                                                                                            |
+| `category`                                 | enum      | `DINING` \| `ENTERTAINMENT` \| `SHOPPING`                                                                                                     |
+| `channel`                                  | enum      | `IN_STORE` \| `ONLINE` \| `BOTH`. Derived from the page wording; when the page names neither, the row is `BOTH` and the curator must confirm. |
+| `title_en` / `_ar`                         | string    | The offer as the merchant states it ("25% off à la carte").                                                                                   |
+| `summary_en` / `_ar`                       | string    | One sentence of terms.                                                                                                                        |
+| `condition`                                | enum      | `NEW` \| `REFURBISHED` \| `USED` \| `SERVICE`                                                                                                 |
+| `price_sar`                                | decimal   | The price the user pays, where the source publishes one. Empty for percentage offers.                                                         |
+| `original_price_sar`                       | decimal   | Only when the source publishes a was-price.                                                                                                   |
+| `city`                                     | string    | Only for a branch-specific offer. Empty means the offer applies at **every branch of the merchant**, and geography comes from `branches.csv`. |
+| `address_en` / `_ar`                       | string    | The branch address, only for a branch-specific offer.                                                                                         |
+| `latitude` / `longitude`                   | decimal   | Only for a branch-specific offer. Merchant-wide offers take coordinates from `branches.csv`.                                                  |
+| `phone`, `website`, `app_url`, `deep_link` | string    | Any that the source publishes.                                                                                                                |
+| `eligibility_kind`                         | enum      | `NONE` \| `CARD` \| `PROGRAMME`                                                                                                               |
+| `card_keys`                                | pipe list | References `card-products.csv`. Required when `eligibility_kind=CARD`.                                                                        |
+| `programme_key`                            | string    | References `membership-programmes.csv`. Required when `eligibility_kind=PROGRAMME`.                                                           |
+| `eligibility_text_en` / `_ar`              | string    | How the user reads the rule ("any SNB credit card, Sun–Wed").                                                                                 |
+| `valid_from` / `valid_to`                  | date      | Empty = open-ended.                                                                                                                           |
+| `days_of_week`                             | pipe list | `MON\|TUE\|WED`. Empty = every day.                                                                                                           |
+| `start_time` / `end_time`                  | time      | Empty = all day.                                                                                                                              |
+| `timezone`                                 | string    | `Asia/Riyadh`                                                                                                                                 |
+| `confidence`                               | enum      | `HIGH` \| `MEDIUM` \| `LOW` — how sure the transcription is                                                                                   |
+| `notes`                                    | string    | Anything the next curator must know.                                                                                                          |
 
 ## Validation the importer must enforce
 
@@ -84,21 +102,21 @@ The demo tranche below is drafted from public sources. The rest of the 250–400
 
 56 rows, 49 merchants, four source domains. Every one of the 29 distinct `source_url` values was re-fetched: HTTP 200, page larger than 100 KB, and the merchant name present in the body. Nothing in the set was invented to fill a gap.
 
-| Dimension   | Result                                                                           |
-| ----------- | -------------------------------------------------------------------------------- |
-| Rows        | 56                                                                               |
-| Categories  | 32 DINING · 16 SHOPPING · 8 ENTERTAINMENT                                        |
-| Cities      | 13 Riyadh · 1 Jeddah · 42 national (no branch) · 0 Dammam                        |
-| Eligibility | 41 card-gated · 15 membership-gated                                              |
-| Arabic      | 0 of 56 — see finding 2                                                          |
-| Confidence  | 55 HIGH · 1 MEDIUM                                                               |
-| Sources     | 7 Riyad Bank pages · 1 SAB offers page · 12 STC Bank pages · 9 ENTERTAINER pages |
+| Dimension   | Result                                                                            |
+| ----------- | --------------------------------------------------------------------------------- |
+| Rows        | 56                                                                                |
+| Categories  | 32 DINING · 16 SHOPPING · 8 ENTERTAINMENT                                         |
+| Cities      | 13 with branch coordinates · 42 merchant-wide, awaiting `branches.csv` · 0 Dammam |
+| Eligibility | 41 card-gated · 15 membership-gated                                               |
+| Arabic      | 0 of 56 — see finding 2                                                           |
+| Confidence  | 55 HIGH · 1 MEDIUM                                                                |
+| Sources     | 7 Riyad Bank pages · 1 SAB offers page · 12 STC Bank pages · 9 ENTERTAINER pages  |
 
 ### Findings that change the build
 
-1. **Card offers are branchless.** Every bank offer is national: no branch, no coordinates, no city. Radius search must treat a null branch as "applies at any location" rather than "unknown location", and the relevance in "near me" comes from venue offers, not card offers.
+1. **Card offers name a merchant, not an address.** Every bank offer in the set is merchant-wide: it says "at Shovel" or "at Panda", never which branch. That is not a defect in the data — it is how card offers work — but it means the offer cannot appear in a radius result until the merchant's branches exist. 42 of the 56 rows are in exactly that state; 13 arrive with coordinates because the ENTERTAINER pages publish them.
 2. **Arabic offer copy is not published in the English sources.** All 56 rows have an empty `title_ar`. Either the `/ar/` version of each source is harvested in a second pass, or the UI needs an explicit fallback. A bilingual app showing an empty Arabic offer title is worse than an English fallback with a badge.
-3. **Only venue pages carry coordinates.** The ENTERTAINER pages expose `geo` in their `ld+json`, which is what makes them placeable on a map. Card offers need branch enrichment by geocoding merchant/branch names before they can appear in a radius search — a pipeline step, not a nicety.
+3. **Only venue pages carry coordinates.** The ENTERTAINER pages expose `geo` in their `ld+json`, which is why those venues are already placeable. The other merchants need a branch registry built from MapTiler geocoding plus curated entries — a pipeline stage and its own work item, not a by-product of import.
 4. **STC Bank is the highest-yield card source.** Its offers index is server-rendered, lists 49 detail pages, and its detail pages state the title, description, promo code, validity and eligible card tiers in clean text. Twelve offers were kept; the rest were prize draws, cashback campaigns, groceries, car services, or non-Saudi retail, and were excluded because their product domain was either out of scope or unstated. D360 remains unharvested and reproducible from `d360.com/offers`.
 5. **Scale.** Reaching 250–400 rows needs roughly six issuer domains plus ENTERTAINER plus geocoding — about one focused session per two sources. The 56-row set is the calibration set the importer needs, not the demo catalogue.
 
