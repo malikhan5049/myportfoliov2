@@ -98,6 +98,14 @@ The demo tranche below is drafted from public sources. The rest of the 250–400
 | Affiliate feeds (ArabClicks, Admitad)                                            | high once an account exists                     | adapter work, not curation              |
 | Ticketing platforms (events)                                                     | medium                                          | partner conversation                    |
 
+### Supermarket offers are a different instrument
+
+Investigated 2026-12-13, prompted by the "20% off at Panda" example. The card-offer sources in this set carry no supermarket discounts, and that is not a gap in coverage: a Saudi supermarket runs a **weekly flyer price catalogue**, not a card-linked percentage discount.
+
+D4D (Voix.me; 10M+ downloads, 400+ paying retail clients) aggregates exactly those flyers — Hyper Panda, Carrefour, Lulu, Othaim, Tamimi, Nesto, Prime — and its own data model is _merchant + flyer title + page count + days remaining_, because **the flyers are images**. Even the market leader cannot express "20% off"; it expresses "Panda has a catalogue until Thursday".
+
+Consequence: grocery offers need a second shape — `CATALOGUE` (merchant + flyer link + validity window) alongside the `DISCOUNT` shape this contract describes. Whether that ships in v1 is an open owner decision; the finding stands either way, and the retailer's own site is the clean source rather than D4D, whose content is licensed from those retailers.
+
 ## Draft set: what was actually produced (2026-12-13)
 
 56 rows, 49 merchants, four source domains. Every one of the 29 distinct `source_url` values was re-fetched: HTTP 200, page larger than 100 KB, and the merchant name present in the body. Nothing in the set was invented to fill a gap.
