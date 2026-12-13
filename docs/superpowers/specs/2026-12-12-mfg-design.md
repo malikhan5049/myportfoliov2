@@ -299,6 +299,24 @@ Every entity gets its standard generated list/detail/edit screens, menu entry an
 
 CI runs entirely against the stubs; no test requires a third-party key.
 
+### D20 — Social ships in two phases, and the network is phase 2
+
+The product is social by nature — a savings ledger is a status object, which is exactly what makes it shareable. But a feed is a second product, with its own cold start, moderation burden and privacy surface. Split:
+
+**Phase 1 — social-shaped, no network:**
+
+- The home rail is story-shaped: a horizontal run of offer cards near the user. It reads like a stories row without needing a friend graph.
+- **Aggregate social proof** on results and offer detail: "142 people saved with this offer this week", "best offer in Riyadh tonight". One count over our own ledger — no friends, no consent surface, no moderation.
+- **Share card**: "I saved SAR 240 this month", rendered as an image or link for Snapchat, WhatsApp and X. Outbound only. It is also the cheapest possible test of the hypothesis the social product rests on — that people want to show this.
+
+**Phase 2 — the network:** friends, follows, a feed, comments, brand stories, blocking and reporting. Start when three things are true: users exist, share cards travel, and there is a budget for moderation. Brand stories additionally need the business self-serve flow (deferred item 7).
+
+**Privacy rules binding both phases**, because money is not like photos:
+
+- Never publish an amount without an explicit per-post choice; the default is private.
+- No ranking of friends by spending, ever.
+- Deletion propagates into anything already shared.
+
 ## What the seed run taught us
 
 Three findings from building the first 56 rows changed decisions, so they belong here rather than in a side note.
@@ -335,9 +353,9 @@ This is five subsystems, not one. Each ships working, testable software on its o
 | --- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | 1   | **Foundation**               | `mfg` generated from its JDL app config, gateway microfrontend wiring, PostGIS container, the 13 entities via the entity sub-generator, admin-only CRUD, ports 8085/9005 in `kill:all`, build and tests green                                                                                 | —          |
 | 2   | **Offer pipeline**           | CSV importer with upsert and withdrawal, the branch registry (geocoded and curated) that makes merchant offers placeable, the search API that resolves offers through merchant branches, online-offer grouping, eligibility filtering, and the contract test for `sourceUrl`/`lastVerifiedAt` | 1          |
-| 3   | **Consumer core**            | intent chips and refine, results list, offer detail, the public read surface with rate limiting, auth-on-first-commitment with the merge endpoint, plan → confirm → savings ledger, budget envelope                                                                                           | 2          |
+| 3   | **Consumer core**            | intent chips and refine, results list, offer detail, the public read surface with rate limiting, auth-on-first-commitment with the merge endpoint, plan → confirm → savings ledger, budget envelope, aggregate social proof                                                                   | 2          |
 | 4   | **Calendar and timing**      | sale seasons, recurring windows, the month view with planned occasions, and the `buy now` / `wait until` / `unknown` answers with confidence                                                                                                                                                  | 3          |
-| 5   | **PWA, metering and polish** | installable PWA with offline cache, usage metering and entitlements with graceful degradation, the Arabic fallback rule, accessibility pass                                                                                                                                                   | 2, 3       |
+| 5   | **PWA, metering and polish** | installable PWA with offline cache, usage metering and entitlements with graceful degradation, the Arabic fallback rule, the share card, accessibility pass                                                                                                                                   | 2, 3       |
 
 Plan 1 is the only one that can start before the seed dataset is complete; plans 2 and 3 exercise the 44 calibration rows already committed.
 
@@ -371,6 +389,7 @@ Plan 1 is the only one that can start before the seed dataset is complete; plans
 7. Business self-serve listing.
 8. Household accounts (shared envelopes, multiple adults).
 9. Cities beyond the first three.
+10. The social network — friends, follows, feed, comments, brand stories, moderation. See D20 for the trigger.
 
 ## Left to the builder
 
