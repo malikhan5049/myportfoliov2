@@ -104,11 +104,11 @@ volume).
 ### Applications and dependencies:
 
 The gateway is the main entry point and publishes host port 8080. Each microservice's port is also
-published on the host (blog 8081, store 8082, orders 8083, payments 8084) so it can be opened
+published on the host (blog 8081, store 8082, orders 8083, payments 8084, mfg 8085) so it can be opened
 directly in a browser. Inside the compose network they are still normally reached through the
 gateway: the microfrontend routes below and the API proxy at `/services/<name>/...`. Direct access
 bypasses the gateway's token handling, so protected `/api/**` calls return `401` without a bearer
-token. Direct browser visits to 8081-8084 now `302`-redirect to the corresponding gateway route
+token. Direct browser visits to 8081-8085 now `302`-redirect to the corresponding gateway route
 (for example, localhost:8084 redirects to http://localhost:8080/payments). The redirect is
 landing-only: any document request (`Accept: text/html`) is answered with a `302` to
 `http://localhost:8080/<service>`, so the requested path is not carried over. A visit to
@@ -125,6 +125,8 @@ gateway remains the entry point for deep links.
 - orders's postgresql database
 - [payments](http://localhost:8084) (microservice application, served by the gateway at http://localhost:8080/payments)
 - payments's postgresql database
+- [mfg](http://localhost:8085) (microservice application, served by the gateway at http://localhost:8080/mfg)
+- mfg's postgis database
 
 ### Additional Services:
 

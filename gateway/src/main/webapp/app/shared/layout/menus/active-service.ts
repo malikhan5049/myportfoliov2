@@ -1,4 +1,4 @@
-export type MicroserviceName = 'blog' | 'store' | 'orders' | 'payments';
+export type MicroserviceName = 'blog' | 'store' | 'orders' | 'payments' | 'mfg';
 export type ActiveService = 'gateway' | MicroserviceName;
 
 /**
@@ -7,7 +7,7 @@ export type ActiveService = 'gateway' | MicroserviceName;
  */
 // The Swagger UI page (`src/main/webapp/swagger-ui/index.html`) keeps a copy of this list as
 // `SCOPED_SERVICES`; keep both in sync.
-export const MICROSERVICE_ROUTES: readonly MicroserviceName[] = ['blog', 'store', 'orders', 'payments'];
+export const MICROSERVICE_ROUTES: readonly MicroserviceName[] = ['blog', 'store', 'orders', 'payments', 'mfg'];
 
 /**
  * Resolve which application owns the current route. An exact first-segment match wins, so `/paymentsx`

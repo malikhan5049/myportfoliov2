@@ -24,6 +24,10 @@ const PaymentsEntitiesMenuItems = React.lazy(async () =>
   loadRemote<any>('payments/entities-menu').catch(() => import('app/shared/error/error-loading')),
 );
 
+const MfgEntitiesMenuItems = React.lazy(async () =>
+  loadRemote<any>('mfg/entities-menu').catch(() => import('app/shared/error/error-loading')),
+);
+
 const loading = <div>loading...</div>;
 
 /**
@@ -53,6 +57,11 @@ const serviceEntitiesMenus: Record<MicroserviceName, () => React.ReactNode> = {
       <PaymentsEntitiesMenuItems />
     </Suspense>
   ),
+  mfg: () => (
+    <Suspense fallback={loading}>
+      <MfgEntitiesMenuItems />
+    </Suspense>
+  ),
 };
 
 /**
@@ -71,6 +80,7 @@ export const selectEntitiesMenu = (activeService: ActiveService) => {
         {serviceEntitiesMenus.store()}
         {serviceEntitiesMenus.orders()}
         {serviceEntitiesMenus.payments()}
+        {serviceEntitiesMenus.mfg()}
       </>
     );
   }

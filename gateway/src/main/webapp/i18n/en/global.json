@@ -6,7 +6,8 @@
       "blog": "Blog",
       "store": "Store",
       "orders": "Orders",
-      "payments": "Payments"
+      "payments": "Payments",
+      "mfg": "MFG"
     },
     "menu": {
       "home": "Home",

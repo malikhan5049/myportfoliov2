@@ -21,7 +21,7 @@ describe('gateway swagger-ui docs scoping', () => {
   });
 
   it('only accepts the four remote names', () => {
-    expect(html).toContain(`const SCOPED_SERVICES = ['blog', 'store', 'orders', 'payments'];`);
+    expect(html).toContain(`const SCOPED_SERVICES = ['blog', 'store', 'orders', 'payments', 'mfg'];`);
     expect(html).toContain('SCOPED_SERVICES.includes(value) ? value : null');
   });
 

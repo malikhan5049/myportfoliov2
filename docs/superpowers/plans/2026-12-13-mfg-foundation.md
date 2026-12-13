@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add `mfg` as the sixth application in the monorepo — generated, PostGIS-backed, wired into the gateway shell as a microfrontend, with two entities proving the generator path — so later plans have a working service to build on.
+**Goal:** Add `mfg` as the sixth application in the monorepo — generated, PostGIS-backed, wired into the gateway shell as a microfrontend, with the full v1 entity set created in the same generation pass — so later plans have a working service to build on.
 
-**Architecture:** A JHipster reactive microservice (React client, OAuth2 via Keycloak, Consul discovery, Gradle) generated from an app-config-only JDL inside `mfg/`, exactly like `orders`. Its webapp is a federation remote consumed by the gateway; it is never a gateway itself. Persistence is PostgreSQL with PostGIS, which is the one infrastructure deviation from the existing services.
+**Architecture:** A JHipster reactive microservice (React client, OAuth2 via Keycloak, Consul discovery, Gradle) generated from one JDL inside `mfg/` that carries both the app config and the entities — the creation pass is the only time the JDL can add entities, because afterwards re-applying it would overwrite generated work. Its webapp is a federation remote consumed by the gateway; it is never a gateway itself. Persistence is PostgreSQL with PostGIS, which is the one infrastructure deviation from the existing services.
 
 **Tech Stack:** JHipster 9.4.0, Spring Boot 4.1.1, Java 21, Spring WebFlux + R2DBC, PostgreSQL 18 + PostGIS, Liquibase, React 19 + Vite, Module Federation, Keycloak, Consul, Vitest, Cypress, Testcontainers.
 
@@ -14,7 +14,7 @@
 
 - Backend port **8085**, webapp dev port **9005** — the next free pair after `payments` (8084/9004).
 - `applicationType microservice`, `authenticationType oauth2`, `buildTool gradle`, `reactive true`, `serviceDiscoveryType consul`, `clientFramework react`, `testFrameworks [cypress]`, `enableHibernateCache false`, `databaseType sql`, `devDatabaseType postgresql`, `prodDatabaseType postgresql`, `jhipsterVersion 9.4.0`.
-- The JDL written here records the app config **only** — no `entities` block, ever. Entities are added with the entity sub-generator.
+- The JDL records the app config **and** the v1 entity set: at creation time, generating service and entities in one pass is the correct tool, and it is the only moment the JDL can do it — afterwards it must never be re-applied over generated code, since every entity edit would be lost. Entities added _after_ this scaffold go through the entity sub-generator.
 - Never edit `reactive-mf.jdl`. Never regenerate an existing app.
 - Every UI string goes through an i18n key. Prettier must pass before every commit.
 - Never push to `main`; the branch is `feat/mfg`.
@@ -26,7 +26,7 @@
 - **Port collisions.** 8085/9005 must be in `kill:all` and in the compose block, or `npm run watch` strands a listener.
 - **PostGIS on the wrong image.** If `src/main/docker/postgresql.yml` keeps `postgres:18.6`, every spatial query in Plan 2 fails at runtime with "extension not available" long after the build passed.
 - **A regenerated app overwriting local work.** Re-running the JDL over `mfg/` destroys the wiring; the JDL is a record, not a source.
-- **Arabic listed but unsupported.** If `languages [ar, en]` is requested and the generator lacks `ar`, generation fails or silently drops a locale.
+- **Arabic silently missing.** `ar` is not a JHipster locale (only `ar-ly`), and `enableTranslation` defaults to **false**, so a JDL run that omits it writes `languages: ["en","ar-ly"]` into `.yo-rc.json` while emitting **only** the `en` bundle. Generation looks successful and the language switcher offers Arabic with nothing behind it.
 
 ---
 
@@ -49,12 +49,9 @@ Expected: `ar` is printed. If it is not printed, generate with `languages [en]` 
 
 - [ ] **Step 2: Write `mfg/mfg.jdl`**
 
+One application block assigning all fifteen entities, then the entities, the enums and the relationships. Where the seed contract fixes a value set (`category`, `channel`, `condition`, `source_tier`, `confidence`, `eligibility_kind`) the field is an enum; where it does not, it stays a String.
+
 ```jdl
-// Scaffold for the `mfg` microservice.
-// This file records the generation input for this app only. It is NOT the repo-wide
-// source of truth (that stays `reactive-mf.jdl`, which must never be edited) and must
-// never be re-applied over generated code. Entities are added later with
-// `jhipster entity <Name>` inside `mfg/`.
 application {
   config {
     baseName mfg
@@ -71,23 +68,33 @@ application {
     devDatabaseType postgresql
     prodDatabaseType postgresql
     serverPort 8085
-    languages [en, ar]
+    enableTranslation true
+    languages [en, ar-ly]
     nativeLanguage en
   }
+  entities CardProduct, UserCard, Merchant, Branch, Offer, OfferWindow, EligibilityRule, MembershipProgramme, Commitment, CommitmentItem, SavingsEvent, BudgetEnvelope, SaleSeason, PreferenceSignal, UsageEvent
 }
 ```
 
-If Step 1 showed no `ar`, use `languages [en]`.
+Two syntax facts that cost a failed generation each: relationships are written `A{b required} to B{aList}` — `b(required)` means "display `required`", not a validation — and `devServerPort` is **not** a JDL token, so the dev port is set afterwards with Step 3b.
 
 - [ ] **Step 3: Generate**
 
-Run from inside `mfg/`: `npx jhipster jdl mfg.jdl --skip-git --skip-install`
+Run from inside `mfg/`: `npx jhipster jdl mfg.jdl --skip-git --skip-install --force`
 
-- [ ] **Step 4: Install and build**
+Validate first with `--dry-run` if the JDL changed: it renders every template without writing, and it is where a bad relationship or an unknown config key surfaces in seconds instead of after regeneration.
 
-Run from the repo root: `npm ci`, then `npm run build --workspace mfg`
+- [ ] **Step 3b: Set the dev server port**
 
-Expected: both exit 0.
+Run from inside `mfg/`: `npx jhipster app --dev-server-port 9005 --skip-install --force`
+
+Expected: `vite.config.ts` has `port: 9005`, `.yo-rc.json` has `"devServerPort": 9005`, and the `e2e:*` scripts use 9005.
+
+- [ ] **Step 4: Register the workspace, install and build**
+
+Add `mfg` to `workspaces.packages` in the root `package.json` first (Task 3 Steps 1-3), then from the repo root: `npm install`, then `npm run build --workspace mfg`.
+
+Expected: `npm install` updates `package-lock.json`; the build exits 0. `npm ci` cannot be used here — the new workspace is not in the lockfile yet.
 
 - [ ] **Step 5: Confirm the ports landed**
 
@@ -350,24 +357,31 @@ git commit -m "feat(gateway): register mfg as a microfrontend remote"
 
 ---
 
-### Task 6: Generate two entities to prove the path
+### Task 6: Verify the generated entity layers
 
 **Files:**
 
-- Create: the generated layers for `CardProduct` and `Merchant`
-- Create: `mfg/src/main/resources/config/liquibase/changelog/<timestamp>_added_entity_*.xml`
+- Verify: the generated layers for all fifteen entities
+- Verify: `mfg/src/main/resources/config/liquibase/changelog/*_added_entity_*.xml`
 
 **Interfaces:**
 
-- Produces: `CardProduct` (issuer, name, network, type, tier, imageUrl) and `Merchant` (nameEn, nameAr, slug, category, logo, website, phone, appUrl), each with REST endpoints under `/api/` and generated admin screens.
+- Consumes: the `entities` assignments in `mfg.jdl` from Task 1.
+- Produces: REST endpoints under `/api/`, generated admin screens, Liquibase changelogs, and a non-empty `entities-menu`/`entities-routes` per entity.
 
-- [ ] **Step 1: Generate `CardProduct`**
+Nothing is generated here — the entities came from the JDL, and re-running the sub-generator over them would be the regeneration the repo forbids.
 
-Run from inside `mfg/`: `npx jhipster entity CardProduct --skip-git --skip-install`, answering the prompts with fields: `issuer` String required, `name` String required, `network` String, `type` String, `tier` String, `imageUrl` String.
+- [ ] **Step 1: Count the entity layers**
 
-- [ ] **Step 2: Generate `Merchant`**
+Run: `(Get-ChildItem mfg/src/main/java/com/okta/developer/mfg/domain -Filter *.java | Where-Object { $_.Name -notmatch 'Abstract|package-info' }).Count`
 
-Run: `npx jhipster entity Merchant --skip-git --skip-install`, with: `nameEn` String required, `nameAr` String, `slug` String required, `category` String required, `logo` String, `website` String, `phone` String, `appUrl` String.
+Expected: `15`.
+
+- [ ] **Step 2: Count the changelogs**
+
+Run: `(Get-ChildItem mfg/src/main/resources/config/liquibase/changelog -Filter *_added_entity_*.xml).Count`
+
+Expected: `15` entity changelogs plus their constraint changelogs.
 
 - [ ] **Step 3: Build**
 
@@ -391,7 +405,7 @@ Expected: PASS. The generated `entities-menu`/`entities-routes` must be non-empt
 
 ```bash
 git add mfg
-git commit -m "feat(mfg): generate CardProduct and Merchant entities"
+git commit -m "feat(mfg): carry the v1 entity layers through generation"
 ```
 
 ---
@@ -472,7 +486,9 @@ git commit -m "docs(mfg): add the app's agent guide"
 
 ## Self-review
 
-- **Spec coverage:** D1 (shape, ports, JDL) → Tasks 1, 3, 5; D2 (PostGIS, no JSONB) → Task 2; D3 (entities) → Task 6 generates the first two, the other eleven belong to Plan 2 where their queries are designed; D14 (admin-only screens) → the generator's default, asserted in Task 6 Step 5; the seed data → Plan 2.
-- **Deliberate split:** the design's roadmap lists all thirteen entities in Plan 1. Generating thirteen entities before their queries exist would produce twelve screens nobody can test, so this plan generates the two that the importer and search need first and leaves the rest to Plan 2. The roadmap's boundary, not its sequence, is what moves.
+- **Spec coverage:** D1 (shape, ports, JDL) → Tasks 1, 3, 5; D2 (PostGIS, no JSONB) → Task 2; D3 (the fifteen v1 entities) → generated in Task 1 and verified in Task 6; D14 (admin-only screens) → the generator's default, asserted in Task 6 Step 5 with the frontend suite; the seed data → Plan 2.
+- **No entity deferral:** the design's roadmap puts the whole entity set in Plan 1, and generating it in the creation pass is both faithful to that and the only point where the JDL can do it. Entities added later use the sub-generator.
+- **Landing contract:** the gateway spec requires every registered remote to expose `'./landing': './app/modules/home/home'`, so the remote's landing is the generated home module; `app/landing/menu-links.tsx` is added beside it and guarded by a spec that derives its expectations from `app/entities/menu.tsx`.
+- **Three contract literals had to grow**: the gateway's `SCOPED_SERVICES` expectation, the pre-boot title script's `var services`, and the brand tooltip's i18n map each name the services explicitly. They are updated to include `mfg`; the `microfrontend-wiring.spec.ts` guard needs no change, which is why it is the test that drove Task 5.
 - **Type consistency:** `MicroserviceName` gains `'mfg'` in one place (Task 5 Step 1) and is consumed by the `landingRemotes` map, which the compiler enforces via `satisfies Record<MicroserviceName, unknown>`.
 - **Review Focus coverage:** unreachable app → Task 5's failing spec first; port collisions → Task 3 Step 3; wrong PostGIS image → Task 2 Step 1 resolves a real tag before anything depends on it; regeneration overwrite → Global Constraints; Arabic locale → Task 1 Step 1 gates it.

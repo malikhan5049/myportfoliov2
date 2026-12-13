@@ -11,7 +11,7 @@
         if (historyState && historyState.gatewayScope === true) {
           return;
         }
-        var services = ['blog', 'store', 'orders', 'payments'];
+        var services = ['blog', 'store', 'orders', 'payments', 'mfg'];
         var segments = window.location.pathname.split('/').filter(Boolean);
         var segment = segments.length > 0 ? segments[0] : '';
         if (services.indexOf(segment) === -1) {

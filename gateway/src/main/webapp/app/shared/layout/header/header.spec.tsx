@@ -413,6 +413,7 @@ describe('global i18n service names', () => {
       store: 'Store',
       orders: 'Orders',
       payments: 'Payments',
+      mfg: 'MFG',
     });
   });
 });

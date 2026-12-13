@@ -4,13 +4,14 @@ A JHipster 9 reactive microservices monorepo managed with npm workspaces. It con
 
 ## Architecture
 
-| App        | Kind                          | HTTP port | Webapp dev port | Database   | Entities        |
-| ---------- | ----------------------------- | --------- | --------------- | ---------- | --------------- |
-| `gateway`  | Gateway + microfrontend shell | 8080      | 9000            | PostgreSQL | —               |
-| `blog`     | Microservice                  | 8081      | 9001            | Neo4j      | Blog, Post, Tag |
-| `store`    | Microservice                  | 8082      | 9002            | MongoDB    | Product         |
-| `orders`   | Microservice                  | 8083      | 9003            | PostgreSQL | Order           |
-| `payments` | Microservice                  | 8084      | 9004            | PostgreSQL | Payment         |
+| App        | Kind                          | HTTP port | Webapp dev port | Database             | Entities                                  |
+| ---------- | ----------------------------- | --------- | --------------- | -------------------- | ----------------------------------------- |
+| `gateway`  | Gateway + microfrontend shell | 8080      | 9000            | PostgreSQL           | —                                         |
+| `blog`     | Microservice                  | 8081      | 9001            | Neo4j                | Blog, Post, Tag                           |
+| `store`    | Microservice                  | 8082      | 9002            | MongoDB              | Product                                   |
+| `orders`   | Microservice                  | 8083      | 9003            | PostgreSQL           | Order                                     |
+| `payments` | Microservice                  | 8084      | 9004            | PostgreSQL           | Payment                                   |
+| `mfg`      | Microservice                  | 8085      | 9005            | PostgreSQL + PostGIS | CardProduct, Offer, Merchant, Branch, +11 |
 
 **Core infrastructure** (Docker Compose): Consul (`8500`, also `8300`/`8600`), Keycloak (`9080` HTTP, `9443` HTTPS, admin console credentials `admin`/`admin` in local dev), and per-app databases.
 

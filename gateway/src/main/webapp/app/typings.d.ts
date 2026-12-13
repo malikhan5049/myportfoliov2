@@ -55,3 +55,13 @@ declare module '@payments/entities-menu' {
   const _default: () => import('react').React.JSX.Element;
   export default _default;
 }
+
+declare module '@mfg/entities-routes' {
+  const _default: () => import('react').React.JSX.Element;
+  export default _default;
+}
+
+declare module '@mfg/entities-menu' {
+  const _default: () => import('react').React.JSX.Element;
+  export default _default;
+}

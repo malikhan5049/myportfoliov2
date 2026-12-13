@@ -22,6 +22,10 @@ registerRemotes([
     name: 'payments',
     entry: '/services/payments/mf-manifest.json',
   },
+  {
+    name: 'mfg',
+    entry: '/services/mfg/mf-manifest.json',
+  },
 ]);
 
 import AppComponent from 'app/app';
