@@ -252,4 +252,22 @@ describe('CardMenu', () => {
     expect(await screen.findByText('Repo mirror')).toBeTruthy();
     expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(2);
   });
+
+  it('caps the popover against the viewport and scrolls when the catalog is long', async () => {
+    // A service may expose an unbounded number of landing links (mfg already ships seven). Without a cap
+    // the popover grows one row per link, paints past the bottom of the viewport and the tail of the list
+    // becomes unreachable: capping the height and scrolling moves that overflow *inside* the menu.
+    const longCatalog = JSON.stringify(
+      Array.from({ length: 7 }, (_, index) => ({ label: `Link ${index + 1}`, url: `https://example.com/${index + 1}` })),
+    );
+
+    const { container } = renderMenu({ ...externalCard, id: 6, menuLinks: longCatalog });
+    toggleMenu(container);
+
+    const list = container.querySelector('[data-cy="appCard-menuList"]') as HTMLElement;
+    await waitFor(() => expect(list.querySelectorAll('a')).toHaveLength(7));
+
+    expect(list.style.maxHeight).toContain('vh');
+    expect(list.style.overflowY).toBe('auto');
+  });
 });

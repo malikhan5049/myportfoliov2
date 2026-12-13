@@ -27,6 +27,10 @@
     position: absolute;
     inset: 0;
     z-index: -1;
+    // Inherits the card radius instead of relying on the card's `overflow: hidden` for its corners: the
+    // card releases that clip while a kebab menu is open (see `.card-menu-list` below), and the wash must
+    // stay rounded in that state too.
+    border-radius: inherit;
     background: radial-gradient(120% 60% at 50% -10%, rgba(var(--app-card-accent-rgb), 0.16), transparent 60%);
     content: '';
     opacity: 0;
@@ -290,6 +294,9 @@
 
 .app-card-cover-wrap {
   position: relative;
+  // The wrapper owns the clip of the hover zoom (the image is inset by its padding, so the scale never
+  // reaches this edge), which lets the card release its own `overflow` while a kebab menu is open.
+  overflow: hidden;
   margin-top: auto;
   padding: 0 0.5rem 0.5rem;
 
@@ -489,6 +496,27 @@
   background-color: var(--app-surface-raised);
   color: var(--bs-body-color);
   box-shadow: 0 1.25rem 3rem -0.75rem rgba(0, 0, 0, 0.55);
+}
+
+// The popover is a DOM child of the card, not a portal, so `.app-card`'s `overflow: hidden` would
+// truncate it at the card's bottom edge - reachable content has to escape that clip. Releasing it only
+// while a menu is open keeps the clip everywhere else (the header's overflow backstop); the two layers
+// that used the card's clip now clip themselves: `::before` inherits the card radius above and
+// `.app-card-cover-wrap` clips its own hover zoom. The height cap and the scroll itself live inline on
+// `Dropdown.Menu` in `card-menu.tsx`, because the item count - not this stylesheet - decides the height.
+//
+// Releasing the clip is only half the fix: `isolation: isolate` makes every card its own stacking
+// context at `z-index: auto`, so an open card and the card after it are siblings at the same level and
+// DOM order decides - the next row's card paints over the popover, which is taller than the ~1rem grid
+// gutter can ever hold. `z-index: 1` lifts the open card into the positive layer, above every `auto`
+// sibling. One is enough because it only has to beat its peers, so it stays well under page chrome
+// (sticky header 1030, Bootstrap dropdown 1000). `:has` drops the value again when the menu closes, and
+// the card's own tiers (`hitbox` 1, `title` 2, `actions` 3, `footer` 2, `card-menu-list` 20) are scoped
+// inside its isolated context, so this does not reshuffle them. The hover lift is unaffected: a
+// `transform` on the card would already have made it a stacking context on its own.
+.app-card:has(.card-menu--open) {
+  overflow: visible;
+  z-index: 1;
 }
 
 .card-menu-link {
