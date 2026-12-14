@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261214090100-1" author="mfg">
+        <sql>
+            CREATE INDEX idx_branch__location_gist
+                ON branch USING GIST (ST_SetSRID(ST_MakePoint(longitude, latitude), 4326))
+        </sql>
+        <rollback>
+            <sql>DROP INDEX idx_branch__location_gist</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

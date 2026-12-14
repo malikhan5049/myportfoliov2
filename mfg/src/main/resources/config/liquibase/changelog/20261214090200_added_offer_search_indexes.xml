@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261214090200-1" author="mfg">
+        <createIndex tableName="offer" indexName="idx_offer__merchant_id_status">
+            <column name="merchant_id"/>
+            <column name="status"/>
+        </createIndex>
+        <createIndex tableName="offer" indexName="idx_offer__status_channel">
+            <column name="status"/>
+            <column name="channel"/>
+        </createIndex>
+        <createIndex tableName="offer_window" indexName="idx_offer_window__offer_id">
+            <column name="offer_id"/>
+        </createIndex>
+        <createIndex tableName="eligibility_rule" indexName="idx_eligibility_rule__offer_id_kind">
+            <column name="offer_id"/>
+            <column name="kind"/>
+        </createIndex>
+        <createIndex tableName="eligibility_rule" indexName="idx_eligibility_rule__card_product_id">
+            <column name="card_product_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

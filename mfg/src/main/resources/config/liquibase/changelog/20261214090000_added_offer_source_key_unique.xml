@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261214090000-1" author="mfg">
+        <createIndex tableName="offer" indexName="ux_offer__source_tier_offer_key" unique="true">
+            <column name="source_tier"/>
+            <column name="offer_key"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

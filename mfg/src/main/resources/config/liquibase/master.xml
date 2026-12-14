@@ -37,5 +37,8 @@
     <include file="config/liquibase/changelog/20261213031502_added_entity_constraints_SavingsEvent.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261213031505_added_entity_constraints_PreferenceSignal.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
+    <include file="config/liquibase/changelog/20261214090000_added_offer_source_key_unique.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261214090100_added_branch_location_gist.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261214090200_added_offer_search_indexes.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>
