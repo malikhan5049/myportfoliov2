@@ -44,13 +44,18 @@ public class BranchSpatialRepository {
     private static final String CARD_FILTER =
         "AND EXISTS (SELECT 1 FROM eligibility_rule er WHERE er.offer_id = o.id AND er.card_product_id = :card_product_id)";
 
-    /** Shared expiry block: no window at all means always valid, otherwise at least one window must be current. */
+    /**
+     * Shared window block: no window at all means always valid, otherwise at least one window must be current -
+     * started and not yet ended. A window with a future {@code valid_from} is stored but not yet servable, so both
+     * bounds are consulted; checking {@code valid_to} alone would serve a 2027 offer today.
+     */
     private static final String EXPIRY_FILTER = """
           AND (
                 NOT EXISTS (SELECT 1 FROM offer_window w WHERE w.offer_id = o.id)
                 OR EXISTS (
                      SELECT 1 FROM offer_window w
                      WHERE w.offer_id = o.id
+                       AND (w.valid_from IS NULL OR w.valid_from <= (now() AT TIME ZONE 'UTC'))
                        AND (w.valid_to IS NULL OR w.valid_to >= (now() AT TIME ZONE 'UTC'))
                    )
               )""";

@@ -3,14 +3,35 @@ package com.okta.developer.mfg.service.importer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.okta.developer.mfg.IntegrationTest;
+import com.okta.developer.mfg.service.importer.csv.CsvRow;
+import com.okta.developer.mfg.service.importer.csv.CsvTable;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.r2dbc.core.DatabaseClient;
 
+/**
+ * The report is this import's own tally, so its numbers (11 merchants, 29 branches, 12 card products, 2
+ * programmes) are asserted unchanged. The table counts are a different question: branch, card_product and
+ * membership_programme are shared with every other integration test in the same container, and another IT may
+ * legitimately plant a branch for a merchant this registry imports. So each table assertion is scoped to the
+ * identifiers the seed CSVs actually name, derived from those files rather than frozen here:
+ *
+ * <ul>
+ *   <li>branches by their natural key {@code (merchant slug, latitude, longitude)} - {@code place_id} cannot
+ *       scope the set because several seed rows leave it empty, and a planted probe branch is at different
+ *       coordinates (or belongs to a merchant the file does not name).</li>
+ *   <li>card products by their natural key {@code (issuer, name)} from {@code card-products.csv}.</li>
+ *   <li>programmes by name from {@code membership-programmes.csv}.</li>
+ * </ul>
+ */
 @IntegrationTest
 class BranchRegistryImportServiceIT {
 
@@ -20,12 +41,100 @@ class BranchRegistryImportServiceIT {
     @Autowired
     DatabaseClient db;
 
-    private long count(String table) {
-        return db.sql("SELECT count(*) FROM " + table).map((row, md) -> row.get(0, Long.class)).one().block();
+    private static CsvTable seedFile(String name) {
+        try {
+            return CsvTable.read(SeedPaths.DIR.resolve(name));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
-    private long merchantsWithABranch() {
-        return db.sql("SELECT count(DISTINCT merchant_id) FROM branch").map((row, md) -> row.get(0, Long.class)).one().block();
+    private long count(String sql, List<Object> params) {
+        DatabaseClient.GenericExecuteSpec spec = db.sql(sql);
+        for (int i = 0; i < params.size(); i++) {
+            spec = spec.bind("p" + i, params.get(i));
+        }
+        return spec.map((row, md) -> row.get(0, Long.class)).one().block();
+    }
+
+    /**
+     * The placeholder body of an {@code IN} clause, for the caller to wrap in one pair of parentheses:
+     * {@code :p0, :p1, ...} for a single column, {@code (:p0, :p1, :p2), (:p3, :p4, :p5), ...} for a row value.
+     */
+    private static String placeholders(int values, int width) {
+        StringBuilder sql = new StringBuilder();
+        for (int i = 0; i < values; i++) {
+            if (i > 0) {
+                sql.append(", ");
+            }
+            if (width > 1) {
+                sql.append('(');
+            }
+            for (int column = 0; column < width; column++) {
+                sql.append(column == 0 ? "" : ", ").append(":p").append(i * width + column);
+            }
+            if (width > 1) {
+                sql.append(')');
+            }
+        }
+        return sql.toString();
+    }
+
+    private long seedBranches() {
+        List<CsvRow> rows = seedFile("branches.csv").rows();
+        List<Object> params = new ArrayList<>();
+        for (CsvRow row : rows) {
+            params.add(row.get("merchant_slug").trim());
+            params.add(Double.valueOf(row.get("latitude").trim()));
+            params.add(Double.valueOf(row.get("longitude").trim()));
+        }
+        return count(
+            "SELECT count(*) FROM branch b JOIN merchant m ON m.id = b.merchant_id " +
+                "WHERE (m.slug, b.latitude, b.longitude) IN (" +
+                placeholders(rows.size(), 3) +
+                ")",
+            params
+        );
+    }
+
+    private long seedMerchantsWithABranch() {
+        List<CsvRow> rows = seedFile("branches.csv").rows();
+        List<Object> params = new ArrayList<>();
+        for (CsvRow row : rows) {
+            params.add(row.get("merchant_slug").trim());
+        }
+        return count(
+            "SELECT count(DISTINCT b.merchant_id) FROM branch b JOIN merchant m ON m.id = b.merchant_id " +
+                "WHERE m.slug IN (" +
+                placeholders(rows.size(), 1) +
+                ")",
+            params
+        );
+    }
+
+    private long seedCardProducts() {
+        List<CsvRow> rows = seedFile("card-products.csv").rows();
+        List<Object> params = new ArrayList<>();
+        for (CsvRow row : rows) {
+            params.add(row.get("issuer").trim());
+            params.add(row.get("name_en").trim());
+        }
+        return count(
+            "SELECT count(*) FROM card_product WHERE (issuer, name) IN (" + placeholders(rows.size(), 2) + ")",
+            params
+        );
+    }
+
+    private long seedProgrammes() {
+        List<CsvRow> rows = seedFile("membership-programmes.csv").rows();
+        List<Object> params = new ArrayList<>();
+        for (CsvRow row : rows) {
+            params.add(row.get("name_en").trim());
+        }
+        return count(
+            "SELECT count(*) FROM membership_programme WHERE name IN (" + placeholders(rows.size(), 1) + ")",
+            params
+        );
     }
 
     @Test
@@ -39,10 +148,11 @@ class BranchRegistryImportServiceIT {
 
         RegistryReport second = service.importRegistry(SeedPaths.DIR).block();
         assertThat(second.branches()).isEqualTo(29);
-        assertThat(count("branch")).isEqualTo(29);
-        assertThat(merchantsWithABranch()).isEqualTo(11);
-        assertThat(count("card_product")).isEqualTo(12);
-        assertThat(count("membership_programme")).isEqualTo(2);
+        // Scoped to the CSVs' own identifiers, so a branch another IT plants for the same merchant cannot move these.
+        assertThat(seedBranches()).isEqualTo(29);
+        assertThat(seedMerchantsWithABranch()).isEqualTo(11);
+        assertThat(seedCardProducts()).isEqualTo(12);
+        assertThat(seedProgrammes()).isEqualTo(2);
     }
 
     @Test

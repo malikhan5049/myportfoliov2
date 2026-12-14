@@ -5,13 +5,21 @@ import static org.assertj.core.data.Offset.offset;
 
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
+import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
+import com.okta.developer.mfg.domain.enumeration.OfferCondition;
+import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
+import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.BranchRegistryImportService;
 import com.okta.developer.mfg.service.importer.Drafts;
 import com.okta.developer.mfg.service.importer.ListSourceAdapter;
+import com.okta.developer.mfg.service.importer.OfferDraft;
 import com.okta.developer.mfg.service.importer.OfferImportService;
 import com.okta.developer.mfg.service.importer.SeedFixture;
 import com.okta.developer.mfg.service.importer.SourceRow;
+import java.net.URI;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +32,11 @@ class BranchSpatialRepositoryIT {
     private static final double RIYADH_LAT = 24.7136;
     private static final double RIYADH_LON = 46.6753;
     private static final int TEN_KM = 10_000;
+
+    /** A probe spot about 40 km from central Riyadh, at coordinates no seed branch occupies. */
+    private static final double PROBE_LAT = 25.06;
+    private static final double PROBE_LON = 46.06;
+    private static final LocalDate VERIFIED = LocalDate.of(2026, 12, 13);
 
     @Autowired
     BranchRegistryImportService registry;
@@ -165,6 +178,79 @@ class BranchSpatialRepositoryIT {
 
         assertThat(keys).containsExactly("expiry-probe-future");
         assertThat(spatial.findNearby(query(null, null)).collectList().block()).hasSize(12);
+    }
+
+    /**
+     * The window is the promise: an offer is servable when it has no window at all, or when at least one window is
+     * current. A stored {@code valid_from} in the future is not yet current, so the offer must stay hidden; a
+     * predicate that only checks {@code valid_to} serves a 2027 offer today and passes every other test here.
+     */
+    @Test
+    void an_offer_is_served_only_inside_its_window() {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        offers
+            .importOffers(
+                new ListSourceAdapter(
+                    List.of(
+                        new SourceRow.Valid(1, windowProbe("window-probe-future", today.plusDays(60), today.plusDays(120))),
+                        new SourceRow.Valid(2, windowProbe("window-probe-current", today.minusDays(1), today.plusDays(1))),
+                        new SourceRow.Valid(3, windowProbe("window-probe-none", null, null))
+                    )
+                )
+            )
+            .block();
+
+        List<String> keys = nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, TEN_KM, null, null, 100));
+
+        assertThat(keys).contains("window-probe-current", "window-probe-none");
+        assertThat(keys).doesNotContain("window-probe-future");
+    }
+
+    /**
+     * A branch-specific probe at its own coordinates, belonging to a merchant the seed already has. Branch-specific
+     * keeps it out of every radius drawn from the seed branches, so it cannot move this class's other counts.
+     */
+    private static OfferDraft windowProbe(String offerKey, LocalDate validFrom, LocalDate validTo) {
+        return new OfferDraft(
+            offerKey,
+            SourceTier.AFFILIATE,
+            URI.create("https://example.test/offers/" + offerKey),
+            VERIFIED,
+            "barbar",
+            "Barbar",
+            null,
+            OfferCategory.DINING,
+            OfferChannel.IN_STORE,
+            "Probe offer",
+            null,
+            null,
+            null,
+            OfferCondition.SERVICE,
+            null,
+            null,
+            "Riyadh",
+            null,
+            null,
+            PROBE_LAT,
+            PROBE_LON,
+            null,
+            null,
+            null,
+            null,
+            EligibilityKind.CARD,
+            List.of(),
+            null,
+            "Probe eligibility",
+            null,
+            validFrom,
+            validTo,
+            null,
+            null,
+            null,
+            null,
+            OfferConfidence.MEDIUM,
+            null
+        );
     }
 
     @Test
