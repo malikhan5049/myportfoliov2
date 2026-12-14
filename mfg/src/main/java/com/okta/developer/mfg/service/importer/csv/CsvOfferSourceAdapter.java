@@ -11,6 +11,7 @@ import com.okta.developer.mfg.service.importer.SourceAdapter;
 import com.okta.developer.mfg.service.importer.SourceRow;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.RecordComponent;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.nio.file.Path;
@@ -36,6 +37,16 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
     private static final Set<String> DAYS_OF_WEEK = Set.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
     private static final String LIST_SEPARATOR = "\\|";
 
+    /**
+     * The CSV columns this adapter reads, derived from {@link OfferDraft}'s components rather than written out
+     * again: the draft is the contract every cell lands in, so a component added there demands the matching
+     * {@code snake_case} column instead of silently degrading a whole file into per-row rejections.
+     */
+    private static final List<String> REQUIRED_COLUMNS = Arrays.stream(OfferDraft.class.getRecordComponents())
+        .map(RecordComponent::getName)
+        .map(CsvOfferSourceAdapter::snakeCase)
+        .toList();
+
     private final Path offersCsv;
 
     public CsvOfferSourceAdapter(Path offersCsv) {
@@ -49,7 +60,9 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
 
     private List<SourceRow> parse() {
         try {
-            List<CsvRow> rows = CsvTable.read(offersCsv).rows();
+            CsvTable table = CsvTable.read(offersCsv);
+            requireColumns(table.headers());
+            List<CsvRow> rows = table.rows();
             List<SourceRow> sourceRows = new ArrayList<>(rows.size());
             for (CsvRow row : rows) {
                 sourceRows.add(readRow(row));
@@ -58,6 +71,35 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
         } catch (IOException e) {
             throw new UncheckedIOException("cannot read " + offersCsv, e);
         }
+    }
+
+    /**
+     * Refuses a file whose header row does not describe the offer contract, which is what a user uploading the
+     * wrong spreadsheet produces. A file with no header row at all is a legitimate empty import and yields no
+     * rows rather than an error.
+     */
+    private void requireColumns(List<String> headers) {
+        if (headers.isEmpty()) {
+            return;
+        }
+        List<String> missing = REQUIRED_COLUMNS.stream()
+            .filter(column -> !headers.contains(column))
+            .toList();
+        if (!missing.isEmpty()) {
+            throw new OfferCsvFormatException(offersCsv.getFileName() + " is missing required columns: " + String.join(", ", missing));
+        }
+    }
+
+    private static String snakeCase(String componentName) {
+        StringBuilder column = new StringBuilder(componentName.length() + 4);
+        for (char character : componentName.toCharArray()) {
+            if (Character.isUpperCase(character)) {
+                column.append('_').append(Character.toLowerCase(character));
+            } else {
+                column.append(character);
+            }
+        }
+        return column.toString();
     }
 
     private static SourceRow readRow(CsvRow row) {
