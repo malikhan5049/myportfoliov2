@@ -95,6 +95,7 @@ dependencies {
     implementation "io.micrometer:micrometer-registry-prometheus"
     implementation "jakarta.persistence:jakarta.persistence-api"
     implementation "org.apache.commons:commons-lang3"
+    implementation "org.apache.commons:commons-csv:1.14.0"
     implementation "org.postgresql:postgresql"
     implementation "org.postgresql:r2dbc-postgresql"
     implementation "tools.jackson.module:jackson-module-jaxb-annotations"
