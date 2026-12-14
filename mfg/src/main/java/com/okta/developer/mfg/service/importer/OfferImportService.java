@@ -8,11 +8,6 @@ import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.repository.EligibilityRuleRepository;
 import com.okta.developer.mfg.repository.OfferRepository;
 import com.okta.developer.mfg.repository.ReferenceDataRepository;
-import com.okta.developer.mfg.service.importer.csv.CsvRow;
-import com.okta.developer.mfg.service.importer.csv.CsvTable;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -77,7 +72,9 @@ public class OfferImportService {
         this.offers = offers;
         this.rules = rules;
         this.db = template.getDatabaseClient();
-        this.referenceDirectory = isBlank(importDirectory) ? SeedPaths.DIR : Path.of(importDirectory);
+        // Null means "unset": the key index then comes from the classpath copy of the same CSVs, so a packaged
+        // application resolves it without a build-time relative path.
+        this.referenceDirectory = isBlank(importDirectory) ? null : Path.of(importDirectory);
     }
 
     public Mono<ImportReport> importOffers(SourceAdapter adapter) {
@@ -90,7 +87,7 @@ public class OfferImportService {
         });
     }
 
-    private Mono<Void> apply(SourceRow row, KeyIndex index, Run run) {
+    private Mono<Void> apply(SourceRow row, ReferenceKeyIndex index, Run run) {
         run.rowsRead++;
         if (row instanceof SourceRow.Rejected rejected) {
             run.reject(rejected.rowNumber(), rejected.offerKey(), rejected.reasons());
@@ -116,8 +113,10 @@ public class OfferImportService {
      * Resolves the reference rows a draft points at and collects every reason it cannot. A missing card product or
      * programme is a rejection, not a warning: an eligibility rule that points at nothing would silently widen the
      * offer to every customer.
+     *
+     * <p>Package-private so the key index can be exercised against a draft without a database.
      */
-    private Mono<Resolved> resolve(OfferDraft draft, KeyIndex index) {
+    Mono<Resolved> resolve(OfferDraft draft, ReferenceKeyIndex index) {
         List<String> reasons = new ArrayList<>();
         // Re-asserted here, not only in the CSV adapter: a hand-built adapter can bypass the adapter's checks,
         // and an offer without either field is unservable, so it must never reach the database.
@@ -140,9 +139,9 @@ public class OfferImportService {
             );
     }
 
-    private Mono<Long> resolveCardProduct(String cardKey, KeyIndex index, List<String> reasons) {
+    private Mono<Long> resolveCardProduct(String cardKey, ReferenceKeyIndex index, List<String> reasons) {
         String reason = "card key '" + cardKey + "' is not in card-products.csv";
-        CardRef ref = index.cards().get(cardKey);
+        ReferenceKeyIndex.CardRef ref = index.cards().get(cardKey);
         if (ref == null) {
             reasons.add(reason);
             return Mono.empty();
@@ -157,7 +156,7 @@ public class OfferImportService {
             }));
     }
 
-    private Mono<Long> resolveProgramme(OfferDraft draft, KeyIndex index, List<String> reasons) {
+    private Mono<Long> resolveProgramme(OfferDraft draft, ReferenceKeyIndex index, List<String> reasons) {
         if (draft.eligibilityKind() != EligibilityKind.PROGRAMME) {
             return Mono.empty();
         }
@@ -380,40 +379,10 @@ public class OfferImportService {
             .one();
     }
 
-    private Mono<KeyIndex> loadKeyIndex() {
-        return Mono
-            .fromCallable(() -> {
-                Map<String, CardRef> cards = new LinkedHashMap<>();
-                for (CsvRow row : readRows(referenceDirectory.resolve("card-products.csv"))) {
-                    String key = trimmed(row.get("card_key"));
-                    String issuer = trimmed(row.get("issuer"));
-                    String name = trimmed(row.get("name_en"));
-                    if (key != null && issuer != null && name != null) {
-                        cards.put(key, new CardRef(issuer, name));
-                    }
-                }
-                Map<String, String> programmes = new LinkedHashMap<>();
-                for (CsvRow row : readRows(referenceDirectory.resolve("membership-programmes.csv"))) {
-                    String key = trimmed(row.get("programme_key"));
-                    String name = trimmed(row.get("name_en"));
-                    if (key != null && name != null) {
-                        programmes.put(key, name);
-                    }
-                }
-                return new KeyIndex(cards, programmes);
-            })
-            .subscribeOn(Schedulers.boundedElastic());
-    }
-
-    private static List<CsvRow> readRows(Path path) {
-        if (!Files.exists(path)) {
-            return List.of();
-        }
-        try {
-            return CsvTable.read(path).rows();
-        } catch (IOException e) {
-            throw new UncheckedIOException("could not read " + path, e);
-        }
+    private Mono<ReferenceKeyIndex> loadKeyIndex() {
+        // The index comes from the loader, never from an ad-hoc read: a missing file must be loud, and the
+        // classpath copy is what makes a packaged application resolve it at all.
+        return Mono.fromCallable(() -> ReferenceKeyIndex.load(referenceDirectory)).subscribeOn(Schedulers.boundedElastic());
     }
 
     private static boolean hasWindow(OfferDraft draft) {
@@ -430,23 +399,11 @@ public class OfferImportService {
         return isBlank(value) ? null : value;
     }
 
-    private static String trimmed(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
-    }
-
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
 
-    private record CardRef(String issuer, String name) {}
-
-    private record KeyIndex(Map<String, CardRef> cards, Map<String, String> programmes) {}
-
-    private record Resolved(List<Long> cardProductIds, Long programmeId, List<String> reasons) {}
+    record Resolved(List<Long> cardProductIds, Long programmeId, List<String> reasons) {}
 
     /** Mutable tally for one run; the pipeline is sequential, so no synchronisation is needed. */
     private static final class Run {

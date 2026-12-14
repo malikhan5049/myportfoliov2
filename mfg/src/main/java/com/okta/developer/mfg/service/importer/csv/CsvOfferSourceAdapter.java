@@ -109,6 +109,21 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
         if (offerKey == null) {
             reasons.add("offer_key is required");
         }
+        // Checked here rather than left to the schema: an empty slug violates `merchant NOT NULL slug` inside the
+        // stream and aborts the whole run mid-file, and an offer with no English title would be imported ACTIVE
+        // and untitled.
+        String merchantSlug = text(row, "merchant_slug");
+        if (merchantSlug == null) {
+            reasons.add("merchant_slug is required");
+        }
+        String merchantNameEn = text(row, "merchant_name_en");
+        if (merchantNameEn == null) {
+            reasons.add("merchant_name_en is required");
+        }
+        String titleEn = text(row, "title_en");
+        if (titleEn == null) {
+            reasons.add("title_en is required");
+        }
         SourceTier sourceTier = enumValue(SourceTier.class, row, "source_tier", true, reasons);
 
         URI sourceUrl = null;
@@ -160,12 +175,12 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             sourceTier,
             sourceUrl,
             lastVerifiedAt,
-            text(row, "merchant_slug"),
-            text(row, "merchant_name_en"),
+            merchantSlug,
+            merchantNameEn,
             text(row, "merchant_name_ar"),
             enumValue(OfferCategory.class, row, "category", true, reasons),
             enumValue(OfferChannel.class, row, "channel", true, reasons),
-            text(row, "title_en"),
+            titleEn,
             text(row, "title_ar"),
             text(row, "summary_en"),
             text(row, "summary_ar"),

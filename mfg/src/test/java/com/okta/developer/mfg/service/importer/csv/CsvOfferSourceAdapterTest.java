@@ -105,6 +105,37 @@ class CsvOfferSourceAdapterTest {
         assertThat(rejected.reasons()).containsExactly("programme_key required when eligibility_kind = PROGRAMME");
     }
 
+    // A row that reaches the service is persisted, so these three columns have to be refused here: an empty
+    // merchant_slug violates `slug NOT NULL` inside the stream and aborts the run mid-file, and an empty title_en
+    // imports an ACTIVE offer with no title in either language.
+    @Test
+    void rejects_a_row_with_no_merchant_slug() throws Exception {
+        String row = GOOD_ROW.replace("2026-12-13,merchant-a,Merchant A", "2026-12-13,,Merchant A");
+        List<SourceRow> rows = rowsOf(row);
+        assertThat(rows).singleElement().isInstanceOf(SourceRow.Rejected.class);
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rows.getFirst();
+        assertThat(rejected.offerKey()).isEqualTo("seed-a");
+        assertThat(rejected.reasons()).containsExactly("merchant_slug is required");
+    }
+
+    @Test
+    void rejects_a_row_with_no_merchant_name_en() throws Exception {
+        String row = GOOD_ROW.replace("merchant-a,Merchant A,,DINING", "merchant-a,,,DINING");
+        List<SourceRow> rows = rowsOf(row);
+        assertThat(rows).singleElement().isInstanceOf(SourceRow.Rejected.class);
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rows.getFirst();
+        assertThat(rejected.reasons()).containsExactly("merchant_name_en is required");
+    }
+
+    @Test
+    void rejects_a_row_with_no_title_en() throws Exception {
+        String row = GOOD_ROW.replace("BOTH,\"25% off, all day\",", "BOTH,,");
+        List<SourceRow> rows = rowsOf(row);
+        assertThat(rows).singleElement().isInstanceOf(SourceRow.Rejected.class);
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rows.getFirst();
+        assertThat(rejected.reasons()).containsExactly("title_en is required");
+    }
+
     @Test
     void rejects_an_unknown_day_token() throws Exception {
         String row = GOOD_ROW.replace("2027-12-01,,", "2027-12-01,MON|FUNDAY,");

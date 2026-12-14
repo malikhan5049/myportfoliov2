@@ -37,7 +37,7 @@ public final class CsvTable {
         }
     }
 
-    static CsvTable read(Reader reader) throws IOException {
+    public static CsvTable read(Reader reader) throws IOException {
         CSVFormat format = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).setIgnoreEmptyLines(true).get();
         try (CSVParser parser = format.parse(reader)) {
             List<String> headers = new ArrayList<>();
