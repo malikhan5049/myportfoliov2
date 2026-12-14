@@ -226,11 +226,22 @@ Why: the promise is "open it and see what's good around you". A mandatory questi
 
 **v1 ships a working importer, not four adapters.** One `SourceAdapter` interface (`fetch() → OfferDraft[]`), one implementation that reads a CSV or JSON file, and one run trigger: an admin-only endpoint plus a Gradle-callable entry point — never a schedule. The affiliate, partner and card-network adapters are written against the same interface when their accounts exist. This is deliberately an operable path rather than a Liquibase fixture, because a fixture never exercises the pipeline that production will run.
 
-**Dedupe and withdrawal.** `Offer.externalId` is the stable key within a source, and a unique constraint on `(sourceTier, externalId)` makes re-ingestion an upsert. `sourceUrl` alone is not a key — merchant URLs change, and one page can carry many offers. Nothing is deleted: an offer missing from a new run becomes `status = WITHDRAWN`, and a passed `validTo` renders as `EXPIRED`. `SavingsEvent` rows keep pointing at the offer they resolved on, which is why withdrawal cannot mean deletion.
+**Dedupe and withdrawal.** `Offer.offerKey` is the stable key within a source tier, and a unique constraint on `(source_tier, offer_key)` makes re-ingestion an upsert. `externalId` is reserved for future affiliate feeds and is not the key. `sourceUrl` alone is not a key - merchant URLs change, and one page can carry many offers. Nothing is deleted: an offer missing from a new run becomes `status = WITHDRAWN`, and a passed `validTo` renders as `EXPIRED`. `SavingsEvent` rows keep pointing at the offer they resolved on, which is why withdrawal cannot mean deletion.
 
 **The rule: no offer is servable without `sourceUrl` and `lastVerifiedAt`.** Everything else about sourcing is negotiable.
 
 Demo policy: 250–400 curated offers across Riyadh, Jeddah and Dammam, drawn from real public sources, attributed, dated, and marked `SEED`. Two demo accounts: a **cold** account proving onboarding, and a **warm** account ("Sara, Riyadh, family of four, six months of history") whose `SavingsEvent` rows were written through the same path a real user would use.
+
+### Plan 2 decisions (2026-12-14)
+
+Plan 2 implements the offer pipeline. Four decisions were approved on 2026-12-14 and supersede or fix earlier text.
+
+- **D2-1 - the upsert key is `(source_tier, offer_key)`.** This supersedes the `(sourceTier, externalId)` key stated above. `Offer.offerKey` is `varchar(255) NOT NULL` while `externalId` is nullable and absent from all 56 seed rows, and the seed contract already fixes `offer_key` as "stable within `source_tier`. Required, unique". `external_id` stays reserved for future affiliate feeds.
+- **D2-2 - Plan 2 imports the real 56-row dataset**, not a toy fixture, proving the pipeline end to end.
+- **D2-3 - the nearby search ships as authenticated `GET /api/offers/nearby`.** The public read surface, rate limiting and UI belong to Plan 3. No `SecurityConfiguration` change is needed: `/api/**` already requires authentication.
+- **D2-4 - branch coverage is accepted as-is (29 branches)**, measured and documented rather than fixed in this plan. Twelve of the 55 accepted offers resolve within 10 km of central Riyadh (24.7136, 46.6753) - 10 branch-specific plus 2 merchant-wide; the test asserts that number and the comment says it tracks the registry, not the code.
+- **D2-5 (derived from D2-2) - a `CARD` row with an empty `card_keys` is accepted with the `CARD_WITHOUT_CARD_KEYS` warning.** All 41 CARD rows in the real set name the eligible cards as free text and reference no product in `card-products.csv`; rejecting them would leave 14 importable rows. Such a row becomes an `EligibilityRule` with `kind = CARD`, no `cardProduct`, and its `eligibility_text_en/ar`. A `card_key` that names a product absent from `card-products.csv` is still rejected.
+- **D2-6 - a row with empty Arabic is accepted with a `MISSING_ARABIC` warning, and the importer never invents a translation.** The fetched pages publish English only, so `offers.csv` populates 0 of 280 Arabic cells and `branches.csv` 0 of 58; "Arabic required for all demo rows" is unachievable for bank-sourced offers. The importer records one warning per affected row, leaves the column null, and Arabic mode renders translated chrome around English merchant copy - a visible, recorded gap. **Gate for Plan 3:** no consumer screen may claim to be fully bilingual until Arabic offer copy is curated.
 
 ### D8 — Timing engine
 
