@@ -90,6 +90,9 @@ public class OfferImportService {
     private Mono<Void> apply(SourceRow row, ReferenceKeyIndex index, Run run) {
         run.rowsRead++;
         if (row instanceof SourceRow.Rejected rejected) {
+            // A rejected row is still a row of this file: its key must survive the withdrawal pass below, which
+            // only asks whether the key was present, not whether it imported.
+            run.present(rejected.sourceTier(), rejected.offerKey());
             run.reject(rejected.rowNumber(), rejected.offerKey(), rejected.reasons());
             return Mono.empty();
         }
@@ -101,6 +104,7 @@ public class OfferImportService {
         }
         return resolve(draft, index).flatMap(resolved -> {
             if (!resolved.reasons().isEmpty()) {
+                run.present(draft.sourceTier(), draft.offerKey());
                 run.reject(row.rowNumber(), draft.offerKey(), resolved.reasons());
                 return Mono.empty();
             }
@@ -306,31 +310,52 @@ public class OfferImportService {
         return value == null ? spec.bindNull(name, type) : spec.bind(name, value);
     }
 
+    /**
+     * Inserts one rule per card product a {@code card_keys} list resolved to: {@code eligibility_rule} holds a
+     * single {@code card_product_id}, so a second key must have a row of its own or the search filter on it finds
+     * nothing. The keyless case keeps its one rule with a null card product - that is what the warning reports.
+     */
     private Mono<Void> insertEligibilityRule(Offer offer, OfferDraft draft, Resolved resolved) {
+        List<EligibilityRule> newRules = new ArrayList<>();
+        if (draft.eligibilityKind() == EligibilityKind.CARD && !resolved.cardProductIds().isEmpty()) {
+            for (Long cardProductId : resolved.cardProductIds()) {
+                EligibilityRule rule = baseRule(offer, draft);
+                rule.setCardProductId(cardProductId);
+                newRules.add(rule);
+            }
+        } else {
+            EligibilityRule rule = baseRule(offer, draft);
+            if (draft.eligibilityKind() == EligibilityKind.PROGRAMME) {
+                rule.setProgrammeId(resolved.programmeId());
+            }
+            newRules.add(rule);
+        }
+        return Flux.fromIterable(newRules).concatMap(rules::save).then();
+    }
+
+    private static EligibilityRule baseRule(Offer offer, OfferDraft draft) {
         EligibilityRule rule = new EligibilityRule()
             .kind(draft.eligibilityKind())
             .textEn(draft.eligibilityTextEn())
             .textAr(blankToNull(draft.eligibilityTextAr()));
         rule.setOfferId(offer.getId());
-        if (draft.eligibilityKind() == EligibilityKind.CARD) {
-            rule.setCardProductId(resolved.cardProductIds().isEmpty() ? null : resolved.cardProductIds().get(0));
-        } else if (draft.eligibilityKind() == EligibilityKind.PROGRAMME) {
-            rule.setProgrammeId(resolved.programmeId());
-        }
-        return rules.save(rule).then();
+        return rule;
     }
 
     /**
      * Withdraws, per source tier that this run actually accepted rows for, every ACTIVE offer of that tier whose key
-     * was not in the run. A tier with no accepted row is not in {@link Run#acceptedByTier()} and is never touched:
-     * importing SEED rows cannot withdraw an AFFILIATE offer, and an empty file is not an instruction to empty the
-     * catalogue. Nothing is deleted - a withdrawn row keeps its window, rule and verification data, and a key that
-     * reappears is set back to ACTIVE by the upsert.
+     * was not present in the run. Presence is wider than acceptance: a row that was rejected still names an offer,
+     * and the report shows that rejection, so reading its key as absent would withdraw the last good copy of an offer
+     * nobody asked to remove. A tier with no accepted row is not in {@link Run#acceptedByTier()} and is never
+     * touched - a tier appearing only through rejected rows withdraws nothing: importing SEED rows cannot withdraw
+     * an AFFILIATE offer, and an empty file is not an instruction to empty the catalogue. Nothing is deleted - a
+     * withdrawn row keeps its window, rule and verification data, and a key that reappears is set back to ACTIVE by
+     * the upsert.
      */
     private Mono<Void> withdrawMissing(Run run) {
         return Flux
             .fromIterable(run.acceptedByTier.entrySet())
-            .concatMap(entry -> withdrawTier(entry.getKey(), entry.getValue(), run))
+            .concatMap(entry -> withdrawTier(entry.getKey(), run.presentIn(entry.getKey()), run))
             .then();
     }
 
@@ -413,6 +438,7 @@ public class OfferImportService {
         private int updated;
         private final Set<String> seen = new LinkedHashSet<>();
         private final Map<SourceTier, Set<String>> acceptedByTier = new EnumMap<>(SourceTier.class);
+        private final Map<SourceTier, Set<String>> presentByTier = new EnumMap<>(SourceTier.class);
         private final Map<SourceTier, Integer> withdrawn = new EnumMap<>(SourceTier.class);
         private final List<RowRejection> rejections = new ArrayList<>();
         private final Map<WarningCode, Integer> warnings = new EnumMap<>(WarningCode.class);
@@ -420,6 +446,24 @@ public class OfferImportService {
         void accept(OfferDraft draft) {
             seen.add(draft.sourceTier() + "|" + draft.offerKey());
             acceptedByTier.computeIfAbsent(draft.sourceTier(), tier -> new LinkedHashSet<>()).add(draft.offerKey());
+            present(draft.sourceTier(), draft.offerKey());
+        }
+
+        /**
+         * A rejected row is present in the run: it must keep its key out of the withdrawal pass. A row whose tier
+         * token did not parse is recorded as present in no tier - there is nothing to scope it to, and guessing one
+         * would let a bad cell decide which tier gets withdrawn from.
+         */
+        void present(SourceTier tier, String key) {
+            if (tier == null || isBlank(key)) {
+                return;
+            }
+            presentByTier.computeIfAbsent(tier, t -> new LinkedHashSet<>()).add(key);
+        }
+
+        /** Every key this run saw for the tier, accepted or rejected; the set the withdrawal pass protects. */
+        Set<String> presentIn(SourceTier tier) {
+            return presentByTier.getOrDefault(tier, Set.of());
         }
 
         void reject(int rowNumber, String key, List<String> reasons) {

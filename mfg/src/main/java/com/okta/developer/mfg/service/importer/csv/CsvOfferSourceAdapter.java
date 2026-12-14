@@ -214,7 +214,7 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
         if (reasons.isEmpty()) {
             return new SourceRow.Valid(row.rowNumber(), draft);
         }
-        return new SourceRow.Rejected(row.rowNumber(), offerKey, reasons);
+        return new SourceRow.Rejected(row.rowNumber(), offerKey, sourceTier, reasons);
     }
 
     private static String text(CsvRow row, String column) {

@@ -29,6 +29,8 @@ public final class Drafts {
     private static final LocalDate VERIFIED = LocalDate.of(2026, 12, 13);
     private static final double FAR_LATITUDE = 25.05;
     private static final double FAR_LONGITUDE = 46.05;
+    private static final double MULTI_CARD_LATITUDE = 26.35;
+    private static final double MULTI_CARD_LONGITUDE = 47.35;
 
     private Drafts() {}
 
@@ -91,7 +93,20 @@ public final class Drafts {
 
     /** An offer whose window has already passed: expiry is read-time, so the row must survive with its status. */
     public static OfferDraft withValidTo(String offerKey, LocalDate validTo) {
-        return build(offerKey, SourceTier.SEED, EligibilityKind.CARD, List.of(), null, uri(offerKey), VERIFIED, validTo, null, null, null, null);
+        return build(
+            offerKey,
+            SourceTier.SEED,
+            EligibilityKind.CARD,
+            List.of(),
+            null,
+            uri(offerKey),
+            VERIFIED,
+            validTo,
+            null,
+            null,
+            null,
+            null
+        );
     }
 
     /**
@@ -106,6 +121,28 @@ public final class Drafts {
     /** The same probe with a window that runs until tomorrow, so the expiry predicate must keep it. */
     public static OfferDraft validUntilFarAway(String offerKey) {
         return farAwayProbe(offerKey, LocalDate.now(ZoneOffset.UTC).plusDays(1));
+    }
+
+    /**
+     * An offer unlocked by several cards, placed at coordinates only its own query reaches. It is
+     * {@link SourceTier#PARTNER} because no other test puts a row in that tier: a run withdraws the tiers it
+     * contained rows for, so importing it can neither retire a SEED offer nor disturb an AFFILIATE probe.
+     */
+    public static OfferDraft withCardKeys(String offerKey, List<String> cardKeys) {
+        return build(
+            offerKey,
+            SourceTier.PARTNER,
+            EligibilityKind.CARD,
+            cardKeys,
+            null,
+            uri(offerKey),
+            VERIFIED,
+            null,
+            "multi-card-probe-merchant",
+            "Multi Card Probe",
+            MULTI_CARD_LATITUDE,
+            MULTI_CARD_LONGITUDE
+        );
     }
 
     private static OfferDraft farAwayProbe(String offerKey, LocalDate validTo) {

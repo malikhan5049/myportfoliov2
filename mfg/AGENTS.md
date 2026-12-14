@@ -30,7 +30,7 @@ Run from the repo root; `--workspace mfg` scopes each command to this app.
 - The upsert key is `(source_tier, offer_key)` (design D2-1), enforced by `ux_offer__source_tier_offer_key`. Re-running a file updates rows; it never creates a second copy.
 - **No offer is servable without `source_url` and `last_verified_at`.** Both are `NOT NULL`, both are rejected by `CsvOfferSourceAdapter` before the database sees them, and the search queries filter on the same pair.
 - Nothing is deleted. A row missing from a run becomes `status = WITHDRAWN`, scoped to the source tiers present in that run, so a SEED import never withdraws AFFILIATE rows and a withdrawn row keeps its window, rules and verification data. `EXPIRED` is computed from `offer_window.valid_to` at read time and is never written to `status`.
-- **A CSV `card_key` is not a database key.** `card_product` has no key column, so the importer translates the in-file key through `card-products.csv` to `(issuer, name_en)`; a rule naming a key that file does not define is rejected rather than guessed.
+- **A CSV `card_key` is not a database key.** `card_product` has no key column, so the importer translates the in-file key through `card-products.csv` to `(issuer, name_en)`; a rule naming a key that file does not define is rejected rather than guessed. A `card_keys` pipe list becomes one eligibility rule per resolved card product.
 - The shipped dataset is a byte-identical copy of `docs/superpowers/specs/2026-12-13-mfg-seed/` in `src/main/resources/seed/`; `SeedDriftGuardTest` fails if they diverge. Curate in `docs/`, then copy.
 
 ## Gotchas

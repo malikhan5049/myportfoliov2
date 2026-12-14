@@ -1,5 +1,6 @@
 package com.okta.developer.mfg.service.importer;
 
+import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import java.util.List;
 
 /**
@@ -12,7 +13,12 @@ public sealed interface SourceRow permits SourceRow.Valid, SourceRow.Rejected {
 
     record Valid(int rowNumber, OfferDraft draft) implements SourceRow {}
 
-    record Rejected(int rowNumber, String offerKey, List<String> reasons) implements SourceRow {
+    /**
+     * @param sourceTier the tier the row declared, or {@code null} when the token itself was unparseable: a
+     *                   rejected row is still a row of the file, so a tier it can be attributed to must protect its
+     *                   key from withdrawal
+     */
+    record Rejected(int rowNumber, String offerKey, SourceTier sourceTier, List<String> reasons) implements SourceRow {
         public Rejected {
             reasons = List.copyOf(reasons);
         }

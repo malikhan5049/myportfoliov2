@@ -6,10 +6,15 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.enumeration.OfferStatus;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.repository.OfferRepository;
+import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.r2dbc.core.DatabaseClient;
 
@@ -24,6 +29,61 @@ class WithdrawalScopeIT {
 
     @Autowired
     DatabaseClient db;
+
+    @TempDir
+    Path dir;
+
+    private static final String HEADER =
+        "offer_key,source_tier,source_url,last_verified_at,merchant_slug,merchant_name_en,merchant_name_ar," +
+        "category,channel,title_en,title_ar,summary_en,summary_ar,condition,price_sar,original_price_sar," +
+        "city,address_en,address_ar,latitude,longitude,phone,website,app_url,deep_link,eligibility_kind," +
+        "card_keys,programme_key,eligibility_text_en,eligibility_text_ar,valid_from,valid_to,days_of_week," +
+        "start_time,end_time,timezone,confidence,notes\n";
+
+    /** A merchant-wide SEED row that imports cleanly unless {@code days_of_week} is not a MON..SUN token. */
+    private static String csvRow(String offerKey, String daysOfWeek) {
+        String[] cells = {
+            offerKey,
+            "SEED",
+            "https://example.test/" + offerKey,
+            "2026-12-13",
+            "equal-cafe",
+            "Equal Cafe",
+            "",
+            "DINING",
+            "IN_STORE",
+            "Probe offer",
+            "",
+            "",
+            "",
+            "SERVICE",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "CARD",
+            "",
+            "",
+            "Probe eligibility",
+            "",
+            "",
+            "",
+            daysOfWeek,
+            "",
+            "",
+            "",
+            "MEDIUM",
+            "",
+        };
+        return String.join(",", cells) + "\n";
+    }
 
     /**
      * The container is shared by every IT in the run, so an earlier class may have left ACTIVE offers in either
@@ -83,12 +143,10 @@ class WithdrawalScopeIT {
 
     @Test
     void a_seed_run_never_withdraws_an_affiliate_row() {
-        offers.importOffers(
-            new ListSourceAdapter(List.of(new SourceRow.Valid(1, Drafts.of("seed-side", SourceTier.SEED))))
-        ).block();
-        offers.importOffers(
-            new ListSourceAdapter(List.of(new SourceRow.Valid(1, Drafts.of("affiliate-side", SourceTier.AFFILIATE))))
-        ).block();
+        offers.importOffers(new ListSourceAdapter(List.of(new SourceRow.Valid(1, Drafts.of("seed-side", SourceTier.SEED))))).block();
+        offers
+            .importOffers(new ListSourceAdapter(List.of(new SourceRow.Valid(1, Drafts.of("affiliate-side", SourceTier.AFFILIATE)))))
+            .block();
 
         ImportReport report = offers.importOffers(new ListSourceAdapter(List.of())).block();
 
@@ -99,15 +157,17 @@ class WithdrawalScopeIT {
 
     @Test
     void a_seed_run_withdraws_only_the_seed_row_missing_from_the_run() {
-        offers.importOffers(
-            new ListSourceAdapter(
-                List.of(
-                    new SourceRow.Valid(1, Drafts.of("seed-keep", SourceTier.SEED)),
-                    new SourceRow.Valid(2, Drafts.of("seed-drop", SourceTier.SEED)),
-                    new SourceRow.Valid(3, Drafts.of("affiliate-keep", SourceTier.AFFILIATE))
+        offers
+            .importOffers(
+                new ListSourceAdapter(
+                    List.of(
+                        new SourceRow.Valid(1, Drafts.of("seed-keep", SourceTier.SEED)),
+                        new SourceRow.Valid(2, Drafts.of("seed-drop", SourceTier.SEED)),
+                        new SourceRow.Valid(3, Drafts.of("affiliate-keep", SourceTier.AFFILIATE))
+                    )
                 )
             )
-        ).block();
+            .block();
 
         ImportReport report = offers
             .importOffers(new ListSourceAdapter(List.of(new SourceRow.Valid(1, Drafts.of("seed-keep", SourceTier.SEED)))))
@@ -145,5 +205,36 @@ class WithdrawalScopeIT {
         assertThat(statusOf("comeback")).isEqualTo(OfferStatus.ACTIVE);
         offers.importOffers(new ListSourceAdapter(one)).block();
         assertThat(statusOf("comeback")).isEqualTo(OfferStatus.ACTIVE);
+    }
+
+    /**
+     * A rejected row is present in the file, so it must not be read as "missing from the run": the report shows a
+     * rejection, and a withdrawal beside it would be a second, invisible status change of the same key. The run
+     * ships one accepted row as well, because a tier with no accepted row is never withdrawn from at all - that
+     * scoping rule is what would otherwise mask the defect.
+     */
+    @Test
+    void a_rejected_row_does_not_withdraw_the_offer_it_names() throws Exception {
+        offers
+            .importOffers(new ListSourceAdapter(List.of(new SourceRow.Valid(1, Drafts.of("rejected-keeps-status", SourceTier.SEED)))))
+            .block();
+        assertThat(statusOf(SourceTier.SEED, "rejected-keeps-status")).isEqualTo(OfferStatus.ACTIVE);
+
+        Path file = dir.resolve("offers.csv");
+        Files.writeString(
+            file,
+            HEADER + csvRow("rejected-survivor", "") + csvRow("rejected-keeps-status", "FUNDAY"),
+            StandardCharsets.UTF_8
+        );
+
+        ImportReport report = offers.importOffers(new CsvOfferSourceAdapter(file)).block();
+
+        assertThat(report.rejected()).isEqualTo(1);
+        assertThat(report.rejections())
+            .singleElement()
+            .satisfies(r -> assertThat(r.offerKey()).isEqualTo("rejected-keeps-status"));
+        assertThat(report.withdrawnByTier()).isEmpty();
+        assertThat(statusOf(SourceTier.SEED, "rejected-keeps-status")).isEqualTo(OfferStatus.ACTIVE);
+        assertThat(count("rejected-keeps-status")).isEqualTo(1);
     }
 }

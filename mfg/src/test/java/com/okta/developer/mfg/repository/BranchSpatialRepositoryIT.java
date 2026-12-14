@@ -16,6 +16,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.r2dbc.core.DatabaseClient;
 
 @IntegrationTest
 class BranchSpatialRepositoryIT {
@@ -32,6 +33,9 @@ class BranchSpatialRepositoryIT {
 
     @Autowired
     BranchSpatialRepository spatial;
+
+    @Autowired
+    DatabaseClient db;
 
     private NearbyQuery query(EligibilityKind kind, Long cardProductId) {
         return new NearbyQuery(RIYADH_LAT, RIYADH_LON, TEN_KM, kind, cardProductId, 100);
@@ -80,12 +84,11 @@ class BranchSpatialRepositoryIT {
     void online_only_offers_are_a_separate_group_with_no_distance() {
         List<OfferSummary> online = spatial.findOnline(query(null, null)).collectList().block();
         assertThat(online).hasSize(6);
-        assertThat(online)
-            .allSatisfy(o -> {
-                assertThat(o.channel()).isEqualTo(OfferChannel.ONLINE);
-                assertThat(o.distanceMetres()).isNull();
-                assertThat(o.branchId()).isNull();
-            });
+        assertThat(online).allSatisfy(o -> {
+            assertThat(o.channel()).isEqualTo(OfferChannel.ONLINE);
+            assertThat(o.distanceMetres()).isNull();
+            assertThat(o.branchId()).isNull();
+        });
     }
 
     @Test
@@ -102,6 +105,46 @@ class BranchSpatialRepositoryIT {
         assertThat(card).isEqualTo(2);
         assertThat(programme).isEqualTo(10);
         assertThat(spatial.findNearby(query(null, 999_999L)).collectList().block()).isEmpty();
+    }
+
+    /**
+     * A pipe list of {@code card_keys} names several cards that unlock the same offer, and the eligibility filter
+     * is a plain {@code EXISTS} over {@code eligibility_rule.card_product_id} - so a second product must have its
+     * own rule, or filtering on it silently returns nothing.
+     */
+    @Test
+    void a_card_key_list_becomes_one_rule_per_resolved_product() {
+        String offerKey = "multi-card-probe";
+        offers
+            .importOffers(
+                new ListSourceAdapter(
+                    List.of(
+                        new SourceRow.Valid(1, Drafts.withCardKeys(offerKey, List.of("alrajhi-platinum-credit", "alrajhi-platinum-charge")))
+                    )
+                )
+            )
+            .block();
+
+        long rules = db
+            .sql(
+                "SELECT count(*) FROM eligibility_rule er JOIN offer o ON o.id = er.offer_id " +
+                    "WHERE o.offer_key = :key AND er.kind = 'CARD' AND er.card_product_id IS NOT NULL"
+            )
+            .bind("key", offerKey)
+            .map((r, md) -> r.get(0, Long.class))
+            .one()
+            .block();
+        assertThat(rules).isEqualTo(2);
+
+        Long secondProduct = db
+            .sql("SELECT id FROM card_product WHERE issuer = 'Al Rajhi Bank' AND name = 'Platinum Charge Credit Card'")
+            .map((r, md) -> r.get(0, Long.class))
+            .one()
+            .block();
+        assertThat(secondProduct).isNotNull();
+
+        NearbyQuery bySecondCard = new NearbyQuery(26.35, 47.35, 5_000, null, secondProduct, 100);
+        assertThat(nearbyKeys(bySecondCard)).containsExactly(offerKey);
     }
 
     @Test
