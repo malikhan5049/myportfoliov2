@@ -3,9 +3,11 @@ package com.okta.developer.mfg.service.importer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.okta.developer.mfg.IntegrationTest;
+import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,9 @@ class OfferImportServiceIT {
     @Autowired
     DatabaseClient db;
 
+    @Autowired
+    TestDataCleaner cleaner;
+
     private long count(String table, String where) {
         return db.sql("SELECT count(*) FROM " + table + " WHERE " + where).map((r, md) -> r.get(0, Long.class)).one().block();
     }
@@ -34,15 +39,18 @@ class OfferImportServiceIT {
 
     @BeforeEach
     void importRegistry() {
+        // The Testcontainer is reused across runs and shared by every IT in one, so this class's absolute counts
+        // are only exact from an empty feature schema: an ACTIVE row a prefix filter would leave behind is
+        // correctly withdrawn by this run's tier-scoped pass, which would put an entry in `withdrawnByTier`.
+        // The cleaner empties every table this feature owns - not just offers - and the registry is re-imported
+        // on top of it, because the import rows below name merchants and programmes it creates.
+        cleaner.purgeAll().block();
         registry.importRegistry(SeedPaths.DIR).block();
-        // The Testcontainer is shared by every IT in the run, so this class's absolute counts are only exact from
-        // an empty offer set: an ACTIVE row a prefix filter would leave behind is correctly withdrawn by this
-        // run's tier-scoped pass, which would put an entry in `withdrawnByTier`. Children first, then the parent,
-        // and no key-prefix scoping - the test builds its own world from here.
-        db.sql("DELETE FROM eligibility_rule").fetch().rowsUpdated()
-            .then(db.sql("DELETE FROM offer_window").fetch().rowsUpdated())
-            .then(db.sql("DELETE FROM offer").fetch().rowsUpdated())
-            .block();
+    }
+
+    @AfterEach
+    void purge() {
+        cleaner.purgeAll().block();
     }
 
     @Test

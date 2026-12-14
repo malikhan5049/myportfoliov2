@@ -3,6 +3,7 @@ package com.okta.developer.mfg.service.importer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.okta.developer.mfg.IntegrationTest;
+import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.domain.enumeration.OfferStatus;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.repository.OfferRepository;
@@ -12,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,6 +31,12 @@ class WithdrawalScopeIT {
 
     @Autowired
     DatabaseClient db;
+
+    @Autowired
+    TestDataCleaner cleaner;
+
+    @Autowired
+    BranchRegistryImportService registry;
 
     @TempDir
     Path dir;
@@ -86,13 +94,19 @@ class WithdrawalScopeIT {
     }
 
     /**
-     * The container is shared by every IT in the run, so an earlier class may have left ACTIVE offers in either
-     * tier. Retiring them here keeps this class's per-tier withdrawal counts exact without deleting anything:
-     * withdrawal only touches {@code ACTIVE} rows, so a pre-retired row can never be counted twice.
+     * This class counts withdrawals per tier, so it needs an offer set of its own and the registry its probes name:
+     * the container is reused across runs and shared by every IT in one, and the probe merchant only resolves
+     * because of the import below. Emptying beats retiring: a pre-retired row can never be counted twice.
      */
     @BeforeEach
-    void retire_rows_left_by_other_classes() {
-        db.sql("UPDATE offer SET status = 'WITHDRAWN' WHERE status = 'ACTIVE'").fetch().rowsUpdated().block();
+    void purge_then_import_the_registry() {
+        cleaner.purgeAll().block();
+        registry.importRegistry(SeedPaths.DIR).block();
+    }
+
+    @AfterEach
+    void purge() {
+        cleaner.purgeAll().block();
     }
 
     private OfferStatus statusOf(String key) {

@@ -3,6 +3,7 @@ package com.okta.developer.mfg.service.importer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.okta.developer.mfg.IntegrationTest;
+import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.service.importer.csv.CsvRow;
 import com.okta.developer.mfg.service.importer.csv.CsvTable;
 import java.io.IOException;
@@ -12,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +43,19 @@ class BranchRegistryImportServiceIT {
 
     @Autowired
     DatabaseClient db;
+
+    @Autowired
+    TestDataCleaner cleaner;
+
+    @BeforeEach
+    void purge() {
+        cleaner.purgeAll().block();
+    }
+
+    @AfterEach
+    void purgeAfter() {
+        cleaner.purgeAll().block();
+    }
 
     private static CsvTable seedFile(String name) {
         try {

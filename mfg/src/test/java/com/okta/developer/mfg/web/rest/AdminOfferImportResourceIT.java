@@ -3,13 +3,14 @@ package com.okta.developer.mfg.web.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.okta.developer.mfg.IntegrationTest;
+import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.importer.BranchRegistryImportService;
-import com.okta.developer.mfg.service.importer.SeedFixture;
 import com.okta.developer.mfg.service.importer.SeedPaths;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,12 +60,21 @@ class AdminOfferImportResourceIT {
     @Autowired
     DatabaseClient db;
 
+    @Autowired
+    TestDataCleaner cleaner;
+
     @BeforeEach
     void resetProbeRows() {
-        deleteProbeChildren("offer_window");
-        deleteProbeChildren("eligibility_rule");
-        db.sql("DELETE FROM offer WHERE offer_key LIKE 'admin-probe-%'").fetch().rowsUpdated().block();
-        SeedFixture.ensureImported(registry).block();
+        // Every table this feature owns is emptied, so the probe rows and their merchant cannot collide with a
+        // previous class's fixtures. The registry is imported directly: SeedFixture's registry-only form is a
+        // once-per-JVM flag, and after a purge that flag would wrongly claim the programmes are already present.
+        cleaner.purgeAll().block();
+        registry.importRegistry(SeedPaths.DIR).block();
+    }
+
+    @AfterEach
+    void purge() {
+        cleaner.purgeAll().block();
     }
 
     @Test
@@ -191,12 +201,5 @@ class AdminOfferImportResourceIT {
             .block();
         assertThat(count).isNotNull();
         return count;
-    }
-
-    private void deleteProbeChildren(String table) {
-        db.sql("DELETE FROM " + table + " WHERE offer_id IN (SELECT id FROM offer WHERE offer_key LIKE 'admin-probe-%')")
-            .fetch()
-            .rowsUpdated()
-            .block();
     }
 }

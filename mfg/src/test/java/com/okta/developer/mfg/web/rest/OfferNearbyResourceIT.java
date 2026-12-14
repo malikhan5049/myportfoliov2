@@ -3,9 +3,11 @@ package com.okta.developer.mfg.web.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.okta.developer.mfg.IntegrationTest;
+import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.service.importer.BranchRegistryImportService;
 import com.okta.developer.mfg.service.importer.OfferImportService;
 import com.okta.developer.mfg.service.importer.SeedFixture;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,9 +28,18 @@ class OfferNearbyResourceIT {
     @Autowired
     OfferImportService offers;
 
+    @Autowired
+    TestDataCleaner cleaner;
+
     @BeforeEach
     void seed() {
+        cleaner.purgeAll().block();
         SeedFixture.ensureImported(registry, offers).block();
+    }
+
+    @AfterEach
+    void purge() {
+        cleaner.purgeAll().block();
     }
 
     @Test

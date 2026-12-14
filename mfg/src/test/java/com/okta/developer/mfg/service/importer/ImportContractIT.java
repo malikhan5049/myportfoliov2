@@ -3,12 +3,15 @@ package com.okta.developer.mfg.service.importer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.okta.developer.mfg.IntegrationTest;
+import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.domain.enumeration.OfferStatus;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -21,6 +24,25 @@ class ImportContractIT {
 
     @Autowired
     DatabaseClient db;
+
+    @Autowired
+    TestDataCleaner cleaner;
+
+    @Autowired
+    BranchRegistryImportService registry;
+
+    @BeforeEach
+    void purgeThenImportTheRegistry() {
+        // The probes below name a merchant from the registry, so emptying the tables and then re-importing it is
+        // what keeps them resolvable; a stale merchant from a previous class would otherwise decide the outcome.
+        cleaner.purgeAll().block();
+        registry.importRegistry(SeedPaths.DIR).block();
+    }
+
+    @AfterEach
+    void purge() {
+        cleaner.purgeAll().block();
+    }
 
     private long count(String sql, String key) {
         return db.sql(sql).bind("key", key).map((row, metadata) -> row.get(0, Long.class)).one().block();
