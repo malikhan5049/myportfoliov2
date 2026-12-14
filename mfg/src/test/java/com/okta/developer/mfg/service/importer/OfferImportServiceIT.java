@@ -35,11 +35,13 @@ class OfferImportServiceIT {
     @BeforeEach
     void importRegistry() {
         registry.importRegistry(SeedPaths.DIR).block();
-        // Every test here starts from an empty seed-offer set, so `created` describes this run and not
-        // whatever an earlier test method or IT left in the shared container. Probe rows are left alone.
-        db.sql("DELETE FROM eligibility_rule WHERE " + SEED_CHILDREN).fetch().rowsUpdated().then()
-            .then(db.sql("DELETE FROM offer_window WHERE " + SEED_CHILDREN).fetch().rowsUpdated().then())
-            .then(db.sql("DELETE FROM offer WHERE " + SEED_OFFERS).fetch().rowsUpdated().then())
+        // The Testcontainer is shared by every IT in the run, so this class's absolute counts are only exact from
+        // an empty offer set: an ACTIVE row a prefix filter would leave behind is correctly withdrawn by this
+        // run's tier-scoped pass, which would put an entry in `withdrawnByTier`. Children first, then the parent,
+        // and no key-prefix scoping - the test builds its own world from here.
+        db.sql("DELETE FROM eligibility_rule").fetch().rowsUpdated()
+            .then(db.sql("DELETE FROM offer_window").fetch().rowsUpdated())
+            .then(db.sql("DELETE FROM offer").fetch().rowsUpdated())
             .block();
     }
 

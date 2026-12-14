@@ -39,8 +39,8 @@ import reactor.core.scheduler.Schedulers;
  * them.
  *
  * <p>The identity of an offer is {@code (source_tier, offer_key)}, backed by a unique index: a second run over the
- * same file updates every row and creates none. Nothing here deletes an offer - Task 7 turns a missing row into a
- * withdrawal - and nothing here writes {@code external_id} or the {@code flyer_*} columns, which no curated CSV
+ * same file updates every row and creates none. Nothing here deletes an offer - a key missing from a run is withdrawn
+ * within the source tiers that run accepted - and nothing here writes {@code external_id} or the {@code flyer_*} columns, which no curated CSV
  * carries: a run that did would blank what an affiliate feed had written.
  *
  * <p>Rows are processed sequentially, never in parallel: a row's children need its id, and the duplicate check is
@@ -85,6 +85,7 @@ public class OfferImportService {
             Run run = new Run();
             return loadKeyIndex()
                 .flatMapMany(index -> adapter.fetch().concatMap(row -> apply(row, index, run)))
+                .then(Mono.defer(() -> withdrawMissing(run)))
                 .then(Mono.fromSupplier(run::report));
         });
     }
@@ -106,7 +107,7 @@ public class OfferImportService {
                 run.reject(row.rowNumber(), draft.offerKey(), resolved.reasons());
                 return Mono.empty();
             }
-            run.seen.add(identity);
+            run.accept(draft);
             return persist(draft, resolved, run);
         });
     }
@@ -118,6 +119,14 @@ public class OfferImportService {
      */
     private Mono<Resolved> resolve(OfferDraft draft, KeyIndex index) {
         List<String> reasons = new ArrayList<>();
+        // Re-asserted here, not only in the CSV adapter: a hand-built adapter can bypass the adapter's checks,
+        // and an offer without either field is unservable, so it must never reach the database.
+        if (draft.sourceUrl() == null || isBlank(draft.sourceUrl().toString())) {
+            reasons.add("source_url is required");
+        }
+        if (draft.lastVerifiedAt() == null) {
+            reasons.add("last_verified_at is required");
+        }
         List<String> cardKeys = draft.cardKeys() == null ? List.of() : draft.cardKeys();
         return Flux
             .fromIterable(cardKeys)
@@ -312,6 +321,56 @@ public class OfferImportService {
         return rules.save(rule).then();
     }
 
+    /**
+     * Withdraws, per source tier that this run actually accepted rows for, every ACTIVE offer of that tier whose key
+     * was not in the run. A tier with no accepted row is not in {@link Run#acceptedByTier()} and is never touched:
+     * importing SEED rows cannot withdraw an AFFILIATE offer, and an empty file is not an instruction to empty the
+     * catalogue. Nothing is deleted - a withdrawn row keeps its window, rule and verification data, and a key that
+     * reappears is set back to ACTIVE by the upsert.
+     */
+    private Mono<Void> withdrawMissing(Run run) {
+        return Flux
+            .fromIterable(run.acceptedByTier.entrySet())
+            .concatMap(entry -> withdrawTier(entry.getKey(), entry.getValue(), run))
+            .then();
+    }
+
+    private Mono<Void> withdrawTier(SourceTier tier, Set<String> seenKeys, Run run) {
+        StringBuilder sql = new StringBuilder(
+            "UPDATE offer SET status = 'WITHDRAWN' WHERE source_tier = :tier AND status = 'ACTIVE'"
+        );
+        // The keys are bound one by one rather than as a collection: R2DBC binds a scalar per parameter, and a
+        // NOT IN list of explicit placeholders cannot be misread as a Postgres array.
+        Map<String, String> keyBinds = new LinkedHashMap<>();
+        int position = 0;
+        if (!seenKeys.isEmpty()) {
+            sql.append(" AND offer_key NOT IN (");
+            for (String key : seenKeys) {
+                String name = "seenKey" + position;
+                if (position > 0) {
+                    sql.append(", ");
+                }
+                sql.append(':').append(name);
+                keyBinds.put(name, key);
+                position++;
+            }
+            sql.append(')');
+        }
+        DatabaseClient.GenericExecuteSpec spec = db.sql(sql.toString()).bind("tier", tier.name());
+        for (Map.Entry<String, String> keyBind : keyBinds.entrySet()) {
+            spec = spec.bind(keyBind.getKey(), keyBind.getValue());
+        }
+        return spec
+            .fetch()
+            .rowsUpdated()
+            .doOnNext(withdrawn -> {
+                if (withdrawn != null && withdrawn > 0) {
+                    run.withdrawn.put(tier, Math.toIntExact(withdrawn));
+                }
+            })
+            .then();
+    }
+
     private Mono<Long> findOfferId(SourceTier tier, String offerKey) {
         return db
             .sql("SELECT id FROM offer WHERE source_tier = :tier AND offer_key = :key")
@@ -396,8 +455,15 @@ public class OfferImportService {
         private int created;
         private int updated;
         private final Set<String> seen = new LinkedHashSet<>();
+        private final Map<SourceTier, Set<String>> acceptedByTier = new EnumMap<>(SourceTier.class);
+        private final Map<SourceTier, Integer> withdrawn = new EnumMap<>(SourceTier.class);
         private final List<RowRejection> rejections = new ArrayList<>();
         private final Map<WarningCode, Integer> warnings = new EnumMap<>(WarningCode.class);
+
+        void accept(OfferDraft draft) {
+            seen.add(draft.sourceTier() + "|" + draft.offerKey());
+            acceptedByTier.computeIfAbsent(draft.sourceTier(), tier -> new LinkedHashSet<>()).add(draft.offerKey());
+        }
 
         void reject(int rowNumber, String key, List<String> reasons) {
             rejections.add(new RowRejection(rowNumber, key, List.copyOf(reasons)));
@@ -414,7 +480,7 @@ public class OfferImportService {
         }
 
         ImportReport report() {
-            return new ImportReport(rowsRead, created, updated, Map.of(), rejections.size(), rejections, warnings);
+            return new ImportReport(rowsRead, created, updated, withdrawn, rejections.size(), rejections, warnings);
         }
     }
 }

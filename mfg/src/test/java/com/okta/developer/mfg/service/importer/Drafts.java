@@ -25,19 +25,47 @@ public final class Drafts {
     private Drafts() {}
 
     public static OfferDraft of(String offerKey, SourceTier tier) {
-        return build(offerKey, tier, EligibilityKind.CARD, List.of(), null);
+        return build(offerKey, tier, EligibilityKind.CARD, List.of(), null, uri(offerKey), VERIFIED, null);
     }
 
     public static OfferDraft withCardKey(String offerKey, String cardKey) {
-        return build(offerKey, SourceTier.SEED, EligibilityKind.CARD, List.of(cardKey), null);
+        return build(offerKey, SourceTier.SEED, EligibilityKind.CARD, List.of(cardKey), null, uri(offerKey), VERIFIED, null);
     }
 
-    private static OfferDraft build(String offerKey, SourceTier tier, EligibilityKind kind, List<String> cardKeys, String programmeKey) {
+    /** Bypasses the adapter, so the service's own re-assertion of the servability rule is what is under test. */
+    public static OfferDraft withSourceUrl(String offerKey, String url) {
+        return build(offerKey, SourceTier.SEED, EligibilityKind.CARD, List.of(), null, URI.create(url), VERIFIED, null);
+    }
+
+    /** Bypasses the adapter, so the service's own re-assertion of the servability rule is what is under test. */
+    public static OfferDraft withVerifiedAt(String offerKey, LocalDate verifiedAt) {
+        return build(offerKey, SourceTier.SEED, EligibilityKind.CARD, List.of(), null, uri(offerKey), verifiedAt, null);
+    }
+
+    /** An offer whose window has already passed: expiry is read-time, so the row must survive with its status. */
+    public static OfferDraft withValidTo(String offerKey, LocalDate validTo) {
+        return build(offerKey, SourceTier.SEED, EligibilityKind.CARD, List.of(), null, uri(offerKey), VERIFIED, validTo);
+    }
+
+    private static URI uri(String offerKey) {
+        return URI.create("https://example.test/offers/" + offerKey);
+    }
+
+    private static OfferDraft build(
+        String offerKey,
+        SourceTier tier,
+        EligibilityKind kind,
+        List<String> cardKeys,
+        String programmeKey,
+        URI sourceUrl,
+        LocalDate verifiedAt,
+        LocalDate validTo
+    ) {
         return new OfferDraft(
             offerKey,
             tier,
-            URI.create("https://example.test/offers/" + offerKey),
-            VERIFIED,
+            sourceUrl,
+            verifiedAt,
             "equal-cafe",
             "Equal Cafe",
             null,
@@ -65,7 +93,7 @@ public final class Drafts {
             "Probe eligibility",
             null,
             null,
-            null,
+            validTo,
             null,
             null,
             null,
