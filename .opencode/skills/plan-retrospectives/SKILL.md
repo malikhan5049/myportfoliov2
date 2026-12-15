@@ -197,17 +197,32 @@ them now and add the marker.
 
 ## 6. Lesson model
 
+**What qualifies as a lesson.** A lesson is a rule of practice, not a record of what happened. Record each sighting as a `candidate`; it qualifies to become `ready` when all three hold:
+
+- **Behavioural and incident-free** — it says what to do differently next time ("do X when Y"), and still stands after deleting the branch, PR/issue/commit identifiers, dates, and incident-specific paths and names. A lesson may name the subsystem it governs; its target supplies the scope.
+- **Names a failure that happened** — the source link shows the cost: duplicated work, a broken contract, silent coupling. A cost invented after the fact does not count.
+- **True for its intended audience** — every reader the chosen target reaches shares it.
+
+Recurrence (§7) decides promotion, not whether a sighting is recorded: one sighting is a `candidate`, two is a pattern at the default threshold. The user may override the threshold, and a rule already satisfied by an existing repo rule may be `materialized` at any count.
+
+**Scope chooses the target.** A lesson is not disqualified for being narrow. Pick the narrowest §10 destination whose whole audience shares the rule; use the root `AGENTS.md` only when the rule has no domain boundary — when it would be equally true in a service that lacks the subsystem it describes.
+
+**These tests judge the `statement` only.** Entry bullets keep their branch, PR, path and incident specifics (§3) and are never rewritten; §5 hashes their exact text. The tests apply when a lesson is recorded or promoted; existing `ready` lessons are not re-graded or retargeted.
+
+No domain boundary → root `AGENTS.md`: *"When a change establishes a cross-app convention, write it into the repo guidance in that change."*
+True only where a subsystem exists → that subsystem's `AGENTS.md`: *"Restore the exact page, query and scope a user left before an external sign-in."*
+
 Each standing lesson carries seven fields:
 
 | Field        | Meaning                                                                                                        |
 | ------------ | -------------------------------------------------------------------------------------------------------------- |
-| `statement`  | One terse, behavioural, plan-agnostic sentence ("we do X when Y").                                             |
+| `statement`  | One terse, behavioural sentence (§6) ("we do X when Y").                                                       |
 | `slug`       | Stable identifier assigned on first sighting; reused across entries and archives.                              |
 | `source_ids` | Hashes of the contributing bullets, one per lesson-bullet link; displayed as `**Sources:**` in lesson records. |
 | `count`      | Number of distinct retro entries that have contributed evidence.                                               |
 | `threshold`  | Count at which the lesson becomes `ready`; default `2`.                                                        |
 | `status`     | `candidate`, `ready`, `deferred`, `materialized`, or `archived`.                                               |
-| `target`     | Always-loaded destination. May be empty for a `candidate`; required for `ready`.                               |
+| `target`     | Destination from §10. May be empty for a `candidate`; required for `ready`.                                    |
 
 The lesson record also carries a small `meta` bookkeeping block: `first_seen`,
 `implementation_ref`, `notes`, and per-link state on each source id (`open` /
@@ -244,7 +259,9 @@ A lesson in the file looks like this:
   implementation, and becomes `materialized` only when its reviewed patch is
   verified. A lesson already satisfied by an existing repo rule may be
   `materialized` at any count, with `implementation_ref` naming that rule and
-  `meta.notes` recording the mapping.
+  `meta.notes` recording the mapping. When a lesson becomes `ready`,
+  `meta.notes` gains `ready YYYY-MM-DD · <branch>`, so §12 can verify the
+  promotion by reading the file back.
 - **Slots.** `candidate`, `ready`, and `deferred` share a maximum of **5**
   active slots. `materialized` and `archived` sit outside the slot count as
   history.
@@ -319,7 +336,10 @@ approve, defer, or adjust a threshold. Decline is never offered in this batch.
 
 Allowed destinations are repo-local only:
 
-- `AGENTS.md` files, at the root or per service where applicable.
+- `AGENTS.md` files, at the root or per service — the narrowest destination
+  whose audience shares the rule (§6). A root `AGENTS.md` target for a rule
+  true only where a subsystem exists is not a valid target (§7); that lesson
+  stays `candidate` until a narrower target is approved.
 - Anything under a repo-local `.opencode/`: skills, agents, commands, config,
   plugins, and MCP server settings.
 - Repo-local environment files: `.env.example`, env templates, config keys,
@@ -377,6 +397,10 @@ Before reporting the ritual complete, verify by reading the files back:
   to a lesson.
 - No entry was deleted or rewritten, and no opt-out marker was overwritten.
 - No secret values were copied into any lesson target.
+- Every lesson whose `meta.notes` records `ready … <this branch>` is true for
+  its whole target audience, and none targets a file whose whole audience does
+  not share it — in particular, no root `AGENTS.md` target for a rule true only
+  where one service's subsystem exists.
 
 ## 13. Portability
 
