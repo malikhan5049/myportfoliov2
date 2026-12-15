@@ -4,14 +4,14 @@
 
 ## Standing lessons
 
-### derive-datastore-host-ports-from-existing-services
+### place-a-rule-where-its-topic-lives
 
-- **Statement:** When adding a service that uses a datastore an earlier service already publishes, derive the next free host port and move every localhost connection URL with it.
-- **Count:** 2 / threshold 2
+- **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
+- **Count:** 3 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#36c62e` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Went well · `#5fbb0c` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#514aea` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Continue · `#83f893` (open) · 2026-12-03 · Ad-hoc · orders-postgres-host-port · Stop · `#a91465` (open) · 2026-12-14 · Ad-hoc · mfg-foundation-followups · Went well · `#bdbe8e` (open) · 2026-12-14 · Ad-hoc · mfg-foundation-followups · Stop · `#ef563f` (open)
-- **Meta:** first_seen 2026-12-03 · implementation_ref — · notes new from the orders PostgreSQL host-port fix; the matching rule was added to the global jhipster-create-microservice skill, which is not an allowed repo-local materialization target; evicted at the 2026-12-07 docker-compose-runtime-fixes analysis under the five-active-slot cap (count 1 tie, earliest first_seen, lexicographic slug); revived 2026-12-14 at the mfg-foundation-followups analysis, where mfg's 5434 collided with a payments dev database running from another worktree and the port is now derived by bind-probing `127.0.0.1` with `scripts/verify-datastore-ports.mjs`; deferred 2026-12-14 · owner decision at the mfg-foundation-followups batch, re-listed at the next branch end · links: 7 open, 0 materialized
+- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 3 open, 0 materialized
 
 ### restore-exact-destination-and-scope-after-external-redirect
 
@@ -22,15 +22,6 @@
 - **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#6ce873` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; matched at the 2026-12-13 mfg-foundation analysis, where the sign-in redirect was ported from the reference app instead of rediscovered; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
-### place-a-rule-where-its-topic-lives
-
-- **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
-- **Count:** 3 / threshold 2
-- **Status:** deferred
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 3 open, 0 materialized
-
 ### write-the-convention-with-the-practice
 
 - **Statement:** When a change establishes a cross-app convention, write it into the repo guidance in that change instead of leaving it in one app's code.
@@ -40,14 +31,23 @@
 - **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 2 open, 0 materialized
 
-### reconcile-a-branch-tip-with-its-merge-commit
+### permit-mfe-build-assets-and-401-xhr-paths
 
-- **Statement:** When a branch's pull request merges, compare its tip with the merge commit and port or park anything the merge left behind before the branch is deleted.
+- **Statement:** Permit the microfrontend build-asset paths the federation manifest actually serves, and answer XHR paths with 401 instead of an IdP redirect.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-14 · Ad-hoc · mfg-foundation-followups · Went well · `#991785` (open) · 2026-12-14 · Ad-hoc · mfg-foundation-followups · Continue · `#0920b4` (open) · 2026-12-14 · Ad-hoc · mfg-foundation-followups · Stop · `#ebf84f` (open)
-- **Meta:** first_seen 2026-12-14 · implementation_ref — · notes new from the stranded mfg commit: the PR merged one commit short of the local tip, the commit reached no remote, and nothing recorded it; the tip was ported by cherry-pick onto current `origin/main` · links: 3 open, 0 materialized
+- **Target:** `gateway/AGENTS.md`
+- **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#163085` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#da271c` (open)
+- **Meta:** first_seen 2026-12-09 · implementation_ref — · notes new from the expired-session redirect fix; Vite emits remote chunks under `/services/<svc>/assets/**` and only `/api/**` mapped to 401, so expired chunk and API fetches followed the IdP redirect; target proposed, not implemented · links: 2 open, 0 materialized
+
+### run-the-whole-integration-suite
+
+- **Statement:** Run the whole backend integration suite, not only the classes a change touched, before calling a task or branch done.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root) — Commands, reconciled with the Task loop rule
+- **Sources:** 2026-12-14 · Plan 12 · mfg-offer-pipeline · Went well · `#939322` (open) · 2026-12-14 · Plan 12 · mfg-offer-pipeline · Continue · `#a05d0d` (open)
+- **Meta:** first_seen 2026-12-14 · implementation_ref — · notes new from the mfg offer pipeline: the full-suite run surfaced 78 failures every targeted class run had missed, because the reused shared Testcontainer leaked reference data into the generated suites' fixed-slug fixtures; target proposed for the Commands section, where it must be reconciled with the existing "targeted tests and linters for the changed areas" wording; two further sightings from the same entry (naive-UTC timestamp contract, review beyond the plan's review focus) were left unrecorded because the fifth active slot is the last free one · links: 2 open, 0 materialized
 
 ## Materialized lessons
 
@@ -132,29 +132,35 @@
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-card-remote-entries · Continue · `#97048b` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Stop · `#010a46` (materialized) · 2026-12-06 · Ad-hoc · payments-entity-skill-validation · Went well · `#1a08cf` (materialized) · 2026-12-06 · Ad-hoc · payments-landing-menu-drift · Continue · `#486cd1` (materialized)
 - **Meta:** first_seen 2026-11-30 · implementation_ref `AGENTS.md` § Conventions · notes revived at the 2026-12-06 payments-entity-skill-validation analysis; the payments landing guard asserted zero entity routes, so the first generated entity broke it; the payments-landing-menu-drift change implemented the derive-from-generated-source practice in `payments/` but the repo-wide rule is still unwritten · implemented 2026-12-12 · chore/retro-test-hand-written-contracts · links: 0 open, 4 materialized
 
-## 2026-12-14 · Ad-hoc · mfg-foundation-followups
+### fix-generated-test-failures-outside-generated-files
 
-<!-- scanned: #dccc26 -->
+- **Statement:** Fix a failing generated test in our own fixtures or assertions instead of editing the generated `*ResourceIT` to pass.
+- **Count:** 1 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — existing generated-entity test rule
+- **Sources:** 2026-12-14 · Plan 12 · mfg-offer-pipeline · Stop · `#b0fedd` (materialized)
+- **Meta:** first_seen 2026-12-14 · implementation_ref `AGENTS.md` § Conventions — "If a generated-entity test fails validation, fix the test data — never the test architecture." · notes mapped to that existing rule; the branch's edits to a generated `*ResourceIT` were reverted and the fix moved into our own test classes, so no new implementation is needed · links: 0 open, 1 materialized
 
-**Headline:** Rescued the single commit that never reached `main` from the merged `feat/mfg` branch, ported it onto a fresh branch, and verified the port with the repo's own guards.
+## 2026-12-14 · Plan 12 · mfg-offer-pipeline
+
+<!-- scanned: #777e22 -->
+
+**Headline:** The mfg service gained the whole offer pipeline — indexed source keys, typed CSV drafts, a reference registry, tier-scoped upsert and withdrawal, spatial nearby resolution and the admin upload runner — verified by 323 integration tests and 120 unit tests, with a heavy review's one Critical and six Important defects fixed test-first.
 
 **Went well:**
 
-- Prove where a branch ended before rewriting history: `df074f1`'s parent was the merge commit's second parent, so only that one commit was missing.
-- Derive mfg's datastore host port by probing the host with `scripts/verify-datastore-ports.mjs` instead of counting apps, after 5434 turned out to be payments' from another worktree.
-- Guard the federation contract by deriving the loaded remotes from the `loadRemote` calls in `routes.tsx` and `entities.tsx`, so a registration drift fails by name.
-- Re-run the repo's own guards after porting (port script `OK`, 38 gateway tests, both app builds) instead of trusting the original commit.
-- Fix the four guard gaps an independent review of the ported commit found, proving the strongest one by breaking mfg's dev URL on purpose and watching the new check fail.
+- A full-suite run caught 78 failures that every targeted class run had missed, because the shared reused Testcontainer leaked reference data into the generated suites' fixed-slug fixtures.
+- Separating RED from GREEN with a real failing assertion exposed that the plan's `valid_to` test asserted through `AT TIME ZONE 'UTC'` on a naive column, which renders in the session zone and would pass only on a UTC host.
+- The review's highest-value finding (the reference key index read from a build-time relative path) was in code no plan task questioned, and the classpath fallback made the packaged app correct without touching a generated file.
 
 **Continue:**
 
-- Cherry-pick a stale branch tip onto current `origin/main` instead of pushing the branch its pull request already merged.
-- Restore a shared worktree's branch after a short errand so the other session finds its checkout as it left it.
+- Run the entire integration suite, never only the classes a task touched, before calling a task or branch done.
+- Pin a naive-UTC timestamp contract in one sentence and make every SQL predicate repeat it, rather than relying on the host's timezone.
 
 **Stop:**
 
-- Leaving a commit only on a local branch after its pull request merges; nothing recorded it and it surfaced only when someone asked.
-- Choosing a datastore host port by counting the apps before it: 5434 belonged to payments' dev database in another worktree and `backend:start` died on the collision.
+- Editing a generated `*ResourceIT` to make a test pass; the fix belonged in our own test classes, and the edits were reverted.
 
 ## 2026-12-13 · Plan 11 · mfg-foundation
 

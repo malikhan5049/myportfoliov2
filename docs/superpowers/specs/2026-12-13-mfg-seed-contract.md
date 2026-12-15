@@ -7,7 +7,7 @@
 
 ## Why a contract at all
 
-`Offer.externalId` is the dedupe key within a `sourceTier`, so the file format is not cosmetic: it decides what a re-ingestion run can update in place and what it creates as a duplicate. Every column below maps to a field on a v1 entity, and nothing here exists that the app does not consume.
+`(source_tier, offer_key)` is the dedupe key (D2-1), so the file format is not cosmetic: it decides what a re-ingestion run can update in place and what it creates as a duplicate. Every column below maps to a field on a v1 entity, and nothing here exists that the app does not consume.
 
 ## Files
 
@@ -48,35 +48,35 @@ A single `offers.csv` row flattens five entities. The importer upserts `Merchant
 
 ## `offers.csv` columns
 
-| Column                                     | Type      | Notes                                                                                                                                         |
-| ------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `offer_key`                                | string    | Stable within `source_tier`. Required, unique.                                                                                                |
-| `source_tier`                              | enum      | `SEED` \| `AFFILIATE` \| `PARTNER` \| `CARD_NETWORK`                                                                                          |
-| `source_url`                               | URL       | Required. The publishing page.                                                                                                                |
-| `last_verified_at`                         | date      | Required. Transcription date.                                                                                                                 |
-| `merchant_slug`                            | string    | Lowercase, hyphenated. Joins rows for the same brand.                                                                                         |
-| `merchant_name_en` / `_ar`                 | string    | Arabic required for all demo rows.                                                                                                            |
-| `category`                                 | enum      | `DINING` \| `ENTERTAINMENT` \| `SHOPPING` \| `GROCERY`                                                                                        |
-| `channel`                                  | enum      | `IN_STORE` \| `ONLINE` \| `BOTH`. Derived from the page wording; when the page names neither, the row is `BOTH` and the curator must confirm. |
-| `title_en` / `_ar`                         | string    | The offer as the merchant states it ("25% off à la carte").                                                                                   |
-| `summary_en` / `_ar`                       | string    | One sentence of terms.                                                                                                                        |
-| `condition`                                | enum      | `NEW` \| `REFURBISHED` \| `USED` \| `SERVICE`                                                                                                 |
-| `price_sar`                                | decimal   | The price the user pays, where the source publishes one. Empty for percentage offers.                                                         |
-| `original_price_sar`                       | decimal   | Only when the source publishes a was-price.                                                                                                   |
-| `city`                                     | string    | Only for a branch-specific offer. Empty means the offer applies at **every branch of the merchant**, and geography comes from `branches.csv`. |
-| `address_en` / `_ar`                       | string    | The branch address, only for a branch-specific offer.                                                                                         |
-| `latitude` / `longitude`                   | decimal   | Only for a branch-specific offer. Merchant-wide offers take coordinates from `branches.csv`.                                                  |
-| `phone`, `website`, `app_url`, `deep_link` | string    | Any that the source publishes.                                                                                                                |
-| `eligibility_kind`                         | enum      | `NONE` \| `CARD` \| `PROGRAMME`                                                                                                               |
-| `card_keys`                                | pipe list | References `card-products.csv`. Required when `eligibility_kind=CARD`.                                                                        |
-| `programme_key`                            | string    | References `membership-programmes.csv`. Required when `eligibility_kind=PROGRAMME`.                                                           |
-| `eligibility_text_en` / `_ar`              | string    | How the user reads the rule ("any SNB credit card, Sun–Wed").                                                                                 |
-| `valid_from` / `valid_to`                  | date      | Empty = open-ended.                                                                                                                           |
-| `days_of_week`                             | pipe list | `MON\|TUE\|WED`. Empty = every day.                                                                                                           |
-| `start_time` / `end_time`                  | time      | Empty = all day.                                                                                                                              |
-| `timezone`                                 | string    | `Asia/Riyadh`                                                                                                                                 |
-| `confidence`                               | enum      | `HIGH` \| `MEDIUM` \| `LOW` — how sure the transcription is                                                                                   |
-| `notes`                                    | string    | Anything the next curator must know.                                                                                                          |
+| Column                                     | Type      | Notes                                                                                                                                                                                                             |
+| ------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `offer_key`                                | string    | Stable within `source_tier`. Required, unique.                                                                                                                                                                    |
+| `source_tier`                              | enum      | `SEED` \| `AFFILIATE` \| `PARTNER` \| `CARD_NETWORK`                                                                                                                                                              |
+| `source_url`                               | URL       | Required. The publishing page.                                                                                                                                                                                    |
+| `last_verified_at`                         | date      | Required. Transcription date.                                                                                                                                                                                     |
+| `merchant_slug`                            | string    | Lowercase, hyphenated. Joins rows for the same brand.                                                                                                                                                             |
+| `merchant_name_en` / `_ar`                 | string    | Arabic is optional per row and is never invented (D2-6). A row with empty Arabic imports with a `MISSING_ARABIC` warning and stores null; only the UI chrome is guaranteed bilingual until offer copy is curated. |
+| `category`                                 | enum      | `DINING` \| `ENTERTAINMENT` \| `SHOPPING` \| `GROCERY`                                                                                                                                                            |
+| `channel`                                  | enum      | `IN_STORE` \| `ONLINE` \| `BOTH`. Derived from the page wording; when the page names neither, the row is `BOTH` and the curator must confirm.                                                                     |
+| `title_en` / `_ar`                         | string    | The offer as the merchant states it ("25% off à la carte").                                                                                                                                                       |
+| `summary_en` / `_ar`                       | string    | One sentence of terms.                                                                                                                                                                                            |
+| `condition`                                | enum      | `NEW` \| `REFURBISHED` \| `USED` \| `SERVICE`                                                                                                                                                                     |
+| `price_sar`                                | decimal   | The price the user pays, where the source publishes one. Empty for percentage offers.                                                                                                                             |
+| `original_price_sar`                       | decimal   | Only when the source publishes a was-price.                                                                                                                                                                       |
+| `city`                                     | string    | Only for a branch-specific offer. Empty means the offer applies at **every branch of the merchant**, and geography comes from `branches.csv`.                                                                     |
+| `address_en` / `_ar`                       | string    | The branch address, only for a branch-specific offer.                                                                                                                                                             |
+| `latitude` / `longitude`                   | decimal   | Only for a branch-specific offer. Merchant-wide offers take coordinates from `branches.csv`.                                                                                                                      |
+| `phone`, `website`, `app_url`, `deep_link` | string    | Any that the source publishes.                                                                                                                                                                                    |
+| `eligibility_kind`                         | enum      | `NONE` \| `CARD` \| `PROGRAMME`                                                                                                                                                                                   |
+| `card_keys`                                | pipe list | References `card-products.csv`. Required when `eligibility_kind=CARD`.                                                                                                                                            |
+| `programme_key`                            | string    | References `membership-programmes.csv`. Required when `eligibility_kind=PROGRAMME`.                                                                                                                               |
+| `eligibility_text_en` / `_ar`              | string    | How the user reads the rule ("any SNB credit card, Sun–Wed").                                                                                                                                                     |
+| `valid_from` / `valid_to`                  | date      | Empty = open-ended.                                                                                                                                                                                               |
+| `days_of_week`                             | pipe list | `MON\|TUE\|WED`. Empty = every day.                                                                                                                                                                               |
+| `start_time` / `end_time`                  | time      | Empty = all day.                                                                                                                                                                                                  |
+| `timezone`                                 | string    | `Asia/Riyadh`                                                                                                                                                                                                     |
+| `confidence`                               | enum      | `HIGH` \| `MEDIUM` \| `LOW` — how sure the transcription is                                                                                                                                                       |
+| `notes`                                    | string    | Anything the next curator must know.                                                                                                                                                                              |
 
 Two columns exist only for catalogue-style offers: `flyer_url` (the published catalogue) and `flyer_pages` (its page count). A row may carry a price, a flyer, or both — never neither. Groceries are a category, not a different file (design D21).
 
@@ -84,9 +84,10 @@ Two columns exist only for catalogue-style offers: `flyer_url` (the published ca
 
 - Reject a row with no `source_url` or no `last_verified_at` (design rule D7).
 - Reject `eligibility_kind=CARD` with no `card_keys`, and any `card_key` not in `card-products.csv`.
+  Amended 2026-12-14 (D2-5): a CARD row with an empty `card_keys` is accepted with a warning; only a `card_key` that names an unknown product is rejected.
 - Reject `days_of_week` containing anything outside `MON…SUN`.
 - Reject a duplicate `(source_tier, offer_key)`; a second row with the same key is an update, and a row that disappears between runs is `WITHDRAWN`, never deleted.
-- Warn, not fail, on a missing Arabic string — but the demo set must have none.
+- Warn, not fail, on a missing Arabic string: the importer records `MISSING_ARABIC` and stores null (D2-6). The demo set currently has no Arabic offer copy at all, because the source pages publish English only; no row is rejected for it and no translation is invented.
 
 ## Source map for the remaining rows
 

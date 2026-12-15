@@ -2,6 +2,26 @@
 
 ## Archived retro entries
 
+## 2026-12-12 · Ad-hoc · agents-md-retro-lessons
+
+<!-- scanned: #630820 -->
+
+**Headline:** Materialized the two queued retro lessons into root `AGENTS.md` — a config-metadata check beside the Boot 4.1 paragraph and a login-expiry-clock convention — and closed all eleven source links, verified by Prettier and a read-back of the lesson moves.
+
+**Went well:**
+
+- Splitting the rules by topic — the property rule joined the paragraph that already teaches Boot 4.1 naming instead of starting a new section.
+- Verifying each edit from a zero-match baseline to a one-match check before committing, so placement was proven rather than assumed.
+
+**Continue:**
+
+- Cut a queue-drain branch from the merged base (`origin/main` after the queuing PR), never from the queuing branch.
+- Close a lesson's source links in the same commit that moves it to Materialized.
+
+**Stop:**
+
+- Leaving `ready` lessons queued past a branch end, where the batch must list them as overdue.
+
 ## 2026-12-12 · Plan 10 · site-footer
 
 <!-- scanned: #4aef6e -->
