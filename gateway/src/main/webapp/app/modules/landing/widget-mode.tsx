@@ -170,6 +170,8 @@ export interface WidgetBoardProps {
   availableKinds?: WidgetKind[];
   /** Resolved service availability keyed by lower-cased `serviceKey`, forwarded to the cards. */
   serviceStatuses?: ServiceStatusMap | null;
+  /** Current user's authorities, forwarded to the cards' menus to filter internal links. */
+  authorities?: string[];
 }
 
 /**
@@ -189,6 +191,7 @@ export function WidgetBoard({
   canEdit,
   onCoverChange,
   serviceStatuses,
+  authorities,
 }: WidgetBoardProps) {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [pickedSlot, setPickedSlot] = useState(0);
@@ -281,6 +284,7 @@ export function WidgetBoard({
         canEdit={canEdit}
         onCoverChange={onCoverChange}
         serviceStatuses={serviceStatuses}
+        authorities={authorities}
         renderWidget={placement => (
           <WidgetShell
             placement={placement}

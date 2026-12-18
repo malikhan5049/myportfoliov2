@@ -19,9 +19,16 @@ const translations = {
   'landing.card.noMenuLinks': 'No menu links',
   'blogLanding.menu.posts': 'Posts',
   'blogLanding.menu.tags': 'Tags',
+  'mfgLanding.menu.browse': 'Browse',
+  'mfgLanding.menu.offer': 'Offer',
   // A colliding key that a shared namespace would have overwritten: it must never be the label source.
   'landing.menu.posts': 'Collision',
 };
+
+const gatedLinks = [
+  { id: 'browse', labelKey: 'mfgLanding.menu.browse', to: '/mfg/browse' },
+  { id: 'offer', labelKey: 'mfgLanding.menu.offer', to: '/mfg/offer', authorities: ['ROLE_ADMIN'] },
+];
 
 const blogCard: IAppCard = {
   id: 1,
@@ -47,10 +54,10 @@ const externalCard: IAppCard = {
   menuLinks: '[{"label":"Repo","url":"https://github.com/x/y"}]',
 };
 
-const renderMenu = (card: IAppCard) =>
+const renderMenu = (card: IAppCard, authorities?: string[]) =>
   render(
     <MemoryRouter>
-      <CardMenu card={card} />
+      <CardMenu card={card} authorities={authorities} />
     </MemoryRouter>,
   );
 
@@ -251,6 +258,74 @@ describe('CardMenu', () => {
 
     expect(await screen.findByText('Repo mirror')).toBeTruthy();
     expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(2);
+  });
+
+  it('hides admin-gated internal links from a non-admin user', async () => {
+    loadMenuLinksMock.mockResolvedValue(gatedLinks);
+
+    const { container } = renderMenu(blogCard, ['ROLE_USER']);
+    toggleMenu(container);
+
+    expect(await screen.findByText('Browse')).toBeTruthy();
+    expect(screen.queryByText('Offer')).toBeNull();
+    await waitFor(() => expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(1));
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+  });
+
+  it('shows admin-gated internal links to an admin user', async () => {
+    loadMenuLinksMock.mockResolvedValue(gatedLinks);
+
+    const { container } = renderMenu(blogCard, ['ROLE_USER', 'ROLE_ADMIN']);
+    toggleMenu(container);
+
+    expect(await screen.findByText('Browse')).toBeTruthy();
+    expect(await screen.findByText('Offer')).toBeTruthy();
+    await waitFor(() => expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(2));
+  });
+
+  it('shows only ungated links when no authorities are provided', async () => {
+    loadMenuLinksMock.mockResolvedValue(gatedLinks);
+
+    const { container } = renderMenu(blogCard);
+    toggleMenu(container);
+
+    expect(await screen.findByText('Browse')).toBeTruthy();
+    expect(screen.queryByText('Offer')).toBeNull();
+    await waitFor(() => expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(1));
+  });
+
+  it('shows only ungated links when authorities are empty', async () => {
+    loadMenuLinksMock.mockResolvedValue(gatedLinks);
+
+    const { container } = renderMenu(blogCard, []);
+    toggleMenu(container);
+
+    expect(await screen.findByText('Browse')).toBeTruthy();
+    expect(screen.queryByText('Offer')).toBeNull();
+    await waitFor(() => expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(1));
+  });
+
+  it('renders the empty state when every internal link is filtered out by authorities', async () => {
+    loadMenuLinksMock.mockResolvedValue([gatedLinks[1]]);
+
+    const { container } = renderMenu(blogCard, ['ROLE_USER']);
+    toggleMenu(container);
+
+    const empty = await screen.findByText('No menu links');
+    expect(empty.getAttribute('role')).toBe('status');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(0);
+  });
+
+  it('leaves external menuLinks unaffected by authorities', async () => {
+    const { container } = renderMenu(externalCard, ['ROLE_USER']);
+    toggleMenu(container);
+
+    const link = (await screen.findByText('Repo')).closest('a') as HTMLAnchorElement;
+    expect(link).not.toBeNull();
+    expect(link.getAttribute('href')).toBe('https://github.com/x/y');
+    expect(container.querySelectorAll('.card-menu-list a')).toHaveLength(1);
+    expect(loadMenuLinksMock).not.toHaveBeenCalled();
   });
 
   it('caps the popover against the viewport and scrolls when the catalog is long', async () => {
