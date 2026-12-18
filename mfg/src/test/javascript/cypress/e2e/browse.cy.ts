@@ -2,6 +2,8 @@ interface OfferSummary {
   id: number;
   titleEn: string;
   titleAr?: string | null;
+  summaryEn?: string | null;
+  summaryAr?: string | null;
   merchantNameEn?: string | null;
   merchantNameAr?: string | null;
   category: string;
@@ -242,19 +244,51 @@ describe('public browse e2e', () => {
 
     let token = '';
     let initialIds: number[] = [];
+    let expectedIds: number[] = [];
 
     cy.wait('@nearby').then(({ response }) => {
       const body = response?.body as NearbySearchResponse;
       const all = [...body.nearby, ...body.online];
       expect(all.length).to.be.greaterThan(0);
       initialIds = all.map(offer => offer.id);
-      const first = body.nearby[0] ?? all[0];
-      token =
-        (first.titleEn ?? '')
-          .split(/\s+/)
-          .map(word => word.replace(/[^A-Za-z0-9]/g, ''))
-          .find(word => word.length >= 4) ?? '';
-      expect(token.length).to.be.greaterThan(0);
+
+      const searchableText = (offer: OfferSummary): string =>
+        [offer.titleEn, offer.titleAr, offer.merchantNameEn, offer.merchantNameAr, offer.summaryEn, offer.summaryAr]
+          .map(value => (value ?? '').toString().toLowerCase())
+          .join(' ');
+      const renderedText = (offer: OfferSummary): string => `${offer.titleEn ?? ''} ${offer.merchantNameEn ?? ''}`.toLowerCase();
+
+      // Pick a discriminating token that appears in some offers' rendered title/merchant, is not present
+      // in every offer, and matches the same offers when checked against all searchable API fields.
+      const candidates: string[] = [];
+      for (const offer of all) {
+        const words = `${offer.titleEn ?? ''} ${offer.merchantNameEn ?? ''}`.split(/\s+/);
+        for (const word of words) {
+          const cleaned = word.replace(/[^A-Za-z0-9]/g, '');
+          if (cleaned.length >= 4 && !candidates.some(existing => existing.toLowerCase() === cleaned.toLowerCase())) {
+            candidates.push(cleaned);
+          }
+        }
+      }
+
+      let chosenExpectedIds: number[] | undefined;
+      for (const candidate of candidates) {
+        const needle = candidate.toLowerCase();
+        const matchedIds = all.filter(offer => searchableText(offer).includes(needle)).map(offer => offer.id);
+        const renderedMatchedIds = all.filter(offer => renderedText(offer).includes(needle)).map(offer => offer.id);
+        const sameMatch = matchedIds.length === renderedMatchedIds.length && matchedIds.every(id => renderedMatchedIds.includes(id));
+        if (matchedIds.length > 0 && matchedIds.length < all.length && sameMatch) {
+          token = candidate;
+          chosenExpectedIds = matchedIds;
+          break;
+        }
+      }
+
+      expect(token.length, 'a discriminating free-text token must exist in the seed response').to.be.greaterThan(0);
+      expect(chosenExpectedIds).to.not.equal(undefined);
+      expectedIds = chosenExpectedIds as number[];
+      expect(expectedIds.length).to.be.greaterThan(0);
+      expect(expectedIds.length).to.be.lessThan(initialIds.length);
     });
 
     cy.get('[data-cy="intent-button"]').click();
@@ -265,11 +299,21 @@ describe('public browse e2e', () => {
       expect(queryParam(request.url, 'q')).to.equal(token);
       const body = response?.body as NearbySearchResponse;
       const narrowed = [...body.nearby, ...body.online];
-      expect(narrowed.length).to.be.greaterThan(0);
-      expect(narrowed.length).to.be.at.most(initialIds.length);
-      expect(narrowed.every(offer => initialIds.includes(offer.id))).to.equal(true);
+      const narrowedIds = narrowed.map(offer => offer.id).sort((a, b) => a - b);
+      const expectedSortedIds = expectedIds.slice().sort((a, b) => a - b);
+
+      // A backend ignoring q would return the full initial set; require the strict decrease and exact match.
+      expect(narrowedIds).to.deep.equal(expectedSortedIds);
+      expect(narrowedIds.length).to.be.lessThan(initialIds.length);
+      expect(narrowedIds.length).to.be.greaterThan(0);
 
       cy.get('[data-cy="result-card"]').should('have.length', narrowed.length);
+      cy.get('[data-cy="result-card"]').then($cards => {
+        for (const card of [...$cards]) {
+          const cardText = (card.textContent ?? '').toLowerCase();
+          expect(cardText, `card must match the free-text token "${token}"`).to.contain(token.toLowerCase());
+        }
+      });
       cy.get('[data-cy="results-empty"]').should('not.exist');
     });
   });

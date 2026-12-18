@@ -136,7 +136,9 @@ describe('public browse Arabic locale e2e', () => {
           offer => hasArabic(offer.titleAr) && hasArabic(offer.merchantNameAr) && !cardExpectsEnglishBadge(offer),
         );
         if (fullyArabicOffers.length > 0) {
-          cy.contains('[data-cy="result-card"] [data-cy="offer-title"]', (fullyArabicOffers[0].titleAr ?? '').trim()).should('be.visible');
+          const arabicTitle = (fullyArabicOffers[0].titleAr ?? '').trim();
+          cy.contains('[data-cy="result-card"] [data-cy="offer-title"]', arabicTitle).should('be.visible');
+          cy.contains('[data-cy="result-card"]', arabicTitle).find('[data-cy="english-only-badge"]').should('not.exist');
         }
       }
     });
