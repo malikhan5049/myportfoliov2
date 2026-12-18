@@ -1,10 +1,13 @@
 import React from 'react';
+import { useStore } from 'react-redux';
 import { Route, Routes, useParams } from 'react-router';
 
+import type { InjectableStore } from 'app/config/store';
 import { registerTranslations } from 'app/shared/reducers/locale';
 
 import BrowseResults from './components/BrowseResults';
 import OfferDetail from './components/OfferDetail';
+import browseReducer from './store/browse-slice';
 
 import './browse.scss';
 
@@ -22,13 +25,18 @@ export const OfferDetailPage = () => {
   );
 };
 
-const BrowsePage = () => (
-  <div className="browse-page" data-testid="browse-page">
-    <Routes>
-      <Route index element={<BrowseResults />} />
-      <Route path="offers/:id" element={<OfferDetailPage />} />
-    </Routes>
-  </div>
-);
+const BrowsePage = () => {
+  // Use the store provided by the host application, microfrontends must not rely on module singletons.
+  const store = useStore() as InjectableStore;
+  store.injectReducer('browse', browseReducer);
+  return (
+    <div className="browse-page" data-testid="browse-page">
+      <Routes>
+        <Route index element={<BrowseResults />} />
+        <Route path="offers/:id" element={<OfferDetailPage />} />
+      </Routes>
+    </div>
+  );
+};
 
 export default BrowsePage;

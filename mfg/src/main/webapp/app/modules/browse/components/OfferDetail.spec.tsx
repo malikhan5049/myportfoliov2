@@ -101,7 +101,9 @@ const renderDetail = (offerId: number, locale = 'en') => {
     <Provider store={store}>
       <MemoryRouter initialEntries={[`/browse/offers/${offerId}`]}>
         <Routes>
-          <Route path="/browse/offers/:id" element={<OfferDetail offerId={offerId} />} />
+          <Route path="/browse">
+            <Route path="offers/:id" element={<OfferDetail offerId={offerId} />} />
+          </Route>
         </Routes>
       </MemoryRouter>
     </Provider>,

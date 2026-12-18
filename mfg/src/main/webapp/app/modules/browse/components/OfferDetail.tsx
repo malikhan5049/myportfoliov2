@@ -309,7 +309,7 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
   return (
     <section className="browse-offer-detail" data-cy="offer-detail">
       <div className="mb-3">
-        <Link to="/browse" className="browse-offer-detail__back" data-cy="offer-back-link">
+        <Link to=".." className="browse-offer-detail__back" data-cy="offer-back-link">
           {translate('mfgBrowse.detail.back')}
         </Link>
       </div>
