@@ -10,7 +10,8 @@
       "freeTextLabel": "Search offers",
       "placeholder": "e.g. coffee, cinema",
       "apply": "Apply",
-      "clear": "Clear"
+      "clear": "Clear",
+      "close": "Close"
     },
     "location": {
       "setLocation": "Set location",
@@ -25,7 +26,8 @@
       "online": "Online offers",
       "loading": "Loading…",
       "empty": "No offers found",
-      "error": "Could not load offers"
+      "error": "Could not load offers",
+      "retry": "Retry"
     },
     "offer": {
       "distanceMetres": "{{distance}} m",

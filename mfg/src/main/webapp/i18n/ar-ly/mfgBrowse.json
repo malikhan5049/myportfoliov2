@@ -10,7 +10,8 @@
       "freeTextLabel": "ابحث في العروض",
       "placeholder": "مثال: قهوة، سينما",
       "apply": "تطبيق",
-      "clear": "مسح"
+      "clear": "مسح",
+      "close": "إغلاق"
     },
     "location": {
       "setLocation": "تحديد الموقع",
@@ -25,7 +26,8 @@
       "online": "عروض إلكترونية",
       "loading": "جارٍ التحميل…",
       "empty": "لا توجد عروض",
-      "error": "تعذّر تحميل العروض"
+      "error": "تعذّر تحميل العروض",
+      "retry": "إعادة المحاولة"
     },
     "offer": {
       "distanceMetres": "{{distance}} م",

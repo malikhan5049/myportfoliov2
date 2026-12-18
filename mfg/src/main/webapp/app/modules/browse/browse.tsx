@@ -2,13 +2,11 @@ import React from 'react';
 import { Translate } from 'react-jhipster';
 import { Route, Routes } from 'react-router';
 
-export const BrowseResults = () => (
-  <div className="browse-results" data-testid="browse-results">
-    <h1>
-      <Translate contentKey="home.browse.title">Browse offers</Translate>
-    </h1>
-  </div>
-);
+import BrowseResults from './components/BrowseResults';
+
+import './browse.scss';
+
+export { BrowseResults };
 
 export const OfferDetailPage = () => (
   <div className="browse-offer-detail" data-testid="browse-offer-detail">
