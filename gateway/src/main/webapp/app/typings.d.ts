@@ -65,3 +65,8 @@ declare module '@mfg/entities-menu' {
   const _default: () => import('react').React.JSX.Element;
   export default _default;
 }
+
+declare module 'mfg/browse' {
+  const _default: () => import('react').React.JSX.Element;
+  export default _default;
+}

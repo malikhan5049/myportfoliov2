@@ -13,6 +13,12 @@
     "login": {
       "prompt": "Sign in to explore your cards, offers and savings."
     },
+    "browse": {
+      "title": "Browse offers",
+      "detail": {
+        "title": "Offer details"
+      }
+    },
     "question": "If you have any questions on JHipster:",
     "link": {
       "homepage": "JHipster homepage",
