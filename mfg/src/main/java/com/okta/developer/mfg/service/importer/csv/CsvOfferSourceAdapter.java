@@ -1,5 +1,6 @@
 package com.okta.developer.mfg.service.importer.csv;
 
+import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
@@ -9,6 +10,8 @@ import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.OfferDraft;
 import com.okta.developer.mfg.service.importer.SourceAdapter;
 import com.okta.developer.mfg.service.importer.SourceRow;
+import com.okta.developer.mfg.service.importer.SourceUrlPolicy;
+import com.okta.developer.mfg.service.importer.WarningCode;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.RecordComponent;
@@ -22,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import reactor.core.publisher.Flux;
 
 /**
@@ -29,13 +33,28 @@ import reactor.core.publisher.Flux;
  * all its failures rather than stopping at the first, so one run reports the whole row.
  *
  * <p>Enum tokens are matched case-sensitively against the generated enumerations: a lowercase token is an
- * {@code unknown <column> '<value>'} rejection, never a silent fallback. `card_keys` and `days_of_week` are pipe
- * lists; a blank cell becomes {@code null} (or an empty list) so an empty Arabic column cannot turn into text.
+ * {@code unknown <column> '<value>'} rejection, never a silent fallback. Pipe lists are split and trimmed; a blank
+ * cell becomes {@code null} (or an empty list) so an empty Arabic column cannot turn into text.
+ *
+ * <p>{@code dataset_tier} defaults to {@code BACKGROUND} when empty. The strict rules (specific source URL, stated
+ * offer content) reject a {@code CORE} row and only warn on a {@code BACKGROUND} row. The six columns added for
+ * the curated seed contract are optional in the header until the shipped CSV is rewritten.
  */
 public final class CsvOfferSourceAdapter implements SourceAdapter {
 
     private static final Set<String> DAYS_OF_WEEK = Set.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
     private static final String LIST_SEPARATOR = "\\|";
+    private static final Pattern STATED_DISCOUNT = Pattern.compile("(?i)(%|\\boff\\b|discount)");
+
+    /** Columns that are parsed when present but not required in the header yet (the shipped 38-column seed). */
+    private static final Set<String> OPTIONAL_COLUMNS = Set.of(
+        "dataset_tier",
+        "flyer_url",
+        "flyer_pages",
+        "card_issuers",
+        "card_networks",
+        "card_types"
+    );
 
     /**
      * The CSV columns this adapter reads, derived from {@link OfferDraft}'s components rather than written out
@@ -45,6 +64,7 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
     private static final List<String> REQUIRED_COLUMNS = Arrays.stream(OfferDraft.class.getRecordComponents())
         .map(RecordComponent::getName)
         .map(CsvOfferSourceAdapter::snakeCase)
+        .filter(column -> !OPTIONAL_COLUMNS.contains(column))
         .toList();
 
     private final Path offersCsv;
@@ -104,6 +124,7 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
 
     private static SourceRow readRow(CsvRow row) {
         List<String> reasons = new ArrayList<>();
+        List<WarningCode> warnings = new ArrayList<>();
 
         String offerKey = text(row, "offer_key");
         if (offerKey == null) {
@@ -125,6 +146,8 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             reasons.add("title_en is required");
         }
         SourceTier sourceTier = enumValue(SourceTier.class, row, "source_tier", true, reasons);
+        DatasetTier datasetTier = datasetTier(row, reasons);
+        boolean core = datasetTier == DatasetTier.CORE;
 
         URI sourceUrl = null;
         String sourceUrlText = text(row, "source_url");
@@ -135,6 +158,13 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
                 sourceUrl = URI.create(sourceUrlText);
             } catch (IllegalArgumentException e) {
                 reasons.add("'" + sourceUrlText + "' is not a valid url");
+            }
+        }
+        if (sourceUrl != null && !SourceUrlPolicy.isSpecificOfferPage(sourceUrl)) {
+            if (core) {
+                reasons.add("NON_SPECIFIC_SOURCE_URL: source_url must be a specific offer page");
+            } else {
+                warnings.add(WarningCode.NON_SPECIFIC_SOURCE_URL);
             }
         }
 
@@ -154,7 +184,7 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
         if ((latitude != null) != (longitude != null)) {
             reasons.add("latitude and longitude must both be present or both be empty");
         } else if (latitude != null && city == null) {
-            reasons.add("city required when latitude/longitude are present");
+            reasons.add("MISSING_CITY: city required when latitude/longitude are present");
         }
 
         EligibilityKind eligibilityKind = enumValue(EligibilityKind.class, row, "eligibility_kind", false, reasons);
@@ -170,9 +200,23 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             }
         }
 
+        String summaryEn = text(row, "summary_en");
+        BigDecimal priceSar = decimalBigDecimal(text(row, "price_sar"), reasons);
+        BigDecimal originalPriceSar = decimalBigDecimal(text(row, "original_price_sar"), reasons);
+        String flyerUrl = text(row, "flyer_url");
+        Integer flyerPages = integer(text(row, "flyer_pages"), reasons);
+        if (!hasOfferContent(titleEn, summaryEn, priceSar, originalPriceSar, flyerUrl, flyerPages)) {
+            if (core) {
+                reasons.add("NO_OFFER_CONTENT: CORE row needs a stated discount, price or flyer");
+            } else {
+                warnings.add(WarningCode.NO_OFFER_CONTENT);
+            }
+        }
+
         OfferDraft draft = new OfferDraft(
             offerKey,
             sourceTier,
+            datasetTier,
             sourceUrl,
             lastVerifiedAt,
             merchantSlug,
@@ -182,11 +226,13 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             enumValue(OfferChannel.class, row, "channel", true, reasons),
             titleEn,
             text(row, "title_ar"),
-            text(row, "summary_en"),
+            summaryEn,
             text(row, "summary_ar"),
             enumValue(OfferCondition.class, row, "condition", false, reasons),
-            decimalBigDecimal(text(row, "price_sar"), reasons),
-            decimalBigDecimal(text(row, "original_price_sar"), reasons),
+            priceSar,
+            originalPriceSar,
+            flyerUrl,
+            flyerPages,
             city,
             text(row, "address_en"),
             text(row, "address_ar"),
@@ -198,6 +244,9 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             text(row, "deep_link"),
             eligibilityKind,
             list(row, "card_keys"),
+            list(row, "card_issuers"),
+            list(row, "card_networks"),
+            list(row, "card_types"),
             programmeKey,
             text(row, "eligibility_text_en"),
             text(row, "eligibility_text_ar"),
@@ -212,9 +261,44 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
         );
 
         if (reasons.isEmpty()) {
-            return new SourceRow.Valid(row.rowNumber(), draft);
+            return new SourceRow.Valid(row.rowNumber(), draft, warnings);
         }
         return new SourceRow.Rejected(row.rowNumber(), offerKey, sourceTier, reasons);
+    }
+
+    private static DatasetTier datasetTier(CsvRow row, List<String> reasons) {
+        String value = text(row, "dataset_tier");
+        if (value == null) {
+            return DatasetTier.BACKGROUND;
+        }
+        try {
+            return DatasetTier.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            reasons.add("unknown dataset_tier '" + value + "'");
+            return null;
+        }
+    }
+
+    private static boolean hasOfferContent(
+        String titleEn,
+        String summaryEn,
+        BigDecimal priceSar,
+        BigDecimal originalPriceSar,
+        String flyerUrl,
+        Integer flyerPages
+    ) {
+        return (
+            priceSar != null ||
+            originalPriceSar != null ||
+            flyerUrl != null ||
+            flyerPages != null ||
+            statesDiscount(titleEn) ||
+            statesDiscount(summaryEn)
+        );
+    }
+
+    private static boolean statesDiscount(String value) {
+        return value != null && STATED_DISCOUNT.matcher(value).find();
     }
 
     private static String text(CsvRow row, String column) {
@@ -293,6 +377,18 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             return Double.valueOf(value);
         } catch (NumberFormatException e) {
             reasons.add("'" + value + "' is not a valid decimal");
+            return null;
+        }
+    }
+
+    private static Integer integer(String value, List<String> reasons) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(value);
+        } catch (NumberFormatException e) {
+            reasons.add("'" + value + "' is not a valid integer");
             return null;
         }
     }

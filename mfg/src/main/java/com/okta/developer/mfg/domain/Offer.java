@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
@@ -79,6 +80,10 @@ public class Offer implements Serializable {
     @NotNull
     @Column("source_tier")
     private SourceTier sourceTier;
+
+    @NotNull
+    @Column("dataset_tier")
+    private DatasetTier datasetTier = DatasetTier.BACKGROUND;
 
     @NotNull
     @Column("source_url")
@@ -325,6 +330,19 @@ public class Offer implements Serializable {
 
     public void setSourceTier(SourceTier sourceTier) {
         this.sourceTier = sourceTier;
+    }
+
+    public DatasetTier getDatasetTier() {
+        return this.datasetTier;
+    }
+
+    public Offer datasetTier(DatasetTier datasetTier) {
+        this.setDatasetTier(datasetTier);
+        return this;
+    }
+
+    public void setDatasetTier(DatasetTier datasetTier) {
+        this.datasetTier = datasetTier;
     }
 
     public String getSourceUrl() {
@@ -611,6 +629,7 @@ public class Offer implements Serializable {
             ", externalId='" + getExternalId() + "'" +
             ", status='" + getStatus() + "'" +
             ", sourceTier='" + getSourceTier() + "'" +
+            ", datasetTier='" + getDatasetTier() + "'" +
             ", sourceUrl='" + getSourceUrl() + "'" +
             ", lastVerifiedAt='" + getLastVerifiedAt() + "'" +
             ", confidence='" + getConfidence() + "'" +

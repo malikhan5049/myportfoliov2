@@ -1,5 +1,6 @@
 package com.okta.developer.mfg.service.importer;
 
+import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
@@ -15,12 +16,11 @@ import java.util.List;
 /**
  * One validated offer row, typed, in `offers.csv` column order. An empty cell becomes {@code null} (or an empty
  * list) rather than {@code ""}, so an absent Arabic column cannot masquerade as a translation.
- *
- * <p>`offers.csv` carries no `flyer_url`, `flyer_pages` or `currency` column, so the draft has none of them.
  */
 public record OfferDraft(
     String offerKey,
     SourceTier sourceTier,
+    DatasetTier datasetTier,
     URI sourceUrl,
     LocalDate lastVerifiedAt,
     String merchantSlug,
@@ -35,6 +35,8 @@ public record OfferDraft(
     OfferCondition condition,
     BigDecimal priceSar,
     BigDecimal originalPriceSar,
+    String flyerUrl,
+    Integer flyerPages,
     String city,
     String addressEn,
     String addressAr,
@@ -46,6 +48,9 @@ public record OfferDraft(
     String deepLink,
     EligibilityKind eligibilityKind,
     List<String> cardKeys,
+    List<String> cardIssuers,
+    List<String> cardNetworks,
+    List<String> cardTypes,
     String programmeKey,
     String eligibilityTextEn,
     String eligibilityTextAr,

@@ -6,10 +6,17 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.r2dbc.core.DatabaseClient;
 
@@ -28,14 +35,127 @@ class OfferImportServiceIT {
     @Autowired
     TestDataCleaner cleaner;
 
+    @TempDir
+    Path dir;
+
     private long count(String table, String where) {
         return db.sql("SELECT count(*) FROM " + table + " WHERE " + where).map((r, md) -> r.get(0, Long.class)).one().block();
     }
 
-    // The container is shared by every IT in the run, so counts are scoped to the seed key prefixes
-    // and never to the whole table: a probe row from another class must not change these numbers.
+    private long countByKey(String sql, String key) {
+        return db.sql(sql).bind("key", key).map((r, md) -> r.get(0, Long.class)).one().block();
+    }
+
+    private String stringByKey(String sql, String key) {
+        return db.sql(sql).bind("key", key).map((r, md) -> r.get(0, String.class)).one().block();
+    }
+
+    private Integer intByKey(String sql, String key) {
+        return db.sql(sql).bind("key", key).map((r, md) -> r.get(0, Integer.class)).one().block();
+    }
+
     private static final String SEED_OFFERS = "offer_key LIKE 'seed-%' OR offer_key LIKE 'entertainer-ksa-%'";
     private static final String SEED_CHILDREN = "offer_id IN (SELECT id FROM offer WHERE " + SEED_OFFERS + ")";
+
+    private static final List<String> COLUMNS = List.of(
+        "offer_key",
+        "source_tier",
+        "dataset_tier",
+        "source_url",
+        "last_verified_at",
+        "merchant_slug",
+        "merchant_name_en",
+        "merchant_name_ar",
+        "category",
+        "channel",
+        "title_en",
+        "title_ar",
+        "summary_en",
+        "summary_ar",
+        "condition",
+        "price_sar",
+        "original_price_sar",
+        "flyer_url",
+        "flyer_pages",
+        "city",
+        "address_en",
+        "address_ar",
+        "latitude",
+        "longitude",
+        "phone",
+        "website",
+        "app_url",
+        "deep_link",
+        "eligibility_kind",
+        "card_keys",
+        "card_issuers",
+        "card_networks",
+        "card_types",
+        "programme_key",
+        "eligibility_text_en",
+        "eligibility_text_ar",
+        "valid_from",
+        "valid_to",
+        "days_of_week",
+        "start_time",
+        "end_time",
+        "timezone",
+        "confidence",
+        "notes"
+    );
+
+    private static final String HEADER = String.join(",", COLUMNS) + "\n";
+
+    private static CsvRowBuilder row(String offerKey) {
+        return new CsvRowBuilder(offerKey);
+    }
+
+    private static final class CsvRowBuilder {
+
+        private final Map<String, String> cells = new LinkedHashMap<>();
+
+        CsvRowBuilder(String offerKey) {
+            cells.put("offer_key", offerKey);
+            cells.put("source_tier", "SEED");
+            cells.put("source_url", "https://example.test/offers/" + offerKey);
+            cells.put("last_verified_at", "2026-12-13");
+            cells.put("merchant_slug", "equal-cafe");
+            cells.put("merchant_name_en", "Equal Cafe");
+            cells.put("category", "DINING");
+            cells.put("channel", "IN_STORE");
+            cells.put("title_en", "25% off breakfast");
+            cells.put("condition", "SERVICE");
+            cells.put("eligibility_kind", "NONE");
+            cells.put("confidence", "MEDIUM");
+        }
+
+        CsvRowBuilder with(String column, String value) {
+            cells.put(column, value);
+            return this;
+        }
+
+        String toCsv() {
+            List<String> out = new ArrayList<>(COLUMNS.size());
+            for (String column : COLUMNS) {
+                String value = cells.getOrDefault(column, "");
+                if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
+                    value = "\"" + value.replace("\"", "\"\"") + "\"";
+                }
+                out.add(value);
+            }
+            return String.join(",", out) + "\n";
+        }
+    }
+
+    private ImportReport importRows(String fileName, CsvRowBuilder... rows) throws Exception {
+        Path file = dir.resolve(fileName);
+        StringBuilder content = new StringBuilder(HEADER);
+        for (CsvRowBuilder row : rows) {
+            content.append(row.toCsv());
+        }
+        Files.writeString(file, content.toString(), StandardCharsets.UTF_8);
+        return offers.importOffers(new CsvOfferSourceAdapter(file)).block();
+    }
 
     @BeforeEach
     void importRegistry() {
@@ -61,11 +181,18 @@ class OfferImportServiceIT {
         assertThat(first.updated()).isZero();
         assertThat(first.rejected()).isEqualTo(1);
         assertThat(first.rejections()).singleElement()
-            .satisfies(r -> assertThat(r.offerKey()).isEqualTo("entertainer-ksa-princes-coffee-1"));
+            .satisfies(r -> {
+                assertThat(r.offerKey()).isEqualTo("entertainer-ksa-princes-coffee-1");
+                assertThat(r.reasons()).containsExactly("MISSING_CITY: city required when latitude/longitude are present");
+            });
         assertThat(first.withdrawnByTier()).isEmpty();
+        // Seed rows carry no dataset_tier column, so all 55 valid rows are BACKGROUND and the adapter now emits
+        // the CORE-style URL/content defects as warnings over that 38-column file.
         assertThat(first.warnings()).containsEntry(WarningCode.MISSING_ARABIC, 55)
-            .containsEntry(WarningCode.CARD_WITHOUT_CARD_KEYS, 41);
-        assertThat(first.warnings().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(96);
+            .containsEntry(WarningCode.CARD_WITHOUT_CARD_KEYS, 41)
+            .containsEntry(WarningCode.NON_SPECIFIC_SOURCE_URL, 23)
+            .containsEntry(WarningCode.NO_OFFER_CONTENT, 14);
+        assertThat(first.warnings().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(133);
 
         assertThat(count("offer", SEED_OFFERS)).isEqualTo(55);
         assertThat(count("offer_window", SEED_CHILDREN)).isEqualTo(41);
@@ -129,5 +256,178 @@ class OfferImportServiceIT {
                 List.of("duplicate (source_tier, offer_key) in this run"),
                 List.of("card key 'no-such-card' is not in card-products.csv")
             );
+    }
+
+    @Test
+    void core_row_with_an_unknown_card_key_is_rejected() throws Exception {
+        ImportReport report = importRows(
+            "core-unknown-card.csv",
+            row("core-unknown-card-probe")
+                .with("dataset_tier", "CORE")
+                .with("eligibility_kind", "CARD")
+                .with("card_keys", "no-such-card")
+        );
+        assertThat(report.created()).isZero();
+        assertThat(report.rejected()).isEqualTo(1);
+        assertThat(report.rejections())
+            .singleElement()
+            .satisfies(r -> {
+                assertThat(r.offerKey()).isEqualTo("core-unknown-card-probe");
+                assertThat(r.reasons()).containsExactly("card key 'no-such-card' is not in card-products.csv");
+            });
+        assertThat(countByKey("SELECT count(*) FROM offer WHERE offer_key = :key", "core-unknown-card-probe")).isZero();
+    }
+
+    @Test
+    void core_row_with_an_unknown_programme_key_is_rejected() throws Exception {
+        ImportReport report = importRows(
+            "core-unknown-programme.csv",
+            row("core-unknown-programme-probe")
+                .with("dataset_tier", "CORE")
+                .with("eligibility_kind", "PROGRAMME")
+                .with("programme_key", "no-such-programme")
+                .with("eligibility_text_en", "Members only")
+        );
+        assertThat(report.created()).isZero();
+        assertThat(report.rejected()).isEqualTo(1);
+        assertThat(report.rejections())
+            .singleElement()
+            .satisfies(r -> {
+                assertThat(r.offerKey()).isEqualTo("core-unknown-programme-probe");
+                assertThat(r.reasons()).containsExactly("programme key 'no-such-programme' is not in membership-programmes.csv");
+            });
+        assertThat(countByKey("SELECT count(*) FROM offer WHERE offer_key = :key", "core-unknown-programme-probe")).isZero();
+    }
+
+    @Test
+    void background_row_with_an_unknown_card_key_imports_text_only_with_a_warning() throws Exception {
+        ImportReport report = importRows(
+            "background-unknown-card.csv",
+            row("background-unknown-card-probe")
+                .with("dataset_tier", "BACKGROUND")
+                .with("eligibility_kind", "CARD")
+                .with("card_keys", "no-such-card")
+        );
+        assertThat(report.created()).isEqualTo(1);
+        assertThat(report.rejected()).isZero();
+        assertThat(report.warnings()).containsEntry(WarningCode.UNKNOWN_CARD_KEY, 1);
+        assertThat(countByKey("SELECT count(*) FROM offer WHERE offer_key = :key", "background-unknown-card-probe")).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key) " +
+                    "AND kind = 'CARD' AND card_product_id IS NULL AND programme_id IS NULL",
+                "background-unknown-card-probe"
+            )
+        ).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key) " +
+                    "AND card_product_id IS NOT NULL",
+                "background-unknown-card-probe"
+            )
+        ).isZero();
+    }
+
+    @Test
+    void background_row_with_an_unknown_programme_key_imports_with_a_null_programme_and_a_warning() throws Exception {
+        ImportReport report = importRows(
+            "background-unknown-programme.csv",
+            row("background-unknown-programme-probe")
+                .with("dataset_tier", "BACKGROUND")
+                .with("eligibility_kind", "PROGRAMME")
+                .with("programme_key", "no-such-programme")
+                .with("eligibility_text_en", "Members only")
+        );
+        assertThat(report.created()).isEqualTo(1);
+        assertThat(report.rejected()).isZero();
+        assertThat(report.warnings()).containsEntry(WarningCode.UNKNOWN_PROGRAMME_KEY, 1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key) " +
+                    "AND kind = 'PROGRAMME' AND programme_id IS NULL AND text_en = 'Members only'",
+                "background-unknown-programme-probe"
+            )
+        ).isEqualTo(1);
+    }
+
+    @Test
+    void core_row_persists_dataset_tier_flyer_and_scope_columns() throws Exception {
+        ImportReport report = importRows(
+            "core-scope.csv",
+            row("core-scope-probe")
+                .with("dataset_tier", "CORE")
+                .with("flyer_url", "https://bank.example/flyers/coffee.pdf")
+                .with("flyer_pages", "8")
+                .with("eligibility_kind", "CARD")
+                .with("card_issuers", " Saudi National Bank | Al Rajhi Bank ")
+                .with("card_networks", "Mada|Mastercard")
+                .with("card_types", "credit | debit")
+                .with("eligibility_text_en", "Eligible bank cards")
+        );
+        assertThat(report.created()).isEqualTo(1);
+        assertThat(report.rejected()).isZero();
+        assertThat(stringByKey("SELECT dataset_tier FROM offer WHERE offer_key = :key", "core-scope-probe")).isEqualTo("CORE");
+        assertThat(stringByKey("SELECT flyer_url FROM offer WHERE offer_key = :key", "core-scope-probe")).isEqualTo(
+            "https://bank.example/flyers/coffee.pdf"
+        );
+        assertThat(intByKey("SELECT flyer_pages FROM offer WHERE offer_key = :key", "core-scope-probe")).isEqualTo(8);
+        assertThat(
+            stringByKey(
+                "SELECT card_issuer FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key)",
+                "core-scope-probe"
+            )
+        ).isEqualTo("Saudi National Bank|Al Rajhi Bank");
+        assertThat(
+            stringByKey(
+                "SELECT card_network FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key)",
+                "core-scope-probe"
+            )
+        ).isEqualTo("Mada|Mastercard");
+        assertThat(
+            stringByKey(
+                "SELECT card_type FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key)",
+                "core-scope-probe"
+            )
+        ).isEqualTo("credit|debit");
+    }
+
+    @Test
+    void empty_dataset_tier_persists_the_background_default() throws Exception {
+        ImportReport report = importRows("background-default.csv", row("background-default-probe"));
+        assertThat(report.created()).isEqualTo(1);
+        assertThat(report.rejected()).isZero();
+        assertThat(stringByKey("SELECT dataset_tier FROM offer WHERE offer_key = :key", "background-default-probe")).isEqualTo(
+            "BACKGROUND"
+        );
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key) " +
+                    "AND card_issuer IS NULL AND card_network IS NULL AND card_type IS NULL",
+                "background-default-probe"
+            )
+        ).isEqualTo(1);
+    }
+
+    @Test
+    void background_row_with_core_style_url_and_content_violations_persists_with_warnings() throws Exception {
+        ImportReport report = importRows(
+            "background-violations.csv",
+            row("background-violations-probe")
+                .with("source_url", "https://bank.example/offers/")
+                .with("title_en", "Regular menu prices")
+                .with("summary_en", "See cafe for details")
+        );
+        assertThat(report.created()).isEqualTo(1);
+        assertThat(report.rejected()).isZero();
+        assertThat(report.warnings())
+            .containsEntry(WarningCode.NON_SPECIFIC_SOURCE_URL, 1)
+            .containsEntry(WarningCode.NO_OFFER_CONTENT, 1);
+        assertThat(countByKey("SELECT count(*) FROM offer WHERE offer_key = :key", "background-violations-probe")).isEqualTo(1);
+        assertThat(stringByKey("SELECT dataset_tier FROM offer WHERE offer_key = :key", "background-violations-probe")).isEqualTo(
+            "BACKGROUND"
+        );
+        assertThat(stringByKey("SELECT source_url FROM offer WHERE offer_key = :key", "background-violations-probe")).isEqualTo(
+            "https://bank.example/offers/"
+        );
     }
 }
