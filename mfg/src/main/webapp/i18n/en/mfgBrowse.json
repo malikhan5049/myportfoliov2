@@ -82,7 +82,9 @@
         "cardType": "Card type: {{cardType}}",
         "cardProduct": "Card: {{cardProduct}}",
         "programme": "Programme: {{programme}}"
-      }
+      },
+      "eligibilityOr": " or ",
+      "separator": " · "
     }
   }
 }

@@ -19,31 +19,42 @@ const clean = (value?: string | null): string => (typeof value === 'string' ? va
 
 const t = (key: string, params?: Record<string, unknown>): string => translate(key, params) as string;
 
+/** Splits a pipe-delimited D22 scope list (`A|B`) into trimmed, non-blank alternatives. */
+const splitPipeList = (value?: string | null): string[] =>
+  clean(value)
+    .split('|')
+    .map(part => part.trim())
+    .filter(part => part.length > 0);
+
+const formatOrList = (values: string[]): string => values.join(t('mfgBrowse.detail.eligibilityOr'));
+
 export const EligibilityRuleLine = ({ rule, locale }: EligibilityRuleLineProps) => {
   const kindKey = KIND_KEYS[rule.kind];
   const localized = displayLocalized(rule.textEn, rule.textAr, locale);
 
   const scopeFields: string[] = [];
-  const cardProductName = clean(rule.cardProductNameEn);
+  const cardProductName = formatOrList(splitPipeList(rule.cardProductNameEn));
   if (cardProductName) {
     scopeFields.push(t('mfgBrowse.detail.eligibilityFields.cardProduct', { cardProduct: cardProductName }));
   }
-  const cardIssuer = clean(rule.cardIssuer);
+  const cardIssuer = formatOrList(splitPipeList(rule.cardIssuer));
   if (cardIssuer) {
     scopeFields.push(t('mfgBrowse.detail.eligibilityFields.issuer', { issuer: cardIssuer }));
   }
-  const cardNetwork = clean(rule.cardNetwork);
+  const cardNetwork = formatOrList(splitPipeList(rule.cardNetwork));
   if (cardNetwork) {
     scopeFields.push(t('mfgBrowse.detail.eligibilityFields.network', { network: cardNetwork }));
   }
-  const cardType = clean(rule.cardType);
+  const cardType = formatOrList(splitPipeList(rule.cardType));
   if (cardType) {
     scopeFields.push(t('mfgBrowse.detail.eligibilityFields.cardType', { cardType }));
   }
-  const programmeName = clean(rule.programmeName);
+  const programmeName = formatOrList(splitPipeList(rule.programmeName));
   if (programmeName) {
     scopeFields.push(t('mfgBrowse.detail.eligibilityFields.programme', { programme: programmeName }));
   }
+
+  const scopeText = scopeFields.join(t('mfgBrowse.detail.separator'));
 
   return (
     <li className="browse-eligibility-rule mb-2" data-cy="eligibility-rule">
@@ -53,9 +64,9 @@ export const EligibilityRuleLine = ({ rule, locale }: EligibilityRuleLineProps) 
             {translate(kindKey)}
           </span>
         ) : null}
-        {scopeFields.length > 0 ? (
+        {scopeText ? (
           <span className="small browse-eligibility-rule__scope" data-cy="eligibility-scope">
-            {scopeFields.join(' · ')}
+            {scopeText}
           </span>
         ) : null}
         {localized.text && localized.englishOnlyBadge ? (

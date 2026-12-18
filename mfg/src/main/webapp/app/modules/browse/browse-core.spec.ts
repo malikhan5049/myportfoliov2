@@ -216,6 +216,7 @@ describe('browse slice', () => {
       loading: false,
       error: null,
       detail: null,
+      detailNotFound: false,
     });
     expect(selectNearby(store.getState() as TestState)).toEqual([]);
     expect(selectOnline(store.getState() as TestState)).toEqual([]);

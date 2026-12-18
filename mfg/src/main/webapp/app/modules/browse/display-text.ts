@@ -85,7 +85,7 @@ export const formatWindow = (win: OfferWindowView, t: TranslateFn): string => {
     parts.push(t('mfgBrowse.detail.windowTimezone', { timezone }));
   }
 
-  return parts.join(' · ');
+  return parts.join(t('mfgBrowse.detail.separator'));
 };
 
 export default displayLocalized;

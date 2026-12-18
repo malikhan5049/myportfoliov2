@@ -215,6 +215,35 @@ describe('OfferDetail', () => {
     await waitFor(() => expect(byCy('offer-not-found')).toBeTruthy());
     expect(byCy('offer-not-found').textContent).toContain(translate('mfgBrowse.detail.notFound'));
     expect(byCy('offer-detail')).toBeTruthy();
+    expect(document.querySelector('[data-cy="offer-error"]')).toBeNull();
+  });
+
+  it('uses_http_status_for_not_found_even_when_message_has_no_404_text', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(Object.assign(new Error('gone'), { response: { status: 404 } }));
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-not-found')).toBeTruthy());
+    expect(document.querySelector('[data-cy="offer-error"]')).toBeNull();
+  });
+
+  it('does_not_classify_an_error_as_not_found_from_message_text_alone', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(new Error('upstream error 404 in body'));
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-error')).toBeTruthy());
+    expect(document.querySelector('[data-cy="offer-not-found"]')).toBeNull();
+  });
+
+  it('renders_not_found_for_an_invalid_offer_id_without_requesting', () => {
+    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+
+    renderDetail(Number.NaN);
+
+    expect(byCy('offer-not-found').textContent).toContain(translate('mfgBrowse.detail.notFound'));
+    expect(document.querySelector('[data-cy="offer-loading"]')).toBeNull();
+    expect(getSpy).not.toHaveBeenCalled();
   });
 
   it('shows_loading_state_with_aria_live', () => {
@@ -295,6 +324,37 @@ describe('OfferDetail', () => {
     await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
     expect(byCy('offer-title').textContent).toBe('عرض القهوة');
     expect(document.querySelector('[data-cy="english-only-badge"]')).toBeNull();
+  });
+
+  it('renders_pipe_list_scope_fields_as_translated_or_alternatives_without_raw_pipes', async () => {
+    const detail = makeDetail({
+      eligibility: [
+        {
+          id: 1,
+          kind: 'CARD',
+          cardIssuer: 'Al Rajhi Bank|SNB',
+          cardNetwork: 'Mastercard|Visa',
+          cardType: 'CREDIT|DEBIT',
+          cardProductNameEn: 'Platinum|Gold',
+          textEn: 'Eligible card required',
+          textAr: 'بطاقة مؤهلة مطلوبة',
+        },
+      ],
+    });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42);
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+
+    const eligibilityText = byCy('offer-eligibility').textContent ?? '';
+    const or = translate('mfgBrowse.detail.eligibilityOr');
+    expect(or.trim().length).toBeGreaterThan(0);
+    expect(eligibilityText).toContain(`Mastercard${or}Visa`);
+    expect(eligibilityText).toContain(`Al Rajhi Bank${or}SNB`);
+    expect(eligibilityText).toContain(`CREDIT${or}DEBIT`);
+    expect(eligibilityText).toContain(`Platinum${or}Gold`);
+    expect(eligibilityText).not.toContain('|');
+    expect(byCy('offer-detail').textContent ?? '').not.toContain('|');
   });
 
   it('never_claims_full_bilingual_support', async () => {

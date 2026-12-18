@@ -6,7 +6,7 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 
 import type { OfferDetail as OfferDetailModel } from '../api/types';
 import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
-import { loadOfferDetail } from '../store/browse-slice';
+import { loadOfferDetail, selectDetailNotFound } from '../store/browse-slice';
 import EligibilityRuleLine from './EligibilityRuleLine';
 
 export interface OfferDetailProps {
@@ -37,8 +37,6 @@ const EnglishOnlyBadge = () => (
     {translate('mfgBrowse.englishOnly')}
   </span>
 );
-
-const isNotFoundError = (error: string | null): boolean => (error ? /404|not found/i.test(error) : false);
 
 interface SectionProps {
   offer: OfferDetailModel;
@@ -283,11 +281,14 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
   const detail = useAppSelector(state => state.browse.detail);
   const loading = useAppSelector(state => state.browse.loading);
   const error = useAppSelector(state => state.browse.error);
+  const detailNotFound = useAppSelector(selectDetailNotFound);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  const validOfferId = Number.isFinite(offerId) && offerId > 0;
+
   useEffect(() => {
-    if (Number.isFinite(offerId)) {
+    if (Number.isFinite(offerId) && offerId > 0) {
       dispatch(loadOfferDetail(offerId));
     }
   }, [dispatch, offerId]);
@@ -299,9 +300,11 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
     }
   }, [loadedDetail]);
 
-  const notFound = isNotFoundError(error);
-  const showLoading = loading || (!detail && !error);
-  const showDetail = !loading && !error && Boolean(detail);
+  const notFound = !validOfferId || detailNotFound;
+  const showLoading = validOfferId && (loading || (!detail && !error));
+  const showNotFound = !showLoading && notFound;
+  const showError = !showLoading && !notFound && Boolean(error);
+  const showDetail = validOfferId && !loading && !error && Boolean(detail);
 
   return (
     <section className="browse-offer-detail" data-cy="offer-detail">
@@ -317,16 +320,16 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
         </div>
       ) : null}
 
-      {!loading && error ? (
-        notFound ? (
-          <div className="browse-offer-detail__not-found" role="status" aria-live="polite" data-cy="offer-not-found">
-            {translate('mfgBrowse.detail.notFound')}
-          </div>
-        ) : (
-          <div className="alert alert-danger" role="alert" aria-live="assertive" data-cy="offer-error">
-            {translate('mfgBrowse.detail.loadError')}
-          </div>
-        )
+      {showNotFound ? (
+        <div className="browse-offer-detail__not-found" role="status" aria-live="polite" data-cy="offer-not-found">
+          {translate('mfgBrowse.detail.notFound')}
+        </div>
+      ) : null}
+
+      {showError ? (
+        <div className="alert alert-danger" role="alert" aria-live="assertive" data-cy="offer-error">
+          {translate('mfgBrowse.detail.loadError')}
+        </div>
       ) : null}
 
       {showDetail && detail ? <OfferDetailContent offer={detail} locale={locale} headingRef={headingRef} /> : null}

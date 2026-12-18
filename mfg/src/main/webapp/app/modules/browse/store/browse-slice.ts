@@ -17,6 +17,12 @@ export interface BrowseState {
   loading: boolean;
   error: string | null;
   detail: OfferDetail | null;
+  detailNotFound: boolean;
+}
+
+export interface OfferDetailRejection {
+  message: string;
+  status?: number;
 }
 
 export interface LoadNearbyOverrides {
@@ -67,6 +73,7 @@ const initialState: BrowseState = {
   loading: false,
   error: null,
   detail: null,
+  detailNotFound: false,
 };
 
 export const loadNearby = createAsyncThunk<NearbySearchResponse, LoadNearbyOverrides | undefined, { state: BrowseRootState }>(
@@ -91,9 +98,19 @@ export const loadNearby = createAsyncThunk<NearbySearchResponse, LoadNearbyOverr
   },
 );
 
-export const loadOfferDetail = createAsyncThunk<OfferDetail, number, { state: BrowseRootState }>(
+export const loadOfferDetail = createAsyncThunk<OfferDetail, number, { state: BrowseRootState; rejectValue: OfferDetailRejection }>(
   'browse/loadOfferDetail',
-  async (id: number) => fetchOfferDetail(id),
+  async (id: number, { rejectWithValue }) => {
+    try {
+      return await fetchOfferDetail(id);
+    } catch (error) {
+      const errorWithResponse = error as { message?: string; response?: { status?: number }; status?: number };
+      return rejectWithValue({
+        message: errorWithResponse?.message ?? 'Request failed',
+        status: errorWithResponse?.response?.status ?? errorWithResponse?.status,
+      });
+    }
+  },
 );
 
 const browseSlice = createSlice({
@@ -151,16 +168,19 @@ const browseSlice = createSlice({
         state.loading = true;
         state.error = null;
         state.detail = null;
+        state.detailNotFound = false;
       })
       .addCase(loadOfferDetail.fulfilled, (state, action) => {
         state.loading = false;
         state.error = null;
         state.detail = action.payload;
+        state.detailNotFound = false;
       })
       .addCase(loadOfferDetail.rejected, (state, action) => {
         state.loading = false;
         state.detail = null;
-        state.error = action.error.message ?? 'Request failed';
+        state.error = action.payload?.message ?? action.error.message ?? 'Request failed';
+        state.detailNotFound = action.payload?.status === 404;
       });
   },
 });
@@ -170,5 +190,6 @@ export const { setCity, setGeolocationCoords, toggleChip, setQueryText, clearInt
 export const selectNearby = (state: BrowseRootState): OfferSummary[] => state.browse.nearby;
 export const selectOnline = (state: BrowseRootState): OfferSummary[] => state.browse.online;
 export const selectShowSetLocationLabel = (state: BrowseRootState): boolean => state.browse.locationSource === 'default';
+export const selectDetailNotFound = (state: BrowseRootState): boolean => state.browse.detailNotFound;
 
 export default browseSlice.reducer;

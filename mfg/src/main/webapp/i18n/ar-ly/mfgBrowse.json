@@ -82,7 +82,9 @@
         "cardType": "نوع البطاقة: {{cardType}}",
         "cardProduct": "البطاقة: {{cardProduct}}",
         "programme": "البرنامج: {{programme}}"
-      }
+      },
+      "eligibilityOr": " أو ",
+      "separator": " · "
     }
   }
 }

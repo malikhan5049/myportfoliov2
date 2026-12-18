@@ -26,6 +26,19 @@ const renderBrowseAt = (path: string) => {
   );
 };
 
+const routeDetail = {
+  id: 42,
+  offerKey: 'offer-42',
+  titleEn: 'Route offer',
+  titleAr: null,
+  category: 'DINING',
+  channel: 'ONLINE',
+  sourceUrl: 'https://example.test/offer-42',
+  lastVerifiedAt: '2026-12-18T00:00:00Z',
+  eligibility: [],
+  windows: [],
+};
+
 describe('BrowsePage', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -49,9 +62,23 @@ describe('BrowsePage', () => {
     await waitFor(() => expect(axios.get).toHaveBeenCalled());
   });
 
-  it('renders the offer detail shell at /browse/offers/:id without authentication', () => {
+  it('renders the offer detail shell at /browse/offers/:id without authentication', async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: routeDetail } as never);
+
     renderBrowseAt('/browse/offers/42');
+
     expect(screen.getByTestId('browse-page')).toBeTruthy();
     expect(screen.getByTestId('browse-offer-detail')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Route offer')).toBeTruthy());
+    expect(axios.get).toHaveBeenCalledWith('/services/mfg/api/public/offers/42');
+  });
+
+  it('renders not-found for a non-numeric offer id without an endless loader', () => {
+    renderBrowseAt('/browse/offers/abc');
+
+    expect(screen.getByTestId('browse-page')).toBeTruthy();
+    expect(document.querySelector('[data-cy="offer-not-found"]')).not.toBeNull();
+    expect(document.querySelector('[data-cy="offer-loading"]')).toBeNull();
+    expect(axios.get).not.toHaveBeenCalled();
   });
 });
