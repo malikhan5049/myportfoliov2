@@ -131,10 +131,10 @@ class CsvOfferSourceAdapterTest {
     }
 
     @Test
-    void reads_the_shipped_file_into_55_valid_and_one_rejected_row() {
+    void reads_the_shipped_file_into_63_valid_and_one_rejected_row() {
         List<SourceRow> rows = new CsvOfferSourceAdapter(SeedPaths.DIR.resolve("offers.csv")).fetch().collectList().block();
-        assertThat(rows).hasSize(56);
-        assertThat(rows.stream().filter(r -> r instanceof SourceRow.Valid).count()).isEqualTo(55);
+        assertThat(rows).hasSize(64);
+        assertThat(rows.stream().filter(r -> r instanceof SourceRow.Valid).count()).isEqualTo(63);
         SourceRow.Rejected rejected = (SourceRow.Rejected) rows
             .stream()
             .filter(r -> r instanceof SourceRow.Rejected)
@@ -144,7 +144,9 @@ class CsvOfferSourceAdapterTest {
         assertThat(rejected.reasons()).containsExactly("MISSING_CITY: city required when latitude/longitude are present");
 
         List<SourceRow.Valid> valid = rows.stream().filter(r -> r instanceof SourceRow.Valid).map(r -> (SourceRow.Valid) r).toList();
-        assertThat(valid).allSatisfy(row -> assertThat(row.draft().datasetTier()).isEqualTo(DatasetTier.BACKGROUND));
+        // Curated 2026-12-18 seed: 15 CORE rows (Riyadh/Khobar) and 48 BACKGROUND calibration rows.
+        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.CORE).count()).isEqualTo(15);
+        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.BACKGROUND).count()).isEqualTo(48);
         assertThat(valid.stream().filter(row -> row.warnings().contains(WarningCode.NON_SPECIFIC_SOURCE_URL)).count()).isGreaterThan(0);
     }
 
@@ -343,5 +345,20 @@ class CsvOfferSourceAdapterTest {
             .with("flyer_url", "https://bank.example/flyers/breakfast.pdf")
             .toCsv();
         assertThat(rowsOf(flyered).getFirst()).isInstanceOf(SourceRow.Valid.class);
+    }
+
+    @Test
+    void core_row_with_bogo_or_half_price_wording_has_offer_content() throws Exception {
+        List<String> statements = List.of(
+            "BUY 1 GET 1 FREE — Main Menu Item",
+            "Buy one get one free on large pizza",
+            "BOGO dessert",
+            "Half-price breakfast",
+            "خصم 20% على القائمة"
+        );
+        for (String statement : statements) {
+            String row = goodRow().with("dataset_tier", "CORE").with("title_en", statement).with("summary_en", "Terms apply").toCsv();
+            assertThat(rowsOf(row).getFirst()).as("statement '%s'", statement).isInstanceOf(SourceRow.Valid.class);
+        }
     }
 }

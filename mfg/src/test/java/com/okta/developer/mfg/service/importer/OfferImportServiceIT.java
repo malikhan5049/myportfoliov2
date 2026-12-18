@@ -176,8 +176,8 @@ class OfferImportServiceIT {
     @Test
     void imports_the_real_file_then_updates_it_without_creating_duplicates() {
         ImportReport first = offers.importOffers(new CsvOfferSourceAdapter(SeedPaths.DIR.resolve("offers.csv"))).block();
-        assertThat(first.rowsRead()).isEqualTo(56);
-        assertThat(first.created()).isEqualTo(55);
+        assertThat(first.rowsRead()).isEqualTo(64);
+        assertThat(first.created()).isEqualTo(63);
         assertThat(first.updated()).isZero();
         assertThat(first.rejected()).isEqualTo(1);
         assertThat(first.rejections()).singleElement()
@@ -186,24 +186,24 @@ class OfferImportServiceIT {
                 assertThat(r.reasons()).containsExactly("MISSING_CITY: city required when latitude/longitude are present");
             });
         assertThat(first.withdrawnByTier()).isEmpty();
-        // Seed rows carry no dataset_tier column, so all 55 valid rows are BACKGROUND and the adapter now emits
-        // the CORE-style URL/content defects as warnings over that 38-column file.
-        assertThat(first.warnings()).containsEntry(WarningCode.MISSING_ARABIC, 55)
+        // The curated 2026-12-18 seed has 15 CORE rows and 48 BACKGROUND rows. CARD rows are still keyless (scope is
+        // separate from product keys), one CORE row carries Arabic, and every Entertainer BOGO row now has content.
+        assertThat(first.warnings()).containsEntry(WarningCode.MISSING_ARABIC, 62)
             .containsEntry(WarningCode.CARD_WITHOUT_CARD_KEYS, 41)
             .containsEntry(WarningCode.NON_SPECIFIC_SOURCE_URL, 23)
-            .containsEntry(WarningCode.NO_OFFER_CONTENT, 14);
-        assertThat(first.warnings().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(133);
+            .doesNotContainKey(WarningCode.NO_OFFER_CONTENT);
+        assertThat(first.warnings().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(126);
 
-        assertThat(count("offer", SEED_OFFERS)).isEqualTo(55);
+        assertThat(count("offer", SEED_OFFERS)).isEqualTo(63);
         assertThat(count("offer_window", SEED_CHILDREN)).isEqualTo(41);
-        assertThat(count("eligibility_rule", SEED_CHILDREN)).isEqualTo(55);
+        assertThat(count("eligibility_rule", SEED_CHILDREN)).isEqualTo(63);
 
         ImportReport second = offers.importOffers(new CsvOfferSourceAdapter(SeedPaths.DIR.resolve("offers.csv"))).block();
         assertThat(second.created()).isZero();
-        assertThat(second.updated()).isEqualTo(55);
-        assertThat(count("offer", SEED_OFFERS)).isEqualTo(55);
+        assertThat(second.updated()).isEqualTo(63);
+        assertThat(count("offer", SEED_OFFERS)).isEqualTo(63);
         assertThat(count("offer_window", SEED_CHILDREN)).isEqualTo(41);
-        assertThat(count("eligibility_rule", SEED_CHILDREN)).isEqualTo(55);
+        assertThat(count("eligibility_rule", SEED_CHILDREN)).isEqualTo(63);
     }
 
     @Test
