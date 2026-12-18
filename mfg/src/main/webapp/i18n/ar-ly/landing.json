@@ -1,0 +1,22 @@
+{
+  "mfgLanding": {
+    "menu": {
+      "browse": "تصفح العروض",
+      "cardProduct": "منتجات البطاقات",
+      "userCard": "بطاقاتك",
+      "merchant": "التجار",
+      "branch": "الفروع",
+      "offer": "العروض",
+      "offerWindow": "فترات العروض",
+      "eligibilityRule": "قواعد الأهلية",
+      "membershipProgramme": "برامج العضوية",
+      "commitment": "الالتزامات",
+      "commitmentItem": "عناصر الالتزام",
+      "savingsEvent": "أحداث التوفير",
+      "budgetEnvelope": "مظاريف الميزانية",
+      "saleSeason": "مواسم التخفيضات",
+      "preferenceSignal": "إشارات التفضيل",
+      "usageEvent": "أحداث الاستخدام"
+    }
+  }
+}

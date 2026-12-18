@@ -1,6 +1,7 @@
 {
   "mfgLanding": {
     "menu": {
+      "browse": "Browse offers",
       "cardProduct": "Card Products",
       "userCard": "Your Cards",
       "merchant": "Merchants",
