@@ -25,7 +25,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 
 /**
  * HTTP-level proof that generated admin CRUD round-trips {@code dataset_tier}: omitted JSON property defaults on
- * create/PUT and stays untouched on PATCH, an explicit tier (CORE or BACKGROUND) persists, and GET exposes it.
+ * create, preserves the existing tier on PUT/PATCH, an explicit tier (CORE or BACKGROUND) persists, and GET exposes it.
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
@@ -200,7 +200,7 @@ class OfferAdminDatasetTierIT {
     }
 
     @Test
-    void put_with_core_preserves_core_and_put_without_tier_defaults_to_background() throws Exception {
+    void put_with_core_preserves_core_and_put_without_tier_also_preserves_core() throws Exception {
         String key = "tier-admin-probe-put";
         OfferDTO created = postOffer(key, DatasetTier.CORE);
 
@@ -236,7 +236,32 @@ class OfferAdminDatasetTierIT {
             .expectBody(OfferDTO.class)
             .returnResult()
             .getResponseBody();
-        assertThat(putDefault.getDatasetTier()).isEqualTo(DatasetTier.BACKGROUND);
+        assertThat(putDefault.getDatasetTier()).isEqualTo(DatasetTier.CORE);
+        assertThat(putDefault.getTitleEn()).isEqualTo("Updated again via PUT");
+        assertThat(storedTier(key)).isEqualTo("CORE");
+    }
+
+    @Test
+    void put_with_an_explicit_background_changes_the_tier() throws Exception {
+        String key = "tier-admin-probe-put-background";
+        OfferDTO created = postOffer(key, DatasetTier.CORE);
+
+        Map<String, Object> putWithBackground = offerBody(key);
+        putWithBackground.put("id", created.getId());
+        putWithBackground.put("datasetTier", "BACKGROUND");
+        OfferDTO put = webTestClient
+            .put()
+            .uri(API + "/{id}", created.getId())
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(putWithBackground))
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody(OfferDTO.class)
+            .returnResult()
+            .getResponseBody();
+
+        assertThat(put.getDatasetTier()).isEqualTo(DatasetTier.BACKGROUND);
         assertThat(storedTier(key)).isEqualTo("BACKGROUND");
     }
 }

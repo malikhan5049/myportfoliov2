@@ -43,12 +43,25 @@ public class OfferService {
     /**
      * Update a offer.
      *
+     * <p>The mapper defaults a missing {@code datasetTier} to {@code BACKGROUND} for creates. On update a missing
+     * tier means "not sent by the client" (the generated edit form omits it), so the existing row's tier is kept
+     * instead of demoting a CORE offer to BACKGROUND.
+     *
      * @param offerDTO the entity to save.
      * @return the persisted entity.
      */
     public Mono<OfferDTO> update(OfferDTO offerDTO) {
         LOG.debug("Request to update Offer : {}", offerDTO);
-        return offerRepository.save(offerMapper.toEntity(offerDTO)).map(offerMapper::toDto);
+        return offerRepository
+            .findById(offerDTO.getId())
+            .map(existingOffer -> {
+                if (offerDTO.getDatasetTier() == null) {
+                    offerDTO.setDatasetTier(existingOffer.getDatasetTier());
+                }
+                return offerMapper.toEntity(offerDTO);
+            })
+            .flatMap(offerRepository::save)
+            .map(offerMapper::toDto);
     }
 
     /**
