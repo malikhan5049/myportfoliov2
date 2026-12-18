@@ -1,5 +1,6 @@
 package com.okta.developer.mfg.service.dto;
 
+import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
@@ -53,6 +54,8 @@ public class OfferDTO implements Serializable {
 
     @NotNull
     private SourceTier sourceTier;
+
+    private DatasetTier datasetTier = DatasetTier.BACKGROUND;
 
     @NotNull
     private String sourceUrl;
@@ -193,6 +196,14 @@ public class OfferDTO implements Serializable {
         this.sourceTier = sourceTier;
     }
 
+    public DatasetTier getDatasetTier() {
+        return datasetTier;
+    }
+
+    public void setDatasetTier(DatasetTier datasetTier) {
+        this.datasetTier = datasetTier;
+    }
+
     public String getSourceUrl() {
         return sourceUrl;
     }
@@ -297,6 +308,7 @@ public class OfferDTO implements Serializable {
             ", externalId='" + getExternalId() + "'" +
             ", status='" + getStatus() + "'" +
             ", sourceTier='" + getSourceTier() + "'" +
+            ", datasetTier='" + getDatasetTier() + "'" +
             ", sourceUrl='" + getSourceUrl() + "'" +
             ", lastVerifiedAt='" + getLastVerifiedAt() + "'" +
             ", confidence='" + getConfidence() + "'" +

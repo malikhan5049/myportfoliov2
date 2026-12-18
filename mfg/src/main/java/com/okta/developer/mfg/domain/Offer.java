@@ -342,7 +342,7 @@ public class Offer implements Serializable {
     }
 
     public void setDatasetTier(DatasetTier datasetTier) {
-        this.datasetTier = datasetTier;
+        this.datasetTier = datasetTier == null ? DatasetTier.BACKGROUND : datasetTier;
     }
 
     public String getSourceUrl() {
