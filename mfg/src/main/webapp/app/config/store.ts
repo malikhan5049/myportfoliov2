@@ -9,7 +9,7 @@ import loadingBarMiddleware from './loading-bar-middleware';
 import loggerMiddleware from './logger-middleware';
 import notificationMiddleware from './notification-middleware';
 
-const rootReducer: ReducersMapObject = {
+const rootReducer = {
   ...sharedReducers,
   browse,
 };
