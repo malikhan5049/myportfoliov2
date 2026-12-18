@@ -57,7 +57,28 @@ Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a sys
 
 ## Clarifying questions
 
-For every non-trivial request, ask clarifying questions before starting any work (including exploration). Skip them only when the request is fully specified with no room for interpretation, and say so when you skip.
+For every non-trivial request, ask clarifying questions before starting any work (including exploration). Skip them only when the request is fully specified with no room for interpretation, and say so when you skip. When Superpowers is invoked, also follow the prereq list in `## Superpowers prereq list`.
+
+## Superpowers prereq list
+
+Before starting any Superpowers task, work through this prereq list. Goal for every recommendation: maximum value at the least possible cost — the cheapest adequate option, never premium by default.
+
+1. **Classify task** (from the request, no exploration): light (no `@medium`/`@heavy` dispatch — e.g. quick lookup, tiny doc edit) or medium/heavy. If ambiguous, treat as medium. Light skips items 2–4. If a light task grows into medium/heavy, stop and run them before continuing.
+2. **Confirm scope and Definition of Done** (medium/heavy): resolve ambiguities (see `## Clarifying questions`) and state what "done" and its verification are. Fold this into the same prereq prompt as items 3–4 so the user answers once.
+3. **Budget — hard gate** (medium/heavy): recommend `/budget` with a one-line reason — `budget` for routine medium work, `medium` for substantial/heavy work, `deep` only for high-risk or project-scale work (or after cheaper attempts fail). Ask the user to select it and wait before task work.
+4. **Preset — hard gate** (medium/heavy): recommend `/preset` from `opencode-model-router.overrides.jsonc` with a one-line reason and quota note; ask the user to confirm/select it and wait. Keep every preset listed as a selectable option; the table gives the recommended default, not an exclusion:
+
+   | Task shape | Recommend | Why / quota |
+   | --- | --- | --- |
+   | Routine backend/microservice | `myopencode-ms-base` | Value pick: deepseek-v4.1-flash, rank 90, ≈43,300/5h |
+   | Heavy backend (architecture, RCA, security, migration) | `myopencode-ms-top` | step-5 heavy-only, rank 95, ≈1,700/5h — batch heavy calls; medium stays on deepseek-v4.1-flash |
+   | Backend alternative / step-5 quota tight | `myopencode-ms-mid` | Value alternative: deepseek-v4.1-flash, rank 90, ≈43,300/5h |
+   | Routine frontend | `myopencode-fe-base` | Value pick: deepseek-v4.1-flash, rank 90, ≈43,300/5h, #3 webdev |
+   | Complex UI / design system / redesign | `myopencode-fe-top` | qwen4-max heavy-only, #1 LMArena webdev, ≈463/5h; medium stays on deepseek-v4.1-flash |
+   | Frontend alternative / top quota tight | `myopencode-fe-mid` | minimax-m4 heavy-only, #2 webdev, rank 86, ≈790/5h; medium stays on deepseek-v4.1-flash |
+   | All ranked models exhausted/unavailable | `myopencode-quota-fallback` | Automatic terminal fallback (free deepseek-v4.1-flash-free, rank 48; no Go allowance) |
+
+5. **Workspace & environment pre-flight** (agent-side, before writes): confirm worktree isolation per `## Worktree policy`; only if the task needs Docker/Compose/Testcontainers/Keycloak, confirm those are ready.
 
 ## Git & PR workflow
 
