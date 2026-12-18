@@ -66,6 +66,34 @@
       "follow": "follow @jhipster on Twitter"
     },
     "like": "If you like JHipster, don't forget to give us a star on",
-    "github": "GitHub"
+    "github": "GitHub",
+    "user": {
+      "eyebrow": "Finance Guy",
+      "greeting": "Welcome back, {{name}}",
+      "greetingPlain": "Welcome back",
+      "subtitle": "Your finance companion in Saudi Arabia — offers near you, your cards, your plan and savings in one place.",
+      "whatDoYouWant": "What do you want?",
+      "intentHint": "Eat · Fun · Shop — narrow the offers below",
+      "nearbyOffers": "Nearby offers",
+      "browseAll": "Browse all offers",
+      "financeTitle": "Your money",
+      "comingSoon": "Coming soon",
+      "cards": {
+        "title": "Your cards",
+        "empty": "No cards linked yet",
+        "why": "Link your cards to see the offers they unlock."
+      },
+      "plan": {
+        "title": "Monthly plan",
+        "empty": "No budget plan yet",
+        "why": "Plan the month against your budget envelope."
+      },
+      "savings": {
+        "title": "Savings ledger",
+        "empty": "No savings recorded yet",
+        "why": "Confirmed savings appear here after you commit."
+      },
+      "cityNote": "Near {{city}} — change city to see offers around you."
+    }
   }
 }
