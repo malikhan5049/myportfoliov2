@@ -1,0 +1,66 @@
+{
+  "mfgBrowse": {
+    "title": "Browse offers",
+    "nearCitySetLocation": "Near {{city}} — set your location",
+    "whatDoYouWant": "What do you want to do?",
+    "intent": {
+      "eat": "Eat",
+      "fun": "Fun",
+      "shop": "Shop",
+      "freeTextLabel": "Search offers",
+      "placeholder": "e.g. coffee, cinema",
+      "apply": "Apply",
+      "clear": "Clear"
+    },
+    "location": {
+      "setLocation": "Set location",
+      "useMyLocation": "Use my location"
+    },
+    "city": {
+      "riyadh": "Riyadh",
+      "khobar": "Khobar"
+    },
+    "results": {
+      "nearby": "Nearby offers",
+      "online": "Online offers",
+      "loading": "Loading…",
+      "empty": "No offers found",
+      "error": "Could not load offers"
+    },
+    "offer": {
+      "distanceMetres": "{{distance}} m",
+      "distanceKm": "{{distance}} km",
+      "price": "Price: {{price}}",
+      "was": "Was: {{price}}",
+      "unlock": {
+        "card": "Card required",
+        "programme": "Programme required",
+        "none": "No card needed"
+      },
+      "validWindow": "Validity",
+      "validFrom": "From {{date}}",
+      "validTo": "Until {{date}}",
+      "unbounded": "No expiry"
+    },
+    "englishOnly": "This offer is only available in English.",
+    "detail": {
+      "address": "Address",
+      "hours": "Opening hours",
+      "map": "Map",
+      "website": "Website",
+      "phone": "Phone",
+      "app": "App",
+      "deepLink": "Open in app",
+      "eligibility": "Eligibility",
+      "windows": "Validity windows",
+      "verifiedToday": "Verified today",
+      "verifiedDaysAgo": "Verified {{days}} days ago",
+      "source": "Source",
+      "flyer": "Flyer",
+      "pages": "Pages",
+      "back": "Back",
+      "notFound": "Offer not found",
+      "loadError": "Could not load this offer"
+    }
+  }
+}
