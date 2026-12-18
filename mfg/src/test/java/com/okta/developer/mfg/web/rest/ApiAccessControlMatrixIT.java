@@ -47,7 +47,13 @@ class ApiAccessControlMatrixIT {
     private static final String REST_PACKAGE = "com.okta.developer.mfg.web.rest";
 
     /** Controllers that are hand-written product endpoints, not generated entity resources. */
-    private static final Set<String> CUSTOM_RESOURCES = Set.of("OfferNearbyResource", "AdminOfferImportResource");
+    private static final Set<String> CUSTOM_RESOURCES = Set.of(
+        "OfferNearbyResource",
+        "AdminOfferImportResource",
+        "OfferDetailResource",
+        "CardProductCatalogueResource",
+        "SaleSeasonPublicResource"
+    );
 
     private static final String ADMIN_IMPORT_URI = "/api/admin/offers/import";
 

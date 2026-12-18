@@ -2,22 +2,26 @@ package com.okta.developer.mfg.web.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.jayway.jsonpath.JsonPath;
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.service.importer.BranchRegistryImportService;
 import com.okta.developer.mfg.service.importer.OfferImportService;
 import com.okta.developer.mfg.service.importer.SeedFixture;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
 class OfferNearbyResourceIT {
+
+    private static final String BASE = "/api/offers/nearby?lat=24.7136&lon=46.6753";
 
     @Autowired
     WebTestClient webTestClient;
@@ -31,6 +35,9 @@ class OfferNearbyResourceIT {
     @Autowired
     TestDataCleaner cleaner;
 
+    @Autowired
+    DatabaseClient db;
+
     @BeforeEach
     void seed() {
         cleaner.purgeAll().block();
@@ -42,36 +49,86 @@ class OfferNearbyResourceIT {
         cleaner.purgeAll().block();
     }
 
-    @Test
-    void anonymous_get_is_public() {
-        webTestClient
+    private String getJson(String uri) {
+        return webTestClient
             .get()
-            .uri("/api/offers/nearby?lat=24.7136&lon=46.6753")
+            .uri(uri)
             .exchange()
             .expectStatus()
-            .isOk();
+            .isOk()
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+    }
+
+    private static List<String> strings(String json, String path) {
+        List<?> raw = JsonPath.read(json, path);
+        return raw == null ? List.of() : raw.stream().map(String::valueOf).toList();
+    }
+
+    private Long cardProductId(String issuer, String name) {
+        return db
+            .sql("SELECT id FROM card_product WHERE issuer = :issuer AND name = :name ORDER BY id LIMIT 1")
+            .bind("issuer", issuer)
+            .bind("name", name)
+            .map((row, md) -> row.get(0, Long.class))
+            .one()
+            .block();
     }
 
     @Test
-    @WithMockUser
-    void returns_twelve_nearby_and_six_online_offers() {
+    void anonymous_get_is_public() {
+        webTestClient.get().uri(BASE).exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void returns_six_nearby_and_nine_online_core_offers_with_defaults() {
+        String json = getJson(BASE);
+        assertThat(strings(json, "$.nearby[*].offerKey")).containsExactly(
+            "seed-tamimi-markets-weekly-flyer",
+            "seed-tamimi-markets-sa-weekly-flyer",
+            "seed-tamimi-markets-weekly-offers",
+            "entertainer-ksa-roka-1",
+            "entertainer-ksa-black-tap-1",
+            "seed-stc-sulalat-coffee-sulalat-coffee"
+        );
+        assertThat(strings(json, "$.online[*].offerKey")).containsExactly(
+            "seed-webook-riyad-15-off",
+            "seed-tktah-up-to-70-off",
+            "seed-stc-abla-roastery-alsalman",
+            "seed-stc-grintahub-grintahub",
+            "seed-panda-tamara-sukkary-rutab-500g",
+            "seed-panda-tamara-date-paste-1kg",
+            "seed-panda-dates-palms-sabbakah-1kg",
+            "seed-panda-tamaraa-dates-nabtat-ali-1kg",
+            "seed-panda-tamara-dates-sukkary-rutab-1kg"
+        );
         webTestClient
             .get()
-            .uri("/api/offers/nearby?lat=24.7136&lon=46.6753")
+            .uri(BASE)
             .exchange()
             .expectStatus()
             .isOk()
             .expectBody()
-            .jsonPath("$.radiusMetres").isEqualTo(10_000)
-            .jsonPath("$.nearby.length()").isEqualTo(12)
-            .jsonPath("$.online.length()").isEqualTo(6)
-            .jsonPath("$.nearby[0].distanceMetres").isNumber()
-            .jsonPath("$.nearby[0].offerKey").isEqualTo("entertainer-ksa-tgi-fridays-1")
-            .jsonPath("$.online[0].distanceMetres").doesNotExist();
+            .jsonPath("$.radiusMetres")
+            .isEqualTo(10_000)
+            .jsonPath("$.centreLatitude")
+            .isEqualTo(24.7136)
+            .jsonPath("$.centreLongitude")
+            .isEqualTo(46.6753)
+            .jsonPath("$.nearby[0].distanceMetres")
+            .isNumber()
+            .jsonPath("$.nearby[0].eligibilityKind")
+            .isEqualTo("NONE")
+            .jsonPath("$.online[0].distanceMetres")
+            .doesNotExist()
+            .jsonPath("$.online[0].eligibilityKind")
+            .isEqualTo("CARD")
+            .jsonPath("$.online[0].validTo")
+            .isEqualTo("2027-01-01");
     }
 
     @Test
-    @WithMockUser
     void rejects_a_missing_or_impossible_coordinate() {
         webTestClient.get().uri("/api/offers/nearby?lon=46.6753").exchange().expectStatus().isBadRequest();
         webTestClient.get().uri("/api/offers/nearby?lat=24.7136").exchange().expectStatus().isBadRequest();
@@ -84,7 +141,6 @@ class OfferNearbyResourceIT {
     }
 
     @Test
-    @WithMockUser
     void rejects_a_negative_radius() {
         webTestClient
             .get()
@@ -95,7 +151,6 @@ class OfferNearbyResourceIT {
     }
 
     @Test
-    @WithMockUser
     void clamps_the_radius_at_fifty_kilometres() {
         webTestClient
             .get()
@@ -104,32 +159,86 @@ class OfferNearbyResourceIT {
             .expectStatus()
             .isOk()
             .expectBody()
-            .jsonPath("$.radiusMetres").isEqualTo(50_000);
+            .jsonPath("$.radiusMetres")
+            .isEqualTo(50_000);
     }
 
     @Test
-    @WithMockUser
     void clamps_the_radius_and_the_limit() {
+        // radius=1 clamps to 1000 m (online results ignore the radius); limit=1000 clamps to 200.
         webTestClient
             .get()
-            .uri("/api/offers/nearby?lat=24.7136&lon=46.6753&radius=1&limit=1000")
+            .uri(BASE + "&radius=1&limit=1000")
             .exchange()
             .expectStatus()
             .isOk()
             .expectBody()
-            .jsonPath("$.radiusMetres").isEqualTo(1_000);
+            .jsonPath("$.radiusMetres")
+            .isEqualTo(1_000)
+            .jsonPath("$.nearby.length()")
+            .isEqualTo(0)
+            .jsonPath("$.online.length()")
+            .isEqualTo(9);
+        // Default 10 km radius with limit=0 clamped to 1 returns the single nearest entry in each group.
+        webTestClient
+            .get()
+            .uri(BASE + "&limit=0")
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .jsonPath("$.radiusMetres")
+            .isEqualTo(10_000)
+            .jsonPath("$.nearby.length()")
+            .isEqualTo(1)
+            .jsonPath("$.online.length()")
+            .isEqualTo(1);
     }
 
     @Test
-    @WithMockUser
     void filters_by_eligibility_kind() {
-        webTestClient
-            .get()
-            .uri("/api/offers/nearby?lat=24.7136&lon=46.6753&eligibilityKind=PROGRAMME")
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .expectBody()
-            .jsonPath("$.nearby.length()").value(v -> assertThat((Integer) v).isLessThan(12));
+        String json = getJson(BASE + "&eligibilityKind=PROGRAMME");
+        assertThat(strings(json, "$.nearby[*].offerKey"))
+            .containsExactly("entertainer-ksa-roka-1", "entertainer-ksa-black-tap-1");
+        assertThat(strings(json, "$.online[*].offerKey")).isEmpty();
+    }
+
+    @Test
+    void new_browse_params_work_through_the_controller() {
+        String grocery = getJson(BASE + "&categories=GROCERY");
+        assertThat(strings(grocery, "$.nearby[*].offerKey")).hasSize(3);
+        assertThat(strings(grocery, "$.online[*].offerKey")).hasSize(5);
+
+        String q = getJson(BASE + "&q=weekly");
+        assertThat(strings(q, "$.nearby[*].offerKey"))
+            .containsExactly(
+                "seed-tamimi-markets-weekly-flyer",
+                "seed-tamimi-markets-sa-weekly-flyer",
+                "seed-tamimi-markets-weekly-offers"
+            );
+        assertThat(strings(q, "$.online[*].offerKey")).isEmpty();
+
+        Long stc = cardProductId("STC Bank", "Platinum Credit Card");
+        Long alRajhi = cardProductId("Al Rajhi Bank", "Platinum Credit Card");
+        String comma = getJson(BASE + "&cardProductIds=" + stc + "," + alRajhi);
+        assertThat(strings(comma, "$.nearby[*].offerKey")).containsExactly("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(strings(comma, "$.online[*].offerKey")).containsExactly("seed-stc-grintahub-grintahub");
+
+        String repeated = getJson(BASE + "&cardProductIds=" + stc + "&cardProductIds=" + alRajhi);
+        assertThat(strings(repeated, "$.nearby[*].offerKey")).containsExactly("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(strings(repeated, "$.online[*].offerKey")).containsExactly("seed-stc-grintahub-grintahub");
+
+        String legacy = getJson(BASE + "&cardProductId=" + stc);
+        assertThat(strings(legacy, "$.nearby[*].offerKey")).containsExactly("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(strings(legacy, "$.online[*].offerKey")).containsExactly("seed-stc-grintahub-grintahub");
+    }
+
+    @Test
+    void rejects_invalid_browse_filters() {
+        webTestClient.get().uri(BASE + "&categories=INVALID").exchange().expectStatus().isBadRequest();
+        webTestClient.get().uri(BASE + "&categories=DINING,INVALID").exchange().expectStatus().isBadRequest();
+        webTestClient.get().uri(BASE + "&eligibilityKind=INVALID").exchange().expectStatus().isBadRequest();
+        webTestClient.get().uri(BASE + "&cardProductIds=abc").exchange().expectStatus().isBadRequest();
+        webTestClient.get().uri(BASE + "&cardProductIds=1,abc").exchange().expectStatus().isBadRequest();
     }
 }
