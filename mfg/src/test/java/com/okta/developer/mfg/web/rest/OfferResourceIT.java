@@ -18,6 +18,7 @@ import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
 import com.okta.developer.mfg.domain.enumeration.OfferStatus;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.repository.OfferRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.OfferDTO;
 import com.okta.developer.mfg.service.mapper.OfferMapper;
 import java.math.BigDecimal;
@@ -40,7 +41,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class OfferResourceIT {
 
     private static final String DEFAULT_OFFER_KEY = "AAAAAAAAAA";

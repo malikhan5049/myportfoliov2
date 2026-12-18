@@ -11,6 +11,7 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.Branch;
 import com.okta.developer.mfg.domain.Merchant;
 import com.okta.developer.mfg.repository.BranchRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.BranchDTO;
 import com.okta.developer.mfg.service.mapper.BranchMapper;
 import java.time.Instant;
@@ -32,7 +33,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class BranchResourceIT {
 
     private static final String DEFAULT_ADDRESS_EN = "AAAAAAAAAA";

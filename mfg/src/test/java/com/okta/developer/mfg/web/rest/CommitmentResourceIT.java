@@ -12,6 +12,7 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.Commitment;
 import com.okta.developer.mfg.domain.enumeration.CommitmentKind;
 import com.okta.developer.mfg.repository.CommitmentRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.CommitmentDTO;
 import com.okta.developer.mfg.service.mapper.CommitmentMapper;
 import java.math.BigDecimal;
@@ -34,7 +35,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class CommitmentResourceIT {
 
     private static final String DEFAULT_USER_KEY = "AAAAAAAAAA";

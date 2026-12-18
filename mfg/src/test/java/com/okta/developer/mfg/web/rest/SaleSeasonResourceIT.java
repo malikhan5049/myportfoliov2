@@ -10,6 +10,7 @@ import static org.springframework.security.test.web.reactive.server.SecurityMock
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.SaleSeason;
 import com.okta.developer.mfg.repository.SaleSeasonRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.SaleSeasonDTO;
 import com.okta.developer.mfg.service.mapper.SaleSeasonMapper;
 import java.time.LocalDate;
@@ -31,7 +32,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class SaleSeasonResourceIT {
 
     private static final String DEFAULT_KEY = "AAAAAAAAAA";
