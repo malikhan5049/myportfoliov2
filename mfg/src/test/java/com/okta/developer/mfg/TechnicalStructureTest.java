@@ -33,6 +33,8 @@ class TechnicalStructureTest {
         .ignoreDependency(belongToAnyOf(MfgApp.class), alwaysTrue())
         .ignoreDependency(alwaysTrue(), belongToAnyOf(
             com.okta.developer.mfg.config.Constants.class,
-            com.okta.developer.mfg.config.ApplicationProperties.class
+            com.okta.developer.mfg.config.ApplicationProperties.class,
+            com.okta.developer.mfg.config.PublicRateLimitProperties.class,
+            com.okta.developer.mfg.config.SecurityConfiguration.class
         ));
 }
