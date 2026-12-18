@@ -37,24 +37,15 @@ import reactor.core.publisher.Flux;
  * cell becomes {@code null} (or an empty list) so an empty Arabic column cannot turn into text.
  *
  * <p>{@code dataset_tier} defaults to {@code BACKGROUND} when empty. The strict rules (specific source URL, stated
- * offer content) reject a {@code CORE} row and only warn on a {@code BACKGROUND} row. The six columns added for
- * the curated seed contract are optional in the header until the shipped CSV is rewritten.
+ * offer content) reject a {@code CORE} row and only warn on a {@code BACKGROUND} row. Every column of the
+ * 44-column curated contract is required in the header, so a dropped or misspelled tier/flyer/scope column can
+ * never silently downgrade a whole file into background rows.
  */
 public final class CsvOfferSourceAdapter implements SourceAdapter {
 
     private static final Set<String> DAYS_OF_WEEK = Set.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
     private static final String LIST_SEPARATOR = "\\|";
     private static final Pattern STATED_DISCOUNT = Pattern.compile("(?i)(%|\\boff\\b|discount)");
-
-    /** Columns that are parsed when present but not required in the header yet (the shipped 38-column seed). */
-    private static final Set<String> OPTIONAL_COLUMNS = Set.of(
-        "dataset_tier",
-        "flyer_url",
-        "flyer_pages",
-        "card_issuers",
-        "card_networks",
-        "card_types"
-    );
 
     /**
      * The CSV columns this adapter reads, derived from {@link OfferDraft}'s components rather than written out
@@ -64,7 +55,6 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
     private static final List<String> REQUIRED_COLUMNS = Arrays.stream(OfferDraft.class.getRecordComponents())
         .map(RecordComponent::getName)
         .map(CsvOfferSourceAdapter::snakeCase)
-        .filter(column -> !OPTIONAL_COLUMNS.contains(column))
         .toList();
 
     private final Path offersCsv;

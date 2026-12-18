@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.service.importer.csv;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
@@ -312,6 +313,22 @@ class CsvOfferSourceAdapterTest {
             .toCsv();
         SourceRow.Valid valid = (SourceRow.Valid) rowsOf(background).getFirst();
         assertThat(valid.warnings()).containsExactly(WarningCode.NO_OFFER_CONTENT);
+    }
+
+    @Test
+    void rejects_a_44_column_header_that_drops_a_required_contract_column() throws Exception {
+        List<String> withoutTier = COLUMNS.stream().filter(column -> !column.equals("dataset_tier")).toList();
+        Path file = dir.resolve("offers.csv");
+        Files.writeString(file, String.join(",", withoutTier) + "\n", StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> new CsvOfferSourceAdapter(file).fetch().collectList().block())
+            .isInstanceOf(OfferCsvFormatException.class)
+            .hasMessageContaining("dataset_tier");
+
+        List<String> withoutFlyerPages = COLUMNS.stream().filter(column -> !column.equals("flyer_pages")).toList();
+        Files.writeString(file, String.join(",", withoutFlyerPages) + "\n", StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> new CsvOfferSourceAdapter(file).fetch().collectList().block())
+            .isInstanceOf(OfferCsvFormatException.class)
+            .hasMessageContaining("flyer_pages");
     }
 
     @Test
