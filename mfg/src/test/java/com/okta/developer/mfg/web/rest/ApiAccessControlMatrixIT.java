@@ -23,6 +23,8 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -49,8 +51,165 @@ class ApiAccessControlMatrixIT {
 
     private static final String ADMIN_IMPORT_URI = "/api/admin/offers/import";
 
+    private static final List<HttpMethod> NON_GET_VERBS = List.of(
+        HttpMethod.POST,
+        HttpMethod.PUT,
+        HttpMethod.PATCH,
+        HttpMethod.DELETE
+    );
+
+    private static final List<String> ADMIN_ONLY_GET_PATHS = List.of(
+        "/api/commitments",
+        "/api/commitments/1",
+        "/api/commitment-items/1",
+        "/api/savings-events",
+        "/api/savings-events/1",
+        "/api/budget-envelopes/1",
+        "/api/user-cards",
+        "/api/merchants",
+        "/api/branches",
+        "/api/eligibility-rules",
+        "/api/offer-windows"
+    );
+
     @Autowired
     WebTestClient webTestClient;
+
+    @Test
+    void public_allowlist_is_exact_and_custom_endpoints_walked() {
+        assertThat(SecurityConfiguration.PUBLIC_GET_PATTERNS)
+            .as("the public GET allowlist must be exactly the enumerated paths")
+            .containsExactly(
+                "/api/offers/nearby",
+                "/api/public/offers/{id}",
+                "/api/public/card-products",
+                "/api/public/card-products/{id}",
+                "/api/public/sale-seasons",
+                "/api/public/sale-seasons/{id}"
+            );
+
+        List<String> concretePublicPaths = Arrays.stream(SecurityConfiguration.PUBLIC_GET_PATTERNS)
+            .map(ApiAccessControlMatrixIT::concretePath)
+            .toList();
+
+        for (String path : concretePublicPaths) {
+            webTestClient
+                .get()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("anonymous GET %s must be permitted (any non-401/403 outcome is fine)", path)
+                        .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+                );
+        }
+
+        for (String path : concretePublicPaths) {
+            for (HttpMethod verb : NON_GET_VERBS) {
+                webTestClient
+                    .method(verb)
+                    .uri(path)
+                    .exchange()
+                    .expectStatus()
+                    .value(status ->
+                        assertThat(status)
+                            .as("anonymous %s %s must be 401", verb, path)
+                            .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+                    );
+            }
+        }
+
+        for (String path : ADMIN_ONLY_GET_PATHS) {
+            webTestClient
+                .get()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("anonymous GET %s must stay 401", path)
+                        .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+                );
+        }
+
+        WebTestClient userClient = webTestClient.mutateWith(
+            mockJwt().authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
+        );
+        userClient
+            .get()
+            .uri("/api/public/offers/1")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("ROLE_USER GET /api/public/offers/1 must not be rejected")
+                    .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+            );
+        userClient
+            .get()
+            .uri("/api/savings-events")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("ROLE_USER GET /api/savings-events must stay 403")
+                    .isEqualTo(HttpStatus.FORBIDDEN.value())
+            );
+
+        List<Probe> customProbes = customProbes(concretePublicPaths);
+        assertThat(customProbes).as("non-public custom controller endpoints discovered by scanning").isNotEmpty();
+        for (Probe probe : customProbes) {
+            webTestClient
+                .method(probe.method())
+                .uri(probe.path())
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("anonymous %s %s must be 401", probe.method(), probe.path())
+                        .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+                );
+        }
+    }
+
+    @Test
+    void non_get_on_offer_nearby_is_not_public() {
+        webTestClient
+            .post()
+            .uri("/api/offers/nearby")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous POST /api/offers/nearby must fall through to the admin /api/offers/** pin")
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+            );
+    }
+
+    @Test
+    void is_public_get_matches_only_allowlisted_get_requests() {
+        for (String pattern : SecurityConfiguration.PUBLIC_GET_PATTERNS) {
+            String path = concretePath(pattern);
+            assertThat(SecurityConfiguration.isPublicGet(MockServerWebExchange.from(MockServerHttpRequest.get(path).build())))
+                .as("GET %s must be reported as a public GET", path)
+                .isTrue();
+            assertThat(SecurityConfiguration.isPublicGet(MockServerWebExchange.from(MockServerHttpRequest.post(path).build())))
+                .as("POST %s must not be reported as a public GET", path)
+                .isFalse();
+        }
+
+        assertThat(
+            SecurityConfiguration.isPublicGet(MockServerWebExchange.from(MockServerHttpRequest.get("/api/commitments").build()))
+        )
+            .as("GET /api/commitments is admin-only, not public")
+            .isFalse();
+        assertThat(
+            SecurityConfiguration.isPublicGet(MockServerWebExchange.from(MockServerHttpRequest.get("/api/offers/nearby/extra").build()))
+        )
+            .as("a sub-path below a public GET endpoint is not public")
+            .isFalse();
+    }
 
     @Test
     void generated_entity_endpoints_require_admin_and_anonymous_gets_401() {
@@ -133,31 +292,67 @@ class ApiAccessControlMatrixIT {
     private static List<Probe> generatedProbes() {
         List<Probe> probes = new ArrayList<>();
         for (Class<?> resource : generatedResources()) {
-            String base = classBasePath(resource);
-            for (Method method : resource.getDeclaredMethods()) {
-                RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(method, RequestMapping.class);
-                if (mapping == null) {
-                    continue;
-                }
-                Set<HttpMethod> verbs = Arrays.stream(mapping.method())
-                    .map(RequestMethod::name)
-                    .map(HttpMethod::valueOf)
-                    .collect(Collectors.toCollection(LinkedHashSet::new));
-                if (verbs.isEmpty()) {
-                    verbs.add(HttpMethod.GET);
-                }
-                for (String subPath : mappingPaths(mapping)) {
-                    String probePath = joinPath(base, subPath).replaceAll("\\{[^/}]+}", "1");
-                    for (HttpMethod verb : verbs) {
-                        probes.add(new Probe(verb, probePath));
-                    }
+            probes.addAll(controllerProbes(resource));
+        }
+        return probes;
+    }
+
+    private static List<Probe> customProbes(List<String> concretePublicPaths) {
+        List<Probe> probes = new ArrayList<>();
+        for (Class<?> resource : customResources()) {
+            for (Probe probe : controllerProbes(resource)) {
+                boolean allowlistedGet = HttpMethod.GET.equals(probe.method()) && concretePublicPaths.contains(probe.path());
+                if (!allowlistedGet) {
+                    probes.add(probe);
                 }
             }
         }
         return probes;
     }
 
+    private static List<Probe> controllerProbes(Class<?> resource) {
+        List<Probe> probes = new ArrayList<>();
+        String base = classBasePath(resource);
+        for (Method method : resource.getDeclaredMethods()) {
+            RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(method, RequestMapping.class);
+            if (mapping == null) {
+                continue;
+            }
+            Set<HttpMethod> verbs = verbs(mapping.method());
+            for (String subPath : mappingPaths(mapping)) {
+                String probePath = concretePath(joinPath(base, subPath));
+                for (HttpMethod verb : verbs) {
+                    probes.add(new Probe(verb, probePath));
+                }
+            }
+        }
+        return probes;
+    }
+
+    private static Set<HttpMethod> verbs(RequestMethod[] requestMethods) {
+        Set<HttpMethod> verbs = Arrays.stream(requestMethods)
+            .map(RequestMethod::name)
+            .map(HttpMethod::valueOf)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (verbs.isEmpty()) {
+            verbs.add(HttpMethod.GET);
+        }
+        return verbs;
+    }
+
+    private static String concretePath(String pattern) {
+        return pattern.replaceAll("\\{[^/}]+}", "1");
+    }
+
     private static List<Class<?>> generatedResources() {
+        return scannedResources().stream().filter(type -> !CUSTOM_RESOURCES.contains(type.getSimpleName())).toList();
+    }
+
+    private static List<Class<?>> customResources() {
+        return scannedResources().stream().filter(type -> CUSTOM_RESOURCES.contains(type.getSimpleName())).toList();
+    }
+
+    private static List<Class<?>> scannedResources() {
         ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
         return scanner
@@ -166,7 +361,6 @@ class ApiAccessControlMatrixIT {
             .map(BeanDefinition::getBeanClassName)
             .map(ApiAccessControlMatrixIT::loadClass)
             .filter(type -> type.getSimpleName().endsWith("Resource"))
-            .filter(type -> !CUSTOM_RESOURCES.contains(type.getSimpleName()))
             .sorted(Comparator.comparing(Class::getName))
             .toList();
     }

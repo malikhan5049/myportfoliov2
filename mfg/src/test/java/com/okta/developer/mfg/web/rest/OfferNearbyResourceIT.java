@@ -43,13 +43,13 @@ class OfferNearbyResourceIT {
     }
 
     @Test
-    void anonymous_access_is_unauthorised() {
+    void anonymous_get_is_public() {
         webTestClient
             .get()
             .uri("/api/offers/nearby?lat=24.7136&lon=46.6753")
             .exchange()
             .expectStatus()
-            .isUnauthorized();
+            .isOk();
     }
 
     @Test

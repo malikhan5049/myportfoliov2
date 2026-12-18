@@ -8,6 +8,7 @@ import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.security.SecurityUtils;
 import com.okta.developer.mfg.security.oauth2.AudienceValidator;
 import com.okta.developer.mfg.web.filter.SpaWebFilter;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -15,6 +16,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.server.PathContainer;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
@@ -34,6 +37,9 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.header.ReferrerPolicyServerHttpHeadersWriter;
 import org.springframework.security.web.server.header.XFrameOptionsServerHttpHeadersWriter.Mode;
 import org.springframework.security.web.server.savedrequest.NoOpServerRequestCache;
+import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import tech.jhipster.config.JHipsterProperties;
@@ -41,6 +47,23 @@ import tech.jhipster.config.JHipsterProperties;
 @Configuration
 @EnableReactiveMethodSecurity
 public class SecurityConfiguration {
+
+    /**
+     * The enumerated public read-only API surface. This is the single definition of the allowlist: the security chain
+     * permits exactly these GET paths and {@link #isPublicGet(ServerWebExchange)} matches the same patterns.
+     */
+    public static final String[] PUBLIC_GET_PATTERNS = {
+        "/api/offers/nearby",
+        "/api/public/offers/{id}",
+        "/api/public/card-products",
+        "/api/public/card-products/{id}",
+        "/api/public/sale-seasons",
+        "/api/public/sale-seasons/{id}",
+    };
+
+    private static final List<PathPattern> PUBLIC_GET_PATH_PATTERNS = Arrays.stream(PUBLIC_GET_PATTERNS)
+        .map(PathPatternParser.defaultInstance::parse)
+        .toList();
 
     public static final List<String> GENERATED_ENTITY_PATTERNS = List.of(
         "/api/branches/**",
@@ -67,6 +90,18 @@ public class SecurityConfiguration {
 
     public SecurityConfiguration(JHipsterProperties jHipsterProperties) {
         this.jHipsterProperties = jHipsterProperties;
+    }
+
+    /**
+     * Whether the request is a GET for one of the enumerated {@link #PUBLIC_GET_PATTERNS}. Shared with filters that
+     * need to recognise public traffic (for example rate limiting) without re-listing the paths.
+     */
+    public static boolean isPublicGet(ServerWebExchange exchange) {
+        if (!HttpMethod.GET.equals(exchange.getRequest().getMethod())) {
+            return false;
+        }
+        PathContainer path = exchange.getRequest().getPath().pathWithinApplication();
+        return PUBLIC_GET_PATH_PATTERNS.stream().anyMatch(pattern -> pattern.matches(path));
     }
 
     @Bean
@@ -98,6 +133,7 @@ public class SecurityConfiguration {
                     ).permitAll()
                     .pathMatchers("/api/authenticate").permitAll()
                     .pathMatchers("/api/auth-info").permitAll()
+                    .pathMatchers(HttpMethod.GET, PUBLIC_GET_PATTERNS).permitAll()
                     .pathMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers(GENERATED_ENTITY_PATTERNS.toArray(String[]::new)).hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers("/api/**").authenticated()
