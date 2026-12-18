@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
-import getStore from 'app/config/store';
 import { REDIRECT_URL } from 'app/shared/util/url-utils';
 
 import Home from './home';
@@ -46,12 +44,32 @@ describe('Home', () => {
 
   const renderHome = () =>
     render(
-      <Provider store={getStore()}>
-        <MemoryRouter initialEntries={['/']}>
-          <Home />
-        </MemoryRouter>
-      </Provider>,
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/browse/*" element={<div>browse page</div>} />
+        </Routes>
+      </MemoryRouter>,
     );
+
+  it('should redirect to the relative browse route when mounted at the root', async () => {
+    renderHome();
+
+    expect(await screen.findByText('browse page')).toBeTruthy();
+  });
+
+  it('should redirect to /mfg/browse when mounted under /mfg', async () => {
+    render(
+      <MemoryRouter initialEntries={['/mfg']}>
+        <Routes>
+          <Route path="/mfg" element={<Home />} />
+          <Route path="/mfg/browse/*" element={<div>mfg browse page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('mfg browse page')).toBeTruthy();
+  });
 
   it('should not reload when the stored redirect target is the page we are already on', () => {
     localStorage.setItem(REDIRECT_URL, '/');
