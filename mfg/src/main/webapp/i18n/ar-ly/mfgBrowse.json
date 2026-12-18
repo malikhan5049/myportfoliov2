@@ -34,6 +34,14 @@
       "distanceKm": "{{distance}} كم",
       "price": "السعر: {{price}}",
       "was": "كان: {{price}}",
+      "priceValue": "{{amount}} {{currency}}",
+      "validRange": "{{from}} – {{to}}",
+      "condition": {
+        "NEW": "جديد",
+        "REFURBISHED": "مجدّد",
+        "USED": "مستعمل",
+        "SERVICE": "خدمة"
+      },
       "unlock": {
         "card": "بطاقة مطلوبة",
         "programme": "برنامج مطلوب",

@@ -39,14 +39,20 @@ export const BrowseResults = () => {
 
   const [intentOpen, setIntentOpen] = useState(false);
   const mountedRef = useRef(false);
+  const geolocationGenerationRef = useRef(0);
 
   const requestGeolocation = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       return;
     }
+    const generation = geolocationGenerationRef.current + 1;
+    geolocationGenerationRef.current = generation;
     try {
       navigator.geolocation.getCurrentPosition(
         position => {
+          if (!mountedRef.current || geolocationGenerationRef.current !== generation) {
+            return;
+          }
           const { latitude, longitude } = position.coords;
           dispatch(setGeolocationCoords({ lat: latitude, lon: longitude }));
           dispatch(loadNearby({ lat: latitude, lon: longitude }));
@@ -81,12 +87,18 @@ export const BrowseResults = () => {
     }
     dispatch(loadNearby({ city: storedCity }));
     requestGeolocation();
+
+    return () => {
+      mountedRef.current = false;
+      geolocationGenerationRef.current += 1;
+    };
   }, []);
 
   const labelKey = locationLabelKey(city, locationSource);
   const locationLabel = translate(labelKey, { city: translate(CITY_LABEL_KEYS[city]) }) as string;
 
   const handleSelectCity = (nextCity: CityKey) => {
+    geolocationGenerationRef.current += 1;
     dispatch(setCity(nextCity));
     dispatch(loadNearby({ city: nextCity }));
   };

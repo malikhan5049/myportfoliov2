@@ -34,6 +34,14 @@
       "distanceKm": "{{distance}} km",
       "price": "Price: {{price}}",
       "was": "Was: {{price}}",
+      "priceValue": "{{amount}} {{currency}}",
+      "validRange": "{{from}} – {{to}}",
+      "condition": {
+        "NEW": "New",
+        "REFURBISHED": "Refurbished",
+        "USED": "Used",
+        "SERVICE": "Service"
+      },
       "unlock": {
         "card": "Card required",
         "programme": "Programme required",

@@ -16,7 +16,19 @@ const UNLOCK_KEYS: Record<EligibilityKind, string> = {
   NONE: 'mfgBrowse.offer.unlock.none',
 };
 
-const formatAmount = (amount: number, currency?: string | null): string => (currency ? `${amount} ${currency}` : `${amount}`);
+const CONDITION_KEYS: Record<string, string> = {
+  NEW: 'mfgBrowse.offer.condition.NEW',
+  REFURBISHED: 'mfgBrowse.offer.condition.REFURBISHED',
+  USED: 'mfgBrowse.offer.condition.USED',
+  SERVICE: 'mfgBrowse.offer.condition.SERVICE',
+};
+
+const formatAmount = (amount: number, currency?: string | null): string => {
+  if (currency) {
+    return translate('mfgBrowse.offer.priceValue', { amount, currency }) as string;
+  }
+  return `${amount}`;
+};
 
 const formatDistance = (metres: number): string => {
   if (metres < 1000) {
@@ -35,9 +47,13 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
   const showEnglishBadge = title.englishOnlyBadge || (merchant.englishOnlyBadge && Boolean((offer.merchantNameEn ?? '').trim()));
   const showDistance = offer.distanceMetres != null && offer.channel !== 'ONLINE';
   const condition = (offer.condition ?? '').trim();
+  const conditionKey = CONDITION_KEYS[condition];
   const unlockLabel = offer.eligibilityKind ? UNLOCK_KEYS[offer.eligibilityKind] : undefined;
   const validFrom = toDateOnly(offer.validFrom);
   const validTo = toDateOnly(offer.validTo);
+  const fromLabel = validFrom ? (translate('mfgBrowse.offer.validFrom', { date: validFrom }) as string) : null;
+  const toLabel = validTo ? (translate('mfgBrowse.offer.validTo', { date: validTo }) as string) : null;
+  const validRange = fromLabel && toLabel ? (translate('mfgBrowse.offer.validRange', { from: fromLabel, to: toLabel }) as string) : null;
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -89,7 +105,7 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
           ) : null}
           {condition ? (
             <span className="badge text-bg-secondary browse-result-card__condition" data-cy="result-card-condition">
-              {condition}
+              {conditionKey ? translate(conditionKey) : condition}
             </span>
           ) : null}
         </div>
@@ -102,10 +118,10 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
         ) : null}
 
         <div className="small text-body-secondary browse-result-card__validity" data-cy="result-card-validity">
-          {validFrom ? <span>{translate('mfgBrowse.offer.validFrom', { date: validFrom })}</span> : null}
-          {validFrom && validTo ? <span> · </span> : null}
-          {validTo ? <span>{translate('mfgBrowse.offer.validTo', { date: validTo })}</span> : null}
-          {!validFrom && !validTo ? <span>{translate('mfgBrowse.offer.unbounded')}</span> : null}
+          {validRange ? <span>{validRange}</span> : null}
+          {!validRange && fromLabel ? <span>{fromLabel}</span> : null}
+          {!validRange && toLabel ? <span>{toLabel}</span> : null}
+          {!fromLabel && !toLabel ? <span>{translate('mfgBrowse.offer.unbounded')}</span> : null}
         </div>
       </div>
     </div>

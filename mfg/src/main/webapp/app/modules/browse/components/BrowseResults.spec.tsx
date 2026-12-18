@@ -4,7 +4,7 @@ import axios from 'axios';
 import { Provider } from 'react-redux';
 import { TranslatorContext, translate } from 'react-jhipster';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import localeReducer from 'app/shared/reducers/locale';
@@ -192,6 +192,33 @@ describe('BrowseResults', () => {
     expect(localStorage.getItem('mfg.browse.city')).toBe('RIYADH');
   });
 
+  it('manual_city_selection_ignores_late_geolocation_response', async () => {
+    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
+    let resolvePosition: ((position: { coords: { latitude: number; longitude: number } }) => void) | undefined;
+    installGeolocation(success => {
+      resolvePosition = success;
+    });
+
+    renderResults();
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
+    expect(resolvePosition).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') }));
+    await waitFor(() => {
+      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971, radius: 10000 }));
+    });
+    const callsAfterManual = nearbyParams(getSpy).length;
+
+    act(() => {
+      resolvePosition?.({ coords: { latitude: 24.69, longitude: 46.72 } });
+    });
+
+    expect(nearbyParams(getSpy).length).toBe(callsAfterManual);
+    expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971 }));
+    expect(byCy('location-label').textContent).toBe(translate('mfgBrowse.city.khobar'));
+    expect(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('what_do_you_want_opens_intent_panel_above_results', async () => {
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
 
@@ -291,7 +318,7 @@ describe('BrowseResults', () => {
       merchantNameEn: 'Cafe',
       price: 25,
       originalPrice: 40,
-      currency: null,
+      currency: 'SAR',
       condition: 'NEW',
       eligibilityKind: 'CARD',
       eligibilityTextEn: 'Visa card required',
@@ -331,13 +358,18 @@ describe('BrowseResults', () => {
     );
 
     const fullCard = screen.getByTestId('full-card');
-    expect(within(fullCard).getByText(translate('mfgBrowse.offer.price', { price: 25 }))).toBeTruthy();
-    expect(within(fullCard).getByText(translate('mfgBrowse.offer.was', { price: 40 }))).toBeTruthy();
-    expect(within(fullCard).getByText('NEW')).toBeTruthy();
+    const priceText = translate('mfgBrowse.offer.priceValue', { amount: 25, currency: 'SAR' });
+    const originalText = translate('mfgBrowse.offer.priceValue', { amount: 40, currency: 'SAR' });
+    expect(within(fullCard).getByText(translate('mfgBrowse.offer.price', { price: priceText }))).toBeTruthy();
+    expect(within(fullCard).getByText(translate('mfgBrowse.offer.was', { price: originalText }))).toBeTruthy();
+    expect(within(fullCard).getByText(translate('mfgBrowse.offer.condition.NEW'))).toBeTruthy();
     expect(within(fullCard).getByText(translate('mfgBrowse.offer.unlock.card'))).toBeTruthy();
     expect(within(fullCard).getByText('Visa card required')).toBeTruthy();
-    expect(fullCard.textContent).toContain(translate('mfgBrowse.offer.validFrom', { date: '2026-01-01' }));
-    expect(fullCard.textContent).toContain(translate('mfgBrowse.offer.validTo', { date: '2026-12-31' }));
+    const fromLabel = translate('mfgBrowse.offer.validFrom', { date: '2026-01-01' });
+    const toLabel = translate('mfgBrowse.offer.validTo', { date: '2026-12-31' });
+    expect(fullCard.textContent).toContain(fromLabel);
+    expect(fullCard.textContent).toContain(toLabel);
+    expect(fullCard.textContent).toContain(translate('mfgBrowse.offer.validRange', { from: fromLabel, to: toLabel }));
     expect(within(fullCard).getByText(translate('mfgBrowse.offer.distanceMetres', { distance: 900 }))).toBeTruthy();
 
     expect(within(screen.getByTestId('programme-card')).getByText(translate('mfgBrowse.offer.unlock.programme'))).toBeTruthy();
