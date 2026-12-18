@@ -55,7 +55,7 @@ public class OfferDTO implements Serializable {
     @NotNull
     private SourceTier sourceTier;
 
-    private DatasetTier datasetTier = DatasetTier.BACKGROUND;
+    private DatasetTier datasetTier;
 
     @NotNull
     private String sourceUrl;
