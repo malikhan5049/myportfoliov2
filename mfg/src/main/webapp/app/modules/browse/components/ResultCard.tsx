@@ -75,7 +75,9 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
         <div className="d-flex justify-content-between align-items-start gap-2">
           <div>
             {merchant.text ? <div className="small text-body-secondary browse-result-card__merchant">{merchant.text}</div> : null}
-            <h3 className="h5 mb-0 browse-result-card__title">{title.text}</h3>
+            <h3 className="h5 mb-0 browse-result-card__title" data-cy="offer-title">
+              {title.text}
+            </h3>
           </div>
           {showDistance ? (
             <span className="badge text-bg-light browse-result-card__distance" data-cy="result-card-distance">
@@ -86,7 +88,7 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
 
         {showEnglishBadge ? (
           <div>
-            <span className="badge text-bg-warning" data-cy="result-card-english-only">
+            <span className="badge text-bg-warning" data-cy="english-only-badge">
               {translate('mfgBrowse.englishOnly')}
             </span>
           </div>

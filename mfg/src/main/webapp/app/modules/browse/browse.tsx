@@ -1,10 +1,15 @@
 import React from 'react';
 import { Route, Routes, useParams } from 'react-router';
 
+import { registerTranslations } from 'app/shared/reducers/locale';
+
 import BrowseResults from './components/BrowseResults';
 import OfferDetail from './components/OfferDetail';
 
 import './browse.scss';
+
+// Register the microfrontend translations before the browse screens are rendered by the host application.
+await registerTranslations();
 
 export { BrowseResults, OfferDetail };
 
