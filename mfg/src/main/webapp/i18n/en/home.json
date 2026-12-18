@@ -19,6 +19,44 @@
         "title": "Offer details"
       }
     },
+    "admin": {
+      "badge": "Admin",
+      "title": "Operations overview",
+      "subtitle": "Manage the catalogue, offers, eligibility rules and user finance data behind Finance Guy.",
+      "viewPublicBrowse": "View public browse",
+      "groups": {
+        "catalogue": "Catalogue",
+        "offers": "Offers & rules",
+        "finance": "User finance",
+        "signals": "Signals"
+      },
+      "entities": {
+        "cardProduct": "Card networks, tiers and issuers",
+        "merchant": "Merchant directory and links",
+        "branch": "Locations, hours and coordinates",
+        "saleSeason": "Seasonal campaign windows",
+        "membershipProgramme": "Programme definitions and rules",
+        "offer": "Published discounts and prices",
+        "offerWindow": "Validity periods per offer",
+        "eligibilityRule": "Who unlocks each offer",
+        "userCard": "Cards linked by users",
+        "budgetEnvelope": "Monthly spending plans",
+        "commitment": "Planned user purchases",
+        "commitmentItem": "Line items within commitments",
+        "savingsEvent": "Confirmed savings ledger",
+        "preferenceSignal": "Intent and interest signals",
+        "usageEvent": "Product interaction events"
+      },
+      "import": {
+        "title": "Offer import",
+        "body": "Upload a CSV as multipart/form-data using the file part. Rows upsert by (source_tier, offer_key); missing rows are withdrawn, never deleted."
+      },
+      "tiers": {
+        "title": "Dataset tiers",
+        "core": "Strict demo data served on public browse",
+        "background": "Admin-only calibration rows, never public"
+      }
+    },
     "question": "If you have any questions on JHipster:",
     "link": {
       "homepage": "JHipster homepage",
