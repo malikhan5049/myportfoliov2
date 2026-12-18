@@ -9,6 +9,7 @@ import com.okta.developer.mfg.security.SecurityUtils;
 import com.okta.developer.mfg.security.oauth2.AudienceValidator;
 import com.okta.developer.mfg.web.filter.SpaWebFilter;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -40,6 +41,24 @@ import tech.jhipster.config.JHipsterProperties;
 @Configuration
 @EnableReactiveMethodSecurity
 public class SecurityConfiguration {
+
+    public static final List<String> GENERATED_ENTITY_PATTERNS = List.of(
+        "/api/branches/**",
+        "/api/budget-envelopes/**",
+        "/api/card-products/**",
+        "/api/commitments/**",
+        "/api/commitment-items/**",
+        "/api/eligibility-rules/**",
+        "/api/membership-programmes/**",
+        "/api/merchants/**",
+        "/api/offers/**",
+        "/api/offer-windows/**",
+        "/api/preference-signals/**",
+        "/api/sale-seasons/**",
+        "/api/savings-events/**",
+        "/api/usage-events/**",
+        "/api/user-cards/**"
+    );
 
     private final JHipsterProperties jHipsterProperties;
 
@@ -80,6 +99,7 @@ public class SecurityConfiguration {
                     .pathMatchers("/api/authenticate").permitAll()
                     .pathMatchers("/api/auth-info").permitAll()
                     .pathMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
+                    .pathMatchers(GENERATED_ENTITY_PATTERNS.toArray(String[]::new)).hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers("/api/**").authenticated()
                     .pathMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers("/management/health").permitAll()
