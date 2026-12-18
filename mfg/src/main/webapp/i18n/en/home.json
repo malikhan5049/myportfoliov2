@@ -19,6 +19,7 @@
         "title": "Offer details"
       }
     },
+    "loading": "Loading your Finance Guy home…",
     "admin": {
       "badge": "Admin",
       "title": "Operations overview",
