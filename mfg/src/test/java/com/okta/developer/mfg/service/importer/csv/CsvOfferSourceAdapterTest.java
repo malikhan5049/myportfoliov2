@@ -354,7 +354,8 @@ class CsvOfferSourceAdapterTest {
             "Buy one get one free on large pizza",
             "BOGO dessert",
             "Half-price breakfast",
-            "خصم 20% على القائمة"
+            "خصم على القائمة",
+            "خصومات على القائمة"
         );
         for (String statement : statements) {
             String row = goodRow().with("dataset_tier", "CORE").with("title_en", statement).with("summary_en", "Terms apply").toCsv();

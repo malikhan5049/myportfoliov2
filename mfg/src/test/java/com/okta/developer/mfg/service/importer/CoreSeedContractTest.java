@@ -36,6 +36,8 @@ class CoreSeedContractTest {
     private static final double KHOBAR_LAT = 26.2172;
     private static final double KHOBAR_LON = 50.1971;
     private static final double MAX_DISTANCE_M = 10_000d;
+    // Stricter than CsvOfferSourceAdapter.STATED_DISCOUNT: this quota requires an explicitly stated discount,
+    // not BOGO or half-price wording.
     private static final Pattern STATED_DISCOUNT = Pattern.compile("(?i)(%|\\boff\\b|discount)");
     private static final Pattern ARABIC = Pattern.compile("[\\u0600-\\u06FF]");
 
@@ -102,13 +104,13 @@ class CoreSeedContractTest {
             if (row.latitude() != null) {
                 assertThat(row.city()).as("%s city with coordinates", row.offerKey()).isNotBlank();
             }
-            assertScopeTokensResolve(row, row.cardIssuers(), "issuer", row.offerKey());
-            assertScopeTokensResolve(row, row.cardNetworks(), "network", row.offerKey());
-            assertScopeTokensResolve(row, row.cardTypes(), "type", row.offerKey());
+            assertScopeTokensResolve(row.cardIssuers(), "issuer", row.offerKey());
+            assertScopeTokensResolve(row.cardNetworks(), "network", row.offerKey());
+            assertScopeTokensResolve(row.cardTypes(), "type", row.offerKey());
         }
     }
 
-    private static void assertScopeTokensResolve(OfferDraft row, List<String> tokens, String column, String offerKey) {
+    private static void assertScopeTokensResolve(List<String> tokens, String column, String offerKey) {
         for (String token : tokens) {
             boolean resolved = cardProducts
                 .values()
@@ -141,7 +143,7 @@ class CoreSeedContractTest {
         long count = core
             .stream()
             .filter(row -> row.category() == OfferCategory.GROCERY)
-            .filter(row -> row.flyerUrl() != null && row.flyerPages() != null)
+            .filter(row -> row.flyerUrl() != null && row.flyerPages() != null && row.flyerPages() > 0)
             .count();
         assertThat(count).isGreaterThanOrEqualTo(3);
     }

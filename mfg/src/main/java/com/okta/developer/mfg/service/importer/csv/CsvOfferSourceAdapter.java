@@ -46,7 +46,7 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
     private static final Set<String> DAYS_OF_WEEK = Set.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
     private static final String LIST_SEPARATOR = "\\|";
     private static final Pattern STATED_DISCOUNT = Pattern.compile(
-        "(?i)(%|\\boff\\b|discount|\\bbogo\\b|buy\\s*(?:1|one)\\s*get\\s*(?:1|one)|half[\\s-]?price|خصم|تخفيض)"
+        "(?i)(%|\\boff\\b|discount|\\bbogo\\b|buy\\s*(?:1|one)\\s*get\\s*(?:1|one)|half[\\s-]?price|خصومات|خصم|تخفيضات|تخفيض)"
     );
 
     /**
