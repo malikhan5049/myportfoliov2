@@ -1,0 +1,337 @@
+import React, { RefObject, useEffect, useRef, useState } from 'react';
+import { translate } from 'react-jhipster';
+import { Link } from 'react-router';
+
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+
+import type { OfferDetail as OfferDetailModel } from '../api/types';
+import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
+import { loadOfferDetail } from '../store/browse-slice';
+import EligibilityRuleLine from './EligibilityRuleLine';
+
+export interface OfferDetailProps {
+  offerId: number;
+}
+
+const CONDITION_KEYS: Record<string, string> = {
+  NEW: 'mfgBrowse.offer.condition.NEW',
+  REFURBISHED: 'mfgBrowse.offer.condition.REFURBISHED',
+  USED: 'mfgBrowse.offer.condition.USED',
+  SERVICE: 'mfgBrowse.offer.condition.SERVICE',
+};
+
+const CITY_LABEL_KEYS: Record<string, string> = {
+  RIYADH: 'mfgBrowse.city.riyadh',
+  KHOBAR: 'mfgBrowse.city.khobar',
+};
+
+const clean = (value?: string | null): string => (typeof value === 'string' ? value.trim() : '');
+
+const t: TranslateFn = (key, params) => translate(key, params) as string;
+
+const formatAmount = (amount: number, currency?: string | null): string =>
+  currency ? t('mfgBrowse.offer.priceValue', { amount, currency }) : `${amount}`;
+
+const EnglishOnlyBadge = () => (
+  <span className="badge text-bg-warning" data-cy="english-only-badge">
+    {translate('mfgBrowse.englishOnly')}
+  </span>
+);
+
+const isNotFoundError = (error: string | null): boolean => (error ? /404|not found/i.test(error) : false);
+
+interface SectionProps {
+  offer: OfferDetailModel;
+  locale: string;
+}
+
+const OfferHeader = ({ offer, locale, headingRef }: SectionProps & { headingRef: RefObject<HTMLHeadingElement | null> }) => {
+  const title = displayLocalized(offer.titleEn, offer.titleAr, locale);
+  const titleText = title.text || clean(offer.offerKey) || `#${offer.id}`;
+  const merchant = displayLocalized(offer.merchantNameEn, offer.merchantNameAr, locale);
+  const summary = displayLocalized(offer.summaryEn, offer.summaryAr, locale);
+  const condition = clean(offer.condition);
+  const conditionKey = CONDITION_KEYS[condition];
+
+  return (
+    <header className="browse-offer-detail__header mb-4">
+      <div className="d-flex flex-wrap align-items-center gap-2">
+        <h1 className="mb-0" data-cy="offer-title" tabIndex={-1} ref={headingRef}>
+          {titleText}
+        </h1>
+        {title.englishOnlyBadge ? <EnglishOnlyBadge /> : null}
+      </div>
+
+      {merchant.text ? (
+        <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <span className="text-body-secondary browse-offer-detail__merchant" data-cy="offer-merchant">
+            {merchant.text}
+          </span>
+          {merchant.englishOnlyBadge ? <EnglishOnlyBadge /> : null}
+        </div>
+      ) : null}
+
+      {summary.text ? (
+        <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <p className="mb-0 browse-offer-detail__summary" data-cy="offer-summary">
+            {summary.text}
+          </p>
+          {summary.englishOnlyBadge ? <EnglishOnlyBadge /> : null}
+        </div>
+      ) : null}
+
+      <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
+        {offer.price != null ? (
+          <span className="fw-semibold browse-offer-detail__price" data-cy="offer-price">
+            {t('mfgBrowse.offer.price', { price: formatAmount(offer.price, offer.currency) })}
+          </span>
+        ) : null}
+        {offer.originalPrice != null ? (
+          <span className="small text-body-secondary text-decoration-line-through" data-cy="offer-original-price">
+            {t('mfgBrowse.offer.was', { price: formatAmount(offer.originalPrice, offer.currency) })}
+          </span>
+        ) : null}
+        {condition ? (
+          <span className="badge text-bg-secondary" data-cy="offer-condition">
+            {conditionKey ? translate(conditionKey) : condition}
+          </span>
+        ) : null}
+      </div>
+    </header>
+  );
+};
+
+const BranchSection = ({ offer, locale }: SectionProps) => {
+  const address = displayLocalized(offer.branchAddressEn, offer.branchAddressAr, locale);
+  const hasCoords =
+    typeof offer.branchLatitude === 'number' &&
+    Number.isFinite(offer.branchLatitude) &&
+    typeof offer.branchLongitude === 'number' &&
+    Number.isFinite(offer.branchLongitude);
+  const mapHref = hasCoords
+    ? `https://www.openstreetmap.org/?mlat=${offer.branchLatitude}&mlon=${offer.branchLongitude}#map=16/${offer.branchLatitude}/${offer.branchLongitude}`
+    : null;
+  const cityLabelKey = offer.branchCity ? CITY_LABEL_KEYS[offer.branchCity.toUpperCase()] : undefined;
+  const cityText = cityLabelKey ? t(cityLabelKey) : clean(offer.branchCity);
+  const hasBranch = offer.branchId != null || Boolean(address.text) || Boolean(cityText) || Boolean(clean(offer.branchHours)) || hasCoords;
+
+  if (!hasBranch) {
+    return null;
+  }
+
+  return (
+    <section className="browse-offer-detail__branch mb-4" data-cy="branch-info">
+      <h2 className="h5">{translate('mfgBrowse.detail.address')}</h2>
+      {address.text ? (
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <span data-cy="branch-address">{address.text}</span>
+          {address.englishOnlyBadge ? <EnglishOnlyBadge /> : null}
+        </div>
+      ) : null}
+      {cityText ? (
+        <div className="small text-body-secondary" data-cy="branch-city">
+          {cityText}
+        </div>
+      ) : null}
+      {clean(offer.branchHours) ? (
+        <div className="mt-2">
+          <span className="fw-semibold">{translate('mfgBrowse.detail.hours')}</span> <span data-cy="branch-hours">{offer.branchHours}</span>
+        </div>
+      ) : null}
+      {mapHref ? (
+        <div className="mt-2">
+          <a href={mapHref} target="_blank" rel="noopener noreferrer" data-cy="offer-map-link">
+            {translate('mfgBrowse.detail.map')}
+          </a>
+        </div>
+      ) : null}
+    </section>
+  );
+};
+
+const ContactSection = ({ offer }: { offer: OfferDetailModel }) => {
+  const website = clean(offer.merchantWebsite);
+  const phone = clean(offer.merchantPhone);
+  const appUrl = clean(offer.merchantAppUrl);
+  const deepLink = clean(offer.deepLink);
+
+  if (!website && !phone && !appUrl && !deepLink) {
+    return null;
+  }
+
+  return (
+    <section className="browse-offer-detail__contact mb-4" data-cy="offer-contact">
+      <dl className="row mb-0">
+        {website ? (
+          <>
+            <dt className="col-sm-3">{translate('mfgBrowse.detail.website')}</dt>
+            <dd className="col-sm-9">
+              <a href={website} target="_blank" rel="noopener noreferrer" data-cy="offer-website-link">
+                {website}
+              </a>
+            </dd>
+          </>
+        ) : null}
+        {phone ? (
+          <>
+            <dt className="col-sm-3">{translate('mfgBrowse.detail.phone')}</dt>
+            <dd className="col-sm-9">
+              <a href={`tel:${phone}`} data-cy="offer-phone-link">
+                {phone}
+              </a>
+            </dd>
+          </>
+        ) : null}
+        {appUrl ? (
+          <>
+            <dt className="col-sm-3">{translate('mfgBrowse.detail.app')}</dt>
+            <dd className="col-sm-9">
+              <a href={appUrl} target="_blank" rel="noopener noreferrer" data-cy="offer-app-link">
+                {appUrl}
+              </a>
+            </dd>
+          </>
+        ) : null}
+        {deepLink ? (
+          <>
+            <dt className="col-sm-3">{translate('mfgBrowse.detail.deepLink')}</dt>
+            <dd className="col-sm-9">
+              <a href={deepLink} target="_blank" rel="noopener noreferrer" data-cy="offer-deep-link">
+                {deepLink}
+              </a>
+            </dd>
+          </>
+        ) : null}
+      </dl>
+    </section>
+  );
+};
+
+const OfferDetailContent = ({ offer, locale, headingRef }: SectionProps & { headingRef: RefObject<HTMLHeadingElement | null> }) => {
+  const eligibility = Array.isArray(offer.eligibility) ? offer.eligibility : [];
+  const windows = Array.isArray(offer.windows) ? offer.windows : [];
+  const flyerUrl = clean(offer.flyerUrl);
+  const sourceUrl = clean(offer.sourceUrl);
+  const [now] = useState(() => new Date());
+
+  return (
+    <>
+      <OfferHeader offer={offer} locale={locale} headingRef={headingRef} />
+
+      {flyerUrl || offer.flyerPages != null ? (
+        <section className="browse-offer-detail__flyer mb-3" data-cy="offer-flyer">
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            {flyerUrl ? (
+              <a href={flyerUrl} target="_blank" rel="noopener noreferrer" data-cy="offer-flyer-link">
+                {translate('mfgBrowse.detail.flyer')}
+              </a>
+            ) : null}
+            {offer.flyerPages != null ? (
+              <span className="small text-body-secondary" data-cy="offer-flyer-pages">
+                {t('mfgBrowse.detail.pagesCount', { pages: offer.flyerPages })}
+              </span>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="browse-offer-detail__source mb-4" data-cy="offer-source">
+        <div className="d-flex flex-wrap align-items-center gap-3">
+          {sourceUrl ? (
+            <a href={sourceUrl} target="_blank" rel="noopener noreferrer" data-cy="offer-source-link">
+              {translate('mfgBrowse.detail.source')}
+            </a>
+          ) : null}
+          <span className="small text-body-secondary" data-cy="offer-verified">
+            {formatVerifiedAge(offer.lastVerifiedAt, now, t)}
+          </span>
+        </div>
+      </section>
+
+      <BranchSection offer={offer} locale={locale} />
+      <ContactSection offer={offer} />
+
+      {eligibility.length > 0 ? (
+        <section className="browse-offer-detail__eligibility mb-4" data-cy="offer-eligibility">
+          <h2 className="h5">{translate('mfgBrowse.detail.eligibility')}</h2>
+          <ul className="list-unstyled mb-0">
+            {eligibility.map(rule => (
+              <EligibilityRuleLine key={rule.id} rule={rule} locale={locale} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {windows.length > 0 ? (
+        <section className="browse-offer-detail__windows mb-4" data-cy="offer-windows-section">
+          <h2 className="h5">{translate('mfgBrowse.detail.windows')}</h2>
+          <ul className="list-unstyled mb-0" data-cy="offer-windows">
+            {windows.map(win => (
+              <li key={win.id} data-cy="offer-window">
+                {formatWindow(win, t)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
+};
+
+export const OfferDetail = ({ offerId }: OfferDetailProps) => {
+  const dispatch = useAppDispatch();
+  const detail = useAppSelector(state => state.browse.detail);
+  const loading = useAppSelector(state => state.browse.loading);
+  const error = useAppSelector(state => state.browse.error);
+  const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (Number.isFinite(offerId)) {
+      dispatch(loadOfferDetail(offerId));
+    }
+  }, [dispatch, offerId]);
+
+  const loadedDetail = detail;
+  useEffect(() => {
+    if (loadedDetail && headingRef.current) {
+      headingRef.current.focus();
+    }
+  }, [loadedDetail]);
+
+  const notFound = isNotFoundError(error);
+  const showLoading = loading || (!detail && !error);
+  const showDetail = !loading && !error && Boolean(detail);
+
+  return (
+    <section className="browse-offer-detail" data-cy="offer-detail">
+      <div className="mb-3">
+        <Link to="/browse" className="browse-offer-detail__back" data-cy="offer-back-link">
+          {translate('mfgBrowse.detail.back')}
+        </Link>
+      </div>
+
+      {showLoading ? (
+        <div className="text-body-secondary" role="status" aria-live="polite" data-cy="offer-loading">
+          {translate('mfgBrowse.detail.loading')}
+        </div>
+      ) : null}
+
+      {!loading && error ? (
+        notFound ? (
+          <div className="browse-offer-detail__not-found" role="status" aria-live="polite" data-cy="offer-not-found">
+            {translate('mfgBrowse.detail.notFound')}
+          </div>
+        ) : (
+          <div className="alert alert-danger" role="alert" aria-live="assertive" data-cy="offer-error">
+            {translate('mfgBrowse.detail.loadError')}
+          </div>
+        )
+      ) : null}
+
+      {showDetail && detail ? <OfferDetailContent offer={detail} locale={locale} headingRef={headingRef} /> : null}
+    </section>
+  );
+};
+
+export default OfferDetail;

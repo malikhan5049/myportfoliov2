@@ -70,7 +70,19 @@
       "pages": "الصفحات",
       "back": "رجوع",
       "notFound": "العرض غير موجود",
-      "loadError": "تعذّر تحميل هذا العرض"
+      "loadError": "تعذّر تحميل هذا العرض",
+      "loading": "جارٍ التحميل…",
+      "pagesCount": "الصفحات: {{pages}}",
+      "windowDays": "الأيام: {{days}}",
+      "windowTime": "الوقت: {{start}}–{{end}}",
+      "windowTimezone": "المنطقة الزمنية: {{timezone}}",
+      "eligibilityFields": {
+        "issuer": "جهة الإصدار: {{issuer}}",
+        "network": "الشبكة: {{network}}",
+        "cardType": "نوع البطاقة: {{cardType}}",
+        "cardProduct": "البطاقة: {{cardProduct}}",
+        "programme": "البرنامج: {{programme}}"
+      }
     }
   }
 }

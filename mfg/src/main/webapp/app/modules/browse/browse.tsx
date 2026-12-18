@@ -1,20 +1,21 @@
 import React from 'react';
-import { Translate } from 'react-jhipster';
-import { Route, Routes } from 'react-router';
+import { Route, Routes, useParams } from 'react-router';
 
 import BrowseResults from './components/BrowseResults';
+import OfferDetail from './components/OfferDetail';
 
 import './browse.scss';
 
-export { BrowseResults };
+export { BrowseResults, OfferDetail };
 
-export const OfferDetailPage = () => (
-  <div className="browse-offer-detail" data-testid="browse-offer-detail">
-    <h1>
-      <Translate contentKey="home.browse.detail.title">Offer details</Translate>
-    </h1>
-  </div>
-);
+export const OfferDetailPage = () => {
+  const { id } = useParams();
+  return (
+    <div className="browse-offer-detail-page" data-testid="browse-offer-detail">
+      <OfferDetail offerId={Number(id)} />
+    </div>
+  );
+};
 
 const BrowsePage = () => (
   <div className="browse-page" data-testid="browse-page">

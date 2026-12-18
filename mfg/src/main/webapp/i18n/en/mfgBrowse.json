@@ -70,7 +70,19 @@
       "pages": "Pages",
       "back": "Back",
       "notFound": "Offer not found",
-      "loadError": "Could not load this offer"
+      "loadError": "Could not load this offer",
+      "loading": "Loading…",
+      "pagesCount": "Pages: {{pages}}",
+      "windowDays": "Days: {{days}}",
+      "windowTime": "Time: {{start}}–{{end}}",
+      "windowTimezone": "Timezone: {{timezone}}",
+      "eligibilityFields": {
+        "issuer": "Issuer: {{issuer}}",
+        "network": "Network: {{network}}",
+        "cardType": "Card type: {{cardType}}",
+        "cardProduct": "Card: {{cardProduct}}",
+        "programme": "Programme: {{programme}}"
+      }
     }
   }
 }
