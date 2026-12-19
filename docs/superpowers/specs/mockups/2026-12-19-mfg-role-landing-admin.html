@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Finance Guy — Admin landing mockup</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1440px;
+    min-height: 1240px;
+    overflow: hidden;
+    background: #0b0d14;
+    color: #e9ecf3;
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    display: flex;
+    min-height: 1240px;
+    background:
+      radial-gradient(900px 520px at 92% -12%, rgba(168, 85, 247, 0.20), transparent 62%),
+      radial-gradient(760px 460px at -8% 108%, rgba(236, 72, 153, 0.10), transparent 60%),
+      #0b0d14;
+  }
+  .sidebar {
+    width: 72px; flex: 0 0 72px;
+    background: #0d0f17; border-right: 1px solid #1b1f2d;
+    display: flex; flex-direction: column; align-items: center; padding: 18px 0;
+  }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 10px; color: #fff;
+    box-shadow: 0 8px 22px rgba(168, 85, 247, 0.40); margin-bottom: 18px;
+  }
+  .nav-icon {
+    width: 42px; height: 42px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    color: #7f879d; margin-bottom: 8px;
+  }
+  .nav-icon.active { background: #1b1e2b; color: #fff; box-shadow: inset 0 0 0 1px #2b3144; }
+  main { flex: 1; padding: 34px 48px 42px; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 28px; }
+  .admin-badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(168, 85, 247, 0.14);
+    border: 1px solid rgba(168, 85, 247, 0.30);
+    color: #d8b4fe; font-size: 10.5px; font-weight: 750; letter-spacing: 0.11em; text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .admin-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #ec4899); box-shadow: 0 0 10px rgba(192, 132, 252, 0.8); }
+  h1 { margin: 0 0 10px; font-size: 38px; line-height: 1.08; letter-spacing: -0.025em; font-weight: 750; color: #f4f5f9; }
+  .subtitle { margin: 0; max-width: 640px; font-size: 15.5px; line-height: 1.5; color: #98a1b6; }
+  .ghost-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 15px; border-radius: 11px;
+    background: #141824; border: 1px solid #272c3e;
+    color: #c9d1e2; font-size: 13px; font-weight: 600; margin-top: 8px; white-space: nowrap;
+  }
+  .group { margin-top: 26px; }
+  .group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .group-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.005em; color: #eef0f6; }
+  .count { padding: 2px 8px; border-radius: 999px; background: #171b27; border: 1px solid #272d3f; font-size: 10.5px; font-weight: 650; color: #8f98ad; }
+  .group-head .rule { flex: 1; height: 1px; background: linear-gradient(90deg, #232838, transparent); }
+  .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .tile {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 14px 14px 13px; min-height: 84px;
+    border-radius: 14px; border: 1px solid #252b3d;
+    background: linear-gradient(180deg, #191d29 0%, #151823 100%);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+    position: relative;
+  }
+  .tile-icon {
+    width: 36px; height: 36px; flex: 0 0 36px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, rgba(139, 92, 246, 0.22), rgba(236, 72, 153, 0.14));
+    border: 1px solid rgba(168, 85, 247, 0.26);
+    display: flex; align-items: center; justify-content: center; color: #d8b4fe;
+  }
+  .tile-body { min-width: 0; padding-right: 14px; }
+  .tile-body h3 { margin: 0 0 3px; font-size: 13.5px; font-weight: 700; color: #f0f2f8; letter-spacing: -0.005em; }
+  .tile-body p { margin: 0; font-size: 11.5px; line-height: 1.38; color: #8790a5; }
+  .tile-arrow { position: absolute; top: 12px; right: 11px; color: #5f687d; }
+  .info-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+  .info-card {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 18px 20px; border-radius: 16px;
+    background: linear-gradient(180deg, rgba(25, 29, 41, 0.95), rgba(20, 23, 34, 0.95));
+    border: 1px solid #252b3d;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+  }
+  .info-icon {
+    width: 40px; height: 40px; flex: 0 0 40px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, rgba(139, 92, 246, 0.24), rgba(236, 72, 153, 0.16));
+    border: 1px solid rgba(168, 85, 247, 0.28);
+    display: flex; align-items: center; justify-content: center; color: #d8b4fe;
+  }
+  .info-card h3 { margin: 0 0 5px; font-size: 15px; font-weight: 700; color: #f1f3f8; }
+  .info-card p { margin: 0; font-size: 12.5px; line-height: 1.45; color: #8c95aa; }
+  .code-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin: 6px 0 7px; padding: 5px 10px; border-radius: 8px;
+    background: #0f121b; border: 1px solid #2a3044;
+    font-family: "Cascadia Code", Consolas, "SF Mono", monospace;
+    font-size: 11.5px; color: #cbb7ff; letter-spacing: -0.01em;
+  }
+  .tier-rows { display: flex; flex-direction: column; gap: 7px; margin-top: 9px; }
+  .tier-row { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: #9aa3b7; }
+  .tier-pill { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; }
+  .tier-pill.core { background: rgba(34, 197, 94, 0.12); color: #7ee2a5; border: 1px solid rgba(34, 197, 94, 0.24); }
+  .tier-pill.bg { background: rgba(245, 158, 11, 0.11); color: #f5c26b; border: 1px solid rgba(245, 158, 11, 0.22); }
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">{MAK}</div>
+      <div class="nav-icon active" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+      </div>
+      <div class="nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16"/></svg>
+      </div>
+      <div class="nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <div class="nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></svg>
+      </div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <div class="admin-badge"><span class="dot"></span> Admin</div>
+          <h1>Operations overview</h1>
+          <p class="subtitle">Manage the catalogue, offers, eligibility rules and user finance data behind Finance Guy.</p>
+        </div>
+        <div class="ghost-btn">
+          View public browse
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><h2>Catalogue</h2><span class="count">5</span><span class="rule"></span></div>
+        <div class="grid">
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
+            <div class="tile-body"><h3>Card Products</h3><p>Card networks, tiers and issuers</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg></div>
+            <div class="tile-body"><h3>Merchants</h3><p>Merchant directory and links</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
+            <div class="tile-body"><h3>Branches</h3><p>Locations, hours and coordinates</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"/></svg></div>
+            <div class="tile-body"><h3>Sale Seasons</h3><p>Seasonal campaign windows</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7l3-7Z"/></svg></div>
+            <div class="tile-body"><h3>Membership Programmes</h3><p>Programme definitions and rules</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><h2>Offers &amp; rules</h2><span class="count">3</span><span class="rule"></span></div>
+        <div class="grid">
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8Z"/><circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none"/></svg></div>
+            <div class="tile-body"><h3>Offers</h3><p>Published discounts and prices</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <div class="tile-body"><h3>Offer Windows</h3><p>Validity periods per offer</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4Z"/></svg></div>
+            <div class="tile-body"><h3>Eligibility Rules</h3><p>Who unlocks each offer</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><h2>User finance</h2><span class="count">5</span><span class="rule"></span></div>
+        <div class="grid">
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></div>
+            <div class="tile-body"><h3>User Cards</h3><p>Cards linked by users</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0Z"/><path d="M12 7v5l3 2"/></svg></div>
+            <div class="tile-body"><h3>Budget Envelopes</h3><p>Monthly spending plans</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div>
+            <div class="tile-body"><h3>Commitments</h3><p>Planned user purchases</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
+            <div class="tile-body"><h3>Commitment Items</h3><p>Line items within commitments</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3 7l2-4h14l2 4M16 13a4 4 0 0 1-8 0"/></svg></div>
+            <div class="tile-body"><h3>Savings Events</h3><p>Confirmed savings ledger</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><h2>Signals</h2><span class="count">2</span><span class="rule"></span></div>
+        <div class="grid">
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+            <div class="tile-body"><h3>Preference Signals</h3><p>Intent and interest signals</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+          <div class="tile">
+            <div class="tile-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></div>
+            <div class="tile-body"><h3>Usage Events</h3><p>Product interaction events</p></div>
+            <svg class="tile-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <div class="info-card">
+          <div class="info-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>
+          </div>
+          <div>
+            <h3>Offer import</h3>
+            <span class="code-pill">POST /api/admin/offers/import</span>
+            <p>Upload a CSV as multipart <code>file</code>. Rows upsert by <code>source_tier</code> and <code>offer_key</code>; missing rows are withdrawn, never deleted.</p>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="info-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5-9 5-9-5 9-5Z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></svg>
+          </div>
+          <div>
+            <h3>Dataset tiers</h3>
+            <div class="tier-rows">
+              <div class="tier-row"><span class="tier-pill core">CORE</span> Strict demo data served on public browse</div>
+              <div class="tier-row"><span class="tier-pill bg">BACKGROUND</span> Admin-only calibration rows, never public</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
