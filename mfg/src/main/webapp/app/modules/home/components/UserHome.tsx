@@ -72,7 +72,8 @@ export const UserHome = () => {
   const [intentOpen, setIntentOpen] = useState(false);
   const [selectedChips, setSelectedChips] = useState<IntentChip[]>([]);
   const [queryText, setQueryText] = useState('');
-  const [offers, setOffers] = useState<OfferSummary[]>([]);
+  const [nearbyOffers, setNearbyOffers] = useState<OfferSummary[]>([]);
+  const [onlineOffers, setOnlineOffers] = useState<OfferSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -92,7 +93,8 @@ export const UserHome = () => {
     })
       .then(res => {
         if (active) {
-          setOffers(res.nearby);
+          setNearbyOffers(res.nearby);
+          setOnlineOffers(res.online);
         }
       })
       .catch(() => {
@@ -203,16 +205,30 @@ export const UserHome = () => {
               {translate('mfgBrowse.results.retry')}
             </Button>
           </div>
-        ) : offers.length === 0 ? (
+        ) : nearbyOffers.length === 0 && onlineOffers.length === 0 ? (
           <p className="mfg-user-home__state" data-cy="landing-offers-empty">
             {translate('mfgBrowse.results.empty')}
           </p>
         ) : (
-          <div className="mfg-user-home__offers-grid" data-cy="landing-offers">
-            {offers.map(offer => (
-              <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
-            ))}
-          </div>
+          <>
+            {nearbyOffers.length > 0 ? (
+              <div className="mfg-user-home__offers-grid" data-cy="landing-offers">
+                {nearbyOffers.map(offer => (
+                  <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
+                ))}
+              </div>
+            ) : null}
+            {onlineOffers.length > 0 ? (
+              <div className="mfg-user-home__offers-online" data-cy="landing-offers-online">
+                <h3 className="mfg-user-home__offers-online-heading">{translate('mfgBrowse.results.online')}</h3>
+                <div className="mfg-user-home__offers-grid">
+                  {onlineOffers.map(offer => (
+                    <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </>
         )}
       </section>
 

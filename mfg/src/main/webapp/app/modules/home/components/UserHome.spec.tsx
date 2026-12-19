@@ -173,6 +173,29 @@ describe('UserHome', () => {
     expect(spineSection.querySelectorAll('a, button')).toHaveLength(0);
   });
 
+  it('renders online offers when the nearby list is empty and does not show the empty state', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({
+      data: makeResponse({ nearby: [], online: [makeOffer({ id: 31, titleEn: 'Online deal', channel: 'ONLINE' })] }),
+    } as never);
+
+    renderUserHome();
+
+    await waitFor(() => expect(screen.getByText('Online deal')).toBeTruthy());
+    expect(screen.getByRole('heading', { name: translate('mfgBrowse.results.online') as string })).toBeTruthy();
+    expect(byCy('result-card')).toBeTruthy();
+    expect(screen.queryByText(translate('mfgBrowse.results.empty') as string)).toBeNull();
+    expect(document.querySelector('[data-cy="landing-offers-empty"]')).toBeNull();
+  });
+
+  it('shows the empty state only when both nearby and online offers are empty', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [], online: [] }) } as never);
+
+    renderUserHome();
+
+    await waitFor(() => expect(byCy('landing-offers-empty')).toBeTruthy());
+    expect(byCy('landing-offers-empty').textContent).toBe(translate('mfgBrowse.results.empty') as string);
+  });
+
   it('uses the saved city on mount and refetches plus persists when the city changes', async () => {
     localStorage.setItem('mfg.browse.city', 'KHOBAR');
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
