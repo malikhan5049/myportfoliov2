@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { translate } from 'react-jhipster';
-import { Navigate, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
 import { useAppSelector } from 'app/config/store';
 import { hasAnyAuthority } from 'app/shared/auth/private-route';
@@ -45,11 +45,7 @@ export const Home = () => {
     return <AdminHome />;
   }
 
-  if (hasAnyAuthority(authorities, [Authority.USER]) || isAuthenticated) {
-    return <UserHome />;
-  }
-
-  return <Navigate to="browse" replace />;
+  return <UserHome />;
 };
 
 export default Home;

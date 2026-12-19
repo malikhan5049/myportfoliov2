@@ -62,7 +62,7 @@ const Header = (props: IHeaderProps) => {
           <Brand />
           <Nav className="jh-sidebar-nav flex-column">
             <Home />
-            {props.isAuthenticated && <EntitiesMenu />}
+            {props.isAuthenticated && props.isAdmin && <EntitiesMenu />}
             {props.isAuthenticated && props.isAdmin && <AdminMenu showOpenAPI={props.isOpenAPIEnabled} />}
             <LocaleMenu currentLocale={props.currentLocale} onClick={handleLocaleChange} />
             <SettingsMenu isAuthenticated={props.isAuthenticated} />

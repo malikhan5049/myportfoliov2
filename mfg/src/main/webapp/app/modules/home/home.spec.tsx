@@ -101,16 +101,20 @@ describe('Home', () => {
     );
 
   describe('stored redirect', () => {
-    it('should redirect to the relative browse route when mounted at the root', async () => {
+    it('should render the user home instead of redirecting to browse when mounted at the root', async () => {
       renderHome();
 
-      expect(await screen.findByText('browse page')).toBeTruthy();
+      expect(await screen.findByTestId('user-home')).toBeTruthy();
+      expect(screen.queryByText('browse page')).toBeNull();
+      expect(screen.queryByTestId('admin-home')).toBeNull();
     });
 
-    it('should redirect to /mfg/browse when mounted under /mfg', async () => {
+    it('should render the user home instead of redirecting to /mfg/browse when mounted under /mfg', async () => {
       renderHome(anonymousFetched, '/mfg', '/mfg');
 
-      expect(await screen.findByText('mfg browse page')).toBeTruthy();
+      expect(await screen.findByTestId('user-home')).toBeTruthy();
+      expect(screen.queryByText('mfg browse page')).toBeNull();
+      expect(screen.queryByTestId('admin-home')).toBeNull();
     });
 
     it('should not reload when the stored redirect target is the page we are already on', () => {
@@ -139,11 +143,11 @@ describe('Home', () => {
   });
 
   describe('role-aware landing', () => {
-    it('redirects an anonymous fetched session to the /mfg/browse route', async () => {
+    it('renders the user home for an anonymous fetched session instead of redirecting to /mfg/browse', async () => {
       renderHome(anonymousFetched, '/mfg', '/mfg');
 
-      expect(await screen.findByText('mfg browse page')).toBeTruthy();
-      expect(screen.queryByTestId('user-home')).toBeNull();
+      expect(await screen.findByTestId('user-home')).toBeTruthy();
+      expect(screen.queryByText('mfg browse page')).toBeNull();
       expect(screen.queryByTestId('admin-home')).toBeNull();
     });
 
