@@ -1,7 +1,7 @@
 # My Finance Guy (MFG) — Design
 
 **Date:** 2026-12-12
-**Amended:** 2026-12-15
+**Amended:** 2026-12-19
 **Status:** Draft for approval
 **Scope:** A new `mfg` application in the monorepo, its gateway-resident microfrontend, and the first release built on it.
 **Author's note:** This document records a product conversation, not just an implementation. The product decisions below were made with the owner in that conversation; the engineering decisions that were mine to make are marked **Call**.
@@ -403,18 +403,63 @@ No branch data means no demo, so this is scheduled as work in its own right, not
 
 ## Delivery sequence
 
-This is five subsystems, not one — six delivery slices, because the consumer core is split into 3a (public browse) and 3b (identity and ledger). Each ships working, testable software on its own, and each gets its own step-level implementation plan once this design is approved — one plan per slice, so a reviewer can reject one without reopening the others.
+This is five subsystems, not one — seven delivery slices. The consumer core is split into 3a (public browse) and 3b (identity and ledger), and 3a.5 (offer lifecycle foundation) sits between them: the data backbone is settled before the ledger and calendar build on retirement and freshness semantics. Each ships working, testable software on its own, and each gets its own step-level implementation plan once this design is approved — one plan per slice, so a reviewer can reject one without reopening the others.
 
 | #   | Plan                         | Delivers                                                                                                                                                                                                                                                                                                                                                                    | Depends on |
 | --- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | 1   | **Foundation**               | `mfg` generated from its JDL app config, gateway microfrontend wiring, PostGIS container, the 13 entities via the entity sub-generator, admin-only CRUD, ports 8085/9005 in `kill:all`, build and tests green                                                                                                                                                               | —          |
 | 2   | **Offer pipeline**           | CSV importer with upsert and withdrawal, the branch registry (source coordinates, OSM, curation) that makes merchant offers placeable, the search API that resolves offers through merchant branches, online-offer grouping, eligibility filtering, and the contract test for `sourceUrl`/`lastVerifiedAt`                                                                  | 1          |
 | 3a  | **Consumer browse**          | public read surface with rate limiting and enumerated allowlist contract test, `ROLE_ADMIN` lockdown of generated entity endpoints (first task) + 403 matrix test, intent chips/refine, results list, offer detail, no-location default paint + city/location picker, Arabic fallback rule, functional PostGIS `ST_DWithin` Testcontainers test (result set + GiST EXPLAIN) | 2          |
-| 3b  | **Identity and ledger**      | auth-on-first-commitment with server-issued cookie-bound anon key, merge endpoint + merge test matrix, plan→confirm→savings ledger with `CommitmentItem.outcome` state machine/idempotent confirm, budget envelope, aggregate social proof with k-threshold/demo badge, bounded credits                                                                                     | 3a         |
+| 3a.5 | **Offer lifecycle foundation** | the deferred-backlog P0 data backbone: governance ADR revising the no-schedule/freshness/`EXPIRED` invariants, gateway anonymous public-browse allowlist, transactional per-offer import + import lock, materialized expiry/withdrawal + soft archive/history, scheduled DB-locked ingestion skeleton behind `SourceAdapter` + read-time freshness TTL | 3a         |
+| 3b  | **Identity and ledger**      | auth-on-first-commitment with server-issued cookie-bound anon key, merge endpoint + merge test matrix, plan→confirm→savings ledger with `CommitmentItem.outcome` state machine/idempotent confirm, budget envelope, aggregate social proof with k-threshold/demo badge, bounded credits                                                                                     | 3a, 3a.5   |
 | 4   | **Calendar and timing**      | sale seasons, recurring windows, the month view with planned occasions, and the `buy now` / `wait until` / `unknown` answers with confidence                                                                                                                                                                                                                                | 3b         |
-| 5   | **PWA, metering and polish** | installable PWA with offline cache, usage metering and entitlements with graceful degradation, the share card, accessibility pass                                                                                                                                                                                                                                           | 2, 3a, 3b  |
+| 5   | **PWA, metering and polish** | installable PWA with offline cache, usage metering and entitlements with graceful degradation, the share card, accessibility pass                                                                                                                                                                                                                                           | 2, 3a, 3a.5, 3b |
 
-Plan 1 is the only one that can start before the seed dataset is complete; plans 2, 3a and 3b exercise the 44 calibration rows already committed.
+Plan 1 is the only one that can start before the seed dataset is complete; plans 2, 3a, 3a.5 and 3b exercise the 44 calibration rows already committed.
+
+## Deferred architecture backlog — Plan 3a.5 (offer lifecycle)
+
+Pinned 2026-12-19 from the Plan 3a (`feat/mfg-consumer-core`) readiness review and promoted into the Delivery sequence as slice **3a.5 — Offer lifecycle foundation**, to be planned once Plan 3a merges and before Plan 3b — 3b's commitment "offer no longer available" state and Plan 4's timing both build on retirement and freshness semantics, and Plan 5's offline cache cannot stay trustworthy without them. The P0 scope below is that slice's backlog; the plan stays deferred until then.
+
+**Verdict.** The data model and serving core are solid for a one-shot curated snapshot and should not be rebuilt: `(source_tier, offer_key)` identity, provenance fields, the CORE/BACKGROUND serving guard, the shared read-time `EXPIRY_FILTER`, tier-scoped withdrawal with rejected-row protection, the PostGIS/eligibility model, and the functional test suite. The continuous-lifecycle layer is what is missing: no automated fetch/scheduler/source adapters, no freshness enforcement, no materialized expiry/withdrawal/archive history, non-atomic per-offer import, and no anonymous public browse path at the gateway.
+
+Two findings are defects against contracts already shipped, not new scope, and should be fixed with or immediately after 3a regardless of when 3a.5 is planned:
+
+- **Gateway anonymous browse.** `gateway/src/main/java/com/okta/developer/gateway/config/SecurityConfiguration.java` requires authentication for `/services/**`; the browse UI is unauthenticated and calls `/services/mfg/api/**`, so the consumer path is blocked at the edge despite `mfg`'s public allowlist. Add explicit `permitAll` for `/services/mfg/api/offers/nearby` and `/services/mfg/api/public/**` after confirming runtime 401 and rate-limit coverage.
+- **Transactional child replacement.** The design claims atomic per-offer replacement of `OfferWindow`/`EligibilityRule`, but `OfferImportService.replaceChildren` deletes and re-inserts via separate R2DBC calls with no transaction. A crash or concurrent import between delete and insert leaves an offer with no windows, which `EXPIRY_FILTER` treats as always valid (immortal). Wrap upsert + children in one transaction, serialize concurrent imports, and add an IT for the failure mode.
+
+### P0 — before any real continuous use (and before 3b planning)
+
+- **Governance ADR.** Consciously revise the "never a schedule" rule (this design's offer-pipeline rules and `mfg/AGENTS.md`), the "freshness is a write-time guarantee only" rule, and "`EXPIRED` is never written", in favour of a locked, observable lifecycle scheduler, read-time freshness TTL, and materialized expiry timestamps while keeping the read-time `EXPIRY_FILTER` as the display safety net. Keep "no offer row is deleted" — archival is soft.
+- **Materialize lifecycle truth + soft archive.** Additive `expired_at`, `withdrawn_at`, `last_seen_at` columns; a locked reconciliation job writes `EXPIRED` when all windows are in the past and stamps withdrawal; append-only `offer_status_history`. A separate archive table and hard purge are rejected for now (FK references from commitments/savings; "archived" stays soft until an owner retention decision).
+- **Continuous ingestion skeleton + freshness guard.** A scheduled, DB-locked, observable job behind the existing `SourceAdapter` seam; file-drop CSV is the first automated source until real feed accounts exist. Persist run records and rejected rows (DB-backed checkpoint), retries/backoff, lifecycle metrics, and fix `OfferImportRunner` so a successful withdrawal-only run does not exit 1. Add a read-time freshness guard: CORE offers require `valid_to` or hide once `last_verified_at` exceeds an owner-set TTL (no window or open-ended `valid_to` must not mean "forever"). Owner dependencies: production dataset and affiliate/partner accounts.
+
+### P1 — after the P0 skeleton
+
+- Real affiliate/partner/card-network adapters behind `SourceAdapter` (auth, per-source cursor, rate-limit respect) once accounts exist.
+- Registry import through the admin path and a DB-backed `card_key` reference index instead of classpath `seed/` CSVs.
+- Pagination/cursor for `/api/offers/nearby` and the browse UI (online group paged separately).
+- Search: `pg_trgm` GIN + `unaccent` + Arabic normalisation; defer a search engine.
+- Enforce weekday/time-of-day windows and pin UTC vs Asia/Riyadh semantics; resolve the multi-window detail-semantics open question.
+- Re-verification loop + per-source freshness SLA + automatic withdrawal for dead feeds.
+- Admin ops filters (status/tier/expired/stale), persisted import runs/rejections, lifecycle metrics/alerts; persist or remove dropped contract fields (`external_id`, `notes`).
+
+### P2 — later
+
+- Retention/purge policy only after an owner decision (soft archive first).
+- Cache hot nearby/catalogue responses after pagination/search land.
+- Anonymous quotas/API keys, ShedLock/leader election if `mfg` runs multiple replicas, worker separation only if scheduling becomes a contention point, production-dataset onboarding and dev faker cleanup.
+
+### Owner questions to settle before the P0 slice is planned
+
+1. Which real sources and what cadence; is scheduled file-drop CSV acceptable until accounts exist?
+2. Does "archived" mean soft history (status + timestamps), a separate archive store, or purge after a retention period?
+3. Freshness SLA: maximum days unverified for CORE offers, and are offers without `valid_to` allowed only with a TTL?
+4. Must public browse work anonymously through the gateway?
+5. Are weekday/time-of-day windows redeemability constraints (hide outside hours) or informational?
+6. Expected scale, multi-replica plans for `mfg`, and production-dataset owner/timing.
+
+**Runtime checks to confirm when this slice starts:** anonymous nearby call currently returns 401 at the gateway; a crash/concurrent-import IT proving the windowless-immortal failure mode; no-window/open-ended offers serving indefinitely end-to-end; withdrawal-only runner exit code; admin import cannot resolve a card product absent from the classpath seed; `valid_to` following-day-midnight-exclusive vs Asia/Riyadh off-by-one under time-of-day enforcement.
 
 ## Serving and performance
 
