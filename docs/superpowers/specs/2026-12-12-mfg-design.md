@@ -403,7 +403,7 @@ No branch data means no demo, so this is scheduled as work in its own right, not
 
 ## Delivery sequence
 
-This is five subsystems, not one — seven delivery slices. The consumer core is split into 3a (public browse) and 3b (identity and ledger), and 3a.5 (offer lifecycle foundation) sits between them: the data backbone is settled before the ledger and calendar build on retirement and freshness semantics. Each ships working, testable software on its own, and each gets its own step-level implementation plan once this design is approved — one plan per slice, so a reviewer can reject one without reopening the others.
+This is five subsystems, not one — eight delivery slices. The consumer core is split into 3a (public browse) and 3b (identity and ledger), with 3a.5 (offer lifecycle foundation) and 3a.6 (offer map view) sitting between them: the data backbone is settled before the ledger and calendar build on retirement and freshness semantics, and the driving map view extends the browse surface without touching the ledger. Each ships working, testable software on its own, and each gets its own step-level implementation plan once this design is approved — one plan per slice, so a reviewer can reject one without reopening the others.
 
 | #   | Plan                         | Delivers                                                                                                                                                                                                                                                                                                                                                                    | Depends on |
 | --- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
@@ -411,11 +411,12 @@ This is five subsystems, not one — seven delivery slices. The consumer core is
 | 2   | **Offer pipeline**           | CSV importer with upsert and withdrawal, the branch registry (source coordinates, OSM, curation) that makes merchant offers placeable, the search API that resolves offers through merchant branches, online-offer grouping, eligibility filtering, and the contract test for `sourceUrl`/`lastVerifiedAt`                                                                  | 1          |
 | 3a  | **Consumer browse**          | public read surface with rate limiting and enumerated allowlist contract test, `ROLE_ADMIN` lockdown of generated entity endpoints (first task) + 403 matrix test, intent chips/refine, results list, offer detail, no-location default paint + city/location picker, Arabic fallback rule, functional PostGIS `ST_DWithin` Testcontainers test (result set + GiST EXPLAIN) | 2          |
 | 3a.5 | **Offer lifecycle foundation** | the deferred-backlog P0 data backbone: governance ADR revising the no-schedule/freshness/`EXPIRED` invariants, gateway anonymous public-browse allowlist, transactional per-offer import + import lock, materialized expiry/withdrawal + soft archive/history, scheduled DB-locked ingestion skeleton behind `SourceAdapter` + read-time freshness TTL | 3a         |
+| 3a.6 | **Offer map view** | card/map view toggle on the landing page and browse-all-offers page (cards default, last choice remembered), MapLibre GL JS + MapTiler map with plain-OSM raster fallback, live-GPS vehicle marker, nearby-offer pins at branch coordinates with popups linking to offer detail, branch `latitude`/`longitude` added to the nearby `OfferSummary` response | 3a |
 | 3b  | **Identity and ledger**      | auth-on-first-commitment with server-issued cookie-bound anon key, merge endpoint + merge test matrix, plan→confirm→savings ledger with `CommitmentItem.outcome` state machine/idempotent confirm, budget envelope, aggregate social proof with k-threshold/demo badge, bounded credits                                                                                     | 3a, 3a.5   |
 | 4   | **Calendar and timing**      | sale seasons, recurring windows, the month view with planned occasions, and the `buy now` / `wait until` / `unknown` answers with confidence                                                                                                                                                                                                                                | 3b         |
 | 5   | **PWA, metering and polish** | installable PWA with offline cache, usage metering and entitlements with graceful degradation, the share card, accessibility pass                                                                                                                                                                                                                                           | 2, 3a, 3a.5, 3b |
 
-Plan 1 is the only one that can start before the seed dataset is complete; plans 2, 3a, 3a.5 and 3b exercise the 44 calibration rows already committed.
+Plan 1 is the only one that can start before the seed dataset is complete; plans 2, 3a, 3a.5, 3a.6 and 3b exercise the 44 calibration rows already committed.
 
 ## Deferred architecture backlog — Plan 3a.5 (offer lifecycle)
 
@@ -460,6 +461,35 @@ Two findings are defects against contracts already shipped, not new scope, and s
 6. Expected scale, multi-replica plans for `mfg`, and production-dataset owner/timing.
 
 **Runtime checks to confirm when this slice starts:** anonymous nearby call currently returns 401 at the gateway; a crash/concurrent-import IT proving the windowless-immortal failure mode; no-window/open-ended offers serving indefinitely end-to-end; withdrawal-only runner exit code; admin import cannot resolve a card product absent from the classpath seed; `valid_to` following-day-midnight-exclusive vs Asia/Riyadh off-by-one under time-of-day enforcement.
+
+## Plan 3a.6 — Offer map view (pinned)
+
+Pinned 2026-12-19 at the owner's request during the Plan 3a (`feat/mfg-consumer-core`) review and promoted into the Delivery sequence as slice **3a.6 — Offer map view**, ordered after 3a.5 and before 3b — it extends the 3a browse surface and needs no ledger or lifecycle work, so it can be planned once Plan 3a merges. It implements D11's map half for nearby results: **list-first stays the default; the map is one tap away.** D11's choice of **MapLibre GL JS + MapTiler tiles** (already-recorded architecture, not Google Maps) and the plain-OSM raster fallback when no MapTiler key is configured are fixed inputs. Route/corridor search ("along the way home") stays deferred to v1.5/post-v1; this slice shows offers near the driver's live position only.
+
+**Intent.** A driver opens MFG and flicks the offers view from cards to map: the map shows the user's vehicle on a road basemap, with the nearby offers pinned where their branch is, and tapping a pin surfaces the offer. Cards remain the default on first visit (D11 anti-goal: no map-first UI that bills a map load on every open).
+
+### Scope (deliverables)
+
+- **View toggle on both offer surfaces.** Landing (`UserHome`) and browse-all-offers (`BrowseResults`) each get a two-state cards/map toggle; cards stay the initial/default view on first visit, and the last chosen view is remembered per device (localStorage alongside the existing city key). Toggle state is accessible (segmented control/radio with labels) and i18n keys live in both `en` and `ar-ly`.
+- **Map component.** New `OfferMap` component using MapLibre GL JS with a MapTiler style; when no MapTiler key is exposed it falls back to a plain OSM raster style so the app still runs without secrets (D11, owner TODO MapTiler key). Map centres on the active browse location: picked city centre, manual location, or live geolocation.
+- **Vehicle marker + live position.** While the map view is active, use `navigator.geolocation.watchPosition` (not one-shot) to keep the vehicle marker at the user's current position, with heading when the browser supplies it. The watch stops when the map view unmounts or the user switches back to cards; a recentre control returns to the vehicle. If permission is denied/unavailable, show the city-centre map with the existing non-error location state (no blocking dialog).
+- **Offer pins + popup.** Nearby offers with branch coordinates render as pins; tapping a pin opens a popup/sheet with the offer summary (title, merchant, distance, eligibility/unlock text — reusing the `ResultCard` content) and a tap-through to the existing offer detail route. `ONLINE`-only offers are never pinned (D19: no branch/distance, never competes on distance) and remain in the card view / a non-map list.
+- **Nearby API contract.** Extend `OfferSummary` in the nearby response with the branch's `latitude` and `longitude` (nullable; null for `ONLINE`-only offers) so pins render from the single existing `/api/offers/nearby` call — no per-offer detail fetch and no new endpoint. Mirror in the TypeScript `NearbySearchResponse` types, and cover the DTO mapping with a test.
+- **No metering in this slice.** `map_session` metering stays Plan 5 (D10); the OSM raster fallback keeps unkeyed/dev environments cost-free.
+
+### Non-goals
+
+- Route/corridor search, "along my route", turn-by-turn navigation and background location tracking (post-v1, D11/v1.5).
+- A map-first default or a map on every page (D11 anti-goal; success measure "share of sessions that never load the map").
+- Pinning online-only offers, admin entity maps, or Places/geocoding changes.
+- Google Maps SDK/tiles.
+
+### Builder calls
+
+- Map style choice within MapTiler and the exact OSM raster fallback style URL; simple marker clustering is optional if a 50-offer result feels crowded.
+- Popup vs bottom-sheet presentation for a selected pin; keep the popup content identical to `ResultCard` values so no copy is hardcoded.
+
+**Verification when planned:** Vitest for toggle state/persistence and the map component with MapLibre mocked (pins from fixture, online excluded, popup opens detail, watch start/stop); backend test that nearby `OfferSummary` carries branch coordinates and online offers carry null; both `en`/`ar-ly` keys present (missing-key test); prettier/lint/build green. Cypress/e2e covers the toggle and pin popup with the map canvas stubbed or tiles ignored; no test asserts on live map tiles.
 
 ## Serving and performance
 
