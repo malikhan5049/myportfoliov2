@@ -1,7 +1,7 @@
 # Agentic SDLC Baseline — myportfoliov2
 
 Date: 2026-12-20
-Base: `docs/agentic-sdlc-module-0` at `b189ba1`, branched from `feat/mfg-consumer-core`
+Base: `docs/agentic-sdlc-module-0` at `a596774` (`main`, after `feat/mfg-consumer-core` merged)
 Method: Direct repository inspection and command checks in this worktree on 2026-12-20.
 Related: [Agentic SDLC for myportfoliov2 — Architecture](../specs/2026-12-20-agentic-sdlc-architecture.md), [ADR-0001: Agentic SDLC with gated autonomy and deterministic CI](../../adr/0001-agentic-sdlc-and-gated-autonomy.md), [Approval Matrix](../../agentic-sdlc/approval-matrix.md)
 
@@ -66,7 +66,7 @@ Root `package.json` scripts include: `build`, `ci:backend:test`, `ci:frontend:te
 
 ### Verification snapshot from this checkout
 
-- Branch `docs/agentic-sdlc-module-0` at base `b189ba1`, branched from `feat/mfg-consumer-core`.
+- Branch `docs/agentic-sdlc-module-0` at base `a596774` (`main`, after `feat/mfg-consumer-core` merged).
 - `npm ci` succeeded and reported 45 vulnerabilities including 6 critical in output; `npm run build` succeeded and emitted module-federation/chunk-size warnings.
 - `docs/superpowers/specs/`: pre-M0 27 Markdown spec files (42 tracked files recursively including assets); current branch after M0 28 Markdown / 43 tracked files. `docs/superpowers/plans/`: 29 Markdown files.
 - Root `prettier:check` exits 1 on `AGENTS.md` and excludes `docs/**`; targeted `npx prettier --check` on the five M0 docs passes.
@@ -128,8 +128,8 @@ No historical values exist yet for these; collection starts with the planned man
 
 ## Verification appendix
 
-- **Branch/base:** `git status`/`git log` show branch `docs/agentic-sdlc-module-0` at base `b189ba1`, branched from `feat/mfg-consumer-core`.
-- **Spec and plan counts:** `git ls-tree -r --name-only b189ba1 docs/superpowers/specs` returns 42 tracked files at base, of which 27 are Markdown spec files (recursive, includes assets); on the current branch, `git ls-files docs/superpowers/specs` returns 43 tracked files / 28 Markdown after adding this module's spec. `git ls-files docs/superpowers/plans` returns 29 Markdown files.
+- **Branch/base:** `git status`/`git log` show branch `docs/agentic-sdlc-module-0` based on `main` at `a596774` (after `feat/mfg-consumer-core` merged).
+- **Spec and plan counts:** `git ls-tree -r --name-only a596774 docs/superpowers/specs` returns 42 tracked files at base, of which 27 are Markdown spec files (recursive, includes assets); on the current branch, `git ls-files docs/superpowers/specs` returns 43 tracked files / 28 Markdown after adding this module's spec. `git ls-files docs/superpowers/plans` returns 29 Markdown files.
 - **`.github` inventory:** `git ls-files .github` returns `.github/dependabot.yml` only; no workflows directory, PR template, issue templates, or CODEOWNERS.
 - **Dependabot:** `.github/dependabot.yml` has `open-pull-requests-limit: 0` on all entries; root `npm` entry at `/`; `gradle` entries only `/gateway`, `/blog`, `/store`; `/orders`, `/payments`, `/mfg` absent.
 - **Sonar:** `Test-Path` returned `True` for `<app>/buildSrc/src/main/groovy/jhipster.code-quality-conventions.gradle` and `<app>/src/main/docker/sonar.yml` for all six apps (gateway, blog, store, orders, payments, mfg); no workflow file references Sonar.
