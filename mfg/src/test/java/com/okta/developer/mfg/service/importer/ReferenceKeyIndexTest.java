@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
+import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Mono;
 
 /**
@@ -82,6 +83,7 @@ class ReferenceKeyIndexTest {
             mock(OfferRepository.class),
             mock(EligibilityRuleRepository.class),
             mock(R2dbcEntityTemplate.class),
+            mock(TransactionalOperator.class),
             "does-not-exist"
         );
     }

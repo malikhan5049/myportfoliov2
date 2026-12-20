@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.service.importer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.r2dbc.core.DatabaseClient;
 
 @IntegrationTest
@@ -406,6 +408,59 @@ class OfferImportServiceIT {
                 "background-default-probe"
             )
         ).isEqualTo(1);
+    }
+
+    @Test
+    void failed_child_replacement_keeps_the_offers_previous_window_and_rule() throws Exception {
+        ImportReport first = importRows(
+            "transactional-child-first.csv",
+            row("transactional-child-probe")
+                .with("eligibility_text_en", "Original rule")
+                .with("valid_from", "2026-12-01")
+                .with("valid_to", "2027-12-01")
+        );
+        assertThat(first.created()).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer_window WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key)",
+                "transactional-child-probe"
+            )
+        ).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key)",
+                "transactional-child-probe"
+            )
+        ).isEqualTo(1);
+
+        // Re-importing the same key drops the window and then fails at `eligibility_rule.text_en` (varchar(255)),
+        // after both deletes have already run.
+        assertThatThrownBy(() ->
+            importRows(
+                "transactional-child-second.csv",
+                row("transactional-child-probe").with("eligibility_text_en", "x".repeat(300))
+            )
+        ).isInstanceOf(DataAccessException.class);
+
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer_window WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key)",
+                "transactional-child-probe"
+            )
+        ).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key)",
+                "transactional-child-probe"
+            )
+        ).isEqualTo(1);
+        assertThat(
+            stringByKey(
+                "SELECT text_en FROM eligibility_rule WHERE offer_id = (SELECT id FROM offer WHERE offer_key = :key)",
+                "transactional-child-probe"
+            )
+        ).isEqualTo("Original rule");
+        assertThat(countByKey("SELECT count(*) FROM offer WHERE offer_key = :key", "transactional-child-probe")).isEqualTo(1);
     }
 
     @Test

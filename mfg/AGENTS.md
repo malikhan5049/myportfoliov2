@@ -26,7 +26,7 @@ Run from the repo root; `--workspace mfg` scopes each command to this app.
 
 ## Delivery timeline
 
-- `docs/superpowers/mfg-timeline.md` is the running record of the main-plan delivery sequence (slices 1 Foundation, 2 Offer pipeline, 3a Consumer browse, 3a.5 Offer lifecycle foundation, 3b Identity and ledger, 4 Calendar and timing, 5 PWA/metering/polish). **Update it after every phase/slice completion — and after any follow-up that changes slice scope or deferrals — before closing the phase.**
+- `docs/superpowers/mfg-timeline.md` is the running record of the main-plan delivery sequence (slices 1 Foundation, 2 Offer pipeline, 3a Consumer browse, 3a.5 Offer lifecycle foundation, 3a.6 Offer map view, 3b Identity and ledger, 4 Calendar and timing, 5 PWA/metering/polish). **Update it after every phase/slice completion — and after any follow-up that changes slice scope or deferrals — before closing the phase.**
 - Record the date, the phase status, the commit(s), decisions settled or superseded, deferrals added or changed, and the retrospective entry link. Verify the timeline stays consistent with the design spec (`docs/superpowers/specs/2026-12-12-mfg-design.md`) and the slice plans before closing the phase.
 
 ## Data import

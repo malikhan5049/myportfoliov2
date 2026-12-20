@@ -31,6 +31,15 @@
 - **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 2 open, 0 materialized
 
+### resume-exhausted-subagent-with-plan
+
+- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented · links: 1 open, 0 materialized
+
 ### update-seeded-row-preserve-lists-with-each-seed
 
 - **Statement:** When a new seeded service or entity is added, update every test cleanup allowlist that preserves seeded rows, or derive the preserved keys from the seed source.
@@ -141,6 +150,35 @@
 - **Sources:** 2026-12-14 · Plan 12 · mfg-offer-pipeline · Went well · `#939322` (materialized) · 2026-12-14 · Plan 12 · mfg-offer-pipeline · Continue · `#a05d0d` (materialized) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Went well · `#bc81c0` (materialized)
 - **Meta:** first_seen 2026-12-14 · implementation_ref `AGENTS.md` § Commands — `npm run backend:unit:test --workspace <app>` whole-app suite bullet; § Git & PR workflow — Task loop before integration · notes new from the mfg offer pipeline: the full-suite run surfaced 78 failures every targeted class run had missed, because the reused shared Testcontainer leaked reference data into the generated suites' fixed-slug fixtures; target proposed for the Commands section, where it must be reconciled with the existing "targeted tests and linters for the changed areas" wording; two further sightings from the same entry (naive-UTC timestamp contract, review beyond the plan's review focus) were left unrecorded because the fifth active slot is the last free one; matched at the 2026-12-20 feat-mfg-consumer-core analysis, where the branch-end whole-suite runs surfaced a pre-existing gateway test-order leak that targeted class runs missed; ready 2026-12-20 · feat/mfg-consumer-core; queued 2026-12-20 · feat/mfg-consumer-core · implemented 2026-12-20 · chore/retro-run-the-whole-integration-suite · links: 0 open, 3 materialized
 
+### update-mfg-timeline-at-branch-finish
+
+- **Statement:** Update `docs/superpowers/mfg-timeline.md` when a branch touching `mfg` finishes, deriving the current state from git history.
+- **Count:** 1 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — MFG timeline at branch finish
+- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Went well · `#b64c93` (materialized) · 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Stop · `#bf5072` (materialized)
+- **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md · links: 0 open, 2 materialized
+
+## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
+
+<!-- scanned: #f3fbf4 -->
+
+**Headline:** Fixed the two immediate MFG lifecycle defects — GET-only gateway permitAll for anonymous mfg browse and a reactive transaction around offer child replacement — and brought the mfg timeline and root AGENTS.md workflow rules up to date, verified by the full mfg and gateway backend suites.
+
+**Went well:**
+
+- Encoding the gateway public surface as GET-only `permitAll` mirroring mfg's allowlist, with negative controls proving POST and protected routes still return 401.
+- Proving child-replacement rollback by failing the re-import on an oversized `eligibility_rule.text_en` after both deletes; the pre-fix test left zero windows and the `TransactionalOperator` wrap restored the old window and rule.
+- Updating the mfg timeline from git history (PR #30/#31, Plan 13 retro, committed 3a.5/3a.6) and adding the branch-finish update trigger to root `AGENTS.md`.
+
+**Continue:**
+
+- Resume an implementation subagent that hits its tool budget by sending back its recorded plan and a fresh budget instead of re-exploring from scratch.
+
+**Stop:**
+
+- Leaving the timeline's snapshot stale after merges — it still said 3a was unmerged and the 3a.5 backlog was uncommitted after PR #30 landed.
+
 ## 2026-12-20 · Plan 13 · feat-mfg-consumer-core
 
 <!-- scanned: #226542 -->
@@ -186,29 +224,4 @@
 
 - Editing a generated `*ResourceIT` to make a test pass; the fix belonged in our own test classes, and the edits were reverted.
 
-## 2026-12-13 · Plan 11 · mfg-foundation
-
-<!-- scanned: #eb9396 -->
-
-**Headline:** The sixth application went from JDL to a wired, PostGIS-backed, bilingual microfrontend, and every generator trap it exposed is now written down.
-
-**Went well:**
-
-- Reuse the reference app's sign-in redirect fix instead of rediscovering it: the ported getLoginUrl returns a root-relative /sign-in.
-- Dry-run a JDL before writing it: the first run surfaced the relationship syntax error in seconds instead of after a full regeneration.
-- Register a remote before its routes exist, so the wiring guard fails on five named assertions instead of passing silently.
-- Prove a database extension with real queries (postgis_version and SRID 4326) instead of an assertion that returns true.
-- Record each generator trap in mfg/AGENTS.md beside the existing facts about the same generator, not in a new section.
-- Write the JDL and ar-ly conventions into mfg/AGENTS.md in the change that established them.
-
-**Continue:**
-
-- Generate a new service and its entities in the same JDL pass: creation is the only moment the JDL can do it.
-- Diff a new app against a reference app before porting its shell, so the port follows the reference implementation.
-- Verify a delegated workstream with commands when it ends before running any.
-
-**Stop:**
-
-- Chain node -e one-liners inside double-quoted PowerShell: the shell expands $1 and $2, and a JSON repair silently corrupted the file.
-- Treat a JDL languages list as proof the non-native bundle was generated: enableTranslation defaults to false.
 

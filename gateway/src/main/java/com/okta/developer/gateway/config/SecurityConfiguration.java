@@ -23,6 +23,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity;
@@ -136,6 +137,9 @@ public class SecurityConfiguration {
                     .pathMatchers("/services/*/assets/**").permitAll()
                     .pathMatchers("/services/*/*.js.map").permitAll()
                     .pathMatchers("/services/*/management/health/readiness").permitAll()
+                    // mfg's anonymous consumer browse surface: GET only, mirroring mfg SecurityConfiguration.PUBLIC_GET_PATTERNS.
+                    // Non-GET requests to these paths still fall through to the authenticated /services/** catch-all.
+                    .pathMatchers(HttpMethod.GET, "/services/mfg/api/offers/nearby", "/services/mfg/api/public/**").permitAll()
                     .pathMatchers("/services/*/v3/api-docs").hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers("/services/**").authenticated()
                     .pathMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
