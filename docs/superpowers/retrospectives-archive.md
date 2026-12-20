@@ -2,6 +2,50 @@
 
 ## Archived retro entries
 
+## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
+
+<!-- scanned: #f3fbf4 -->
+
+**Headline:** Fixed the two immediate MFG lifecycle defects — GET-only gateway permitAll for anonymous mfg browse and a reactive transaction around offer child replacement — and brought the mfg timeline and root AGENTS.md workflow rules up to date, verified by the full mfg and gateway backend suites.
+
+**Went well:**
+
+- Encoding the gateway public surface as GET-only `permitAll` mirroring mfg's allowlist, with negative controls proving POST and protected routes still return 401.
+- Proving child-replacement rollback by failing the re-import on an oversized `eligibility_rule.text_en` after both deletes; the pre-fix test left zero windows and the `TransactionalOperator` wrap restored the old window and rule.
+- Updating the mfg timeline from git history (PR #30/#31, Plan 13 retro, committed 3a.5/3a.6) and adding the branch-finish update trigger to root `AGENTS.md`.
+
+**Continue:**
+
+- Resume an implementation subagent that hits its tool budget by sending back its recorded plan and a fresh budget instead of re-exploring from scratch.
+
+**Stop:**
+
+- Leaving the timeline's snapshot stale after merges — it still said 3a was unmerged and the 3a.5 backlog was uncommitted after PR #30 landed.
+
+## 2026-12-20 · Plan 13 · feat-mfg-consumer-core
+
+<!-- scanned: #226542 -->
+
+**Headline:** Delivered the anonymous MFG consumer core and role-aware landing — public browse/detail/catalogue APIs behind a token-bucket rate limit, CORE seed and dataset-tier schema, browse and detail microfrontends with Arabic fallback, and role-filtered gateway card links — verified by 523 mfg and 126 gateway backend tests plus 1,549 frontend tests across six workspaces.
+
+**Went well:**
+
+- Locking generated entity endpoints to ROLE_ADMIN with a derived access-control matrix test and one enumerated public GET allowlist.
+- Curating the Riyadh and Khobar CORE seed with a derived contract test and a real ST_DWithin/GiST proof instead of frozen assertions.
+- Filtering gateway app card menu links by authority metadata while deriving admin landing shortcuts from generated entities/menu.tsx.
+- Running the whole per-app backend suites at branch end surfaced a pre-existing gateway test-order leak: AppCardResourceIT cleanup deleted the seeded mfg card because its preserved-key list omitted mfg.
+
+**Continue:**
+
+- Derive seeded-key allowlists and contract assertions from the seed or changelog source rather than hand-maintained copies.
+- When a branch-end suite fails in an untouched app, diff the failing files against main to prove pre-existing status before deciding the fix.
+- Exercise the ar-ly fallback with an explicit English-title plus D17 badge test so missing Arabic never renders an empty title.
+
+**Stop:**
+
+- Adding a seeded service card without updating every test cleanup list that preserves seeded rows; the stale AppCardResourceIT list broke a later integration test.
+- Reporting a delegated test run from its summary alone without checking the saved output when the gate times out on a long workspace command.
+
 ## 2026-12-14 · Plan 12 · mfg-offer-pipeline
 
 <!-- scanned: #777e22 -->
@@ -647,3 +691,21 @@
 - **Target:** `gateway/AGENTS.md`
 - **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#163085` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#da271c` (open)
 - **Meta:** first_seen 2026-12-09 · implementation_ref — · notes new from the expired-session redirect fix; Vite emits remote chunks under `/services/<svc>/assets/**` and only `/api/**` mapped to 401, so expired chunk and API fetches followed the IdP redirect; target proposed, not implemented; evicted at the 2026-12-14 mfg-foundation-followups analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 2 open, 0 materialized
+
+### resume-exhausted-subagent-with-plan
+
+- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; evicted at the 2026-12-20 docs-agentic-sdlc-module-0 analysis under the five-active-slot cap (count 1 tie, lexicographic slug) · links: 1 open, 0 materialized
+
+### keep-ci-thin-and-essential-for-the-phase
+
+- **Statement:** When adding CI or automation, make workflows thin callers of existing repo scripts, remove duplicate command definitions before adding new ones, and keep only the essential gates for the project's current phase.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root) — CI and automation rule
+- **Sources:** 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Continue · `#c27bf8` (open) · 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Continue · `#2fed6b` (open) · 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Stop · `#e6d5eb` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 0 branch: the first spec environment prescribed broad M4 CI gates (Sonar, dependency/secret scans, e2e, SBOM) before the owner's review set a minimal-CI, no-duplication direction; the corrected spec, ADR and baseline now require thin callers of existing scripts, a minimal security scan and deferral of non-essential gates; the resume-exhausted-subagent-with-plan candidate was evicted under the five-active-slot cap (count 1 tie, lexicographic slug); declined at owner review on PR #33 — one-off architecture-stage decision already recorded in the spec/ADR, not failure-derived; do not revive unless the owner explicitly reopens it · links: 3 open, 0 materialized

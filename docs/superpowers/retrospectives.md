@@ -49,6 +49,15 @@
 - **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
 
+### evaluate-historical-requirements-at-pre-change-snapshot
+
+- **Statement:** When evaluating an agent against a historical requirement, run it from a pre-change snapshot with only current process inputs overlaid, never against the current tree.
+- **Count:** 2 / threshold 2
+- **Status:** ready
+- **Target:** `AGENTS.md` (repo root) — agent-evaluation rule
+- **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2 · links: 3 open, 0 materialized
+
 ## Materialized lessons
 
 ### create-branch-before-first-write
@@ -182,47 +191,73 @@
 - Chaining ingestion with flatMap so a thrown ingestion error skipped reconciliation; the final review caught it and the fix made reconciliation run before propagating the error.
 
 ## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
+## 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2
 
-<!-- scanned: #f3fbf4 -->
+<!-- scanned: #0d2e85 -->
 
-**Headline:** Fixed the two immediate MFG lifecycle defects — GET-only gateway permitAll for anonymous mfg browse and a reactive transaction around offer child replacement — and brought the mfg timeline and root AGENTS.md workflow rules up to date, verified by the full mfg and gateway backend suites.
-
-**Went well:**
-
-- Encoding the gateway public surface as GET-only `permitAll` mirroring mfg's allowlist, with negative controls proving POST and protected routes still return 401.
-- Proving child-replacement rollback by failing the re-import on an oversized `eligibility_rule.text_en` after both deletes; the pre-fix test left zero windows and the `TransactionalOperator` wrap restored the old window and rule.
-- Updating the mfg timeline from git history (PR #30/#31, Plan 13 retro, committed 3a.5/3a.6) and adding the branch-finish update trigger to root `AGENTS.md`.
-
-**Continue:**
-
-- Resume an implementation subagent that hits its tool budget by sending back its recorded plan and a fresh budget instead of re-exploring from scratch.
-
-**Stop:**
-
-- Leaving the timeline's snapshot stale after merges — it still said 3a was unmerged and the 3a.5 backlog was uncommitted after PR #30 landed.
-
-## 2026-12-20 · Plan 13 · feat-mfg-consumer-core
-
-<!-- scanned: #226542 -->
-
-**Headline:** Delivered the anonymous MFG consumer core and role-aware landing — public browse/detail/catalogue APIs behind a token-bucket rate limit, CORE seed and dataset-tier schema, browse and detail microfrontends with Arabic fallback, and role-filtered gateway card links — verified by 523 mfg and 126 gateway backend tests plus 1,549 frontend tests across six workspaces.
+**Headline:** Delivered the Module 2 Design phase foundation — extended the ADR/design gate with review and change-type checklists, a read-only design skill, and seeded design evals with rubric and validator — verified by 10 design-eval tests, Prettier, and a passing five-case design smoke.
 
 **Went well:**
 
-- Locking generated entity endpoints to ROLE_ADMIN with a derived access-control matrix test and one enumerated public GET allowlist.
-- Curating the Riyadh and Khobar CORE seed with a derived contract test and a real ST_DWithin/GiST proof instead of frozen assertions.
-- Filtering gateway app card menu links by authority metadata while deriving admin landing shortcuts from generated entities/menu.tsx.
-- Running the whole per-app backend suites at branch end surfaced a pre-existing gateway test-order leak: AppCardResourceIT cleanup deleted the seeded mfg card because its preserved-key list omitted mfg.
+- Extending the existing ADR convention and folding threat/compliance checks into one design-review checklist instead of creating duplicate templates or a second store.
+- Keeping the design skill read-only and gated on recorded DoR sign-off, label, owner questions and security decisions; all five design eval reports had no hard fails.
+- Running historical design evals at true pre-change commits with only six process files overlaid, then scoring all five cases without a hard fail.
 
 **Continue:**
 
-- Derive seeded-key allowlists and contract assertions from the seed or changelog source rather than hand-maintained copies.
-- When a branch-end suite fails in an untouched app, diff the failing files against main to prove pre-existing status before deciding the fix.
-- Exercise the ar-ly fallback with an explicit English-title plus D17 badge test so missing Arabic never renders an empty title.
+- Keep phase skills read-only until owner sign-off; return drafts and explicit owner questions instead of editing code or self-approving.
+- Apply spec/ADR thresholds per risk flag and cite existing accepted ADRs/specs/checklists before proposing new ones.
+- Verify eval seed metadata structurally (source paths and base commits) so cases cannot silently drift to contaminated snapshots.
 
 **Stop:**
 
-- Adding a seeded service card without updating every test cleanup list that preserves seeded rows; the stale AppCardResourceIT list broke a later integration test.
-- Reporting a delegated test run from its summary alone without checking the saved output when the gate times out on a long workspace command.
+- Creating a parallel design checklist or second ADR store when existing conventions can be extended; duplicate guidance drifts.
+- Treating an approved Issue as automatically ready for design exit when genuine state, authority or scope questions remain unresolved.
+
+## 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1
+
+<!-- scanned: #ee4059 -->
+
+**Headline:** Delivered the Module 1 planning foundation — feature Issue Form + DoR flow, read-only triage skill, and seeded triage eval set with rubric and deterministic validators — verified by 17 script tests, both validators and targeted Prettier, with the eight-case triage smoke passing after snapshot and verdict-schema corrections.
+
+**Went well:**
+
+- Writing validators test-first caught a missing schema check and validator message mismatch before they reached the seed data.
+- Rebuilding historical eval snapshots at true pre-feature commits after the first smoke exposed answer leakage, then widening acceptable verdicts when the skill correctly escalated security-flagged cases.
+- Keeping the triage skill read-only with explicit untrusted-input, owner-only label and stop/escalate rules; all eight smoke reports recorded no hard fails.
+
+**Continue:**
+
+- Evaluate historical requirements at a pre-change snapshot with only current process overlays, never against today's tree.
+- Keep issue-form/eval validators as single-source scripts invoked by package scripts; declare direct dependencies when a script imports them.
+- Calibrate eval rubric verdicts after observing real skill behavior; accept owner-decision escalation where security flags require it.
+
+**Stop:**
+
+- Running a historical agent evaluation against the current tree or a post-feature snapshot; answer leakage produces false contradictions and wasted reruns.
+- Forcing a single `not ready` verdict when a security-sensitive flag requires owner escalation; accept `blocked` where the skill's stop conditions apply.
+
+## 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0
+
+<!-- scanned: #8c12f7 -->
+
+**Headline:** Delivered the Module 0 agentic SDLC foundations — architecture spec, baseline report, ADR store plus ADR-0001, and approval matrix — verified by targeted Prettier checks and independent review, then encoded the owner's minimal-CI, security-scan, no-duplication and deferred-Dependabot constraints.
+
+**Went well:**
+
+- Verifying baseline inventory and counts with commands before publishing, then fixing the independent review's findings against the files.
+- Recording the owner's mid-review constraints — minimal CI, no duplicated automation, security scan retained, Dependabot deferred — in the spec, ADR and baseline in the same branch.
+- Tracing a historical spec/plan exposed that PR linkage and Issue/ADR records were not verifiable from the repo, naming the traceability gaps to close in M1 and M2.
+
+**Continue:**
+
+- Make CI a thin caller of existing repo scripts and delete any duplicate command definition before adding new automation.
+- Keep active-development CI minimal: retain the minimal security scan while Sonar, CodeQL, e2e in PRs, scheduled jobs, SBOM/provenance and Dependabot remain deferred until the owner decides.
+- Update the governing spec, ADR and baseline together when an owner constraint changes instead of leaving it in chat.
+
+**Stop:**
+
+- Letting non-essential CI gates or dependency-update bots creep into the active-development gate by default.
+- Assuming a skill's normal behaviour proves a historical change has a PR or Issue link; verify the link from repository evidence.
 
 
