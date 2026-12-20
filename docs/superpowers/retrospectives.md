@@ -43,11 +43,11 @@
 ### evaluate-historical-requirements-at-pre-change-snapshot
 
 - **Statement:** When evaluating an agent against a historical requirement, run it from a pre-change snapshot with only current process inputs overlaid, never against the current tree.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
+- **Count:** 2 / threshold 2
+- **Status:** ready
 - **Target:** `AGENTS.md` (repo root) — agent-evaluation rule
-- **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid · links: 2 open, 0 materialized
+- **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2 · links: 3 open, 0 materialized
 
 ## Materialized lessons
 
@@ -159,6 +159,29 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Went well · `#b64c93` (materialized) · 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Stop · `#bf5072` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md · links: 0 open, 2 materialized
 
+## 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2
+
+<!-- scanned: #0d2e85 -->
+
+**Headline:** Delivered the Module 2 Design phase foundation — extended the ADR/design gate with review and change-type checklists, a read-only design skill, and seeded design evals with rubric and validator — verified by 10 design-eval tests, Prettier, and a passing five-case design smoke.
+
+**Went well:**
+
+- Extending the existing ADR convention and folding threat/compliance checks into one design-review checklist instead of creating duplicate templates or a second store.
+- Keeping the design skill read-only and gated on recorded DoR sign-off, label, owner questions and security decisions; all five design eval reports had no hard fails.
+- Running historical design evals at true pre-change commits with only six process files overlaid, then scoring all five cases without a hard fail.
+
+**Continue:**
+
+- Keep phase skills read-only until owner sign-off; return drafts and explicit owner questions instead of editing code or self-approving.
+- Apply spec/ADR thresholds per risk flag and cite existing accepted ADRs/specs/checklists before proposing new ones.
+- Verify eval seed metadata structurally (source paths and base commits) so cases cannot silently drift to contaminated snapshots.
+
+**Stop:**
+
+- Creating a parallel design checklist or second ADR store when existing conventions can be extended; duplicate guidance drifts.
+- Treating an approved Issue as automatically ready for design exit when genuine state, authority or scope questions remain unresolved.
+
 ## 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1
 
 <!-- scanned: #ee4059 -->
@@ -204,25 +227,5 @@
 
 - Letting non-essential CI gates or dependency-update bots creep into the active-development gate by default.
 - Assuming a skill's normal behaviour proves a historical change has a PR or Issue link; verify the link from repository evidence.
-
-## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
-
-<!-- scanned: #f3fbf4 -->
-
-**Headline:** Fixed the two immediate MFG lifecycle defects — GET-only gateway permitAll for anonymous mfg browse and a reactive transaction around offer child replacement — and brought the mfg timeline and root AGENTS.md workflow rules up to date, verified by the full mfg and gateway backend suites.
-
-**Went well:**
-
-- Encoding the gateway public surface as GET-only `permitAll` mirroring mfg's allowlist, with negative controls proving POST and protected routes still return 401.
-- Proving child-replacement rollback by failing the re-import on an oversized `eligibility_rule.text_en` after both deletes; the pre-fix test left zero windows and the `TransactionalOperator` wrap restored the old window and rule.
-- Updating the mfg timeline from git history (PR #30/#31, Plan 13 retro, committed 3a.5/3a.6) and adding the branch-finish update trigger to root `AGENTS.md`.
-
-**Continue:**
-
-- Resume an implementation subagent that hits its tool budget by sending back its recorded plan and a fresh budget instead of re-exploring from scratch.
-
-**Stop:**
-
-- Leaving the timeline's snapshot stale after merges — it still said 3a was unmerged and the 3a.5 backlog was uncommitted after PR #30 landed.
 
 

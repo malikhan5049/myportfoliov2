@@ -2,6 +2,26 @@
 
 ## Archived retro entries
 
+## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
+
+<!-- scanned: #f3fbf4 -->
+
+**Headline:** Fixed the two immediate MFG lifecycle defects — GET-only gateway permitAll for anonymous mfg browse and a reactive transaction around offer child replacement — and brought the mfg timeline and root AGENTS.md workflow rules up to date, verified by the full mfg and gateway backend suites.
+
+**Went well:**
+
+- Encoding the gateway public surface as GET-only `permitAll` mirroring mfg's allowlist, with negative controls proving POST and protected routes still return 401.
+- Proving child-replacement rollback by failing the re-import on an oversized `eligibility_rule.text_en` after both deletes; the pre-fix test left zero windows and the `TransactionalOperator` wrap restored the old window and rule.
+- Updating the mfg timeline from git history (PR #30/#31, Plan 13 retro, committed 3a.5/3a.6) and adding the branch-finish update trigger to root `AGENTS.md`.
+
+**Continue:**
+
+- Resume an implementation subagent that hits its tool budget by sending back its recorded plan and a fresh budget instead of re-exploring from scratch.
+
+**Stop:**
+
+- Leaving the timeline's snapshot stale after merges — it still said 3a was unmerged and the 3a.5 backlog was uncommitted after PR #30 landed.
+
 ## 2026-12-20 · Plan 13 · feat-mfg-consumer-core
 
 <!-- scanned: #226542 -->
