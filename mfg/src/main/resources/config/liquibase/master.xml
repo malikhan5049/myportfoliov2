@@ -43,5 +43,7 @@
     <include file="config/liquibase/changelog/20261218090000_added_offer_dataset_tier.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261218090100_added_eligibility_rule_card_scope.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261218090200_added_offer_core_index.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261220100000_added_offer_lifecycle_columns.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261220100100_added_import_run_tables.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

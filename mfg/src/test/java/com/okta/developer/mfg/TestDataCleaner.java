@@ -16,17 +16,19 @@ import reactor.core.publisher.Mono;
  * merchant makes every later insert fail, while the importer suites leave reference data and offers behind.
  *
  * <p>The delete order is the foreign-key order, read from the constraint changelogs - a table appears only after
- * every table it points at. There are twelve foreign keys in {@code src/main/resources/config/liquibase/changelog}:
+ * every table it points at. There are fifteen foreign keys in {@code src/main/resources/config/liquibase/changelog}:
  *
  * <ul>
  *   <li>{@code savings_event} -> {@code commitment_item}, {@code offer}</li>
  *   <li>{@code commitment_item} -> {@code commitment}, {@code offer}</li>
+ *   <li>{@code offer_status_history} -> {@code offer}</li>
  *   <li>{@code offer_window}, {@code eligibility_rule} -> {@code offer}</li>
  *   <li>{@code eligibility_rule} -> {@code card_product}, {@code membership_programme}</li>
  *   <li>{@code preference_signal} -> {@code merchant}</li>
  *   <li>{@code user_card} -> {@code card_product}</li>
  *   <li>{@code offer} -> {@code merchant}, {@code branch}</li>
  *   <li>{@code branch} -> {@code merchant}</li>
+ *   <li>{@code import_rejected_row} -> {@code import_run}</li>
  * </ul>
  *
  * <p>{@code commitment}, {@code budget_envelope}, {@code usage_event}, {@code sale_season}, {@code merchant},
@@ -46,6 +48,7 @@ public class TestDataCleaner {
         "eligibility_rule",
         "preference_signal",
         "user_card",
+        "offer_status_history",
         "offer",
         "branch",
         "merchant",
@@ -53,7 +56,9 @@ public class TestDataCleaner {
         "membership_programme",
         "budget_envelope",
         "usage_event",
-        "sale_season"
+        "sale_season",
+        "import_rejected_row",
+        "import_run"
     );
 
     private static final String DELETE = "DELETE FROM ";

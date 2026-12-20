@@ -18,14 +18,14 @@ import org.springframework.stereotype.Component;
  * <p>The bean exists only when {@value #DIRECTORY_PROPERTY} is set, so a normal start imports nothing. It adds no
  * import behaviour of its own — it reads {@code offers.csv} through the same {@link CsvOfferSourceAdapter} and writes
  * through the same {@link OfferImportService#importOffers} the admin endpoint uses, after importing the branch
- * registry from the same directory. Imports are never scheduled; the admin endpoint and this runner are the only
- * triggers.
+ * registry from the same directory. Besides the admin endpoint and this CLI runner, the hourly
+ * {@code OfferLifecycleScheduler} can also ingest a file-drop CSV through {@code OfferIngestionService}.
  *
- * <p>The context is closed with an explicit exit code once the run finishes: exit 0 when the run imported at least one
- * offer, exit 1 when it imported nothing or the import itself failed. A rejected row is a data-quality signal counted
- * in the report, not a failed run — the shipped seed rejects exactly one row on purpose. Without the explicit exit,
- * {@code bootRun} would keep the web server alive after the import and a caller could not tell success from a hung
- * process.
+ * <p>The context is closed with an explicit exit code once the run finishes: exit 0 when the run imported or withdrew
+ * at least one offer, exit 1 when it changed nothing or the import itself failed. A rejected row is a data-quality
+ * signal counted in the report, not a failed run — the shipped seed rejects exactly one row on purpose. Without the
+ * explicit exit, {@code bootRun} would keep the web server alive after the import and a caller could not tell success
+ * from a hung process.
  */
 @Component
 @ConditionalOnProperty(name = OfferImportRunner.DIRECTORY_PROPERTY)
@@ -86,8 +86,15 @@ public class OfferImportRunner implements ApplicationRunner {
         );
         LOG.info("offer import: warnings={}", report.warnings());
         // A rejected row is a data-quality signal, not a failed run: the shipped seed rejects exactly one row on
-        // purpose and must not fail the command. Importing nothing at all is the failure.
-        terminate(report.created() + report.updated() > 0 ? 0 : 1);
+        // purpose and must not fail the command. Changing nothing at all is the failure.
+        boolean changed =
+            report.created() + report.updated() > 0 ||
+            report
+                .withdrawnByTier()
+                .values()
+                .stream()
+                .anyMatch(count -> count != null && count > 0);
+        terminate(changed ? 0 : 1);
     }
 
     /**

@@ -33,6 +33,7 @@ class BranchSpatialRepositoryIT {
     private static final double RIYADH_LAT = 24.7136;
     private static final double RIYADH_LON = 46.6753;
     private static final int TEN_KM = 10_000;
+    private static final int TTL_DAYS = 3650;
     private static final LocalDateTime VERIFIED_AT = LocalDateTime.of(2026, 12, 18, 0, 0);
 
     /** A probe spot about 40 km from central Riyadh, at coordinates no seed branch occupies. */
@@ -95,11 +96,11 @@ class BranchSpatialRepositoryIT {
     }
 
     private List<String> nearbyKeys(NearbyQuery query) {
-        return spatial.findNearby(query).collectList().block().stream().map(OfferSummary::offerKey).toList();
+        return spatial.findNearby(query, TTL_DAYS).collectList().block().stream().map(OfferSummary::offerKey).toList();
     }
 
     private List<String> onlineKeys(NearbyQuery query) {
-        return spatial.findOnline(query).collectList().block().stream().map(OfferSummary::offerKey).toList();
+        return spatial.findOnline(query, TTL_DAYS).collectList().block().stream().map(OfferSummary::offerKey).toList();
     }
 
     private Long insertProbeMerchant(String slug) {
@@ -171,7 +172,7 @@ class BranchSpatialRepositoryIT {
     void nearby_returns_the_six_core_offers_that_resolve_within_ten_km_of_central_riyadh() {
         // Curated CORE seed measured at central Riyadh: 3 merchant-wide Tamimi rows resolve through the single
         // Tamimi branch inside the radius, then the branch-specific Roka and Black Tap rows, then Sulalat's branch.
-        List<OfferSummary> nearby = spatial.findNearby(query(null, null)).collectList().block();
+        List<OfferSummary> nearby = spatial.findNearby(query(null, null), TTL_DAYS).collectList().block();
 
         assertThat(nearby).hasSize(6);
         assertThat(nearby).extracting(OfferSummary::offerKey).containsExactlyElementsOf(SEED_CORE_NEARBY);
@@ -213,7 +214,7 @@ class BranchSpatialRepositoryIT {
 
     @Test
     void online_only_core_offers_are_a_separate_group_with_no_distance() {
-        List<OfferSummary> online = spatial.findOnline(query(null, null)).collectList().block();
+        List<OfferSummary> online = spatial.findOnline(query(null, null), TTL_DAYS).collectList().block();
         assertThat(online).hasSize(9);
         assertThat(online).extracting(OfferSummary::offerKey).containsExactlyElementsOf(SEED_CORE_ONLINE);
         assertThat(online).allSatisfy(o -> {
@@ -266,7 +267,7 @@ class BranchSpatialRepositoryIT {
                 "seed-tamimi-markets-sa-weekly-flyer",
                 "seed-tamimi-markets-weekly-offers"
             );
-        assertThat(spatial.findNearby(query(null, 999_999L)).collectList().block()).isEmpty();
+        assertThat(spatial.findNearby(query(null, 999_999L), TTL_DAYS).collectList().block()).isEmpty();
 
         Long stcCard = Fixtures.cardProductId(db, "STC Bank", "Platinum Credit Card");
         assertThat(nearbyKeys(query(null, stcCard))).containsExactly("seed-stc-sulalat-coffee-sulalat-coffee");
@@ -321,7 +322,7 @@ class BranchSpatialRepositoryIT {
 
         NearbyQuery far = new NearbyQuery(25.05, 46.05, 5_000, null, null, 100);
         assertThat(nearbyKeys(far)).containsExactly("expiry-probe-future");
-        assertThat(spatial.findNearby(query(null, null)).collectList().block()).hasSize(6);
+        assertThat(spatial.findNearby(query(null, null), TTL_DAYS).collectList().block()).hasSize(6);
     }
 
     @Test
@@ -419,6 +420,73 @@ class BranchSpatialRepositoryIT {
         // The seed sits at 24.7136 N / 46.6753 E. A query built from the swapped pair is in the Gulf of Aden,
         // thousands of kilometres away, so an argument-order mistake returns nothing.
         NearbyQuery swapped = new NearbyQuery(RIYADH_LON, RIYADH_LAT, TEN_KM, null, null, 100);
-        assertThat(spatial.findNearby(swapped).collectList().block()).isEmpty();
+        assertThat(spatial.findNearby(swapped, TTL_DAYS).collectList().block()).isEmpty();
+    }
+
+    @Test
+    void stale_core_offers_are_hidden_under_a_seven_day_ttl_but_shown_under_a_long_ttl() {
+        Long merchantId = insertProbeMerchant("freshness-probe-merchant");
+        Long branchId = Fixtures.insertBranch(db, merchantId, "Riyadh", null, null, null, PROBE_LAT, PROBE_LON);
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        Long fresh = Fixtures.insertOffer(
+            db,
+            "freshness-probe-fresh",
+            DatasetTier.CORE,
+            OfferStatus.ACTIVE,
+            "10% off fresh probe",
+            null,
+            null,
+            null,
+            OfferCategory.DINING,
+            OfferChannel.IN_STORE,
+            OfferCondition.SERVICE,
+            null,
+            null,
+            null,
+            "https://example.test/offers/freshness-probe-fresh",
+            now.minusDays(1),
+            "MEDIUM",
+            null,
+            null,
+            null,
+            merchantId,
+            branchId
+        );
+        Fixtures.insertRule(db, fresh, EligibilityKind.NONE, null, null, null, null, null, null, null);
+        Long stale = Fixtures.insertOffer(
+            db,
+            "freshness-probe-stale",
+            DatasetTier.CORE,
+            OfferStatus.ACTIVE,
+            "10% off stale probe",
+            null,
+            null,
+            null,
+            OfferCategory.DINING,
+            OfferChannel.IN_STORE,
+            OfferCondition.SERVICE,
+            null,
+            null,
+            null,
+            "https://example.test/offers/freshness-probe-stale",
+            now.minusDays(8),
+            "MEDIUM",
+            null,
+            null,
+            null,
+            merchantId,
+            branchId
+        );
+        Fixtures.insertRule(db, stale, EligibilityKind.NONE, null, null, null, null, null, null, null);
+        Fixtures.insertWindow(db, fresh, null, now.plusDays(30), null, null, null, "Asia/Riyadh");
+        Fixtures.insertWindow(db, stale, null, now.plusDays(30), null, null, null, "Asia/Riyadh");
+
+        NearbyQuery probe = new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100);
+        assertThat(spatial.findNearby(probe, 7).collectList().block())
+            .extracting(OfferSummary::offerKey)
+            .containsExactly("freshness-probe-fresh");
+        assertThat(spatial.findNearby(probe, TTL_DAYS).collectList().block())
+            .extracting(OfferSummary::offerKey)
+            .containsExactlyInAnyOrder("freshness-probe-fresh", "freshness-probe-stale");
     }
 }

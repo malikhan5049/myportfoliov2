@@ -42,6 +42,7 @@ public class OfferDetailRepository {
           AND o.dataset_tier = 'CORE'
           AND o.status = 'ACTIVE'
         %s
+        %s
         """;
 
     private static final String RULES_SQL = """
@@ -72,13 +73,14 @@ public class OfferDetailRepository {
     }
 
     /**
-     * Returns the servable detail for {@code id}, or empty when the offer is missing, BACKGROUND, not ACTIVE, or
-     * expired / not yet valid under the shared window predicate.
+     * Returns the servable detail for {@code id}, or empty when the offer is missing, BACKGROUND, not ACTIVE, stale
+     * under the shared freshness predicate, or expired / not yet valid under the shared window predicate.
      */
-    public Mono<OfferDetail> findServableById(Long id) {
+    public Mono<OfferDetail> findServableById(Long id, int freshnessTtlDays) {
         return db
-            .sql(DETAIL_SQL.formatted(BranchSpatialRepository.EXPIRY_FILTER))
+            .sql(DETAIL_SQL.formatted(BranchSpatialRepository.EXPIRY_FILTER, BranchSpatialRepository.FRESHNESS_FILTER))
             .bind("id", id)
+            .bind("freshness_ttl_days", freshnessTtlDays)
             .map((row, metadata) -> detailRow(row))
             .one()
             .flatMap(row ->

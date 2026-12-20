@@ -94,6 +94,11 @@ jhipster:
 # ===================================================================
 
 # application:
+mfg:
+  lifecycle:
+    enabled: false
+    freshness-ttl-days: 3650
+
 management:
   health:
     mail:
