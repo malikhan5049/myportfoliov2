@@ -59,6 +59,7 @@
     "prettier:format": "prettier --write \"{,.blueprint/**/}*.{md,json,yml,js,cjs,mjs,ts,cts,mts}\"",
     "verify:deps": "node scripts/verify-dependency-versions.mjs",
     "verify:issue-templates": "node scripts/verify-issue-templates.mjs",
+    "verify:triage-evals": "node scripts/verify-triage-evals.mjs",
     "watch": "concurrently npm:watch:gateway npm:watch:blog npm:watch:orders npm:watch:store npm:watch:payments npm:watch:mfg",
     "watch:blog": "npm run watch --workspace blog --if-present",
     "watch:gateway": "npm run watch --workspace gateway --if-present",
