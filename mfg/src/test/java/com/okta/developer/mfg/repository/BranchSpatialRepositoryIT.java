@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import com.okta.developer.mfg.Fixtures;
 import com.okta.developer.mfg.IntegrationTest;
@@ -182,6 +183,10 @@ class BranchSpatialRepositoryIT {
             .isSortedAccordingTo(Comparator.naturalOrder());
         assertThat(nearby).allSatisfy(o -> assertThat(o.channel()).isNotEqualTo(OfferChannel.ONLINE));
         assertThat(nearby).allSatisfy(o -> assertThat(o.sourceUrl()).isNotBlank());
+        assertThat(nearby).allSatisfy(o -> {
+            assertThat(o.branchLatitude()).isNotNull();
+            assertThat(o.branchLongitude()).isNotNull();
+        });
         assertThat(nearby).noneMatch(o -> o.offerKey().equals("entertainer-ksa-tgi-fridays-1"));
 
         OfferSummary tamimi = nearby.getFirst();
@@ -189,6 +194,8 @@ class BranchSpatialRepositoryIT {
         assertThat(tamimi.condition()).isNull();
         assertThat(tamimi.flyerPages()).isEqualTo(42);
         assertThat(tamimi.branchCity()).isEqualTo("Riyadh");
+        assertThat(tamimi.branchLatitude()).isCloseTo(24.690727, within(1e-6));
+        assertThat(tamimi.branchLongitude()).isCloseTo(46.682072, within(1e-6));
         assertThat(tamimi.validFrom()).isNull();
         assertThat(tamimi.validTo()).isNull();
 
@@ -200,6 +207,8 @@ class BranchSpatialRepositoryIT {
         assertThat(roka.merchantNameEn()).isEqualTo("ROKA");
         assertThat(roka.branchCity()).isEqualTo("Riyadh");
         assertThat(roka.branchAddressEn()).isNotBlank();
+        assertThat(roka.branchLatitude()).isCloseTo(24.705626, within(1e-6));
+        assertThat(roka.branchLongitude()).isCloseTo(46.706402, within(1e-6));
         assertThat(roka.validFrom()).isNull();
         assertThat(roka.validTo()).isNull();
 
@@ -207,6 +216,8 @@ class BranchSpatialRepositoryIT {
         assertThat(sulalat.offerKey()).isEqualTo("seed-stc-sulalat-coffee-sulalat-coffee");
         assertThat(sulalat.eligibilityKind()).isEqualTo(EligibilityKind.CARD);
         assertThat(sulalat.eligibilityTextEn()).isEqualTo("STC Bank cards (mada, Visa prepaid and credit)");
+        assertThat(sulalat.branchLatitude()).isCloseTo(24.7054497, within(1e-6));
+        assertThat(sulalat.branchLongitude()).isCloseTo(46.7483435, within(1e-6));
         assertThat(sulalat.validFrom()).isNull();
         // Raw stored window upper bound: seed valid_to 2026-12-31 is stored as the next midnight (2027-01-01).
         assertThat(sulalat.validTo()).isEqualTo(LocalDate.of(2027, 1, 1));
@@ -222,10 +233,14 @@ class BranchSpatialRepositoryIT {
             assertThat(o.distanceMetres()).isNull();
             assertThat(o.branchId()).isNull();
             assertThat(o.branchCity()).isNull();
+            assertThat(o.branchLatitude()).isNull();
+            assertThat(o.branchLongitude()).isNull();
         });
 
         OfferSummary webook = online.getFirst();
         assertThat(webook.offerKey()).isEqualTo("seed-webook-riyad-15-off");
+        assertThat(webook.branchLatitude()).isNull();
+        assertThat(webook.branchLongitude()).isNull();
         assertThat(webook.eligibilityKind()).isEqualTo(EligibilityKind.CARD);
         assertThat(webook.eligibilityTextEn())
             .isEqualTo("Riyad Bank Mastercard credit, debit or prepaid cards issued in KSA");
