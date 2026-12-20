@@ -2,6 +2,28 @@
 
 ## Archived retro entries
 
+## 2026-12-21 · Plan 18 · docs-agentic-sdlc-module-3
+
+<!-- scanned: #272c53 -->
+
+**Headline:** Delivered the Module 3 Development foundation — development skill and handoff template, PR template, tool/action policy, implementer/reviewer tiering with independent reviewer skill, and manual cost ledger baseline — verified by Prettier and repo path checks.
+
+**Went well:**
+
+- Extending the existing phase skills and PR template with guardrail checklists instead of creating another process store.
+- Giving the implementer and independent reviewer separate fresh-session roles and tier defaults while keeping every design/read-only gate explicit.
+- Starting the manual cost ledger with honest N/A usage/cost cells and the interim stop rule rather than inventing measurements.
+
+**Continue:**
+
+- Keep write scope limited to the current feature worktree; read-only triage, design and review skills return drafts instead of editing.
+- Resolve reviewer findings test-first and verify the whole branch before opening the PR.
+
+**Stop:**
+
+- Filling ledger or evidence cells with guessed numbers when harness usage export is unavailable.
+- Allowing a skill to self-approve or bypass recorded owner gates.
+
 ## 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle
 
 <!-- scanned: #364956 -->
