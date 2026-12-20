@@ -10,6 +10,12 @@ tests **only inside the current feature worktree**, follows the plan task by
 task with TDD, records evidence in a ledger, verifies the whole branch and
 prepares the PR.
 
+## Role and model-tier defaults
+
+- **Role:** implementer. The implementer produces code/tests/docs within the approved plan scope and must not approve its own work.
+- **Default tier:** `@medium` (value implementation model selected through the task-start `/preset`). Use `@heavy` for implementation only when the `AGENTS.md` Superpowers prereq table or owner approval calls for it.
+- **Independent reviewer:** a separate fresh session following `.opencode/skills/sdlc-review/SKILL.md`; default `@heavy` for independent judgment (fresh context, producer ≠ grader). Reviewer findings must be addressed test-first before merge.
+
 ## Hard boundaries
 
 - **Never edit `main` or push to `main`.** Work only in the current isolated
