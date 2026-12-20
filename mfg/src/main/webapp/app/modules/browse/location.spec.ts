@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+
+import { LAST_VIEW_STORAGE_KEY, readLastView, writeLastView } from './location';
+
+const memoryStorage = (): Storage => {
+  const store = new Map<string, string>();
+  return {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: key => store.get(key) ?? null,
+    key: index => Array.from(store.keys())[index] ?? null,
+    removeItem: key => {
+      store.delete(key);
+    },
+    setItem: (key, value) => {
+      store.set(key, value);
+    },
+  };
+};
+
+const throwingStorage = (): Storage => {
+  const storage = memoryStorage();
+  return {
+    ...storage,
+    getItem: () => {
+      throw new Error('storage unavailable');
+    },
+    setItem: () => {
+      throw new Error('storage unavailable');
+    },
+  };
+};
+
+describe('offer view preference', () => {
+  it('defaults to cards when storage is empty', () => {
+    expect(readLastView(memoryStorage())).toBe('cards');
+  });
+
+  it('defaults to cards when the stored value is not map', () => {
+    const storage = memoryStorage();
+    storage.setItem(LAST_VIEW_STORAGE_KEY, 'list');
+    expect(readLastView(storage)).toBe('cards');
+  });
+
+  it('reads map after writing map', () => {
+    const storage = memoryStorage();
+    writeLastView(storage, 'map');
+    expect(storage.getItem(LAST_VIEW_STORAGE_KEY)).toBe('map');
+    expect(readLastView(storage)).toBe('map');
+  });
+
+  it('does not throw when storage fails and defaults to cards', () => {
+    const storage = throwingStorage();
+    expect(() => writeLastView(storage, 'map')).not.toThrow();
+    expect(readLastView(storage)).toBe('cards');
+  });
+});

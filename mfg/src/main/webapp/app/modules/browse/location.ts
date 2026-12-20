@@ -13,6 +13,28 @@ export const DEFAULT_CITY: CityKey = 'RIYADH';
 export const DEFAULT_RADIUS_M = 10000;
 export const MAX_RADIUS_M = 50000;
 export const LAST_CITY_STORAGE_KEY = 'mfg.browse.city';
+export const LAST_VIEW_STORAGE_KEY = 'mfg.browse.view';
+
+export type OfferView = 'cards' | 'map';
+
+export const readLastView = (storage: Storage): OfferView => {
+  try {
+    if (storage.getItem(LAST_VIEW_STORAGE_KEY) === 'map') {
+      return 'map';
+    }
+  } catch {
+    // storage unavailable — fall back to cards
+  }
+  return 'cards';
+};
+
+export const writeLastView = (storage: Storage, view: OfferView): void => {
+  try {
+    storage.setItem(LAST_VIEW_STORAGE_KEY, view);
+  } catch {
+    // storage unavailable — view stays in memory only
+  }
+};
 
 const isCityKey = (value: string): value is CityKey => value === 'RIYADH' || value === 'KHOBAR';
 
