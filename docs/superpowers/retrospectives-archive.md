@@ -2,6 +2,32 @@
 
 ## Archived retro entries
 
+## 2026-12-13 · Plan 11 · mfg-foundation
+
+<!-- scanned: #eb9396 -->
+
+**Headline:** The sixth application went from JDL to a wired, PostGIS-backed, bilingual microfrontend, and every generator trap it exposed is now written down.
+
+**Went well:**
+
+- Reuse the reference app's sign-in redirect fix instead of rediscovering it: the ported getLoginUrl returns a root-relative /sign-in.
+- Dry-run a JDL before writing it: the first run surfaced the relationship syntax error in seconds instead of after a full regeneration.
+- Register a remote before its routes exist, so the wiring guard fails on five named assertions instead of passing silently.
+- Prove a database extension with real queries (postgis_version and SRID 4326) instead of an assertion that returns true.
+- Record each generator trap in mfg/AGENTS.md beside the existing facts about the same generator, not in a new section.
+- Write the JDL and ar-ly conventions into mfg/AGENTS.md in the change that established them.
+
+**Continue:**
+
+- Generate a new service and its entities in the same JDL pass: creation is the only moment the JDL can do it.
+- Diff a new app against a reference app before porting its shell, so the port follows the reference implementation.
+- Verify a delegated workstream with commands when it ends before running any.
+
+**Stop:**
+
+- Chain node -e one-liners inside double-quoted PowerShell: the shell expands $1 and $2, and a JSON repair silently corrupted the file.
+- Treat a JDL languages list as proof the non-native bundle was generated: enableTranslation defaults to false.
+
 ## 2026-12-12 · Ad-hoc · generated-entity-contract-guards
 
 <!-- scanned: #8fa6ab -->
