@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LAST_VIEW_STORAGE_KEY, readLastView, writeLastView } from './location';
+import { getLocalStorage, LAST_VIEW_STORAGE_KEY, readLastCity, readLastView, writeLastCity, writeLastView } from './location';
 
 const memoryStorage = (): Storage => {
   const store = new Map<string, string>();
@@ -55,5 +55,36 @@ describe('offer view preference', () => {
     const storage = throwingStorage();
     expect(() => writeLastView(storage, 'map')).not.toThrow();
     expect(readLastView(storage)).toBe('cards');
+  });
+
+  it('handles null and undefined storage for view and city preferences', () => {
+    expect(readLastView(null)).toBe('cards');
+    expect(readLastView(undefined)).toBe('cards');
+    expect(() => writeLastView(null, 'map')).not.toThrow();
+    expect(readLastCity(null)).toBe('RIYADH');
+    expect(() => writeLastCity(undefined, 'KHOBAR')).not.toThrow();
+  });
+
+  it('returns the global localStorage when available', () => {
+    expect(getLocalStorage()).toBe(localStorage);
+  });
+
+  it('returns null when reading the localStorage getter throws', () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('storage blocked');
+      },
+    });
+    try {
+      expect(getLocalStorage()).toBeNull();
+    } finally {
+      if (original) {
+        Object.defineProperty(window, 'localStorage', original);
+      } else {
+        Reflect.deleteProperty(window, 'localStorage');
+      }
+    }
   });
 });

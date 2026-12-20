@@ -135,6 +135,8 @@ const USER_HOME_KEYS = [
   'home.user.cityNote',
 ];
 
+const originalLocalStorageDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+
 beforeEach(() => {
   localStorage.clear();
   TranslatorContext.registerTranslations('en', enHome);
@@ -147,6 +149,11 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  if (originalLocalStorageDescriptor) {
+    Object.defineProperty(window, 'localStorage', originalLocalStorageDescriptor);
+  } else {
+    Reflect.deleteProperty(window, 'localStorage');
+  }
   localStorage.clear();
   TranslatorContext.setLocale('en');
 });
@@ -331,6 +338,28 @@ describe('UserHome', () => {
     expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
     expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
     expect(document.querySelector('[data-cy="landing-offers"]')).toBeNull();
+  });
+
+  it('defaults to cards and toggles without crashing when accessing window.localStorage throws', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 88 })] }) } as never);
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('storage blocked');
+      },
+    });
+
+    renderUserHome();
+
+    await waitFor(() => expect(byCy('landing-offers')).toBeTruthy());
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(byCy('offer-view-map'));
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+
+    fireEvent.click(byCy('offer-view-cards'));
+    await waitFor(() => expect(byCy('landing-offers')).toBeTruthy());
   });
 
   it('resolves every home.user key in both en and ar-ly locales', () => {

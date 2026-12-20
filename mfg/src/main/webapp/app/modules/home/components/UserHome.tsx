@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowRight,
@@ -20,12 +20,14 @@ import { fetchNearby } from '../../browse/api/browse-api';
 import type { CityKey, OfferSummary } from '../../browse/api/types';
 import IntentPanel from '../../browse/components/IntentPanel';
 import LocationPicker from '../../browse/components/LocationPicker';
+import { LazyOfferMap } from '../../browse/components/OfferMapLoader';
 import OfferViewToggle from '../../browse/components/OfferViewToggle';
 import ResultCard from '../../browse/components/ResultCard';
 import { categoriesForChips, type IntentChip } from '../../browse/intent';
 import {
   CITY_CENTRES,
   DEFAULT_RADIUS_M,
+  getLocalStorage,
   readLastCity,
   readLastView,
   writeLastCity,
@@ -37,8 +39,6 @@ import '../home.scss';
 
 // Register the microfrontend translations before the user landing is rendered by the host application.
 await registerTranslations();
-
-const OfferMap = lazy(() => import('../../browse/components/OfferMap'));
 
 const PREVIEW_LIMIT = 6;
 
@@ -79,8 +79,8 @@ export const UserHome = () => {
   const account = useAppSelector(state => state.authentication?.account);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
 
-  const [city, setCity] = useState<CityKey>(() => readLastCity(localStorage));
-  const [view, setView] = useState<OfferView>(() => readLastView(localStorage));
+  const [city, setCity] = useState<CityKey>(() => readLastCity(getLocalStorage()));
+  const [view, setView] = useState<OfferView>(() => readLastView(getLocalStorage()));
   const [intentOpen, setIntentOpen] = useState(false);
   const [selectedChips, setSelectedChips] = useState<IntentChip[]>([]);
   const [queryText, setQueryText] = useState('');
@@ -126,12 +126,12 @@ export const UserHome = () => {
 
   const handleCity = useCallback((next: CityKey) => {
     setCity(next);
-    writeLastCity(localStorage, next);
+    writeLastCity(getLocalStorage(), next);
   }, []);
 
   const handleViewChange = useCallback((next: OfferView) => {
     setView(next);
-    writeLastView(localStorage, next);
+    writeLastView(getLocalStorage(), next);
   }, []);
 
   const handleToggleChip = useCallback((chip: IntentChip) => {
@@ -241,7 +241,7 @@ export const UserHome = () => {
                       </p>
                     }
                   >
-                    <OfferMap offers={nearbyOffers} centre={CITY_CENTRES[city]} locale={locale} onOpen={handleOpenOffer} />
+                    <LazyOfferMap offers={nearbyOffers} centre={CITY_CENTRES[city]} locale={locale} onOpen={handleOpenOffer} />
                   </Suspense>
                 </div>
               ) : (

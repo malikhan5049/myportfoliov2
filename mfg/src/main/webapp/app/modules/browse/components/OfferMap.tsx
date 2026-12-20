@@ -17,6 +17,7 @@ export interface OfferMapProps {
 }
 
 type PinnedOffer = OfferSummary & { branchLatitude: number; branchLongitude: number };
+type VehiclePosition = Coordinates & { heading: number | null };
 
 const MAP_ZOOM = 12;
 
@@ -59,36 +60,13 @@ export const OfferMap = ({ offers, centre, locale, onOpen }: OfferMapProps) => {
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [vehicle, setVehicle] = useState<Coordinates | null>(null);
+  const [vehicle, setVehicle] = useState<VehiclePosition | null>(null);
 
   const pinnedOffers = useMemo(() => offers.filter(isPinnedOffer), [offers]);
   const selectedOffer = useMemo(
     () => (selectedId == null ? null : (pinnedOffers.find(offer => offer.id === selectedId) ?? null)),
     [pinnedOffers, selectedId],
   );
-
-  useEffect(() => {
-    const container = canvasRef.current;
-    if (!container) {
-      return undefined;
-    }
-    let instance: MapLibreMap;
-    try {
-      instance = new MapLibreMap({
-        container,
-        style: resolveMapStyle(resolveMapTilerKey()),
-        center: [initialCentreRef.current.lon, initialCentreRef.current.lat],
-        zoom: MAP_ZOOM,
-      });
-    } catch {
-      setUnavailable(true);
-      return undefined;
-    }
-    setMap(instance);
-    return () => {
-      instance.remove();
-    };
-  }, []);
 
   useEffect(() => {
     if (!map) {
@@ -120,10 +98,18 @@ export const OfferMap = ({ offers, centre, locale, onOpen }: OfferMapProps) => {
       return undefined;
     }
     const element = document.createElement('div');
-    element.className = 'offer-map__vehicle';
+    const hasHeading = vehicle.heading != null;
+    element.className = hasHeading ? 'offer-map__vehicle offer-map__vehicle--heading' : 'offer-map__vehicle';
     element.setAttribute('data-cy', 'offer-map-vehicle');
+    element.setAttribute('role', 'img');
     element.setAttribute('aria-label', translate('mfgBrowse.map.vehicle') as string);
-    const marker = new Marker({ element, anchor: 'center' }).setLngLat([vehicle.lon, vehicle.lat]).addTo(map);
+    const marker = new Marker({
+      element,
+      anchor: 'center',
+      rotation: vehicle.heading ?? 0,
+    })
+      .setLngLat([vehicle.lon, vehicle.lat])
+      .addTo(map);
     return () => {
       marker.remove();
     };
@@ -142,7 +128,9 @@ export const OfferMap = ({ offers, centre, locale, onOpen }: OfferMapProps) => {
           if (!active) {
             return;
           }
-          setVehicle({ lat: position.coords.latitude, lon: position.coords.longitude });
+          const rawHeading = position.coords.heading;
+          const heading = typeof rawHeading === 'number' && Number.isFinite(rawHeading) ? rawHeading : null;
+          setVehicle({ lat: position.coords.latitude, lon: position.coords.longitude, heading });
         },
         () => {
           if (!active) {
@@ -173,6 +161,46 @@ export const OfferMap = ({ offers, centre, locale, onOpen }: OfferMapProps) => {
       map.easeTo({ center: [centre.lon, centre.lat] });
     }
   }, [centre, map]);
+
+  useEffect(() => {
+    const container = canvasRef.current;
+    if (!container) {
+      return undefined;
+    }
+    let instance: MapLibreMap;
+    try {
+      instance = new MapLibreMap({
+        container,
+        style: resolveMapStyle(resolveMapTilerKey()),
+        center: [initialCentreRef.current.lon, initialCentreRef.current.lat],
+        zoom: MAP_ZOOM,
+      });
+    } catch {
+      setUnavailable(true);
+      return undefined;
+    }
+    setMap(instance);
+    return () => {
+      instance.remove();
+    };
+  }, []);
+
+  const selectedTitle = selectedOffer ? displayLocalized(selectedOffer.titleEn, selectedOffer.titleAr, locale).text : '';
+
+  useEffect(() => {
+    if (!selectedOffer) {
+      return undefined;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedId(null);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedOffer]);
 
   const handleRecenter = () => {
     if (!map) {
@@ -205,12 +233,18 @@ export const OfferMap = ({ offers, centre, locale, onOpen }: OfferMapProps) => {
         <span aria-hidden="true">&#9678;</span>
       </button>
       {selectedOffer ? (
-        <div className="offer-map__popup" data-cy="offer-map-popup">
+        <div
+          className="offer-map__popup"
+          data-cy="offer-map-popup"
+          role="dialog"
+          aria-label={translate('mfgBrowse.map.offerPin', { title: selectedTitle }) as string}
+        >
           <button
             type="button"
             className="btn btn-sm btn-light offer-map__popup-close"
             data-cy="offer-map-popup-close"
             aria-label={translate('mfgBrowse.map.close') as string}
+            autoFocus
             onClick={() => setSelectedId(null)}
           >
             <span aria-hidden="true">&times;</span>

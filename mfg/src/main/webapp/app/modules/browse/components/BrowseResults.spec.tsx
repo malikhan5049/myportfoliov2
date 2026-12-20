@@ -98,6 +98,8 @@ const renderResults = () => {
   );
 };
 
+const originalLocalStorageDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+
 beforeEach(() => {
   localStorage.clear();
   TranslatorContext.registerTranslations('en', enBrowse);
@@ -108,6 +110,11 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  if (originalLocalStorageDescriptor) {
+    Object.defineProperty(window, 'localStorage', originalLocalStorageDescriptor);
+  } else {
+    Reflect.deleteProperty(window, 'localStorage');
+  }
   localStorage.clear();
   TranslatorContext.setLocale('en');
 });
@@ -411,6 +418,28 @@ describe('BrowseResults', () => {
     expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('false');
     expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeNull();
     expect(document.querySelector('[data-cy="results-map"]')).toBeNull();
+  });
+
+  it('defaults to cards and toggles without crashing when accessing window.localStorage throws', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 89 })] }) } as never);
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('storage blocked');
+      },
+    });
+
+    renderResults();
+
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(byCy('offer-view-map'));
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+
+    fireEvent.click(byCy('offer-view-cards'));
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
   });
 
   it('toggles_map_view_with_nearby_offers_and_city_centre_while_keeping_online', async () => {

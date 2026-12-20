@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from 'react-bootstrap';
 import { translate } from 'react-jhipster';
 import { useNavigate } from 'react-router';
@@ -7,14 +7,13 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 
 import type { CityKey, Coordinates, OfferSummary } from '../api/types';
 import type { IntentChip } from '../intent';
-import { CITY_CENTRES, locationLabelKey, readLastCity, readLastView, writeLastView, type OfferView } from '../location';
+import { CITY_CENTRES, getLocalStorage, locationLabelKey, readLastCity, readLastView, writeLastView, type OfferView } from '../location';
 import { clearIntent, loadNearby, setCity, setGeolocationCoords, setQueryText, toggleChip } from '../store/browse-slice';
 import IntentPanel from './IntentPanel';
 import LocationPicker from './LocationPicker';
+import { LazyOfferMap } from './OfferMapLoader';
 import OfferViewToggle from './OfferViewToggle';
 import ResultCard from './ResultCard';
-
-const OfferMap = lazy(() => import('./OfferMap'));
 
 const CITY_LABEL_KEYS: Record<CityKey, string> = {
   RIYADH: 'mfgBrowse.city.riyadh',
@@ -42,7 +41,7 @@ export const BrowseResults = () => {
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
 
   const [intentOpen, setIntentOpen] = useState(false);
-  const [view, setView] = useState<OfferView>(() => readLastView(localStorage));
+  const [view, setView] = useState<OfferView>(() => readLastView(getLocalStorage()));
   const mountedRef = useRef(false);
   const geolocationGenerationRef = useRef(0);
 
@@ -78,14 +77,7 @@ export const BrowseResults = () => {
     }
     mountedRef.current = true;
 
-    let storedCity: CityKey = city;
-    try {
-      if (typeof localStorage !== 'undefined') {
-        storedCity = readLastCity(localStorage);
-      }
-    } catch {
-      storedCity = city;
-    }
+    const storedCity: CityKey = readLastCity(getLocalStorage());
 
     if (storedCity !== city) {
       dispatch(setCity(storedCity));
@@ -129,7 +121,7 @@ export const BrowseResults = () => {
 
   const handleViewChange = (next: OfferView) => {
     setView(next);
-    writeLastView(localStorage, next);
+    writeLastView(getLocalStorage(), next);
   };
 
   const activeCentre: Coordinates = coords ?? CITY_CENTRES[city];
@@ -215,7 +207,7 @@ export const BrowseResults = () => {
                 </p>
               }
             >
-              <OfferMap offers={nearbyOffers} centre={activeCentre} locale={locale} onOpen={handleOpen} />
+              <LazyOfferMap offers={nearbyOffers} centre={activeCentre} locale={locale} onOpen={handleOpen} />
             </Suspense>
           </section>
         ) : (

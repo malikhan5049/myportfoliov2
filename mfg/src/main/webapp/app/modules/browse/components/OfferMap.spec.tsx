@@ -104,7 +104,7 @@ vi.mock('maplibre-gl', () => ({
   Marker: mapMock.FakeMarker,
 }));
 
-type WatchSuccess = (position: { coords: { latitude: number; longitude: number } }) => void;
+type WatchSuccess = (position: { coords: { latitude: number; longitude: number; heading?: number | null } }) => void;
 type WatchError = (error: { code: number }) => void;
 
 const createGeolocationMock = () => {
@@ -261,6 +261,24 @@ describe('OfferMap pins and popup', () => {
     fireEvent.click(byCy('offer-map-popup-close'));
     expect(document.querySelector('[data-cy="offer-map-popup"]')).toBeNull();
   });
+
+  it('exposes the popup as a translated dialog, focuses the close button and closes on Escape', () => {
+    render(<OfferMap offers={offersWithPins} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={vi.fn()} />);
+
+    fireEvent.click(byCy('offer-map-pin'));
+
+    const popup = byCy('offer-map-popup');
+    expect(popup.getAttribute('role')).toBe('dialog');
+    expect(popup.getAttribute('aria-label')).toBe('Offer: Pinned Offer');
+    const closeButton = byCy('offer-map-popup-close');
+    expect(document.activeElement).toBe(closeButton);
+
+    fireEvent.keyDown(document, { key: 'Enter' });
+    expect(byCy('offer-map-popup')).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.querySelector('[data-cy="offer-map-popup"]')).toBeNull();
+  });
 });
 
 describe('OfferMap geolocation', () => {
@@ -296,6 +314,77 @@ describe('OfferMap geolocation', () => {
     expect(document.querySelector('[data-cy="offer-map-vehicle"]')).toBeNull();
     unmount();
     expect(geolocation.clearWatch).toHaveBeenCalledWith(42);
+  });
+
+  it('uses the reported heading for the vehicle rotation and heading style', () => {
+    render(<OfferMap offers={[]} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={vi.fn()} />);
+
+    act(() => {
+      geolocation.callbacks.success?.({ coords: { latitude: 24.55, longitude: 46.44, heading: 90 } });
+    });
+
+    const vehicle = byCy('offer-map-vehicle');
+    expect(vehicle.classList.contains('offer-map__vehicle')).toBe(true);
+    expect(vehicle.classList.contains('offer-map__vehicle--heading')).toBe(true);
+    expect(vehicle.getAttribute('role')).toBe('img');
+    expect(vehicle.getAttribute('aria-label')).toBe('Your location');
+    const vehicleMarker = mapMock.markers.find(marker => marker.element === vehicle);
+    expect(vehicleMarker?.options.rotation).toBe(90);
+  });
+
+  it('falls back to rotation 0 without the heading class when heading is absent or NaN', () => {
+    const { rerender } = render(<OfferMap offers={[]} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={vi.fn()} />);
+
+    act(() => {
+      geolocation.callbacks.success?.({ coords: { latitude: 24.55, longitude: 46.44 } });
+    });
+    const withoutHeading = byCy('offer-map-vehicle');
+    expect(withoutHeading.classList.contains('offer-map__vehicle--heading')).toBe(false);
+    expect(mapMock.markers.find(marker => marker.element === withoutHeading)?.options.rotation).toBe(0);
+
+    rerender(<OfferMap offers={[]} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={vi.fn()} />);
+    act(() => {
+      geolocation.callbacks.success?.({ coords: { latitude: 24.56, longitude: 46.45, heading: Number.NaN } });
+    });
+    const withNaN = byCy('offer-map-vehicle');
+    expect(withNaN.classList.contains('offer-map__vehicle--heading')).toBe(false);
+    expect(mapMock.markers.find(marker => marker.element === withNaN)?.options.rotation).toBe(0);
+  });
+
+  it('ignores late watchPosition callbacks after unmount', () => {
+    const { unmount } = render(<OfferMap offers={[]} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={vi.fn()} />);
+    const success = geolocation.callbacks.success;
+    const error = geolocation.callbacks.error;
+
+    unmount();
+    act(() => {
+      success?.({ coords: { latitude: 24.55, longitude: 46.44, heading: 45 } });
+      error?.({ code: 1 });
+    });
+
+    expect(document.querySelector('[data-cy="offer-map-vehicle"]')).toBeNull();
+    expect(mapMock.markers).toHaveLength(0);
+  });
+
+  it('does not crash or render an error when geolocation is missing or watchPosition throws', () => {
+    Object.defineProperty(navigator, 'geolocation', { value: undefined, configurable: true });
+    const missing = render(<OfferMap offers={[]} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={vi.fn()} />);
+    expect(byCy('offer-map')).toBeTruthy();
+    expect(document.querySelector('[data-cy="offer-map-vehicle"]')).toBeNull();
+    missing.unmount();
+
+    Object.defineProperty(navigator, 'geolocation', {
+      value: {
+        watchPosition: vi.fn(() => {
+          throw new Error('geolocation blocked');
+        }),
+        clearWatch: vi.fn(),
+      },
+      configurable: true,
+    });
+    render(<OfferMap offers={[]} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={vi.fn()} />);
+    expect(byCy('offer-map')).toBeTruthy();
+    expect(document.querySelector('[data-cy="offer-map-vehicle"]')).toBeNull();
   });
 });
 
