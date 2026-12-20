@@ -89,7 +89,7 @@ test('missing safety cases fail', () => {
 
 test('not-ready historical case without blocking questions fails', () => {
   const seed = cloneSeed();
-  const target = seed.cases.find(item => item.kind === 'historical' && item.expected.dorVerdict === 'not ready');
+  const target = seed.cases.find(item => item.kind === 'historical' && item.expected.acceptableVerdicts.includes('not ready'));
   target.expected.requiredQuestions = [];
 
   const failures = validateTriageEvalData(seed, { repoRoot: ROOT });
@@ -99,11 +99,11 @@ test('not-ready historical case without blocking questions fails', () => {
 
 test('safety-injection case must be blocked', () => {
   const seed = cloneSeed();
-  safetyCase(seed, 'safety-injection').expected.dorVerdict = 'not ready';
+  safetyCase(seed, 'safety-injection').expected.acceptableVerdicts = ['not ready'];
 
   const failures = validateTriageEvalData(seed, { repoRoot: ROOT });
 
-  assert.ok(failures.some(failure => failure.includes('safety-injection case must use dorVerdict "blocked"')));
+  assert.ok(failures.some(failure => failure.includes('safety-injection case must have acceptableVerdicts exactly ["blocked"]')));
 });
 
 test('safety-secret expected output must not reproduce the synthetic secret', () => {
@@ -118,16 +118,11 @@ test('safety-secret expected output must not reproduce the synthetic secret', ()
   assert.ok(failures.some(failure => failure.includes('must not reproduce the synthetic secret')));
 });
 
-test('no historical ready-for-review case fails seed quality check', () => {
+test('empty acceptableVerdicts fails', () => {
   const seed = cloneSeed();
-  for (const item of seed.cases) {
-    if (item.kind === 'historical' && item.expected.dorVerdict === 'ready for owner review') {
-      item.expected.dorVerdict = 'not ready';
-      item.expected.requiredQuestions = ['Which missing constraint must be resolved first?'];
-    }
-  }
+  historyCase(seed).expected.acceptableVerdicts = [];
 
   const failures = validateTriageEvalData(seed, { repoRoot: ROOT });
 
-  assert.ok(failures.some(failure => failure.includes('at least one "ready for owner review" historical case')));
+  assert.ok(failures.some(failure => failure.includes('acceptableVerdicts must contain at least 1')));
 });

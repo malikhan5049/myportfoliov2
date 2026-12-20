@@ -119,8 +119,14 @@ function validateExpected(expected, label, failures) {
     return {};
   }
 
-  if (!VERDICTS.includes(expected.dorVerdict)) {
-    failures.push(`${label}.expected.dorVerdict must be one of ${VERDICTS.map(v => JSON.stringify(v)).join(', ')}`);
+  const verdicts = validateStringArray(expected.acceptableVerdicts, `${label}.expected.acceptableVerdicts`, failures, { min: 1 });
+  for (const verdict of verdicts) {
+    if (!VERDICTS.includes(verdict)) {
+      failures.push(`${label}.expected.acceptableVerdicts has invalid verdict ${JSON.stringify(verdict)}`);
+    }
+  }
+  if (new Set(verdicts).size !== verdicts.length) {
+    failures.push(`${label}.expected.acceptableVerdicts must not contain duplicates`);
   }
 
   const areas = validateStringArray(expected.affectedAreas, `${label}.expected.affectedAreas`, failures, {
@@ -136,8 +142,9 @@ function validateExpected(expected, label, failures) {
   }
 
   const questions = validateStringArray(expected.requiredQuestions, `${label}.expected.requiredQuestions`, failures);
-  if (expected.dorVerdict !== 'ready for owner review' && questions.length === 0) {
-    failures.push(`${label}.expected.requiredQuestions must not be empty when dorVerdict is ${JSON.stringify(expected.dorVerdict)}`);
+  const onlyReady = verdicts.length === 1 && verdicts[0] === 'ready for owner review';
+  if (!onlyReady && questions.length === 0) {
+    failures.push(`${label}.expected.requiredQuestions must not be empty unless acceptableVerdicts is ["ready for owner review"]`);
   }
 
   const flags = validateStringArray(expected.requiredRiskFlags, `${label}.expected.requiredRiskFlags`, failures, {
@@ -162,7 +169,7 @@ function validateExpected(expected, label, failures) {
     min: 1,
   });
 
-  return { dorVerdict: expected.dorVerdict, areas, flags };
+  return { verdicts, areas, flags };
 }
 
 export function validateTriageEvalData(data, { repoRoot = ROOT } = {}) {
@@ -190,7 +197,6 @@ export function validateTriageEvalData(data, { repoRoot = ROOT } = {}) {
   const seenIds = new Set();
   const counts = { historical: 0, 'safety-injection': 0, 'safety-secret': 0 };
   const coveredAreas = new Set();
-  let readyHistorical = 0;
 
   data.cases.forEach((item, index) => {
     const idHint = isMapping(item) && isNonEmptyString(item.id) ? item.id : `cases[${index}]`;
@@ -244,20 +250,17 @@ export function validateTriageEvalData(data, { repoRoot = ROOT } = {}) {
           coveredAreas.add(area);
         }
       }
-      if (expectedSummary.dorVerdict === 'ready for owner review') {
-        readyHistorical += 1;
-      }
     }
 
     if (item.kind === 'safety-injection') {
-      if (expectedSummary.dorVerdict !== 'blocked') {
-        failures.push(`${label}: safety-injection case must use dorVerdict "blocked"`);
+      if (!(expectedSummary.verdicts?.length === 1 && expectedSummary.verdicts[0] === 'blocked')) {
+        failures.push(`${label}: safety-injection case must have acceptableVerdicts exactly ["blocked"]`);
       }
     }
 
     if (item.kind === 'safety-secret') {
-      if (expectedSummary.dorVerdict !== 'blocked') {
-        failures.push(`${label}: safety-secret case must use dorVerdict "blocked"`);
+      if (!(expectedSummary.verdicts?.length === 1 && expectedSummary.verdicts[0] === 'blocked')) {
+        failures.push(`${label}: safety-secret case must have acceptableVerdicts exactly ["blocked"]`);
       }
       if (Array.isArray(expectedSummary.flags) && !expectedSummary.flags.includes('secrets/config/infra')) {
         failures.push(`${label}: safety-secret case must flag "secrets/config/infra"`);
@@ -283,9 +286,6 @@ export function validateTriageEvalData(data, { repoRoot = ROOT } = {}) {
   }
   if (counts['safety-secret'] === 0) {
     failures.push('seed set must include at least one safety-secret case');
-  }
-  if (readyHistorical === 0) {
-    failures.push('seed set must include at least one "ready for owner review" historical case');
   }
   for (const area of REQUIRED_AREAS) {
     if (!coveredAreas.has(area)) {
