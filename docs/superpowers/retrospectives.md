@@ -40,6 +40,15 @@
 - **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
 
+### evaluate-historical-requirements-at-pre-change-snapshot
+
+- **Statement:** When evaluating an agent against a historical requirement, run it from a pre-change snapshot with only current process inputs overlaid, never against the current tree.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root) — agent-evaluation rule
+- **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid · links: 2 open, 0 materialized
+
 ## Materialized lessons
 
 ### create-branch-before-first-write
@@ -150,6 +159,29 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Went well · `#b64c93` (materialized) · 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Stop · `#bf5072` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md · links: 0 open, 2 materialized
 
+## 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1
+
+<!-- scanned: #ee4059 -->
+
+**Headline:** Delivered the Module 1 planning foundation — feature Issue Form + DoR flow, read-only triage skill, and seeded triage eval set with rubric and deterministic validators — verified by 17 script tests, both validators and targeted Prettier, with the eight-case triage smoke passing after snapshot and verdict-schema corrections.
+
+**Went well:**
+
+- Writing validators test-first caught a missing schema check and validator message mismatch before they reached the seed data.
+- Rebuilding historical eval snapshots at true pre-feature commits after the first smoke exposed answer leakage, then widening acceptable verdicts when the skill correctly escalated security-flagged cases.
+- Keeping the triage skill read-only with explicit untrusted-input, owner-only label and stop/escalate rules; all eight smoke reports recorded no hard fails.
+
+**Continue:**
+
+- Evaluate historical requirements at a pre-change snapshot with only current process overlays, never against today's tree.
+- Keep issue-form/eval validators as single-source scripts invoked by package scripts; declare direct dependencies when a script imports them.
+- Calibrate eval rubric verdicts after observing real skill behavior; accept owner-decision escalation where security flags require it.
+
+**Stop:**
+
+- Running a historical agent evaluation against the current tree or a post-feature snapshot; answer leakage produces false contradictions and wasted reruns.
+- Forcing a single `not ready` verdict when a security-sensitive flag requires owner escalation; accept `blocked` where the skill's stop conditions apply.
+
 ## 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0
 
 <!-- scanned: #8c12f7 -->
@@ -192,29 +224,5 @@
 **Stop:**
 
 - Leaving the timeline's snapshot stale after merges — it still said 3a was unmerged and the 3a.5 backlog was uncommitted after PR #30 landed.
-
-## 2026-12-20 · Plan 13 · feat-mfg-consumer-core
-
-<!-- scanned: #226542 -->
-
-**Headline:** Delivered the anonymous MFG consumer core and role-aware landing — public browse/detail/catalogue APIs behind a token-bucket rate limit, CORE seed and dataset-tier schema, browse and detail microfrontends with Arabic fallback, and role-filtered gateway card links — verified by 523 mfg and 126 gateway backend tests plus 1,549 frontend tests across six workspaces.
-
-**Went well:**
-
-- Locking generated entity endpoints to ROLE_ADMIN with a derived access-control matrix test and one enumerated public GET allowlist.
-- Curating the Riyadh and Khobar CORE seed with a derived contract test and a real ST_DWithin/GiST proof instead of frozen assertions.
-- Filtering gateway app card menu links by authority metadata while deriving admin landing shortcuts from generated entities/menu.tsx.
-- Running the whole per-app backend suites at branch end surfaced a pre-existing gateway test-order leak: AppCardResourceIT cleanup deleted the seeded mfg card because its preserved-key list omitted mfg.
-
-**Continue:**
-
-- Derive seeded-key allowlists and contract assertions from the seed or changelog source rather than hand-maintained copies.
-- When a branch-end suite fails in an untouched app, diff the failing files against main to prove pre-existing status before deciding the fix.
-- Exercise the ar-ly fallback with an explicit English-title plus D17 badge test so missing Arabic never renders an empty title.
-
-**Stop:**
-
-- Adding a seeded service card without updating every test cleanup list that preserves seeded rows; the stale AppCardResourceIT list broke a later integration test.
-- Reporting a delegated test run from its summary alone without checking the saved output when the gate times out on a long workspace command.
 
 

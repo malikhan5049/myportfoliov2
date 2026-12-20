@@ -2,6 +2,30 @@
 
 ## Archived retro entries
 
+## 2026-12-20 · Plan 13 · feat-mfg-consumer-core
+
+<!-- scanned: #226542 -->
+
+**Headline:** Delivered the anonymous MFG consumer core and role-aware landing — public browse/detail/catalogue APIs behind a token-bucket rate limit, CORE seed and dataset-tier schema, browse and detail microfrontends with Arabic fallback, and role-filtered gateway card links — verified by 523 mfg and 126 gateway backend tests plus 1,549 frontend tests across six workspaces.
+
+**Went well:**
+
+- Locking generated entity endpoints to ROLE_ADMIN with a derived access-control matrix test and one enumerated public GET allowlist.
+- Curating the Riyadh and Khobar CORE seed with a derived contract test and a real ST_DWithin/GiST proof instead of frozen assertions.
+- Filtering gateway app card menu links by authority metadata while deriving admin landing shortcuts from generated entities/menu.tsx.
+- Running the whole per-app backend suites at branch end surfaced a pre-existing gateway test-order leak: AppCardResourceIT cleanup deleted the seeded mfg card because its preserved-key list omitted mfg.
+
+**Continue:**
+
+- Derive seeded-key allowlists and contract assertions from the seed or changelog source rather than hand-maintained copies.
+- When a branch-end suite fails in an untouched app, diff the failing files against main to prove pre-existing status before deciding the fix.
+- Exercise the ar-ly fallback with an explicit English-title plus D17 badge test so missing Arabic never renders an empty title.
+
+**Stop:**
+
+- Adding a seeded service card without updating every test cleanup list that preserves seeded rows; the stale AppCardResourceIT list broke a later integration test.
+- Reporting a delegated test run from its summary alone without checking the saved output when the gate times out on a long workspace command.
+
 ## 2026-12-14 · Plan 12 · mfg-offer-pipeline
 
 <!-- scanned: #777e22 -->
