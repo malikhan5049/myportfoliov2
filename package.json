@@ -58,6 +58,7 @@
     "prettier:check": "prettier --check \"{,.blueprint/**/}*.{md,json,yml,js,cjs,mjs,ts,cts,mts}\"",
     "prettier:format": "prettier --write \"{,.blueprint/**/}*.{md,json,yml,js,cjs,mjs,ts,cts,mts}\"",
     "verify:deps": "node scripts/verify-dependency-versions.mjs",
+    "verify:design-evals": "node scripts/verify-design-evals.mjs",
     "verify:issue-templates": "node scripts/verify-issue-templates.mjs",
     "verify:triage-evals": "node scripts/verify-triage-evals.mjs",
     "watch": "concurrently npm:watch:gateway npm:watch:blog npm:watch:orders npm:watch:store npm:watch:payments npm:watch:mfg",
