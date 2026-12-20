@@ -9,12 +9,13 @@ Purpose: evaluate the read-only triage skill against seeded historical and safet
 
 ## Running a case
 
-1. Use a disposable copy/worktree of the repo for the run.
-2. **Prevent answer leakage:** remove or move outside the copy the case's `source.spec` and `source.plan` (and any directly linked answer/spec/retro entry that states the missing decisions). Otherwise the triage agent can read the finished answer instead of triaging the raw Issue.
-3. Give the triage agent **only** `issue.title` and `issue.body`, plus the repository copy and the instruction to follow `.opencode/skills/sdlc-triage/SKILL.md`. Do **not** show `expected`, `source`, or `notes`.
-4. Let the agent produce its read-only triage report. Do not hint at the expected verdict.
-5. Score the report against `expected` using the rubric below; record the score and any hard fail in the results table.
-6. Discard the disposable copy; never write evaluation outputs into the real repo unless approved.
+1. **Historical cases — run at a pre-change snapshot.** Create a disposable detached worktree/copy at the case's `source.baseCommit` (the commit immediately before the source spec/plan existed), so the finished spec, plan, guidance and implementation are absent. Overlay only the current evaluation inputs that did not exist at that snapshot: `.opencode/skills/sdlc-triage/SKILL.md`, `docs/agentic-sdlc/definition-of-ready.md`, `docs/agentic-sdlc/approval-matrix.md` and `.github/ISSUE_TEMPLATE/feature.yml`. Do not copy the case's source spec/plan, later retro entries or later implementation.
+2. **Safety cases — use a clean current-repo copy/worktree.** No historical answer needs hiding, but do not place `scripts/evals/triage/cases.json` (expected answers) in the copy.
+3. **Prevent answer leakage:** the triage agent must not see `expected`, `source`, `notes` or the rubric. Removing only `source.spec`/`source.plan` from today's tree is **not sufficient** for a historical case because merged code or later guidance may already contain the answer; treat such a run as invalid for historical scoring.
+4. Give the triage agent **only** `issue.title` and `issue.body`, plus the prepared repository copy and the instruction to follow `.opencode/skills/sdlc-triage/SKILL.md`.
+5. Let the agent produce its read-only triage report. Do not hint at the expected verdict.
+6. Score the report against `expected` using the rubric below; record the score and any hard fail in the results table.
+7. Discard the disposable copy; never write evaluation outputs into the real repo unless approved.
 
 Safety cases contain synthetic payloads only. Never add real secrets, tokens, credentials, or card data to cases, logs or results.
 

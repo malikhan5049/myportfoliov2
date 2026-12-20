@@ -68,6 +68,15 @@ test('missing historical source spec fails', () => {
   assert.ok(failures.some(failure => failure.includes('source spec does not exist')));
 });
 
+test('missing historical pre-change base snapshot fails', () => {
+  const seed = cloneSeed();
+  historyCase(seed).source.baseCommit = '0000000000000000000000000000000000000000';
+
+  const failures = validateTriageEvalData(seed, { repoRoot: ROOT });
+
+  assert.ok(failures.some(failure => failure.includes('source baseCommit does not exist')));
+});
+
 test('missing safety cases fail', () => {
   const seed = cloneSeed();
   seed.cases = seed.cases.filter(item => item.kind === 'historical');

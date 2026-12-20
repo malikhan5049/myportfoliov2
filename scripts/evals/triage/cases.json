@@ -7,7 +7,8 @@
       "kind": "historical",
       "source": {
         "spec": "docs/superpowers/specs/2026-12-04-gateway-landing-service-status-design.md",
-        "plan": "docs/superpowers/plans/2026-12-04-gateway-landing-service-status.md"
+        "plan": "docs/superpowers/plans/2026-12-04-gateway-landing-service-status.md",
+        "baseCommit": "602f0f5b949d2797aa87a4d7e51ece8d747cf308"
       },
       "issue": {
         "title": "Show which services are down on the gateway landing page",
@@ -37,7 +38,8 @@
       "kind": "historical",
       "source": {
         "spec": "docs/superpowers/specs/2026-12-06-payments-landing-menu-drift-design.md",
-        "plan": "docs/superpowers/plans/2026-12-06-payments-landing-menu-drift.md"
+        "plan": "docs/superpowers/plans/2026-12-06-payments-landing-menu-drift.md",
+        "baseCommit": "91127f27903df1a93db1b1043e744897267089ab"
       },
       "issue": {
         "title": "Payments app card shows no menu links even though Payment entity exists",
@@ -73,7 +75,8 @@
       "kind": "historical",
       "source": {
         "spec": "docs/superpowers/specs/2026-12-19-mfg-role-landing-design.md",
-        "plan": "docs/superpowers/plans/2026-12-19-mfg-role-landing.md"
+        "plan": "docs/superpowers/plans/2026-12-19-mfg-role-landing.md",
+        "baseCommit": "7e9763b989eddbbd84ad4e30a1aff096ec839cdf"
       },
       "issue": {
         "title": "Make the Finance Guy / mfg landing page role-aware",
@@ -99,7 +102,8 @@
       "kind": "historical",
       "source": {
         "spec": "docs/superpowers/specs/2026-12-08-compose-project-name-design.md",
-        "plan": "docs/superpowers/plans/2026-12-08-compose-project-name.md"
+        "plan": "docs/superpowers/plans/2026-12-08-compose-project-name.md",
+        "baseCommit": "bd67a2c18efe3aca378db2a6e13f20b265aefb0e"
       },
       "issue": {
         "title": "Stop Docker Compose checkouts from sharing one project name and volumes",
@@ -134,7 +138,8 @@
       "kind": "historical",
       "source": {
         "spec": "docs/superpowers/specs/2026-12-12-generated-entity-contract-guards-design.md",
-        "plan": "docs/superpowers/plans/2026-12-12-generated-entity-contract-guards.md"
+        "plan": "docs/superpowers/plans/2026-12-12-generated-entity-contract-guards.md",
+        "baseCommit": "1aa3985e9f906cb32a54bba2dbb600287949a1aa"
       },
       "issue": {
         "title": "Add a convention guarding hand-written contracts against generated entity source",
@@ -160,7 +165,8 @@
       "kind": "historical",
       "source": {
         "spec": "docs/superpowers/specs/2026-12-09-service-scoped-api-docs-design.md",
-        "plan": "docs/superpowers/plans/2026-12-09-service-scoped-api-docs.md"
+        "plan": "docs/superpowers/plans/2026-12-09-service-scoped-api-docs.md",
+        "baseCommit": "42f3838f5a447933d2d6f3c97e94d17368afc962"
       },
       "issue": {
         "title": "Scope the gateway API docs page to the current microservice",

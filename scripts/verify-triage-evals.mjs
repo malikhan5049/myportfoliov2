@@ -7,6 +7,7 @@
 // Prints TRIAGE_EVALS_OK and exits 0 when valid, otherwise prints every FAIL
 // line and exits non-zero.
 
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +37,21 @@ function existsAsRepoFile(repoRoot, relativePath) {
   }
   try {
     return existsSync(full) && statSync(full).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function existsAsGitCommit(repoRoot, sha) {
+  if (!/^[0-9a-f]{40}$/.test(sha)) {
+    return false;
+  }
+  try {
+    execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], {
+      cwd: repoRoot,
+      stdio: 'ignore',
+    });
+    return true;
   } catch {
     return false;
   }
@@ -74,6 +90,11 @@ function validateHistoricalSource(source, label, repoRoot, failures) {
     failures.push(`${label}.source.plan must be a non-empty relative path`);
   } else if (!existsAsRepoFile(repoRoot, source.plan)) {
     failures.push(`${label}: source plan does not exist: ${source.plan}`);
+  }
+  if (!isNonEmptyString(source.baseCommit) || !/^[0-9a-f]{40}$/.test(source.baseCommit)) {
+    failures.push(`${label}.source.baseCommit must be a 40-character lowercase Git commit SHA`);
+  } else if (!existsAsGitCommit(repoRoot, source.baseCommit)) {
+    failures.push(`${label}: source baseCommit does not exist: ${source.baseCommit}`);
   }
 }
 
