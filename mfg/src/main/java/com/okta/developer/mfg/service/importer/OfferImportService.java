@@ -26,6 +26,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -59,6 +60,7 @@ public class OfferImportService {
     private final OfferRepository offers;
     private final EligibilityRuleRepository rules;
     private final DatabaseClient db;
+    private final TransactionalOperator tx;
     private final Path referenceDirectory;
 
     public OfferImportService(
@@ -67,6 +69,7 @@ public class OfferImportService {
         OfferRepository offers,
         EligibilityRuleRepository rules,
         R2dbcEntityTemplate template,
+        TransactionalOperator tx,
         @Value("${mfg.import.dir:}") String importDirectory
     ) {
         this.registry = registry;
@@ -74,6 +77,7 @@ public class OfferImportService {
         this.offers = offers;
         this.rules = rules;
         this.db = template.getDatabaseClient();
+        this.tx = tx;
         // Null means "unset": the key index then comes from the classpath copy of the same CSVs, so a packaged
         // application resolves it without a build-time relative path.
         this.referenceDirectory = isBlank(importDirectory) ? null : Path.of(importDirectory);
@@ -308,15 +312,20 @@ public class OfferImportService {
         List<WarningCode> adapterWarnings,
         Run run
     ) {
-        return db
-            .sql("DELETE FROM offer_window WHERE offer_id = :id")
-            .bind("id", offer.getId())
-            .fetch()
-            .rowsUpdated()
-            .then(db.sql("DELETE FROM eligibility_rule WHERE offer_id = :id").bind("id", offer.getId()).fetch().rowsUpdated())
-            .then(insertWindow(offer, draft))
-            .then(insertEligibilityRule(offer, draft, resolved))
-            .then(Mono.<Void>fromRunnable(() -> run.warn(draft, resolved, adapterWarnings)));
+        // Deleting the old children and inserting the new ones must be one unit: a failure after the deletes must
+        // roll back to the previous window and rule, never leave the offer with no window (which EXPIRY_FILTER
+        // would read as always valid).
+        return tx.transactional(
+            db
+                .sql("DELETE FROM offer_window WHERE offer_id = :id")
+                .bind("id", offer.getId())
+                .fetch()
+                .rowsUpdated()
+                .then(db.sql("DELETE FROM eligibility_rule WHERE offer_id = :id").bind("id", offer.getId()).fetch().rowsUpdated())
+                .then(insertWindow(offer, draft))
+                .then(insertEligibilityRule(offer, draft, resolved))
+                .then(Mono.<Void>fromRunnable(() -> run.warn(draft, resolved, adapterWarnings)))
+        );
     }
 
     // `valid_from`/`valid_to` are `timestamp without time zone`, and Spring renders an `Instant` through the JVM
