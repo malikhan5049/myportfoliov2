@@ -29,6 +29,19 @@
       "error": "Could not load offers",
       "retry": "Retry"
     },
+    "view": {
+      "label": "Offer view",
+      "cards": "Cards",
+      "map": "Map"
+    },
+    "map": {
+      "loading": "Loading map…",
+      "unavailable": "Map unavailable",
+      "recenter": "Recentre map",
+      "vehicle": "Your location",
+      "offerPin": "Offer: {{title}}",
+      "close": "Close"
+    },
     "offer": {
       "distanceMetres": "{{distance}} m",
       "distanceKm": "{{distance}} km",
