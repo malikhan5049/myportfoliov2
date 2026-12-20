@@ -2,6 +2,28 @@
 
 ## Archived retro entries
 
+## 2026-12-21 · Plan 19 · docs-agentic-sdlc-module-4
+
+<!-- scanned: #9c229e -->
+
+**Headline:** Added the minimal PR CI gate, secret and dependency security scan, changed-file format check with immutable retro-log exclusion, and eval seed index — verified by six new Node tests, the validator suite, Prettier and secret scan.
+
+**Went well:**
+
+- Splitting CI into scope, validate and affected-app matrix jobs so docs-only PRs skip expensive app suites.
+- Excluding immutable retrospective logs from the changed-file format gate instead of reformatting historical entries.
+- Testing path classification, format filtering and secret patterns before committing workflow helpers.
+
+**Continue:**
+
+- Keep workflow YAML a thin caller of root scripts and standard npm/Gradle commands.
+- Run the same security, format and validator scripts locally and in CI.
+
+**Stop:**
+
+- Adding Sonar, CodeQL, e2e-in-PR, scheduled jobs, SBOM or Dependabot before owner approval; keep active-development CI minimal.
+- Fixing pre-existing root Prettier debt or reformatting retrospective history to make a format gate pass.
+
 ## 2026-12-21 · Plan 18 · docs-agentic-sdlc-module-3
 
 <!-- scanned: #272c53 -->
