@@ -11,10 +11,10 @@ const memoryStorage = (): Storage => {
     clear: () => store.clear(),
     getItem: key => store.get(key) ?? null,
     key: index => Array.from(store.keys())[index] ?? null,
-    removeItem: key => {
+    removeItem(key) {
       store.delete(key);
     },
-    setItem: (key, value) => {
+    setItem(key, value) {
       store.set(key, value);
     },
   };
@@ -24,10 +24,10 @@ const throwingStorage = (): Storage => {
   const storage = memoryStorage();
   return {
     ...storage,
-    getItem: () => {
+    getItem() {
       throw new Error('storage unavailable');
     },
-    setItem: () => {
+    setItem() {
       throw new Error('storage unavailable');
     },
   };
