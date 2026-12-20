@@ -5,12 +5,12 @@ This directory is the durable store for architecture and process decisions in my
 ## Convention
 
 - **Filename:** `NNNN-short-title.md` with a four-digit, monotonically increasing zero-padded number and a kebab-case title, e.g. `0001-agentic-sdlc-and-gated-autonomy.md`.
-- **One decision per ADR.** If a decision changes later, add a new ADR that supersedes the old one rather than rewriting history.
-- **Status values:** `Proposed` | `Accepted` | `Superseded by ADR-NNNN` | `Rejected`.
+- **One decision per ADR, with umbrella exception.** Each ADR records one decision. A foundational/umbrella ADR (e.g. ADR-0001) may list individually numbered, independently supersedable sub-decisions. To supersede one sub-decision, add a new ADR that names the umbrella ADR and the sub-decision number it supersedes (e.g. `supersedes ADR-0001 decision 6`) rather than rewriting the original; other numbered decisions remain in force.
+- **Status values:** `Proposed` | `Accepted` | `Superseded by ADR-NNNN` | `Rejected`. For a partial supersession, the new ADR records the superseded sub-decision in its header/context and the umbrella ADR gains a cross-reference note without rewriting its decision text.
 - **Header fields:** `Status`, `Date`, `Decision owner`, and links to the related spec/plan/issue.
 - **Required sections:** Context, Decision, Consequences (positive; trade-offs and risks; mitigations), Alternatives considered, Follow-ups.
 - **Immutability:** once `Accepted`, an ADR's decision text is not edited; corrections arrive as a new superseding ADR.
-- **Approval:** moving an ADR to `Accepted` is a human gate when the change is medium/heavy or risk-flagged (see [../agentic-sdlc/approval-matrix.md](../agentic-sdlc/approval-matrix.md)).
+- **Approval:** moving an ADR to `Accepted` is a human gate when the change is medium/heavy or risk-flagged. Every phase exit requires recorded owner sign-off, including light tasks (see [../agentic-sdlc/approval-matrix.md](../agentic-sdlc/approval-matrix.md)).
 - **Related artifacts:** link the ADR from the originating GitHub Issue and the relevant spec under `docs/superpowers/specs/`.
 
 ## Index
