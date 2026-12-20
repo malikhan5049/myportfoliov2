@@ -92,6 +92,40 @@ public class OfferLifecycleRepository {
         return spec.map((row, metadata) -> row.get(0, Long.class)).all();
     }
 
+    /**
+     * Expires every ACTIVE offer that has at least one window and whose windows are all in the past at {@code now}
+     * (no open-ended window and no {@code valid_to} at or after {@code now}), stamping {@code expired_at}, and
+     * returns the ids of the rows it changed. Offers without any window are left alone.
+     */
+    public Flux<Long> expireOffersWithAllWindowsPast(Instant now) {
+        return db
+            .sql(
+                "UPDATE offer o " +
+                    "   SET status = 'EXPIRED', expired_at = :now " +
+                    " WHERE o.status = 'ACTIVE' " +
+                    "   AND EXISTS (SELECT 1 FROM offer_window w WHERE w.offer_id = o.id) " +
+                    "   AND NOT EXISTS (" +
+                    "       SELECT 1 FROM offer_window w " +
+                    "        WHERE w.offer_id = o.id " +
+                    "          AND (w.valid_to IS NULL OR w.valid_to >= :now)" +
+                    "   ) " +
+                    "RETURNING o.id"
+            )
+            .bind("now", utc(now))
+            .map((row, metadata) -> row.get(0, Long.class))
+            .all();
+    }
+
+    /** Stamps {@code withdrawn_at} on every WITHDRAWN offer that is still unstamped; returns the rows updated. */
+    public Mono<Integer> stampWithdrawnAt(Instant now) {
+        return db
+            .sql("UPDATE offer SET withdrawn_at = :now WHERE status = 'WITHDRAWN' AND withdrawn_at IS NULL")
+            .bind("now", utc(now))
+            .fetch()
+            .rowsUpdated()
+            .map(Math::toIntExact);
+    }
+
     private static LocalDateTime utc(Instant instant) {
         return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
     }
