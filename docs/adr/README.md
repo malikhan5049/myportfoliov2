@@ -13,6 +13,13 @@ This directory is the durable store for architecture and process decisions in my
 - **Approval:** moving an ADR to `Accepted` is a human gate when the change is medium/heavy or risk-flagged. Every phase exit requires recorded owner sign-off, including light tasks (see [../agentic-sdlc/approval-matrix.md](../agentic-sdlc/approval-matrix.md)).
 - **Related artifacts:** link the ADR from the originating GitHub Issue and the relevant spec under `docs/superpowers/specs/`.
 
+## Design gate and ADR threshold
+
+- **Spec:** non-trivial changes require a dated spec under `docs/superpowers/specs/`; light tasks may use a recorded Issue/PR checklist but still require recorded owner sign-off at every phase exit.
+- **ADR required:** medium/heavy or risk-flagged architecture/process decisions — for example new service/API boundaries, cross-app contracts, data migrations, auth/identity/security changes, environment/CI/release policy, or changes to `AGENTS.md`, repo skills, router presets, evals/thresholds or the approval matrix. Cite an existing Accepted ADR when it already settles the decision; add a new ADR only to decide or supersede it.
+- **Design output:** spec, required ADR(s), design-review record and (after design agreement) an implementation plan via the `writing-plans` skill. Design writes no application code, applies no migrations and deploys nothing.
+- **Review at exit:** apply the [design review and change-type checklists](../agentic-sdlc/design-review-checklist.md) and record owner approval in the Issue/PR trace chain.
+
 ## Index
 
 | ADR  | Title                                                                                            | Status   | Date       | Decision owner                    |
