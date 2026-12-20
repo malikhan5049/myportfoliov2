@@ -77,6 +77,8 @@ const config = defineConfig({
     // If you use an API server, in `prod` mode, you will need to enable CORS
     // (see the `jhipster.cors` common JHipster property in the `application-*.yml` configurations)
     SERVER_API_URL: '""',
+    // Optional MapTiler key; when absent the offer map falls back to plain OSM raster tiles.
+    MAPTILER_KEY: JSON.stringify(process.env.MAPTILER_KEY || ''),
     // react-jhipster requires LOG_LEVEL config.
     'process.env.LOG_LEVEL': JSON.stringify(development ? 'info' : 'error'),
   },
