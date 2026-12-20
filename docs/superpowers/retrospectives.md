@@ -40,15 +40,6 @@
 - **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
 
-### keep-ci-thin-and-essential-for-the-phase
-
-- **Statement:** When adding CI or automation, make workflows thin callers of existing repo scripts, remove duplicate command definitions before adding new ones, and keep only the essential gates for the project's current phase.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root) — CI and automation rule
-- **Sources:** 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Continue · `#c27bf8` (open) · 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Continue · `#2fed6b` (open) · 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Stop · `#e6d5eb` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 0 branch: the first spec environment prescribed broad M4 CI gates (Sonar, dependency/secret scans, e2e, SBOM) before the owner's review set a minimal-CI, no-duplication direction; the corrected spec, ADR and baseline now require thin callers of existing scripts, a minimal security scan and deferral of non-essential gates; the resume-exhausted-subagent-with-plan candidate was evicted under the five-active-slot cap (count 1 tie, lexicographic slug) · links: 3 open, 0 materialized
-
 ## Materialized lessons
 
 ### create-branch-before-first-write

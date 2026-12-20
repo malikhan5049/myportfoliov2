@@ -656,3 +656,12 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; evicted at the 2026-12-20 docs-agentic-sdlc-module-0 analysis under the five-active-slot cap (count 1 tie, lexicographic slug) · links: 1 open, 0 materialized
+
+### keep-ci-thin-and-essential-for-the-phase
+
+- **Statement:** When adding CI or automation, make workflows thin callers of existing repo scripts, remove duplicate command definitions before adding new ones, and keep only the essential gates for the project's current phase.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root) — CI and automation rule
+- **Sources:** 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Continue · `#c27bf8` (open) · 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Continue · `#2fed6b` (open) · 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Stop · `#e6d5eb` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 0 branch: the first spec environment prescribed broad M4 CI gates (Sonar, dependency/secret scans, e2e, SBOM) before the owner's review set a minimal-CI, no-duplication direction; the corrected spec, ADR and baseline now require thin callers of existing scripts, a minimal security scan and deferral of non-essential gates; the resume-exhausted-subagent-with-plan candidate was evicted under the five-active-slot cap (count 1 tie, lexicographic slug); declined at owner review on PR #33 — one-off architecture-stage decision already recorded in the spec/ADR, not failure-derived; do not revive unless the owner explicitly reopens it · links: 3 open, 0 materialized
