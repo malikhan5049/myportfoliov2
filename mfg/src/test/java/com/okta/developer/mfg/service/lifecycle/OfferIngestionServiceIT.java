@@ -1,17 +1,25 @@
 package com.okta.developer.mfg.service.lifecycle;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doReturn;
 
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.domain.enumeration.ImportRunStatus;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
+import com.okta.developer.mfg.repository.ImportRunRepository;
 import com.okta.developer.mfg.service.importer.BranchRegistryImportService;
 import com.okta.developer.mfg.service.importer.Drafts;
 import com.okta.developer.mfg.service.importer.ListSourceAdapter;
 import com.okta.developer.mfg.service.importer.SeedPaths;
 import com.okta.developer.mfg.service.importer.SourceAdapter;
 import com.okta.developer.mfg.service.importer.SourceRow;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -22,7 +30,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 @IntegrationTest
 @TestPropertySource(properties = { "mfg.lifecycle.max-attempts=3", "mfg.lifecycle.retry-backoff=PT0.01S" })
@@ -38,6 +48,9 @@ class OfferIngestionServiceIT {
 
     @Autowired
     DatabaseClient db;
+
+    @MockitoSpyBean
+    ImportRunRepository runs;
 
     @Autowired
     TestDataCleaner cleaner;
@@ -99,6 +112,24 @@ class OfferIngestionServiceIT {
     private long rejectedCount() {
         return db
             .sql("SELECT count(*) FROM import_rejected_row")
+            .map((row, metadata) -> row.get(0, Long.class))
+            .one()
+            .block();
+    }
+
+    private long runCountWithStatus(String status) {
+        return db
+            .sql("SELECT count(*) FROM import_run WHERE status = :status")
+            .bind("status", status)
+            .map((row, metadata) -> row.get(0, Long.class))
+            .one()
+            .block();
+    }
+
+    private long offerCount(String offerKey) {
+        return db
+            .sql("SELECT count(*) FROM offer WHERE offer_key = :key")
+            .bind("key", offerKey)
             .map((row, metadata) -> row.get(0, Long.class))
             .one()
             .block();
@@ -221,5 +252,86 @@ class OfferIngestionServiceIT {
         assertThat(run.attempts()).isEqualTo(3);
         assertThat(run.errorMessage()).isNotNull().hasSize(1024);
         assertThat(rejectedCount()).isZero();
+    }
+
+    @Test
+    void a_rejected_row_persistence_failure_rolls_back_the_succeeded_run_row() {
+        doReturn(Mono.error(new IllegalStateException("rejected row insert failed")))
+            .when(runs)
+            .insertRejectedRow(anyLong(), anyInt(), any(), anyList());
+        ListSourceAdapter adapter = new ListSourceAdapter(
+            List.of(
+                new SourceRow.Valid(1, Drafts.of(SUCCEEDING_OFFER_KEY, SourceTier.SEED)),
+                new SourceRow.Rejected(2, "ingest-bad", SourceTier.SEED, List.of("missing city"))
+            )
+        );
+
+        assertThatThrownBy(() -> ingestion.ingest(adapter, "reject-fail.csv").block())
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("rejected row insert failed");
+
+        assertThat(runCount()).isEqualTo(1);
+        assertThat(runCountWithStatus("SUCCEEDED")).isZero();
+        assertThat(runCountWithStatus("RUNNING")).isEqualTo(1);
+        assertThat(rejectedCount()).isZero();
+    }
+
+    @Test
+    void final_attempt_counts_cover_only_the_final_attempt_when_an_earlier_attempt_committed_an_offer() {
+        AtomicInteger subscriptions = new AtomicInteger();
+        SourceAdapter adapter = adapterCounting(subscriptions, attempt -> {
+            if (attempt == 1) {
+                // Let the first row commit before the stream fails, as a mid-file read failure would after a slow row.
+                return Flux.concat(
+                    Flux.just(new SourceRow.Valid(1, Drafts.of("earlier-attempt-offer", SourceTier.SEED))),
+                    Mono
+                        .delay(Duration.ofMillis(500))
+                        .thenMany(Flux.<SourceRow>error(new IllegalStateException("failure after first offer committed")))
+                );
+            }
+            return Flux.just(new SourceRow.Valid(1, Drafts.of("final-attempt-offer", SourceTier.SEED)));
+        });
+
+        ImportRunOutcome outcome = ingestion.ingest(adapter, "retry-after-partial.csv").block();
+
+        assertThat(outcome).isNotNull();
+        assertThat(outcome.status()).isEqualTo(ImportRunStatus.SUCCEEDED);
+        assertThat(outcome.attempts()).isEqualTo(2);
+        assertThat(offerCount("earlier-attempt-offer")).isEqualTo(1);
+        assertThat(offerCount("final-attempt-offer")).isEqualTo(1);
+        RunRow run = loadRun(outcome.runId());
+        assertThat(run.status()).isEqualTo("SUCCEEDED");
+        assertThat(run.rowsRead()).isEqualTo(1);
+        assertThat(run.offersCreated()).isEqualTo(1);
+        assertThat(run.offersUpdated()).isZero();
+        assertThat(run.attempts()).isEqualTo(2);
+    }
+
+    @Test
+    void an_earlier_failed_attempt_can_commit_an_offer_while_the_failed_run_reports_zero_counts() {
+        AtomicInteger subscriptions = new AtomicInteger();
+        SourceAdapter adapter = adapterCounting(subscriptions, attempt -> {
+            if (attempt == 1) {
+                // Let the first row commit before the stream fails, as a mid-file read failure would after a slow row.
+                return Flux.concat(
+                    Flux.just(new SourceRow.Valid(1, Drafts.of("failed-attempt-committed", SourceTier.SEED))),
+                    Mono
+                        .delay(Duration.ofMillis(500))
+                        .thenMany(Flux.<SourceRow>error(new IllegalStateException("failure after first offer committed")))
+                );
+            }
+            return Flux.error(new IllegalStateException("still failing"));
+        });
+
+        ImportRunOutcome outcome = ingestion.ingest(adapter, "always-failing.csv").block();
+
+        assertThat(outcome).isNotNull();
+        assertThat(outcome.status()).isEqualTo(ImportRunStatus.FAILED);
+        assertThat(outcome.attempts()).isEqualTo(3);
+        assertThat(offerCount("failed-attempt-committed")).isEqualTo(1);
+        RunRow run = loadRun(outcome.runId());
+        assertThat(run.status()).isEqualTo("FAILED");
+        assertThat(run.rowsRead()).isZero();
+        assertThat(run.offersCreated()).isZero();
     }
 }

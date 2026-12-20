@@ -18,8 +18,8 @@ import org.springframework.stereotype.Component;
  * <p>The bean exists only when {@value #DIRECTORY_PROPERTY} is set, so a normal start imports nothing. It adds no
  * import behaviour of its own — it reads {@code offers.csv} through the same {@link CsvOfferSourceAdapter} and writes
  * through the same {@link OfferImportService#importOffers} the admin endpoint uses, after importing the branch
- * registry from the same directory. Imports are never scheduled; the admin endpoint and this runner are the only
- * triggers.
+ * registry from the same directory. Besides the admin endpoint and this CLI runner, the hourly
+ * {@code OfferLifecycleScheduler} can also ingest a file-drop CSV through {@code OfferIngestionService}.
  *
  * <p>The context is closed with an explicit exit code once the run finishes: exit 0 when the run imported or withdrew
  * at least one offer, exit 1 when it changed nothing or the import itself failed. A rejected row is a data-quality

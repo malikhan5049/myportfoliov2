@@ -11,8 +11,13 @@ import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
 
 /**
- * Persists offer ingestion runs and the rows an import rejected, so every admin, CLI and scheduled trigger leaves
- * an auditable trace in {@code import_run} and {@code import_rejected_row}.
+ * Persists offer ingestion runs and the rows an import rejected for the scheduled lifecycle ingestion path
+ * ({@code OfferIngestionService}), which writes an auditable trace in {@code import_run} and
+ * {@code import_rejected_row}. Admin and CLI imports call {@code OfferImportService} directly and are not persisted
+ * here.
+ *
+ * <p>Run counts describe the final attempt only: imports commit per offer, so an earlier failed attempt may already
+ * have committed per-offer effects that the final run's counts do not include.
  *
  * <p>Timestamps are naive UTC wall clocks, matching every other timestamp column in this schema: an {@link Instant}
  * is bound as a UTC {@link LocalDateTime}, and the status is bound as its enum name.
@@ -31,6 +36,9 @@ public class ImportRunRepository {
     private static final String INSERT_REJECTED_ROW_SQL =
         "INSERT INTO import_rejected_row (run_id, row_number, offer_key, reasons) " +
         "VALUES (:runId, :rowNumber, :offerKey, :reasons)";
+
+    private static final int MAX_OFFER_KEY_LENGTH = 255;
+    private static final int MAX_REASONS_LENGTH = 2048;
 
     private final DatabaseClient db;
 
@@ -77,15 +85,31 @@ public class ImportRunRepository {
         return spec.fetch().rowsUpdated().then();
     }
 
-    /** Stores one rejected row of a run; its reasons are joined with {@code " | "}. */
+    /**
+     * Stores one rejected row of a run; its reasons are joined with {@code " | "}. The key and joined reasons are
+     * truncated to the column limits (255 and 2048 characters) so oversized malformed data never fails the insert.
+     */
     public Mono<Void> insertRejectedRow(long runId, int rowNumber, String offerKey, List<String> reasons) {
         GenericExecuteSpec spec = db
             .sql(INSERT_REJECTED_ROW_SQL)
             .bind("runId", runId)
             .bind("rowNumber", rowNumber)
-            .bind("reasons", String.join(" | ", reasons));
-        spec = offerKey == null ? spec.bindNull("offerKey", String.class) : spec.bind("offerKey", offerKey);
+            .bind("reasons", truncate(String.join(" | ", reasons), MAX_REASONS_LENGTH));
+        String boundedOfferKey = offerKey == null ? null : truncate(offerKey, MAX_OFFER_KEY_LENGTH);
+        spec = boundedOfferKey == null ? spec.bindNull("offerKey", String.class) : spec.bind("offerKey", boundedOfferKey);
         return spec.fetch().rowsUpdated().then();
+    }
+
+    /** Truncates to {@code maxLength} characters without splitting a surrogate pair at the cut. */
+    private static String truncate(String value, int maxLength) {
+        if (value.length() <= maxLength) {
+            return value;
+        }
+        int end = maxLength;
+        if (Character.isHighSurrogate(value.charAt(end - 1))) {
+            end--;
+        }
+        return value.substring(0, end);
     }
 
     private static LocalDateTime utc(Instant instant) {

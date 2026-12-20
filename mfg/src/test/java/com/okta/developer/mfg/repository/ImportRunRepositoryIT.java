@@ -157,4 +157,24 @@ class ImportRunRepositoryIT {
         assertThat(failed.errorMessage()).isEqualTo("IllegalStateException: boom");
         assertThat(rejectedRows(runId)).isEmpty();
     }
+
+    @Test
+    void insert_rejected_row_truncates_oversized_offer_key_and_reasons_to_column_limits() {
+        Long runId = runs.startRun("oversized.csv", STARTED_AT).block();
+        assertThat(runId).isNotNull();
+
+        String offerKey = "k".repeat(400);
+        String firstReason = "r".repeat(1500);
+        String secondReason = "s".repeat(1500);
+        runs.insertRejectedRow(runId, 1, offerKey, List.of(firstReason, secondReason)).block();
+
+        assertThat(rejectedRows(runId))
+            .singleElement()
+            .satisfies(row -> {
+                assertThat(row.offerKey()).hasSize(255).isEqualTo("k".repeat(255));
+                assertThat(row.reasons())
+                    .hasSize(2048)
+                    .isEqualTo((firstReason + " | " + secondReason).substring(0, 2048));
+            });
+    }
 }

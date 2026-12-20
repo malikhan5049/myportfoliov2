@@ -231,7 +231,7 @@ public class BranchSpatialRepository {
     public Flux<OfferSummary> findNearby(NearbyQuery query, int freshnessTtlDays) {
         GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(NEARBY_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, FRESHNESS_FILTER, filters(query)))
+            .sql(NEARBY_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query), FRESHNESS_FILTER))
             .bind("lat", query.latitude())
             .bind("lon", query.longitude())
             .bind("radius_m", query.radiusMetres())
@@ -247,7 +247,7 @@ public class BranchSpatialRepository {
 
     public Flux<OfferSummary> findOnline(NearbyQuery query, int freshnessTtlDays) {
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(ONLINE_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, FRESHNESS_FILTER, filters(query)))
+            .sql(ONLINE_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query), FRESHNESS_FILTER))
             .bind("freshness_ttl_days", freshnessTtlDays)
             .bind("limit", query.limit());
         spec = bindFilters(spec, query);

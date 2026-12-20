@@ -7,8 +7,9 @@ import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 /**
- * Records the lifecycle counters exposed for the scheduler and the admin import: ingestion runs by outcome, the
- * offers each run touched, and the work each reconciliation pass did.
+ * Records the lifecycle counters for the scheduled lifecycle path: file-drop ingestion runs by outcome, the offers
+ * each run touched, and the work each reconciliation pass did. Admin and CLI imports call {@code OfferImportService}
+ * directly and do not record these counters.
  */
 @Component
 public class OfferLifecycleMetrics {

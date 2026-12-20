@@ -51,6 +51,7 @@ class OfferLifecycleServiceTest {
     void setUp() throws IOException {
         handle = mock(LifecycleLockRepository.LockHandle.class);
         Files.writeString(dir.resolve("offers.csv"), "offer_key\n");
+        Files.writeString(dir.resolve("offers.csv.ready"), "");
         when(locks.tryAcquire(LifecycleLockRepository.SCHEDULER_LOCK_KEY)).thenReturn(Mono.just(handle));
         when(locks.release(handle)).thenReturn(Mono.empty());
         when(reconciliation.reconcile(any())).thenReturn(Mono.just(new ReconciliationReport(2, 1)));
@@ -92,6 +93,8 @@ class OfferLifecycleServiceTest {
         verify(metrics).recordReconciliation(new ReconciliationReport(2, 1));
         verify(locks).release(handle);
         verify(metrics, never()).recordIngestionSkipped(anyString());
+        assertThat(Files.exists(dir.resolve("offers.csv.ready"))).isFalse();
+        assertThat(Files.exists(dir.resolve("offers.csv"))).isTrue();
     }
 
     @Test
@@ -111,6 +114,43 @@ class OfferLifecycleServiceTest {
         verify(reconciliation).reconcile(NOW);
         verify(metrics).recordReconciliation(new ReconciliationReport(2, 1));
         verify(locks).release(handle);
+        assertThat(Files.exists(dir.resolve("offers.csv.ready"))).isTrue();
+    }
+
+    @Test
+    void an_ingestion_error_still_reconciles_releases_the_lock_and_propagates_the_original_error() {
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.error(new IllegalStateException("ingest boom")));
+
+        assertThatThrownBy(() -> service.runOnce(NOW).block())
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("ingest boom");
+
+        verify(metrics).recordIngestion("FAILED", null);
+        verify(reconciliation).reconcile(NOW);
+        verify(metrics).recordReconciliation(new ReconciliationReport(2, 1));
+        verify(locks).release(handle);
+        assertThat(Files.exists(dir.resolve("offers.csv.ready"))).isTrue();
+    }
+
+    @Test
+    void a_drop_file_without_the_ready_marker_skips_ingestion_and_withdrawal() throws IOException {
+        // A truncated-looking offers.csv is present, but no writer finished signalling it with the ready marker.
+        Files.delete(dir.resolve("offers.csv.ready"));
+        Files.writeString(dir.resolve("offers.csv"), "offer_key\n");
+
+        LifecycleRunSummary summary = service.runOnce(NOW).block();
+
+        assertThat(summary).isNotNull();
+        assertThat(summary.acquiredLock()).isTrue();
+        assertThat(summary.ingestionRan()).isFalse();
+        assertThat(summary.ingestion()).isNull();
+        assertThat(summary.reconciliation()).isEqualTo(new ReconciliationReport(2, 1));
+
+        verify(metrics).recordIngestionSkipped("SKIPPED");
+        verifyNoInteractions(ingestion);
+        verify(reconciliation).reconcile(NOW);
+        verify(metrics).recordReconciliation(new ReconciliationReport(2, 1));
+        verify(locks).release(handle);
     }
 
     @Test
@@ -125,6 +165,19 @@ class OfferLifecycleServiceTest {
 
         verify(locks).release(handle);
         verify(metrics, never()).recordReconciliation(any());
+    }
+
+    @Test
+    void a_reconciliation_error_after_an_ingestion_error_keeps_the_original_ingestion_error() {
+        IllegalStateException ingestionError = new IllegalStateException("ingest boom");
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.error(ingestionError));
+        IllegalStateException reconciliationError = new IllegalStateException("db down");
+        when(reconciliation.reconcile(any())).thenReturn(Mono.error(reconciliationError));
+
+        assertThatThrownBy(() -> service.runOnce(NOW).block()).isSameAs(ingestionError);
+
+        assertThat(ingestionError.getSuppressed()).contains(reconciliationError);
+        verify(locks).release(handle);
     }
 
     @Test

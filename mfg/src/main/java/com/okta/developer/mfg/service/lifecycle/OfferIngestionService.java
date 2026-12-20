@@ -9,6 +9,7 @@ import com.okta.developer.mfg.service.importer.SourceAdapter;
 import java.time.Instant;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -20,6 +21,15 @@ import reactor.core.scheduler.Schedulers;
  * count equals the number of times the adapter was invoked. A failed attempt is retried until
  * {@code mfg.lifecycle.max-attempts} total attempts have been made; the final failure is recorded on the run row and
  * returned to the caller instead of thrown, so the scheduler keeps running after a broken file.
+ *
+ * <p>Counts on the run row describe the <strong>final attempt only</strong>. Imports commit per offer, so an earlier
+ * failed attempt may already have committed per-offer effects (created, updated or withdrawn rows) that the final
+ * attempt's report does not include - a {@code FAILED} run can therefore report zero counts while offers from its
+ * first attempt exist in the database.
+ *
+ * <p>On a successful attempt the {@code SUCCEEDED} run completion and every rejected-row insert commit in one
+ * transaction, so a failure persisting a rejection rolls back the run row rather than leaving a {@code SUCCEEDED} run
+ * with missing rejections.
  */
 @Service
 public class OfferIngestionService {
@@ -29,15 +39,18 @@ public class OfferIngestionService {
     private final OfferImportService imports;
     private final ImportRunRepository runs;
     private final OfferLifecycleProperties properties;
+    private final TransactionalOperator tx;
 
     public OfferIngestionService(
         OfferImportService imports,
         ImportRunRepository runs,
-        OfferLifecycleProperties properties
+        OfferLifecycleProperties properties,
+        TransactionalOperator tx
     ) {
         this.imports = imports;
         this.runs = runs;
         this.properties = properties;
+        this.tx = tx;
     }
 
     /** Starts a run, imports up to {@code maxAttempts} times, and records the outcome on the run row. */
@@ -86,8 +99,8 @@ public class OfferIngestionService {
                 runs.insertRejectedRow(runId, rejection.rowNumber(), rejection.offerKey(), rejection.reasons())
             )
             .then();
-        return finish
-            .then(rejected)
+        return tx
+            .transactional(finish.then(rejected))
             .thenReturn(new ImportRunOutcome(runId, ImportRunStatus.SUCCEEDED, attempts, report, null));
     }
 

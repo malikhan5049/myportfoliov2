@@ -5,8 +5,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Configuration for the offer lifecycle: the scheduled reconciliation pass that withdraws missing offers and
- * expires past-window offers, plus the read-time freshness TTL that keeps stale CORE offers unservable.
+ * Configuration for the offer lifecycle: the scheduled pass that ingests a ready file-drop CSV, reconciliation that
+ * expires offers whose windows are all past and stamps withdrawals on already-withdrawn offers, plus the read-time
+ * freshness TTL that keeps stale CORE offers unservable.
  */
 @ConfigurationProperties(prefix = "mfg.lifecycle")
 public record OfferLifecycleProperties(

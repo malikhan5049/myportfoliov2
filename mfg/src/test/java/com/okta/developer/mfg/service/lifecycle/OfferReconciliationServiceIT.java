@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.service.lifecycle;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.okta.developer.mfg.Fixtures;
 import com.okta.developer.mfg.IntegrationTest;
@@ -10,9 +11,14 @@ import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
 import com.okta.developer.mfg.domain.enumeration.OfferStatus;
+import com.okta.developer.mfg.repository.LifecycleLockRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +33,9 @@ class OfferReconciliationServiceIT {
 
     @Autowired
     OfferReconciliationService reconciliation;
+
+    @Autowired
+    LifecycleLockRepository locks;
 
     @Autowired
     DatabaseClient db;
@@ -150,5 +159,28 @@ class OfferReconciliationServiceIT {
         assertThat(
             count("SELECT count(*) FROM offer_status_history h JOIN offer o ON o.id = h.offer_id WHERE o.offer_key = :key", "recon-expired")
         ).isEqualTo(1);
+    }
+
+    @Test
+    void reconcile_waits_for_the_import_lock_and_releases_it() throws Exception {
+        LifecycleLockRepository.LockHandle held = locks.acquire(LifecycleLockRepository.IMPORT_LOCK_KEY).block();
+        assertThat(held).isNotNull();
+        CompletableFuture<ReconciliationReport> future = null;
+        try {
+            future = reconciliation.reconcile(NOW).toFuture();
+            CompletableFuture<ReconciliationReport> waiting = future;
+            assertThatThrownBy(() -> waiting.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+        } finally {
+            locks.release(held).block();
+        }
+        assertThat(future).isNotNull();
+        ReconciliationReport report = future.get(10, TimeUnit.SECONDS);
+        assertThat(report).isNotNull();
+
+        LifecycleLockRepository.LockHandle reacquired = locks
+            .tryAcquire(LifecycleLockRepository.IMPORT_LOCK_KEY)
+            .block(Duration.ofSeconds(5));
+        assertThat(reacquired).isNotNull();
+        locks.release(reacquired).block();
     }
 }
