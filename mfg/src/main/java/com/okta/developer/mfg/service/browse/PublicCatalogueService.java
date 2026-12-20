@@ -1,5 +1,6 @@
 package com.okta.developer.mfg.service.browse;
 
+import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.domain.CardProduct;
 import com.okta.developer.mfg.domain.SaleSeason;
 import com.okta.developer.mfg.repository.CardProductRepository;
@@ -30,15 +31,18 @@ public class PublicCatalogueService {
     private final CardProductRepository cardProducts;
     private final SaleSeasonRepository saleSeasons;
     private final OfferDetailRepository offerDetails;
+    private final OfferLifecycleProperties properties;
 
     public PublicCatalogueService(
         CardProductRepository cardProducts,
         SaleSeasonRepository saleSeasons,
-        OfferDetailRepository offerDetails
+        OfferDetailRepository offerDetails,
+        OfferLifecycleProperties properties
     ) {
         this.cardProducts = cardProducts;
         this.saleSeasons = saleSeasons;
         this.offerDetails = offerDetails;
+        this.properties = properties;
     }
 
     public Flux<CardProductView> cardProducts() {
@@ -58,7 +62,7 @@ public class PublicCatalogueService {
     }
 
     public Mono<OfferDetail> offerDetail(Long offerId) {
-        return offerDetails.findServableById(offerId);
+        return offerDetails.findServableById(offerId, properties.freshnessTtlDays());
     }
 
     private static CardProductView toView(CardProduct product) {

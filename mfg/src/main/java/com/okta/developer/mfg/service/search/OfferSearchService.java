@@ -1,5 +1,6 @@
 package com.okta.developer.mfg.service.search;
 
+import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.repository.BranchSpatialRepository;
 import com.okta.developer.mfg.repository.NearbyQuery;
 import org.springframework.stereotype.Service;
@@ -16,15 +17,17 @@ import reactor.core.publisher.Mono;
 public class OfferSearchService {
 
     private final BranchSpatialRepository spatial;
+    private final OfferLifecycleProperties properties;
 
-    public OfferSearchService(BranchSpatialRepository spatial) {
+    public OfferSearchService(BranchSpatialRepository spatial, OfferLifecycleProperties properties) {
         this.spatial = spatial;
+        this.properties = properties;
     }
 
     public Mono<NearbySearchResponse> search(NearbyQuery query) {
         return Mono.zip(
-            spatial.findNearby(query).collectList(),
-            spatial.findOnline(query).collectList(),
+            spatial.findNearby(query, properties.freshnessTtlDays()).collectList(),
+            spatial.findOnline(query, properties.freshnessTtlDays()).collectList(),
             (nearby, online) ->
                 new NearbySearchResponse(nearby, online, query.latitude(), query.longitude(), query.radiusMetres())
         );

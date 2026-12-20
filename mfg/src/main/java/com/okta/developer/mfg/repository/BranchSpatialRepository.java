@@ -126,6 +126,14 @@ public class BranchSpatialRepository {
                    )
               )""";
 
+    /**
+     * Read-time freshness guard: {@code last_verified_at} is a naive UTC wall clock, so compare against
+     * {@code now() AT TIME ZONE 'UTC'} minus the configured TTL in days. Package-private so the offer-detail
+     * repository applies character-for-character the same freshness semantics as the search.
+     */
+    static final String FRESHNESS_FILTER =
+        "AND o.last_verified_at >= (now() AT TIME ZONE 'UTC') - make_interval(days => CAST(:freshness_ttl_days AS integer))";
+
     private static final String PRIMARY_RULE_JOIN = """
         LEFT JOIN LATERAL (
             SELECT er.kind, er.text_en, er.text_ar
@@ -182,6 +190,7 @@ public class BranchSpatialRepository {
               AND o.channel <> 'ONLINE'
             %s
             %s
+            %s
             ORDER BY o.id, nb.distance_m
         )
         SELECT * FROM nearest
@@ -208,6 +217,7 @@ public class BranchSpatialRepository {
           AND o.channel = 'ONLINE'
         %s
         %s
+        %s
         ORDER BY o.last_verified_at DESC, o.id
         LIMIT :limit
         """;
@@ -218,10 +228,10 @@ public class BranchSpatialRepository {
         this.db = template.getDatabaseClient();
     }
 
-    public Flux<OfferSummary> findNearby(NearbyQuery query) {
+    public Flux<OfferSummary> findNearby(NearbyQuery query, int freshnessTtlDays) {
         GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(NEARBY_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query)))
+            .sql(NEARBY_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, FRESHNESS_FILTER, filters(query)))
             .bind("lat", query.latitude())
             .bind("lon", query.longitude())
             .bind("radius_m", query.radiusMetres())
@@ -229,14 +239,16 @@ public class BranchSpatialRepository {
             .bind("minLat", box.minLat())
             .bind("maxLon", box.maxLon())
             .bind("maxLat", box.maxLat())
+            .bind("freshness_ttl_days", freshnessTtlDays)
             .bind("limit", query.limit());
         spec = bindFilters(spec, query);
         return spec.map((row, metadata) -> summary(row)).all();
     }
 
-    public Flux<OfferSummary> findOnline(NearbyQuery query) {
+    public Flux<OfferSummary> findOnline(NearbyQuery query, int freshnessTtlDays) {
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(ONLINE_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query)))
+            .sql(ONLINE_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, FRESHNESS_FILTER, filters(query)))
+            .bind("freshness_ttl_days", freshnessTtlDays)
             .bind("limit", query.limit());
         spec = bindFilters(spec, query);
         return spec.map((row, metadata) -> summary(row)).all();
