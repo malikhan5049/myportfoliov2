@@ -35,6 +35,7 @@ Run npm only from the repo root; the root workspaces forward to each app.
 - `npm run build` — production build for the apps; run it after creating a worktree (see `## Worktree policy`).
 - `npm run docker-compose` / `npm run docker-compose:down` — start the compose stack (waits for health) / stop it.
 - `npm run ci:backend:test --workspaces --if-present` / `npm run ci:frontend:test --workspaces --if-present` — backend / frontend tests.
+- `npm run backend:unit:test --workspace <app>` — the whole backend unit + integration suite for one app; run it for every touched backend app before finishing a branch, not only the changed test classes.
 - `npm run webapp:test --workspace <app>` — frontend tests for a single app.
 - e2e flow: `ci:e2e:prepare` → `ci:e2e:run` → `ci:e2e:teardown` (all via `npm run`).
 - `npm run java:docker` — build the jib container images.
@@ -83,7 +84,7 @@ Before starting any Superpowers task, work through this prereq list. Goal for ev
 ## Git & PR workflow
 
 - Default branch is `main`. **Never push directly to `main`** — every change, no matter how small, goes through a feature branch and a pull request. Enforcement lives in the GitHub repo settings (branch protection / rulesets), not in any file here.
-- **Task loop before integration:** never integrate or complete a task on its first pass. Drive each task through implement → review → fix loops, then verify the whole branch (targeted tests and linters for the changed areas) before it merges.
+- **Task loop before integration:** never integrate or complete a task on its first pass. Drive each task through implement → review → fix loops, then verify the whole branch (the whole backend unit + integration suite for every touched backend app, plus frontend tests and linters for changed areas) before it merges.
 - **Session isolation:** One branch and one worktree per _task_, not per session. Never edit files on `main`. Integrate finished work through a pull request from the feature branch; the main checkout stays on `main` and only fast-forwards via `git pull` after that PR merges — never merge into `main` locally and push it. Several sessions may deliberately share one worktree (for example one implementing, one reviewing); say so in your summary when you reuse one. Read-only sessions create nothing. The detection guard lives in `## Worktree policy` below; do not restate it here.
 
 - Dependabot is pre-configured in `.github/dependabot.yml` (monthly, currently disabled via `open-pull-requests-limit: 0`); see the comments in that file to enable it.
