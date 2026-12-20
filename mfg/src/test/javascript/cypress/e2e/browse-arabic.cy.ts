@@ -8,6 +8,8 @@ interface OfferSummary {
   summaryAr?: string | null;
   category: string;
   channel: string;
+  branchLatitude?: number | null;
+  branchLongitude?: number | null;
 }
 
 interface NearbySearchResponse {
