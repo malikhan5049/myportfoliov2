@@ -61,13 +61,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error('FAIL usage: node scripts/ci/changed-scope.mjs <base-sha> <head-sha>');
     process.exit(2);
   }
-  const output = execFileSync('git', ['diff', '--name-only', `${base}...${head}`], {
+  const output = execFileSync('git', ['diff', '--numstat', `${base}...${head}`], {
     encoding: 'utf8',
   });
   const files = output
     .split(/\r?\n/)
     .map(line => line.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter(line => {
+      const [added, deleted] = line.split('\t');
+      return !(added === '0' && deleted === '0'); // ignore mode-only changes
+    })
+    .map(line => line.split('\t').slice(2).join('\t').split(' => ').pop());
   const packageJsonNeedsAll =
     files.includes('package.json') && packageJsonNeedsAllApps(gitShow(base, 'package.json') ?? '', gitShow(head, 'package.json') ?? '');
   const apps = classifyChangedFiles(files, { packageJsonNeedsAll });
