@@ -168,6 +168,27 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Went well · `#b64c93` (materialized) · 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Stop · `#bf5072` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md · links: 0 open, 2 materialized
 
+## 2026-12-21 · Plan 18 · feat-mfg-offer-map
+
+<!-- scanned: #179c4c -->
+
+**Headline:** Implemented Plan 3a.6 offer map view — persisted cards/map toggle on landing and browse, lazily loaded MapLibre map with MapTiler/OSM fallback, live vehicle marker with heading, nearby branch pins with ResultCard popup, nullable branch coordinates in the nearby API, and hardened Cypress coverage — verified by the full mfg backend suite, 464 frontend tests, Vite build, and two review passes.
+
+**Went well:**
+
+- Adding nullable branch coordinates to the existing nearby `OfferSummary` mapping with typed `NULL` online columns kept nearby and online queries consistent and covered by repository integration assertions.
+- Splitting MapLibre into its own Vite vendor chunk with a lazy `OfferMap` loader kept the map bundle out of the initial cards load and gave chunk-load failures a translated fallback.
+- The final review's four Important findings — vehicle heading, throwing `localStorage` access, lazy chunk rejection fallback and headless WebGL e2e risk — were fixed with targeted tests before the PR.
+
+**Continue:**
+
+- Run the full touched-app test suites and build after review-fix waves before opening the pull request.
+- Give fix waves a per-finding plan and resume the same implementation subagent when it hits its tool budget.
+
+**Stop:**
+
+- Relying on a summarized spec section instead of quoting each pinned requirement into the implementation plan; the missed vehicle-heading requirement surfaced only in review.
+
 ## 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle
 
 <!-- scanned: #364956 -->
