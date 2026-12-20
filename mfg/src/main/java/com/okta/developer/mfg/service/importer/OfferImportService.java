@@ -7,6 +7,7 @@ import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferStatus;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.repository.EligibilityRuleRepository;
+import com.okta.developer.mfg.repository.LifecycleLockRepository;
 import com.okta.developer.mfg.repository.OfferRepository;
 import com.okta.developer.mfg.repository.ReferenceDataRepository;
 import java.nio.file.Path;
@@ -59,6 +60,7 @@ public class OfferImportService {
     private final ReferenceDataRepository reference;
     private final OfferRepository offers;
     private final EligibilityRuleRepository rules;
+    private final LifecycleLockRepository locks;
     private final DatabaseClient db;
     private final TransactionalOperator tx;
     private final Path referenceDirectory;
@@ -68,6 +70,7 @@ public class OfferImportService {
         ReferenceDataRepository reference,
         OfferRepository offers,
         EligibilityRuleRepository rules,
+        LifecycleLockRepository locks,
         R2dbcEntityTemplate template,
         TransactionalOperator tx,
         @Value("${mfg.import.dir:}") String importDirectory
@@ -76,6 +79,7 @@ public class OfferImportService {
         this.reference = reference;
         this.offers = offers;
         this.rules = rules;
+        this.locks = locks;
         this.db = template.getDatabaseClient();
         this.tx = tx;
         // Null means "unset": the key index then comes from the classpath copy of the same CSVs, so a packaged
@@ -84,13 +88,20 @@ public class OfferImportService {
     }
 
     public Mono<ImportReport> importOffers(SourceAdapter adapter) {
-        return Mono.defer(() -> {
-            Run run = new Run();
-            return loadKeyIndex()
-                .flatMapMany(index -> adapter.fetch().concatMap(row -> apply(row, index, run)))
-                .then(Mono.defer(() -> withdrawMissing(run)))
-                .then(Mono.fromSupplier(run::report));
-        });
+        // One run at a time across every instance: the whole read-transform-write-withdraw pass holds the
+        // session lock, released on completion, error or cancellation.
+        return Mono.usingWhen(
+            locks.acquire(LifecycleLockRepository.IMPORT_LOCK_KEY),
+            lock ->
+                Mono.defer(() -> {
+                    Run run = new Run();
+                    return loadKeyIndex()
+                        .flatMapMany(index -> adapter.fetch().concatMap(row -> apply(row, index, run)))
+                        .then(Mono.defer(() -> withdrawMissing(run)))
+                        .then(Mono.fromSupplier(run::report));
+                }),
+            locks::release
+        );
     }
 
     private Mono<Void> apply(SourceRow row, ReferenceKeyIndex index, Run run) {
@@ -241,9 +252,15 @@ public class OfferImportService {
                 resolveBranch(draft, merchantId, verifiedAt)
                     .map(Optional::of)
                     .defaultIfEmpty(Optional.empty())
-                    .flatMap(branchId -> upsert(draft, merchantId, branchId.orElse(null), verifiedAt, run))
-            )
-            .flatMap(offer -> replaceChildren(offer, draft, resolved, adapterWarnings, run));
+                    .flatMap(branchId ->
+                        // The offer upsert and its child replacement are one unit: a failure in either leaves no
+                        // new offer behind and keeps an existing offer's previous window and rule intact.
+                        tx.transactional(
+                            upsert(draft, merchantId, branchId.orElse(null), verifiedAt, run)
+                                .flatMap(offer -> replaceChildren(offer, draft, resolved, adapterWarnings, run))
+                        )
+                    )
+            );
     }
 
     /** A row without coordinates is merchant-wide: it has no branch, and no branch means it serves no radius. */
@@ -312,20 +329,18 @@ public class OfferImportService {
         List<WarningCode> adapterWarnings,
         Run run
     ) {
-        // Deleting the old children and inserting the new ones must be one unit: a failure after the deletes must
-        // roll back to the previous window and rule, never leave the offer with no window (which EXPIRY_FILTER
-        // would read as always valid).
-        return tx.transactional(
-            db
-                .sql("DELETE FROM offer_window WHERE offer_id = :id")
-                .bind("id", offer.getId())
-                .fetch()
-                .rowsUpdated()
-                .then(db.sql("DELETE FROM eligibility_rule WHERE offer_id = :id").bind("id", offer.getId()).fetch().rowsUpdated())
-                .then(insertWindow(offer, draft))
-                .then(insertEligibilityRule(offer, draft, resolved))
-                .then(Mono.<Void>fromRunnable(() -> run.warn(draft, resolved, adapterWarnings)))
-        );
+        // Runs inside the per-offer transaction opened in persist: deleting the old children and inserting the new
+        // ones rolls back with the offer upsert, so a failure never leaves the offer with no window (which
+        // EXPIRY_FILTER would read as always valid).
+        return db
+            .sql("DELETE FROM offer_window WHERE offer_id = :id")
+            .bind("id", offer.getId())
+            .fetch()
+            .rowsUpdated()
+            .then(db.sql("DELETE FROM eligibility_rule WHERE offer_id = :id").bind("id", offer.getId()).fetch().rowsUpdated())
+            .then(insertWindow(offer, draft))
+            .then(insertEligibilityRule(offer, draft, resolved))
+            .then(Mono.<Void>fromRunnable(() -> run.warn(draft, resolved, adapterWarnings)));
     }
 
     // `valid_from`/`valid_to` are `timestamp without time zone`, and Spring renders an `Instant` through the JVM

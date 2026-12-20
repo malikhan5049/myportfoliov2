@@ -464,6 +464,20 @@ class OfferImportServiceIT {
     }
 
     @Test
+    void failed_child_replacement_rolls_back_a_new_offer_upsert() throws Exception {
+        // A new offer has no previous window to fall back to: if the upsert and the child replacement were not one
+        // transaction, the offer row would survive (active, with no window or rule) after the insert failed.
+        assertThatThrownBy(() ->
+            importRows(
+                "failed-child-new-offer.csv",
+                row("failed-child-new-offer-probe").with("eligibility_text_en", "x".repeat(300))
+            )
+        ).isInstanceOf(DataAccessException.class);
+
+        assertThat(countByKey("SELECT count(*) FROM offer WHERE offer_key = :key", "failed-child-new-offer-probe")).isZero();
+    }
+
+    @Test
     void background_row_with_core_style_url_and_content_violations_persists_with_warnings() throws Exception {
         ImportReport report = importRows(
             "background-violations.csv",

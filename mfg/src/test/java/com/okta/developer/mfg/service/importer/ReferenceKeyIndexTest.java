@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.repository.EligibilityRuleRepository;
+import com.okta.developer.mfg.repository.LifecycleLockRepository;
 import com.okta.developer.mfg.repository.OfferRepository;
 import com.okta.developer.mfg.repository.ReferenceDataRepository;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
@@ -82,6 +83,7 @@ class ReferenceKeyIndexTest {
             reference,
             mock(OfferRepository.class),
             mock(EligibilityRuleRepository.class),
+            mock(LifecycleLockRepository.class),
             mock(R2dbcEntityTemplate.class),
             mock(TransactionalOperator.class),
             "does-not-exist"
