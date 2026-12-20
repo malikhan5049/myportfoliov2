@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -33,7 +34,8 @@ class OfferImportRunnerTest {
 
     @Test
     void a_bean_when_the_property_names_a_directory() {
-        runner.withPropertyValues("mfg.import.dir=src/main/resources/seed")
+        runner
+            .withPropertyValues("mfg.import.dir=src/main/resources/seed")
             .run(context -> assertThat(context).hasSingleBean(OfferImportRunner.class));
     }
 
@@ -69,6 +71,21 @@ class OfferImportRunnerTest {
         runner.run(mock(ApplicationArguments.class));
 
         assertThat(runner.exitCodes).containsExactly(1);
+    }
+
+    @Test
+    void withdrawalOnlyRunExitsZero() {
+        BranchRegistryImportService registryImport = mock(BranchRegistryImportService.class);
+        OfferImportService offerImport = mock(OfferImportService.class);
+        when(registryImport.importRegistry(any(Path.class))).thenReturn(Mono.empty());
+        ImportReport report = new ImportReport(56, 0, 0, Map.of(SourceTier.SEED, 2), 0, List.of(), Map.of());
+        when(offerImport.importOffers(any(SourceAdapter.class))).thenReturn(Mono.just(report));
+
+        RecordingRunner runner = new RecordingRunner(registryImport, offerImport);
+
+        runner.run(mock(ApplicationArguments.class));
+
+        assertThat(runner.exitCodes).containsExactly(0);
     }
 
     /** Captures the exit code instead of closing the context and killing the test JVM. */
