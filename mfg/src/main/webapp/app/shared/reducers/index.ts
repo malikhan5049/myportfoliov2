@@ -1,5 +1,3 @@
-import { ReducersMapObject } from '@reduxjs/toolkit';
-
 import administration from 'app/modules/administration/administration.reducer';
 import loadingBar from 'app/shared/reducers/loading-bar';
 
@@ -8,7 +6,7 @@ import authentication from './authentication';
 import locale from './locale';
 /* jhipster-needle-add-reducer-import - JHipster will add reducer here */
 
-const rootReducer: ReducersMapObject = {
+const rootReducer = {
   authentication,
   locale,
   applicationProfile,

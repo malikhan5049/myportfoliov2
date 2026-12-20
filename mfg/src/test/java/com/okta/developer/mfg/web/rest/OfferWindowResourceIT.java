@@ -11,6 +11,7 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.Offer;
 import com.okta.developer.mfg.domain.OfferWindow;
 import com.okta.developer.mfg.repository.OfferWindowRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.OfferWindowDTO;
 import com.okta.developer.mfg.service.mapper.OfferWindowMapper;
 import java.time.Instant;
@@ -34,7 +35,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class OfferWindowResourceIT {
 
     private static final DateTimeFormatter LOCAL_DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");

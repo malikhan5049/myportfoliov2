@@ -2,6 +2,25 @@
 
 ## Archived retro entries
 
+## 2026-12-12 · Ad-hoc · generated-entity-contract-guards
+
+<!-- scanned: #8fa6ab -->
+
+**Headline:** Wrote the generated-entity contract guard convention into `AGENTS.md` after recon showed all four remotes already test hand-written landing links against the generated entity menu, and closed the deferred lesson's four sources.
+
+**Went well:**
+
+- Checking what the repo already did before writing the rule, and finding the guard existed in all four remotes, so the change stayed documentation-only.
+
+**Continue:**
+
+- Keeping the rule beside the generated-entity-test convention it extends instead of opening a new section.
+- Compare a hand-written contract to the generated source it mirrors (`entities/menu.tsx`, `entities/routes.tsx`) instead of a frozen copy of the generator's output.
+
+**Stop:**
+
+- Leaving a cross-cutting convention unwritten while the practice ships in one app — the payments derive pattern had no repo rule, so the earlier zero-entity guard broke on the first generated entity.
+
 ## 2026-12-12 · Ad-hoc · agents-md-retro-lessons
 
 <!-- scanned: #630820 -->

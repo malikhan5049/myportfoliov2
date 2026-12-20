@@ -1,18 +1,22 @@
 package com.okta.developer.mfg.repository;
 
+import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
+import com.okta.developer.mfg.domain.enumeration.OfferCondition;
 import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
 /**
- * One row of a nearby search result. A branch-specific or merchant-wide offer carries the branch it resolved
- * through and its distance; an online-only entry carries null for {@code branchId}, {@code branchAddressEn},
- * {@code branchCity} and {@code distanceMetres}, because it has no place to be near.
+ * One row of a nearby or online search result. A branch-specific or merchant-wide offer carries the branch it
+ * resolved through and its distance; an online-only entry carries null for {@code branchId},
+ * {@code branchAddressEn}, {@code branchCity} and {@code distanceMetres}, because it has no place to be near.
  *
- * <p>Eligibility rules are deliberately absent: the filter is applied in SQL and the detail view loads the rules
- * per offer.
+ * <p>The primary eligibility rule (CARD before PROGRAMME before NONE, lowest id) is flattened onto the row so a
+ * browse card can show its unlock kind and text without a second query. {@code validFrom}/{@code validTo} are the
+ * stored window bounds spanned by the offer's windows, null when the offer has no window.
  */
 public record OfferSummary(
     Long id,
@@ -23,9 +27,12 @@ public record OfferSummary(
     String summaryAr,
     OfferCategory category,
     OfferChannel channel,
+    OfferCondition condition,
     BigDecimal price,
     BigDecimal originalPrice,
     String currency,
+    String flyerUrl,
+    Integer flyerPages,
     String merchantSlug,
     String merchantNameEn,
     String merchantNameAr,
@@ -36,5 +43,10 @@ public record OfferSummary(
     String sourceUrl,
     Instant lastVerifiedAt,
     OfferConfidence confidence,
-    String deepLink
+    String deepLink,
+    EligibilityKind eligibilityKind,
+    String eligibilityTextEn,
+    String eligibilityTextAr,
+    LocalDate validFrom,
+    LocalDate validTo
 ) {}

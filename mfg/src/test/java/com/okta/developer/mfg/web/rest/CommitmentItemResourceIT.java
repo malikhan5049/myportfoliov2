@@ -12,6 +12,7 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.Commitment;
 import com.okta.developer.mfg.domain.CommitmentItem;
 import com.okta.developer.mfg.repository.CommitmentItemRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.CommitmentItemDTO;
 import com.okta.developer.mfg.service.mapper.CommitmentItemMapper;
 import java.math.BigDecimal;
@@ -34,7 +35,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class CommitmentItemResourceIT {
 
     private static final BigDecimal DEFAULT_PLANNED_AMOUNT = new BigDecimal(1);

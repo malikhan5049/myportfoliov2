@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261218090100-1" author="mfg">
+        <addColumn tableName="eligibility_rule">
+            <column name="card_issuer" type="varchar(1024)"/>
+            <column name="card_network" type="varchar(1024)"/>
+            <column name="card_type" type="varchar(1024)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="eligibility_rule" columnName="card_issuer"/>
+            <dropColumn tableName="eligibility_rule" columnName="card_network"/>
+            <dropColumn tableName="eligibility_rule" columnName="card_type"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

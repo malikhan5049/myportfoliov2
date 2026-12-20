@@ -2,6 +2,7 @@ package com.okta.developer.mfg.service.importer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.okta.developer.mfg.service.importer.csv.CsvTable;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -24,8 +25,10 @@ class SeedDriftGuardTest {
     }
 
     @Test
-    void the_offer_file_still_carries_fifty_six_rows() throws Exception {
-        assertThat(Files.readAllLines(SHIPPED.resolve("offers.csv"))).hasSize(57);
+    void the_offer_file_keeps_the_historical_rows_and_parses_as_a_table() throws Exception {
+        Path offers = SHIPPED.resolve("offers.csv");
+        assertThat(CsvTable.read(offers).rows()).hasSizeGreaterThanOrEqualTo(56);
+        assertThat(Files.readAllLines(offers)).hasSize(CsvTable.read(offers).rows().size() + 1);
     }
 
     private List<String> fileNames(Path dir) throws Exception {

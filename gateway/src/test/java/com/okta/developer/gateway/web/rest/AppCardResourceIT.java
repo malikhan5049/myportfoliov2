@@ -92,7 +92,7 @@ class AppCardResourceIT {
     private static final String ENTITY_API_URL = "/api/app-cards";
     private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{id}";
 
-    private static final List<String> SEEDED_SERVICE_KEYS = List.of("blog", "store", "orders", "payments");
+    private static final List<String> SEEDED_SERVICE_KEYS = List.of("blog", "store", "orders", "payments", "mfg");
 
     private static final Random random = new Random();
     private static final AtomicLong longCount = new AtomicLong(random.nextInt() + 2L * Integer.MAX_VALUE);

@@ -1,27 +1,26 @@
 package com.okta.developer.mfg.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.data.Offset.offset;
 
+import com.okta.developer.mfg.Fixtures;
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
+import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
-import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
-import com.okta.developer.mfg.domain.enumeration.SourceTier;
+import com.okta.developer.mfg.domain.enumeration.OfferStatus;
 import com.okta.developer.mfg.service.importer.BranchRegistryImportService;
-import com.okta.developer.mfg.service.importer.Drafts;
-import com.okta.developer.mfg.service.importer.ListSourceAdapter;
-import com.okta.developer.mfg.service.importer.OfferDraft;
 import com.okta.developer.mfg.service.importer.OfferImportService;
 import com.okta.developer.mfg.service.importer.SeedFixture;
-import com.okta.developer.mfg.service.importer.SourceRow;
-import java.net.URI;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,11 +33,32 @@ class BranchSpatialRepositoryIT {
     private static final double RIYADH_LAT = 24.7136;
     private static final double RIYADH_LON = 46.6753;
     private static final int TEN_KM = 10_000;
+    private static final LocalDateTime VERIFIED_AT = LocalDateTime.of(2026, 12, 18, 0, 0);
 
     /** A probe spot about 40 km from central Riyadh, at coordinates no seed branch occupies. */
     private static final double PROBE_LAT = 25.06;
     private static final double PROBE_LON = 46.06;
-    private static final LocalDate VERIFIED = LocalDate.of(2026, 12, 13);
+
+    private static final List<String> SEED_CORE_NEARBY = List.of(
+        "seed-tamimi-markets-weekly-flyer",
+        "seed-tamimi-markets-sa-weekly-flyer",
+        "seed-tamimi-markets-weekly-offers",
+        "entertainer-ksa-roka-1",
+        "entertainer-ksa-black-tap-1",
+        "seed-stc-sulalat-coffee-sulalat-coffee"
+    );
+
+    private static final List<String> SEED_CORE_ONLINE = List.of(
+        "seed-webook-riyad-15-off",
+        "seed-tktah-up-to-70-off",
+        "seed-stc-abla-roastery-alsalman",
+        "seed-stc-grintahub-grintahub",
+        "seed-panda-tamara-sukkary-rutab-500g",
+        "seed-panda-tamara-date-paste-1kg",
+        "seed-panda-dates-palms-sabbakah-1kg",
+        "seed-panda-tamaraa-dates-nabtat-ali-1kg",
+        "seed-panda-tamara-dates-sukkary-rutab-1kg"
+    );
 
     @Autowired
     BranchRegistryImportService registry;
@@ -59,6 +79,10 @@ class BranchSpatialRepositoryIT {
         return new NearbyQuery(RIYADH_LAT, RIYADH_LON, TEN_KM, kind, cardProductId, 100);
     }
 
+    private NearbyQuery browseQuery(Set<OfferCategory> categories, String q, List<Long> cardProductIds) {
+        return new NearbyQuery(RIYADH_LAT, RIYADH_LON, TEN_KM, null, null, 100, categories, q, cardProductIds);
+    }
+
     @BeforeEach
     void seed() {
         cleaner.purgeAll().block();
@@ -74,211 +98,326 @@ class BranchSpatialRepositoryIT {
         return spatial.findNearby(query).collectList().block().stream().map(OfferSummary::offerKey).toList();
     }
 
-    @Test
-    void nearby_returns_the_twelve_offers_that_resolve_within_ten_km_of_central_riyadh() {
-        // D2-4: this count measures the branch registry (29 branches, 15 inside the radius), not the query.
-        // It moves only when branches.csv grows; update it deliberately, with the new branch count, not to make a build green.
-        List<OfferSummary> nearby = spatial.findNearby(query(null, null)).collectList().block();
+    private List<String> onlineKeys(NearbyQuery query) {
+        return spatial.findOnline(query).collectList().block().stream().map(OfferSummary::offerKey).toList();
+    }
 
-        assertThat(nearby).hasSize(12);
-        assertThat(nearby)
-            .extracting(OfferSummary::offerKey)
-            .contains(
-                "entertainer-ksa-tgi-fridays-1",
-                "entertainer-ksa-tgi-fridays-2",
-                "entertainer-ksa-barbar-1",
-                "entertainer-ksa-barbar-2",
-                "entertainer-ksa-papa-johns-1",
-                "entertainer-ksa-papa-johns-2",
-                "entertainer-ksa-roka-1",
-                "entertainer-ksa-black-tap-1",
-                "entertainer-ksa-sala-city-1",
-                "entertainer-ksa-sala-city-2",
-                "seed-costa-coffee-20-off",
-                "seed-stc-sulalat-coffee-sulalat-coffee"
-            )
-            .doesNotContain("entertainer-ksa-tim-hortons-riyadh-1");
-        assertThat(nearby.getFirst().offerKey()).isEqualTo("entertainer-ksa-tgi-fridays-1");
-        assertThat(nearby.getFirst().distanceMetres()).isCloseTo(1457.0, offset(30.0));
-        assertThat(nearby).allSatisfy(o -> assertThat(o.channel()).isNotEqualTo(OfferChannel.ONLINE));
-        assertThat(nearby).allSatisfy(o -> assertThat(o.sourceUrl()).isNotBlank());
+    private Long insertProbeMerchant(String slug) {
+        return Fixtures.insertMerchant(db, slug, "Probe Merchant", null, "DINING", null, null, null, null);
+    }
+
+    private Long insertProbeOffer(
+        String offerKey,
+        DatasetTier tier,
+        OfferStatus status,
+        OfferCategory category,
+        OfferChannel channel,
+        Long merchantId,
+        Long branchId
+    ) {
+        return Fixtures.insertOffer(
+            db,
+            offerKey,
+            tier,
+            status,
+            "10% off probe",
+            null,
+            null,
+            null,
+            category,
+            channel,
+            OfferCondition.SERVICE,
+            null,
+            null,
+            null,
+            "https://example.test/offers/" + offerKey,
+            VERIFIED_AT,
+            "MEDIUM",
+            null,
+            null,
+            null,
+            merchantId,
+            branchId
+        );
+    }
+
+    private Long insertNoneOffer(
+        String offerKey,
+        DatasetTier tier,
+        OfferStatus status,
+        Long merchantId,
+        Long branchId
+    ) {
+        Long id = insertProbeOffer(offerKey, tier, status, OfferCategory.DINING, OfferChannel.IN_STORE, merchantId, branchId);
+        Fixtures.insertRule(db, id, EligibilityKind.NONE, null, null, null, null, null, null, null);
+        return id;
+    }
+
+    private Long insertCardOffer(
+        String offerKey,
+        Long merchantId,
+        Long branchId,
+        Long cardProductId,
+        String issuer,
+        String network,
+        String type
+    ) {
+        Long id = insertProbeOffer(offerKey, DatasetTier.CORE, OfferStatus.ACTIVE, OfferCategory.DINING, OfferChannel.IN_STORE, merchantId, branchId);
+        Fixtures.insertRule(db, id, EligibilityKind.CARD, cardProductId, issuer, network, type, null, "Probe card eligibility", null);
+        return id;
     }
 
     @Test
-    void online_only_offers_are_a_separate_group_with_no_distance() {
+    void nearby_returns_the_six_core_offers_that_resolve_within_ten_km_of_central_riyadh() {
+        // Curated CORE seed measured at central Riyadh: 3 merchant-wide Tamimi rows resolve through the single
+        // Tamimi branch inside the radius, then the branch-specific Roka and Black Tap rows, then Sulalat's branch.
+        List<OfferSummary> nearby = spatial.findNearby(query(null, null)).collectList().block();
+
+        assertThat(nearby).hasSize(6);
+        assertThat(nearby).extracting(OfferSummary::offerKey).containsExactlyElementsOf(SEED_CORE_NEARBY);
+        assertThat(nearby)
+            .extracting(OfferSummary::distanceMetres)
+            .allSatisfy(d -> assertThat(d).isNotNull().isPositive())
+            .isSortedAccordingTo(Comparator.naturalOrder());
+        assertThat(nearby).allSatisfy(o -> assertThat(o.channel()).isNotEqualTo(OfferChannel.ONLINE));
+        assertThat(nearby).allSatisfy(o -> assertThat(o.sourceUrl()).isNotBlank());
+        assertThat(nearby).noneMatch(o -> o.offerKey().equals("entertainer-ksa-tgi-fridays-1"));
+
+        OfferSummary tamimi = nearby.getFirst();
+        assertThat(tamimi.eligibilityKind()).isEqualTo(EligibilityKind.NONE);
+        assertThat(tamimi.condition()).isNull();
+        assertThat(tamimi.flyerPages()).isEqualTo(42);
+        assertThat(tamimi.branchCity()).isEqualTo("Riyadh");
+        assertThat(tamimi.validFrom()).isNull();
+        assertThat(tamimi.validTo()).isNull();
+
+        OfferSummary roka = nearby.get(3);
+        assertThat(roka.offerKey()).isEqualTo("entertainer-ksa-roka-1");
+        assertThat(roka.eligibilityKind()).isEqualTo(EligibilityKind.PROGRAMME);
+        assertThat(roka.eligibilityTextEn()).isEqualTo("Requires an ENTERTAINER membership");
+        assertThat(roka.condition()).isEqualTo(OfferCondition.SERVICE);
+        assertThat(roka.merchantNameEn()).isEqualTo("ROKA");
+        assertThat(roka.branchCity()).isEqualTo("Riyadh");
+        assertThat(roka.branchAddressEn()).isNotBlank();
+        assertThat(roka.validFrom()).isNull();
+        assertThat(roka.validTo()).isNull();
+
+        OfferSummary sulalat = nearby.getLast();
+        assertThat(sulalat.offerKey()).isEqualTo("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(sulalat.eligibilityKind()).isEqualTo(EligibilityKind.CARD);
+        assertThat(sulalat.eligibilityTextEn()).isEqualTo("STC Bank cards (mada, Visa prepaid and credit)");
+        assertThat(sulalat.validFrom()).isNull();
+        // Raw stored window upper bound: seed valid_to 2026-12-31 is stored as the next midnight (2027-01-01).
+        assertThat(sulalat.validTo()).isEqualTo(LocalDate.of(2027, 1, 1));
+    }
+
+    @Test
+    void online_only_core_offers_are_a_separate_group_with_no_distance() {
         List<OfferSummary> online = spatial.findOnline(query(null, null)).collectList().block();
-        assertThat(online).hasSize(6);
+        assertThat(online).hasSize(9);
+        assertThat(online).extracting(OfferSummary::offerKey).containsExactlyElementsOf(SEED_CORE_ONLINE);
         assertThat(online).allSatisfy(o -> {
             assertThat(o.channel()).isEqualTo(OfferChannel.ONLINE);
             assertThat(o.distanceMetres()).isNull();
             assertThat(o.branchId()).isNull();
+            assertThat(o.branchCity()).isNull();
         });
+
+        OfferSummary webook = online.getFirst();
+        assertThat(webook.offerKey()).isEqualTo("seed-webook-riyad-15-off");
+        assertThat(webook.eligibilityKind()).isEqualTo(EligibilityKind.CARD);
+        assertThat(webook.eligibilityTextEn())
+            .isEqualTo("Riyad Bank Mastercard credit, debit or prepaid cards issued in KSA");
+        assertThat(webook.validFrom()).isNull();
+        assertThat(webook.validTo()).isEqualTo(LocalDate.of(2027, 1, 1));
+        assertThat(webook.flyerUrl()).isNull();
     }
 
     @Test
-    void a_merchant_wide_offer_appears_only_through_a_branch_of_its_merchant() {
+    void branch_resolution_uses_branch_specific_target_or_merchant_wide_and_never_sibling_branches() {
+        // Tamimi CORE offers are merchant-wide (no branch_id) and appear through a Tamimi branch inside the radius.
         assertThat(nearbyKeys(query(null, null)))
-            .contains("seed-costa-coffee-20-off")
-            .doesNotContain("seed-equal-cafe-10-off");
+            .contains("seed-tamimi-markets-weekly-flyer", "seed-tamimi-markets-weekly-offers");
+
+        Long equalCafeId = Fixtures.merchantId(db, "equal-cafe");
+        insertNoneOffer("equal-cafe-merchant-wide-core", DatasetTier.CORE, OfferStatus.ACTIVE, equalCafeId, null);
+
+        // Barbar has branches inside the Riyadh radius, but this CORE offer is branch-specific to a far branch.
+        Long barbarId = Fixtures.merchantId(db, "barbar");
+        Long farBranch = Fixtures.insertBranch(db, barbarId, "Riyadh", null, null, null, PROBE_LAT, PROBE_LON);
+        Long farOffer = insertNoneOffer("barbar-far-branch-core", DatasetTier.CORE, OfferStatus.ACTIVE, barbarId, farBranch);
+        assertThat(farOffer).isNotNull();
+
+        assertThat(nearbyKeys(query(null, null)))
+            .containsExactlyElementsOf(SEED_CORE_NEARBY)
+            .doesNotContain("equal-cafe-merchant-wide-core", "barbar-far-branch-core");
+        assertThat(nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100)))
+            .containsExactly("barbar-far-branch-core");
     }
 
     @Test
     void eligibility_filters_are_applied_in_sql() {
-        long card = spatial.findNearby(query(EligibilityKind.CARD, null)).collectList().block().size();
-        long programme = spatial.findNearby(query(EligibilityKind.PROGRAMME, null)).collectList().block().size();
-        assertThat(card).isEqualTo(2);
-        assertThat(programme).isEqualTo(10);
+        assertThat(nearbyKeys(query(EligibilityKind.CARD, null))).containsExactly("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(nearbyKeys(query(EligibilityKind.PROGRAMME, null)))
+            .containsExactly("entertainer-ksa-roka-1", "entertainer-ksa-black-tap-1");
+        assertThat(nearbyKeys(query(EligibilityKind.NONE, null)))
+            .containsExactly(
+                "seed-tamimi-markets-weekly-flyer",
+                "seed-tamimi-markets-sa-weekly-flyer",
+                "seed-tamimi-markets-weekly-offers"
+            );
         assertThat(spatial.findNearby(query(null, 999_999L)).collectList().block()).isEmpty();
+
+        Long stcCard = Fixtures.cardProductId(db, "STC Bank", "Platinum Credit Card");
+        assertThat(nearbyKeys(query(null, stcCard))).containsExactly("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(onlineKeys(query(null, stcCard))).containsExactly("seed-stc-grintahub-grintahub");
     }
 
-    /**
-     * A pipe list of {@code card_keys} names several cards that unlock the same offer, and the eligibility filter
-     * is a plain {@code EXISTS} over {@code eligibility_rule.card_product_id} - so a second product must have its
-     * own rule, or filtering on it silently returns nothing.
-     */
     @Test
-    void a_card_key_list_becomes_one_rule_per_resolved_product() {
-        String offerKey = "multi-card-probe";
-        offers
-            .importOffers(
-                new ListSourceAdapter(
-                    List.of(
-                        new SourceRow.Valid(1, Drafts.withCardKeys(offerKey, List.of("alrajhi-platinum-credit", "alrajhi-platinum-charge")))
-                    )
-                )
-            )
-            .block();
+    void categories_and_q_filters_are_applied_in_sql() {
+        assertThat(nearbyKeys(browseQuery(Set.of(OfferCategory.GROCERY), null, List.of())))
+            .containsExactly(
+                "seed-tamimi-markets-weekly-flyer",
+                "seed-tamimi-markets-sa-weekly-flyer",
+                "seed-tamimi-markets-weekly-offers"
+            );
+        assertThat(onlineKeys(browseQuery(Set.of(OfferCategory.GROCERY), null, List.of()))).hasSize(5);
+        assertThat(nearbyKeys(browseQuery(Set.of(), "WEEKLY", List.of())))
+            .containsExactlyElementsOf(SEED_CORE_NEARBY.subList(0, 3));
+        assertThat(onlineKeys(browseQuery(Set.of(), "_", List.of()))).isEmpty();
+    }
 
-        long rules = db
-            .sql(
-                "SELECT count(*) FROM eligibility_rule er JOIN offer o ON o.id = er.offer_id " +
-                    "WHERE o.offer_key = :key AND er.kind = 'CARD' AND er.card_product_id IS NOT NULL"
-            )
-            .bind("key", offerKey)
-            .map((r, md) -> r.get(0, Long.class))
-            .one()
-            .block();
-        assertThat(rules).isEqualTo(2);
+    @Test
+    void a_second_exact_rule_is_matched_by_its_card_product() {
+        Long merchantId = insertProbeMerchant("multi-card-probe-merchant");
+        Long branchId = Fixtures.insertBranch(db, merchantId, "Riyadh", null, null, null, 26.35, 47.35);
+        Long offerId = insertProbeOffer(
+            "multi-card-probe",
+            DatasetTier.CORE,
+            OfferStatus.ACTIVE,
+            OfferCategory.DINING,
+            OfferChannel.IN_STORE,
+            merchantId,
+            branchId
+        );
+        Long first = Fixtures.cardProductId(db, "Al Rajhi Bank", "Platinum Credit Card");
+        Long second = Fixtures.cardProductId(db, "Al Rajhi Bank", "Platinum Charge Credit Card");
+        Fixtures.insertRule(db, offerId, EligibilityKind.CARD, first, null, null, null, null, "Probe eligibility", null);
+        Fixtures.insertRule(db, offerId, EligibilityKind.CARD, second, null, null, null, null, "Probe eligibility", null);
 
-        Long secondProduct = db
-            .sql("SELECT id FROM card_product WHERE issuer = 'Al Rajhi Bank' AND name = 'Platinum Charge Credit Card'")
-            .map((r, md) -> r.get(0, Long.class))
-            .one()
-            .block();
-        assertThat(secondProduct).isNotNull();
-
-        NearbyQuery bySecondCard = new NearbyQuery(26.35, 47.35, 5_000, null, secondProduct, 100);
-        assertThat(nearbyKeys(bySecondCard)).containsExactly(offerKey);
+        NearbyQuery bySecondCard = new NearbyQuery(26.35, 47.35, 5_000, null, second, 100);
+        assertThat(nearbyKeys(bySecondCard)).containsExactly("multi-card-probe");
     }
 
     @Test
     void a_past_valid_to_hides_an_offer_while_a_future_one_shows_it() {
-        offers
-            .importOffers(
-                new ListSourceAdapter(
-                    List.of(
-                        new SourceRow.Valid(1, Drafts.expiredFarAway("expiry-probe-past")),
-                        new SourceRow.Valid(2, Drafts.validUntilFarAway("expiry-probe-future"))
-                    )
-                )
-            )
-            .block();
+        Long merchantId = insertProbeMerchant("expiry-probe-merchant");
+        Long branchId = Fixtures.insertBranch(db, merchantId, "Riyadh", null, null, null, 25.05, 46.05);
+        Long expired = insertNoneOffer("expiry-probe-past", DatasetTier.CORE, OfferStatus.ACTIVE, merchantId, branchId);
+        Long future = insertNoneOffer("expiry-probe-future", DatasetTier.CORE, OfferStatus.ACTIVE, merchantId, branchId);
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        Fixtures.insertWindow(db, expired, null, now.minusDays(1), null, null, null, "Asia/Riyadh");
+        Fixtures.insertWindow(db, future, null, now.plusDays(1), null, null, null, "Asia/Riyadh");
 
         NearbyQuery far = new NearbyQuery(25.05, 46.05, 5_000, null, null, 100);
-        List<String> keys = nearbyKeys(far);
-
-        assertThat(keys).containsExactly("expiry-probe-future");
-        assertThat(spatial.findNearby(query(null, null)).collectList().block()).hasSize(12);
+        assertThat(nearbyKeys(far)).containsExactly("expiry-probe-future");
+        assertThat(spatial.findNearby(query(null, null)).collectList().block()).hasSize(6);
     }
 
-    /**
-     * The window is the promise: an offer is servable when it has no window at all, or when at least one window is
-     * current. A stored {@code valid_from} in the future is not yet current, so the offer must stay hidden; a
-     * predicate that only checks {@code valid_to} serves a 2027 offer today and passes every other test here.
-     */
     @Test
     void an_offer_is_served_only_inside_its_window() {
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        offers
-            .importOffers(
-                new ListSourceAdapter(
-                    List.of(
-                        new SourceRow.Valid(1, windowProbe("window-probe-future", today.plusDays(60), today.plusDays(120))),
-                        new SourceRow.Valid(2, windowProbe("window-probe-current", today.minusDays(1), today.plusDays(1))),
-                        new SourceRow.Valid(3, windowProbe("window-probe-none", null, null))
-                    )
-                )
-            )
-            .block();
+        Long merchantId = insertProbeMerchant("window-probe-merchant");
+        Long branchId = Fixtures.insertBranch(db, merchantId, "Riyadh", null, null, null, PROBE_LAT, PROBE_LON);
+        Long future = insertNoneOffer("window-probe-future", DatasetTier.CORE, OfferStatus.ACTIVE, merchantId, branchId);
+        Long current = insertNoneOffer("window-probe-current", DatasetTier.CORE, OfferStatus.ACTIVE, merchantId, branchId);
+        insertNoneOffer("window-probe-none", DatasetTier.CORE, OfferStatus.ACTIVE, merchantId, branchId);
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        Fixtures.insertWindow(db, future, now.plusDays(60), now.plusDays(120), null, null, null, "Asia/Riyadh");
+        Fixtures.insertWindow(db, current, now.minusDays(1), now.plusDays(1), null, null, null, "Asia/Riyadh");
 
-        List<String> keys = nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, TEN_KM, null, null, 100));
-
-        assertThat(keys).contains("window-probe-current", "window-probe-none");
-        assertThat(keys).doesNotContain("window-probe-future");
+        List<String> keys = nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100));
+        assertThat(keys).containsExactlyInAnyOrder("window-probe-current", "window-probe-none");
     }
 
-    /**
-     * A branch-specific probe at its own coordinates, belonging to a merchant the seed already has. Branch-specific
-     * keeps it out of every radius drawn from the seed branches, so it cannot move this class's other counts.
-     */
-    private static OfferDraft windowProbe(String offerKey, LocalDate validFrom, LocalDate validTo) {
-        return new OfferDraft(
-            offerKey,
-            SourceTier.AFFILIATE,
-            URI.create("https://example.test/offers/" + offerKey),
-            VERIFIED,
-            "barbar",
-            "Barbar",
-            null,
-            OfferCategory.DINING,
-            OfferChannel.IN_STORE,
-            "Probe offer",
-            null,
-            null,
-            null,
-            OfferCondition.SERVICE,
-            null,
-            null,
-            "Riyadh",
-            null,
-            null,
-            PROBE_LAT,
-            PROBE_LON,
-            null,
-            null,
-            null,
-            null,
-            EligibilityKind.CARD,
-            List.of(),
-            null,
-            "Probe eligibility",
-            null,
-            validFrom,
-            validTo,
-            null,
-            null,
-            null,
-            null,
-            OfferConfidence.MEDIUM,
-            null
-        );
+    @Test
+    void core_only_filter_excludes_background_withdrawn_and_expired_offers() {
+        Long merchantId = insertProbeMerchant("core-filter-probe-merchant");
+        Long branchId = Fixtures.insertBranch(db, merchantId, "Riyadh", null, null, null, PROBE_LAT, PROBE_LON);
+        insertNoneOffer("core-filter-background", DatasetTier.BACKGROUND, OfferStatus.ACTIVE, merchantId, branchId);
+        insertNoneOffer("core-filter-withdrawn", DatasetTier.CORE, OfferStatus.WITHDRAWN, merchantId, branchId);
+        Long expired = insertNoneOffer("core-filter-expired", DatasetTier.CORE, OfferStatus.ACTIVE, merchantId, branchId);
+        Fixtures.insertWindow(db, expired, null, LocalDateTime.now(ZoneOffset.UTC).minusDays(1), null, null, null, "Asia/Riyadh");
+        insertNoneOffer("core-filter-served", DatasetTier.CORE, OfferStatus.ACTIVE, merchantId, branchId);
+
+        List<String> keys = nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100));
+        assertThat(keys).containsExactly("core-filter-served");
+    }
+
+    @Test
+    void d22_card_scope_matching_is_and_across_fields_and_or_within_pipe_lists() {
+        Long merchantId = insertProbeMerchant("scope-probe-merchant");
+        Long branchId = Fixtures.insertBranch(db, merchantId, "Riyadh", null, null, null, PROBE_LAT, PROBE_LON);
+        Long productCredit = Fixtures.insertCardProduct(db, "Riyad Bank", "Probe Riyad Credit", "Mastercard", "credit", "platinum", null);
+        Long productDebit = Fixtures.insertCardProduct(db, "Riyad Bank", "Probe Riyad Debit", "Mastercard", "debit", null, null);
+        Long productVisa = Fixtures.insertCardProduct(db, "Probe Network Bank", "Probe Visa Credit", "Visa", "credit", null, null);
+        Long productMcard = Fixtures.insertCardProduct(db, "Probe Network Bank", "Probe Mcard Credit", "Mastercard", "credit", null, null);
+        Long productAmex = Fixtures.insertCardProduct(db, "Other Bank", "Probe Amex", "Amex", "charge", null, null);
+
+        insertCardOffer("scope-issuer-type", merchantId, branchId, null, "Riyad Bank", null, "credit");
+        insertCardOffer("scope-network-pipe", merchantId, branchId, null, null, "Mastercard|Visa", null);
+        insertCardOffer("scope-unscoped", merchantId, branchId, null, null, null, null);
+        insertCardOffer("scope-exact-a", merchantId, branchId, productCredit, null, null, null);
+        insertCardOffer("scope-case", merchantId, branchId, null, "riyad bank", "mastercard", "CREDIT");
+
+        NearbyQuery probe = new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100, Set.of(), null, List.of());
+
+        assertThat(nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100, Set.of(), null, List.of(productCredit))))
+            .containsExactlyInAnyOrder("scope-issuer-type", "scope-network-pipe", "scope-exact-a", "scope-case");
+        // Debit product matches the issuer+type rule? No - AND across fields rejects type debit; network pipe matches.
+        assertThat(nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100, Set.of(), null, List.of(productDebit))))
+            .containsExactly("scope-network-pipe");
+        assertThat(nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100, Set.of(), null, List.of(productVisa))))
+            .containsExactly("scope-network-pipe");
+        assertThat(nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100, Set.of(), null, List.of(productMcard))))
+            .containsExactly("scope-network-pipe");
+        // Amex / Other Bank matches no rule; the unscoped CARD rule never matches any my-cards filter.
+        assertThat(nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, null, 100, Set.of(), null, List.of(productAmex))))
+            .isEmpty();
+        assertThat(
+            nearbyKeys(
+                new NearbyQuery(
+                    PROBE_LAT,
+                    PROBE_LON,
+                    1_000,
+                    null,
+                    null,
+                    100,
+                    Set.of(),
+                    null,
+                    List.of(productCredit, productDebit, productVisa, productMcard, productAmex)
+                )
+            )
+        ).doesNotContain("scope-unscoped");
+
+        // Legacy single cardProductId folds into the same effective card list.
+        assertThat(nearbyKeys(new NearbyQuery(PROBE_LAT, PROBE_LON, 1_000, null, productCredit, 100)))
+            .containsExactlyInAnyOrder("scope-issuer-type", "scope-network-pipe", "scope-exact-a", "scope-case");
+        assertThat(probe.latitude()).isEqualTo(PROBE_LAT);
     }
 
     @Test
     void no_tim_hortons_row_appears_in_a_ten_km_result() {
-        // Three Tim Hortons offers carry their own coordinates 13.5 km from the centre while their
-        // merchant has a branch inside the radius: a branch-specific offer resolves through its own
-        // branch only, never through another branch of the same merchant. A join on merchant_id alone
-        // returns 15 instead of 12 and passes every other assertion in this class.
+        // Branch-specific Tim Hortons rows carry their own coordinates beyond the radius while their merchant has
+        // branches inside it; a join on merchant_id alone would return them through a sibling branch.
         List<String> keys = nearbyKeys(query(null, null));
-        assertThat(keys).hasSize(12);
+        assertThat(keys).hasSize(6);
         assertThat(keys).noneMatch(k -> k.startsWith("entertainer-ksa-tim-hortons"));
     }
 
     @Test
     void latitude_and_longitude_cannot_be_swapped() {
         // The seed sits at 24.7136 N / 46.6753 E. A query built from the swapped pair is in the Gulf of Aden,
-        // thousands of kilometres away, so an argument-order mistake returns nothing instead of a plausible 12.
+        // thousands of kilometres away, so an argument-order mistake returns nothing.
         NearbyQuery swapped = new NearbyQuery(RIYADH_LON, RIYADH_LAT, TEN_KM, null, null, 100);
         assertThat(spatial.findNearby(swapped).collectList().block()).isEmpty();
     }

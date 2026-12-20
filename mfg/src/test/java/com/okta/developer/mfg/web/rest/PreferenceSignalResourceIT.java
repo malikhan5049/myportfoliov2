@@ -11,6 +11,7 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.PreferenceSignal;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.repository.PreferenceSignalRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.PreferenceSignalDTO;
 import com.okta.developer.mfg.service.mapper.PreferenceSignalMapper;
 import java.time.Instant;
@@ -32,7 +33,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class PreferenceSignalResourceIT {
 
     private static final String DEFAULT_USER_KEY = "AAAAAAAAAA";

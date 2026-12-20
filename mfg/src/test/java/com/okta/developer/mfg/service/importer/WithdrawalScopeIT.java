@@ -42,17 +42,18 @@ class WithdrawalScopeIT {
     Path dir;
 
     private static final String HEADER =
-        "offer_key,source_tier,source_url,last_verified_at,merchant_slug,merchant_name_en,merchant_name_ar," +
-        "category,channel,title_en,title_ar,summary_en,summary_ar,condition,price_sar,original_price_sar," +
+        "offer_key,source_tier,dataset_tier,source_url,last_verified_at,merchant_slug,merchant_name_en,merchant_name_ar," +
+        "category,channel,title_en,title_ar,summary_en,summary_ar,condition,price_sar,original_price_sar,flyer_url,flyer_pages," +
         "city,address_en,address_ar,latitude,longitude,phone,website,app_url,deep_link,eligibility_kind," +
-        "card_keys,programme_key,eligibility_text_en,eligibility_text_ar,valid_from,valid_to,days_of_week," +
-        "start_time,end_time,timezone,confidence,notes\n";
+        "card_keys,card_issuers,card_networks,card_types,programme_key,eligibility_text_en,eligibility_text_ar," +
+        "valid_from,valid_to,days_of_week,start_time,end_time,timezone,confidence,notes\n";
 
     /** A merchant-wide SEED row that imports cleanly unless {@code days_of_week} is not a MON..SUN token. */
     private static String csvRow(String offerKey, String daysOfWeek) {
         String[] cells = {
             offerKey,
             "SEED",
+            "",
             "https://example.test/" + offerKey,
             "2026-12-13",
             "equal-cafe",
@@ -76,7 +77,12 @@ class WithdrawalScopeIT {
             "",
             "",
             "",
+            "",
+            "",
             "CARD",
+            "",
+            "",
+            "",
             "",
             "",
             "Probe eligibility",

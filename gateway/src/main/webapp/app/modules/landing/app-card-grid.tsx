@@ -29,6 +29,8 @@ export interface AppCardGridProps {
   onCoverChange?: (card: IAppCard, file: File) => void;
   /** Resolved service availability keyed by lower-cased `serviceKey`, shared by every internal card. */
   serviceStatuses?: ServiceStatusMap | null;
+  /** Current user's authorities, forwarded to each card menu to filter internal links. */
+  authorities?: string[];
 }
 
 export type GridEntry = { type: 'card'; card: IAppCard; index: number } | { type: 'widget'; placement: WidgetPlacement; index: number };
@@ -77,12 +79,14 @@ function AppCardGridItem({
   canEdit,
   onCoverChange,
   serviceStatuses,
+  authorities,
 }: {
   card: IAppCard;
   showEngagement: boolean;
   canEdit?: boolean;
   onCoverChange?: (card: IAppCard, file: File) => void;
   serviceStatuses?: ServiceStatusMap | null;
+  authorities?: string[];
 }) {
   const initialCounts: EngagementCounts = {
     upvotes: card.upvotes ?? 0,
@@ -97,7 +101,7 @@ function AppCardGridItem({
     <AppCard
       card={card}
       bookmark={<CardBookmark engagement={engagement} />}
-      menu={<CardMenu card={card} />}
+      menu={<CardMenu card={card} authorities={authorities} />}
       footer={showEngagement ? <CardFooter engagement={engagement} /> : undefined}
       canEdit={canEdit}
       onCoverChange={onCoverChange}
@@ -115,13 +119,24 @@ interface CardSlotProps {
   canEdit?: boolean;
   onCoverChange?: (card: IAppCard, file: File) => void;
   serviceStatuses?: ServiceStatusMap | null;
+  authorities?: string[];
 }
 
 /**
  * A card cell. In customize mode the click is captured before the card's own anchors run, so picking a slot
  * never navigates away from the feed (the gallery takes over instead).
  */
-function CardSlot({ card, index, showEngagement, isEditing, onPickSlot, canEdit, onCoverChange, serviceStatuses }: CardSlotProps) {
+function CardSlot({
+  card,
+  index,
+  showEngagement,
+  isEditing,
+  onPickSlot,
+  canEdit,
+  onCoverChange,
+  serviceStatuses,
+  authorities,
+}: CardSlotProps) {
   const pick = (event: React.SyntheticEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -154,6 +169,7 @@ function CardSlot({ card, index, showEngagement, isEditing, onPickSlot, canEdit,
         canEdit={canEdit}
         onCoverChange={onCoverChange}
         serviceStatuses={serviceStatuses}
+        authorities={authorities}
       />
     </div>
   );
@@ -171,6 +187,7 @@ export function AppCardGrid({
   canEdit,
   onCoverChange,
   serviceStatuses,
+  authorities,
 }: AppCardGridProps) {
   const entries = useMemo(() => buildGridEntries(items, renderWidget ? widgets : []), [items, widgets, renderWidget]);
   const spans = useMemo(
@@ -211,6 +228,7 @@ export function AppCardGrid({
                 canEdit={canEdit}
                 onCoverChange={onCoverChange}
                 serviceStatuses={serviceStatuses}
+                authorities={authorities}
               />
             </div>
           ),

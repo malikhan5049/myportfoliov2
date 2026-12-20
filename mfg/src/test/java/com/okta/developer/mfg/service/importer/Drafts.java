@@ -1,5 +1,6 @@
 package com.okta.developer.mfg.service.importer;
 
+import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
@@ -42,6 +43,7 @@ public final class Drafts {
         return build(
             offerKey,
             SourceTier.SEED,
+            DatasetTier.CORE,
             EligibilityKind.CARD,
             List.of(cardKey),
             null,
@@ -180,10 +182,43 @@ public final class Drafts {
         Double latitude,
         Double longitude
     ) {
+        return build(
+            offerKey,
+            tier,
+            DatasetTier.BACKGROUND,
+            kind,
+            cardKeys,
+            programmeKey,
+            sourceUrl,
+            verifiedAt,
+            validTo,
+            merchantSlug,
+            merchantName,
+            latitude,
+            longitude
+        );
+    }
+
+    private static OfferDraft build(
+        String offerKey,
+        SourceTier tier,
+        DatasetTier datasetTier,
+        EligibilityKind kind,
+        List<String> cardKeys,
+        String programmeKey,
+        URI sourceUrl,
+        LocalDate verifiedAt,
+        LocalDate validTo,
+        String merchantSlug,
+        String merchantName,
+        Double latitude,
+        Double longitude
+    ) {
         boolean placed = latitude != null && longitude != null;
         return new OfferDraft(
             offerKey,
             tier,
+            datasetTier,
             sourceUrl,
             verifiedAt,
             merchantSlug == null ? "equal-cafe" : merchantSlug,
@@ -198,6 +233,8 @@ public final class Drafts {
             OfferCondition.SERVICE,
             null,
             null,
+            null,
+            null,
             placed ? "Riyadh" : null,
             null,
             null,
@@ -209,6 +246,9 @@ public final class Drafts {
             null,
             kind,
             cardKeys,
+            List.of(),
+            List.of(),
+            List.of(),
             programmeKey,
             "Probe eligibility",
             null,

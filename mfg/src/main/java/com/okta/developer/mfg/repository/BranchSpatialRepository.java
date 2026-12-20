@@ -1,11 +1,18 @@
 package com.okta.developer.mfg.repository;
 
+import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
+import com.okta.developer.mfg.domain.enumeration.OfferCondition;
 import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
 import io.r2dbc.spi.Row;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -13,7 +20,8 @@ import reactor.core.publisher.Flux;
 
 /**
  * The spatial side of the offer search: a bounding-box prefilter on {@code branch}, an exact metre radius with
- * {@code ST_DWithin}, then offer resolution through the merchant's branches.
+ * {@code ST_DWithin}, then offer resolution through the merchant's branches. Only servable {@code CORE} offers are
+ * ever returned; a BACKGROUND row matching every other predicate is still hidden.
  *
  * <p>Three properties of the SQL are load-bearing and must not be "tidied":
  *
@@ -34,22 +42,80 @@ import reactor.core.publisher.Flux;
  * matches only that branch, while a merchant-wide offer ({@code branch_id IS NULL}) matches any of its merchant's
  * branches inside the radius. Joining by {@code merchant_id} alone would place a branch-specific offer through a
  * sibling branch it does not belong to.
+ *
+ * <p>Card-product filtering implements D22: a rule matches a selected product by exact {@code card_product_id},
+ * or - when the rule has no product link but at least one scope field - by AND across the rule's non-null scope
+ * fields, each field a case-insensitive pipe-list OR. An unscoped CARD rule matches no my-cards filter.
  */
 @Repository
 public class BranchSpatialRepository {
 
     private static final String KIND_FILTER =
-        "AND EXISTS (SELECT 1 FROM eligibility_rule er WHERE er.offer_id = o.id AND er.kind = :eligibility_kind)";
+        "\n  AND EXISTS (SELECT 1 FROM eligibility_rule er WHERE er.offer_id = o.id AND er.kind = :eligibility_kind)";
 
-    private static final String CARD_FILTER =
-        "AND EXISTS (SELECT 1 FROM eligibility_rule er WHERE er.offer_id = o.id AND er.card_product_id = :card_product_id)";
+    /** Exact card_product_id OR D22 scoped match against one of the selected card products. */
+    private static final String CARD_IDS_FILTER = """
+        
+          AND EXISTS (
+                SELECT 1
+                FROM eligibility_rule er
+                JOIN card_product cp ON cp.id = ANY(string_to_array(:card_ids, ',')::bigint[])
+                WHERE er.offer_id = o.id
+                  AND er.kind = 'CARD'
+                  AND (
+                        er.card_product_id = cp.id
+                        OR (
+                              er.card_product_id IS NULL
+                              AND (er.card_issuer IS NOT NULL OR er.card_network IS NOT NULL OR er.card_type IS NOT NULL)
+                              AND (
+                                    er.card_issuer IS NULL
+                                    OR EXISTS (
+                                         SELECT 1 FROM unnest(string_to_array(er.card_issuer, '|')) AS t(tok)
+                                         WHERE lower(trim(t.tok)) = lower(trim(cp.issuer))
+                                       )
+                                  )
+                              AND (
+                                    er.card_network IS NULL
+                                    OR EXISTS (
+                                         SELECT 1 FROM unnest(string_to_array(er.card_network, '|')) AS t(tok)
+                                         WHERE lower(trim(t.tok)) = lower(trim(cp.network))
+                                       )
+                                  )
+                              AND (
+                                    er.card_type IS NULL
+                                    OR EXISTS (
+                                         SELECT 1 FROM unnest(string_to_array(er.card_type, '|')) AS t(tok)
+                                         WHERE lower(trim(t.tok)) = lower(trim(cp.type))
+                                       )
+                                  )
+                            )
+                      )
+              )
+        """;
+
+    private static final String CATEGORY_FILTER =
+        "\n  AND o.category = ANY(string_to_array(:categories, ','))";
+
+    private static final String Q_FILTER = """
+        
+          AND (
+                lower(o.title_en) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(o.title_ar, '')) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(o.summary_en, '')) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(o.summary_ar, '')) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(m.name_en, '')) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(m.name_ar, '')) LIKE :q_pattern ESCAPE '\\'
+              )
+        """;
 
     /**
      * Shared window block: no window at all means always valid, otherwise at least one window must be current -
      * started and not yet ended. A window with a future {@code valid_from} is stored but not yet servable, so both
      * bounds are consulted; checking {@code valid_to} alone would serve a 2027 offer today.
+     *
+     * <p>Package-private so the offer-detail repository applies character-for-character the same expiry semantics.
      */
-    private static final String EXPIRY_FILTER = """
+    static final String EXPIRY_FILTER = """
           AND (
                 NOT EXISTS (SELECT 1 FROM offer_window w WHERE w.offer_id = o.id)
                 OR EXISTS (
@@ -59,6 +125,21 @@ public class BranchSpatialRepository {
                        AND (w.valid_to IS NULL OR w.valid_to >= (now() AT TIME ZONE 'UTC'))
                    )
               )""";
+
+    private static final String PRIMARY_RULE_JOIN = """
+        LEFT JOIN LATERAL (
+            SELECT er.kind, er.text_en, er.text_ar
+            FROM eligibility_rule er
+            WHERE er.offer_id = o.id
+            ORDER BY CASE er.kind WHEN 'CARD' THEN 0 WHEN 'PROGRAMME' THEN 1 ELSE 2 END, er.id
+            LIMIT 1
+        ) pe ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT MIN(w.valid_from)::date AS valid_from, MAX(w.valid_to)::date AS valid_to
+            FROM offer_window w
+            WHERE w.offer_id = o.id
+        ) wr ON TRUE
+        """;
 
     private static final String NEARBY_SQL = """
         WITH near_branch AS (
@@ -82,17 +163,22 @@ public class BranchSpatialRepository {
         nearest AS (
             SELECT DISTINCT ON (o.id)
                    o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
-                   o.category, o.channel, o.price, o.original_price, o.currency,
+                   o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
+                   o.flyer_url, o.flyer_pages,
                    o.source_url, o.last_verified_at, o.confidence, o.deep_link,
                    m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                    nb.branch_id, nb.address_en AS branch_address_en, nb.city AS branch_city,
-                   nb.distance_m
+                   nb.distance_m,
+                   pe.kind AS eligibility_kind, pe.text_en AS eligibility_text_en, pe.text_ar AS eligibility_text_ar,
+                   wr.valid_from, wr.valid_to
             FROM near_branch nb
             JOIN offer o
               ON o.merchant_id = nb.merchant_id
              AND (o.branch_id IS NULL OR o.branch_id = nb.branch_id)
             JOIN merchant m ON m.id = o.merchant_id
+            %s
             WHERE o.status = 'ACTIVE'
+              AND o.dataset_tier = 'CORE'
               AND o.channel <> 'ONLINE'
             %s
             %s
@@ -106,14 +192,19 @@ public class BranchSpatialRepository {
     private static final String ONLINE_SQL = """
         SELECT
                o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
-               o.category, o.channel, o.price, o.original_price, o.currency,
+               o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
+               o.flyer_url, o.flyer_pages,
                o.source_url, o.last_verified_at, o.confidence, o.deep_link,
                m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                NULL::bigint AS branch_id, NULL::text AS branch_address_en, NULL::text AS branch_city,
-               NULL::double precision AS distance_m
+               NULL::double precision AS distance_m,
+               pe.kind AS eligibility_kind, pe.text_en AS eligibility_text_en, pe.text_ar AS eligibility_text_ar,
+               wr.valid_from, wr.valid_to
         FROM offer o
         JOIN merchant m ON m.id = o.merchant_id
+        %s
         WHERE o.status = 'ACTIVE'
+          AND o.dataset_tier = 'CORE'
           AND o.channel = 'ONLINE'
         %s
         %s
@@ -130,7 +221,7 @@ public class BranchSpatialRepository {
     public Flux<OfferSummary> findNearby(NearbyQuery query) {
         GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(NEARBY_SQL.formatted(EXPIRY_FILTER, eligibilityFilter(query)))
+            .sql(NEARBY_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query)))
             .bind("lat", query.latitude())
             .bind("lon", query.longitude())
             .bind("radius_m", query.radiusMetres())
@@ -139,51 +230,76 @@ public class BranchSpatialRepository {
             .bind("maxLon", box.maxLon())
             .bind("maxLat", box.maxLat())
             .bind("limit", query.limit());
-        spec = bindEligibility(spec, query);
+        spec = bindFilters(spec, query);
         return spec.map((row, metadata) -> summary(row)).all();
     }
 
     public Flux<OfferSummary> findOnline(NearbyQuery query) {
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(ONLINE_SQL.formatted(EXPIRY_FILTER, eligibilityFilter(query)))
+            .sql(ONLINE_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query)))
             .bind("limit", query.limit());
-        spec = bindEligibility(spec, query);
+        spec = bindFilters(spec, query);
         return spec.map((row, metadata) -> summary(row)).all();
     }
 
     /**
-     * Appends one of four fixed fragments. The fragments are constants, never built from a parameter value, and a
-     * null filter contributes no fragment at all.
+     * Appends the fixed filter fragments that apply to this query. The fragments are constants, never built from a
+     * parameter value, and an absent filter contributes no fragment at all.
      */
-    private static String eligibilityFilter(NearbyQuery query) {
-        boolean kind = query.eligibilityKind() != null;
-        boolean card = query.cardProductId() != null;
-        if (kind && card) {
-            return KIND_FILTER + "\n  " + CARD_FILTER;
+    private static String filters(NearbyQuery query) {
+        StringBuilder sql = new StringBuilder();
+        if (query.eligibilityKind() != null) {
+            sql.append(KIND_FILTER);
         }
-        if (kind) {
-            return KIND_FILTER;
+        if (!query.effectiveCardProductIds().isEmpty()) {
+            sql.append(CARD_IDS_FILTER);
         }
-        return card ? CARD_FILTER : "";
+        if (!query.categories().isEmpty()) {
+            sql.append(CATEGORY_FILTER);
+        }
+        if (query.q() != null) {
+            sql.append(Q_FILTER);
+        }
+        return sql.toString();
     }
 
-    private static DatabaseClient.GenericExecuteSpec bindEligibility(
+    private static DatabaseClient.GenericExecuteSpec bindFilters(
         DatabaseClient.GenericExecuteSpec spec,
         NearbyQuery query
     ) {
+        DatabaseClient.GenericExecuteSpec result = spec;
         if (query.eligibilityKind() != null) {
-            spec = spec.bind("eligibility_kind", query.eligibilityKind().name());
+            result = result.bind("eligibility_kind", query.eligibilityKind().name());
         }
-        if (query.cardProductId() != null) {
-            spec = spec.bind("card_product_id", query.cardProductId());
+        List<Long> cardIds = query.effectiveCardProductIds();
+        if (!cardIds.isEmpty()) {
+            result = result.bind(
+                "card_ids",
+                cardIds.stream().map(String::valueOf).collect(Collectors.joining(","))
+            );
         }
-        return spec;
+        if (!query.categories().isEmpty()) {
+            result = result.bind(
+                "categories",
+                query.categories().stream().map(OfferCategory::name).collect(Collectors.joining(","))
+            );
+        }
+        if (query.q() != null) {
+            result = result.bind("q_pattern", "%" + escapeLike(query.q().toLowerCase(Locale.ROOT)) + "%");
+        }
+        return result;
+    }
+
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private static OfferSummary summary(Row row) {
         String category = row.get("category", String.class);
         String channel = row.get("channel", String.class);
+        String condition = row.get("condition", String.class);
         String confidence = row.get("confidence", String.class);
+        String eligibilityKind = row.get("eligibility_kind", String.class);
         LocalDateTime verifiedAt = row.get("last_verified_at", LocalDateTime.class);
         return new OfferSummary(
             row.get("id", Long.class),
@@ -194,9 +310,12 @@ public class BranchSpatialRepository {
             row.get("summary_ar", String.class),
             category == null ? null : OfferCategory.valueOf(category),
             channel == null ? null : OfferChannel.valueOf(channel),
-            row.get("price", java.math.BigDecimal.class),
-            row.get("original_price", java.math.BigDecimal.class),
+            condition == null ? null : OfferCondition.valueOf(condition),
+            row.get("price", BigDecimal.class),
+            row.get("original_price", BigDecimal.class),
             row.get("currency", String.class),
+            row.get("flyer_url", String.class),
+            row.get("flyer_pages", Integer.class),
             row.get("merchant_slug", String.class),
             row.get("merchant_name_en", String.class),
             row.get("merchant_name_ar", String.class),
@@ -207,7 +326,12 @@ public class BranchSpatialRepository {
             row.get("source_url", String.class),
             verifiedAt == null ? null : verifiedAt.toInstant(ZoneOffset.UTC),
             confidence == null ? null : OfferConfidence.valueOf(confidence),
-            row.get("deep_link", String.class)
+            row.get("deep_link", String.class),
+            eligibilityKind == null ? null : EligibilityKind.valueOf(eligibilityKind),
+            row.get("eligibility_text_en", String.class),
+            row.get("eligibility_text_ar", String.class),
+            row.get("valid_from", LocalDate.class),
+            row.get("valid_to", LocalDate.class)
         );
     }
 }

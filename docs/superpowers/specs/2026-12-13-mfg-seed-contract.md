@@ -1,8 +1,9 @@
 # MFG Seed Data — Contract and Draft Set
 
 **Date:** 2026-12-13
+**Revised:** 2026-12-15
 **Status:** Draft
-**Companion to:** `2026-12-12-mfg-design.md` (D7, D14, D15)
+**Companion to:** `2026-12-12-mfg-design.md` (D7, D14, D15, D21, D22)
 **Purpose:** Fix the shape of the data the importer consumes, and hold the builder-drafted demo set that calibrates it.
 
 ## Why a contract at all
@@ -17,9 +18,11 @@
 | `membership-programmes.csv` | 3–5                                | `MembershipProgramme`                     |
 | `sale-seasons.csv`          | 6–8                                | `SaleSeason`                              |
 | `branches.csv`              | 2–5 branches per merchant per city | `Merchant`, `Branch`                      |
-| `offers.csv`                | 250–400 (demo: 56+)                | `Offer`, `OfferWindow`, `EligibilityRule` |
+| `offers.csv`                | 250–400 (demo core: 12–15)         | `Offer`, `OfferWindow`, `EligibilityRule` |
 
 `branches.csv` is the load-bearing file. An offer names a merchant, not a street address, so "20% off at Panda" only becomes visible when a Panda branch falls inside the user's radius. Without branch rows the offer exists and can never be shown. See design decision D16.
+
+The demo focus cities are **Riyadh and Khobar** — Khobar is the owner's hands-on test city, so the demo has to be credible there. Jeddah and Dammam are background coverage for later.
 
 | Column                     | Type    | Notes                                                                           |
 | -------------------------- | ------- | ------------------------------------------------------------------------------- |
@@ -27,7 +30,7 @@
 | `merchant_name_en` / `_ar` | string  | Required once per merchant.                                                     |
 | `category`                 | enum    | `DINING` \| `ENTERTAINMENT` \| `SHOPPING` \| `GROCERY`; the offer may override. |
 | `branch_key`               | string  | `<merchant_slug>-<city>-<short-slug>`, stable.                                  |
-| `city`                     | enum    | `Riyadh` \| `Jeddah` \| `Dammam`. Required.                                     |
+| `city`                     | enum    | `Riyadh` \| `Khobar` \| `Jeddah` \| `Dammam`. Required.                         |
 | `address_en` / `_ar`       | string  | The branch address as published.                                                |
 | `latitude` / `longitude`   | decimal | **Required.** The entire point of the file.                                     |
 | `phone`                    | string  | Where published.                                                                |
@@ -39,55 +42,64 @@ A single `offers.csv` row flattens five entities. The importer upserts `Merchant
 
 ## Rules that are not negotiable
 
-1. **`source_url` is required and must be the page where the offer is published.** Not a search result, not a competitor's aggregate, not the merchant's home page.
+1. **`source_url` is required and must be the page where the offer is published.** Not a search result, not a competitor's aggregate, not the merchant's home page. This is hard for `dataset_tier=CORE`: a CORE row's `source_url` must be the specific publishing offer page, not a directory, aggregate or home page. Historical `BACKGROUND` rows from 2026-12-13 that point at directory pages remain calibration data and are not demo content.
 2. **`last_verified_at` is the date a human or agent transcribed the row**, not the offer's start date. It is what the UI prints as _verified N days ago_.
 3. **No invented offers.** If a row cannot be traced to a live page, it is omitted. A demo with 60 true rows is worth more than 400 plausible ones, and a fabricated row is the one thing that would make the savings ledger a lie.
 4. **Prices are as advertised.** No VAT adjustment, no currency conversion. `original_price_sar` is used only where the source publishes one.
 5. **Dates are ISO 8601 (`YYYY-MM-DD`); times are `HH:MM` in `Asia/Riyadh`.** Empty means unbounded, not "unknown".
 6. **`offer_key` is stable.** It is `<source_tier>-<merchant_slug>-<short-slug>`, e.g. `seed-shake-shack-riyadh-15pct`. It must not change when the price changes.
 
+**Single enforcement boundary:** the importer enforces every rule written in this contract, and only rules written here. Prose elsewhere (design notes, findings, incidental remarks) is not an import rule.
+
 ## `offers.csv` columns
 
-| Column                                     | Type      | Notes                                                                                                                                                                                                             |
-| ------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `offer_key`                                | string    | Stable within `source_tier`. Required, unique.                                                                                                                                                                    |
-| `source_tier`                              | enum      | `SEED` \| `AFFILIATE` \| `PARTNER` \| `CARD_NETWORK`                                                                                                                                                              |
-| `source_url`                               | URL       | Required. The publishing page.                                                                                                                                                                                    |
-| `last_verified_at`                         | date      | Required. Transcription date.                                                                                                                                                                                     |
-| `merchant_slug`                            | string    | Lowercase, hyphenated. Joins rows for the same brand.                                                                                                                                                             |
-| `merchant_name_en` / `_ar`                 | string    | Arabic is optional per row and is never invented (D2-6). A row with empty Arabic imports with a `MISSING_ARABIC` warning and stores null; only the UI chrome is guaranteed bilingual until offer copy is curated. |
-| `category`                                 | enum      | `DINING` \| `ENTERTAINMENT` \| `SHOPPING` \| `GROCERY`                                                                                                                                                            |
-| `channel`                                  | enum      | `IN_STORE` \| `ONLINE` \| `BOTH`. Derived from the page wording; when the page names neither, the row is `BOTH` and the curator must confirm.                                                                     |
-| `title_en` / `_ar`                         | string    | The offer as the merchant states it ("25% off à la carte").                                                                                                                                                       |
-| `summary_en` / `_ar`                       | string    | One sentence of terms.                                                                                                                                                                                            |
-| `condition`                                | enum      | `NEW` \| `REFURBISHED` \| `USED` \| `SERVICE`                                                                                                                                                                     |
-| `price_sar`                                | decimal   | The price the user pays, where the source publishes one. Empty for percentage offers.                                                                                                                             |
-| `original_price_sar`                       | decimal   | Only when the source publishes a was-price.                                                                                                                                                                       |
-| `city`                                     | string    | Only for a branch-specific offer. Empty means the offer applies at **every branch of the merchant**, and geography comes from `branches.csv`.                                                                     |
-| `address_en` / `_ar`                       | string    | The branch address, only for a branch-specific offer.                                                                                                                                                             |
-| `latitude` / `longitude`                   | decimal   | Only for a branch-specific offer. Merchant-wide offers take coordinates from `branches.csv`.                                                                                                                      |
-| `phone`, `website`, `app_url`, `deep_link` | string    | Any that the source publishes.                                                                                                                                                                                    |
-| `eligibility_kind`                         | enum      | `NONE` \| `CARD` \| `PROGRAMME`                                                                                                                                                                                   |
-| `card_keys`                                | pipe list | References `card-products.csv`. Required when `eligibility_kind=CARD`.                                                                                                                                            |
-| `programme_key`                            | string    | References `membership-programmes.csv`. Required when `eligibility_kind=PROGRAMME`.                                                                                                                               |
-| `eligibility_text_en` / `_ar`              | string    | How the user reads the rule ("any SNB credit card, Sun–Wed").                                                                                                                                                     |
-| `valid_from` / `valid_to`                  | date      | Empty = open-ended.                                                                                                                                                                                               |
-| `days_of_week`                             | pipe list | `MON\|TUE\|WED`. Empty = every day.                                                                                                                                                                               |
-| `start_time` / `end_time`                  | time      | Empty = all day.                                                                                                                                                                                                  |
-| `timezone`                                 | string    | `Asia/Riyadh`                                                                                                                                                                                                     |
-| `confidence`                               | enum      | `HIGH` \| `MEDIUM` \| `LOW` — how sure the transcription is                                                                                                                                                       |
-| `notes`                                    | string    | Anything the next curator must know.                                                                                                                                                                              |
+| Column                                        | Type       | Notes                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `offer_key`                                   | string     | Stable within `source_tier`. Required, unique.                                                                                                                                                                                                                                           |
+| `source_tier`                                 | enum       | `SEED` \| `AFFILIATE` \| `PARTNER` \| `CARD_NETWORK`                                                                                                                                                                                                                                     |
+| `dataset_tier`                                | enum       | `CORE` \| `BACKGROUND`. Empty means `BACKGROUND`. `CORE` is the strict demo core; everything else is calibration/background.                                                                                                                                                             |
+| `source_url`                                  | URL        | Required. The publishing page. For `CORE` it must be the specific offer page — never a directory, aggregate or home page.                                                                                                                                                                |
+| `last_verified_at`                            | date       | Required. Transcription date.                                                                                                                                                                                                                                                            |
+| `merchant_slug`                               | string     | Lowercase, hyphenated. Joins rows for the same brand.                                                                                                                                                                                                                                    |
+| `merchant_name_en` / `_ar`                    | string     | Arabic is optional per row and is never invented (D2-6). A row with empty Arabic imports with a `MISSING_ARABIC` warning and stores null; only the UI chrome is guaranteed bilingual until offer copy is curated.                                                                        |
+| `category`                                    | enum       | `DINING` \| `ENTERTAINMENT` \| `SHOPPING` \| `GROCERY`                                                                                                                                                                                                                                   |
+| `channel`                                     | enum       | `IN_STORE` \| `ONLINE` \| `BOTH`. Derived from the page wording; when the page names neither, the row is `BOTH` and the curator must confirm.                                                                                                                                            |
+| `title_en` / `_ar`                            | string     | The offer as the merchant states it ("25% off à la carte").                                                                                                                                                                                                                              |
+| `summary_en` / `_ar`                          | string     | One sentence of terms.                                                                                                                                                                                                                                                                   |
+| `condition`                                   | enum       | `NEW` \| `REFURBISHED` \| `USED` \| `SERVICE`                                                                                                                                                                                                                                            |
+| `price_sar`                                   | decimal    | For fixed-price offers where the source publishes one. Percentage discounts live in title/summary, not here. Empty when not a fixed-price offer.                                                                                                                                         |
+| `original_price_sar`                          | decimal    | Only when the source publishes a was-price for a fixed-price offer.                                                                                                                                                                                                                      |
+| `flyer_url`                                   | URL        | The published catalogue URL, for flyer-style offers.                                                                                                                                                                                                                                     |
+| `flyer_pages`                                 | integer    | The flyer's page count, where published.                                                                                                                                                                                                                                                 |
+| `city`                                        | string     | For a branch-specific offer. Empty means the offer applies at **every branch of the merchant** (coordinates must then be empty) and geography comes from `branches.csv`. A branch-specific row with coordinates must name its city.                                                      |
+| `address_en` / `_ar`                          | string     | The branch address, only for a branch-specific offer.                                                                                                                                                                                                                                    |
+| `latitude` / `longitude`                      | decimal    | Only for a branch-specific offer. Merchant-wide offers take coordinates from `branches.csv`. A row with coordinates must have a non-empty `city`.                                                                                                                                        |
+| `phone`, `website`, `app_url`, `deep_link`    | string     | Any that the source publishes.                                                                                                                                                                                                                                                           |
+| `eligibility_kind`                            | enum       | `NONE` \| `CARD` \| `PROGRAMME`                                                                                                                                                                                                                                                          |
+| `card_keys`                                   | pipe list  | References `card-products.csv` by product key. Product-specific linkage: name exact card products only when the source identifies them. Optional; see scoped eligibility below and the validation rule.                                                                                  |
+| `card_issuers`, `card_networks`, `card_types` | pipe lists | Scoped card eligibility (design D22). Constraints AND across non-empty fields and OR within each pipe list; a user matches through their UserCard → CardProduct `issuer` / `network` / `type`. E.g. `card_issuers=Saudi National Bank`, `card_networks=Mastercard`, `card_types=credit`. |
+| `programme_key`                               | string     | References `membership-programmes.csv`. Required when `eligibility_kind=PROGRAMME`.                                                                                                                                                                                                      |
+| `eligibility_text_en` / `_ar`                 | string     | How the user reads the rule ("any SNB credit card, Sun–Wed").                                                                                                                                                                                                                            |
+| `valid_from` / `valid_to`                     | date       | Empty = open-ended.                                                                                                                                                                                                                                                                      |
+| `days_of_week`                                | pipe list  | `MON\|TUE\|WED`. Empty = every day.                                                                                                                                                                                                                                                      |
+| `start_time` / `end_time`                     | time       | Empty = all day.                                                                                                                                                                                                                                                                         |
+| `timezone`                                    | string     | `Asia/Riyadh`                                                                                                                                                                                                                                                                            |
+| `confidence`                                  | enum       | `HIGH` \| `MEDIUM` \| `LOW` — how sure the transcription is                                                                                                                                                                                                                              |
+| `notes`                                       | string     | Anything the next curator must know.                                                                                                                                                                                                                                                     |
 
-Two columns exist only for catalogue-style offers: `flyer_url` (the published catalogue) and `flyer_pages` (its page count). A row may carry a price, a flyer, or both — never neither. Groceries are a category, not a different file (design D21).
+`flyer_url` (the published catalogue) and `flyer_pages` (its page count) cover catalogue-style offers, and are absent from the existing 56-row CSV. A row carries a stated discount, a price, a flyer, or a combination — never an empty offer. Groceries are a category, not a different file (design D21).
+
+**Card eligibility has three paths (D22):** (1) exact product link — `card_keys` names one or more known products; (2) scoped eligibility — `card_issuers` / `card_networks` / `card_types` constrain matching cards via UserCard → CardProduct; (3) no-scope fallback (D2-5) — `eligibility_kind=CARD` with none of the above is kept text-only and matches no card filter. `card_keys` is product-specific linkage, not required whenever `eligibility_kind=CARD`.
 
 ## Validation the importer must enforce
 
 - Reject a row with no `source_url` or no `last_verified_at` (design rule D7).
-- Reject `eligibility_kind=CARD` with no `card_keys`, and any `card_key` not in `card-products.csv`.
-  Amended 2026-12-14 (D2-5): a CARD row with an empty `card_keys` is accepted with a warning; only a `card_key` that names an unknown product is rejected.
+- **Card keys and card scope (one normative rule):** a `card_key` naming an unknown product is rejected. A `card_key` naming a known product links that exact product. Otherwise, `eligibility_kind=CARD` with empty `card_keys` imports with a `CARD_WITHOUT_CARD_KEYS` warning when scoped eligibility (`card_issuers` / `card_networks` / `card_types`) is present or under the D2-5 fallback. A CARD row with neither product link nor scope is valid text-only data, but it does not match the "only offers my cards unlock" filter.
+- Reject a row that carries `latitude` / `longitude` with an empty `city` — `MISSING_CITY`. This is the rule that rejects `entertainer-ksa-princes-coffee-1` in the 2026-12-13 draft.
+- **`dataset_tier=CORE` is strict:** reject a CORE row whose `source_url` is a directory/aggregate/home page; reject a CORE row with no stated discount, price or flyer; reject a CORE coordinate row without a city (same `MISSING_CITY` rule); reject unknown card or programme references on a CORE row. `BACKGROUND` rows (or empty `dataset_tier`) import with these violations surfaced as warnings and are marked non-demo.
 - Reject `days_of_week` containing anything outside `MON…SUN`.
 - Reject a duplicate `(source_tier, offer_key)`; a second row with the same key is an update, and a row that disappears between runs is `WITHDRAWN`, never deleted.
-- Warn, not fail, on a missing Arabic string: the importer records `MISSING_ARABIC` and stores null (D2-6). The demo set currently has no Arabic offer copy at all, because the source pages publish English only; no row is rejected for it and no translation is invented.
+- Warn, not fail, on a missing Arabic string: the importer records `MISSING_ARABIC` and stores null (D2-6). No translation is ever invented. A CORE row should carry Arabic title/summary where the source publishes Arabic; where the source is English-only, the CORE row keeps the `MISSING_ARABIC` warning and deliberately exercises the D17 "English only" badge path. The 2026-12-13 draft set has no Arabic offer copy at all.
 
 ## Source map for the remaining rows
 
@@ -97,7 +109,7 @@ The demo tranche below is drafted from public sources. The rest of the 250–400
 | -------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------- |
 | Bank card-offer pages (Al Rajhi, SNB, Riyad, SAB, SAIB, Albilad, D360, stc bank) | high — one page can carry 20–40 merchant offers | transcribe + normalise card eligibility |
 | The Entertainer KSA coverage page                                                | medium — membership-gated, buy-one-get-one      | membership programme + merchants        |
-| Brand and mall promotion pages (Riyadh/Jeddah/Dammam malls, cinema chains)       | medium                                          | per-brand lookup                        |
+| Brand and mall promotion pages (Riyadh/Khobar malls; Jeddah/Dammam later)        | medium                                          | per-brand lookup                        |
 | Affiliate feeds (ArabClicks, Admitad)                                            | high once an account exists                     | adapter work, not curation              |
 | Ticketing platforms (events)                                                     | medium                                          | partner conversation                    |
 
@@ -107,33 +119,64 @@ Investigated 2026-12-13, prompted by the "20% off at Panda" example. The card-of
 
 D4D (Voix.me; 10M+ downloads, 400+ paying retail clients) aggregates exactly those flyers — Hyper Panda, Carrefour, Lulu, Othaim, Tamimi, Nesto, Prime — and its own data model is _merchant + flyer title + page count + days remaining_, because **the flyers are images**. Even the market leader cannot express "20% off"; it expresses "Panda has a catalogue until Thursday".
 
-Consequence, decided 2026-12-13 (design D21): **no second shape.** Groceries are a category; a flyer is an offer whose `flyer_url` is populated instead of a price. So this contract gains three columns rather than a parallel file — `category` accepts `GROCERY`, and `flyer_url` / `flyer_pages` carry the catalogue artefact. The retailer's own site is the clean source where it exists; D4D-class platforms are evidence that the information is public and per-city, not a licence to copy their content.
+Consequence, decided 2026-12-13 (design D21): **no second shape.** Groceries are a category; a flyer is an offer whose `flyer_url` is populated instead of a price. So this contract gains three columns rather than a parallel file — `category` accepts `GROCERY`, and `flyer_url` / `flyer_pages` carry the catalogue artefact (both are columns in the `offers.csv` table above). The retailer's own site is the clean source where it exists; D4D-class platforms are evidence that the information is public and per-city, not a licence to copy their content.
 
-## Draft set: what was actually produced (2026-12-13)
+### `sale-seasons.csv` is out of Plan 2 scope
+
+`sale-seasons.csv` sits outside Plan 2 scope; its contract activates in Plan 4. Current unsourced rows are editorial drafts, and the D7 `source_url` rule does not apply to them until then. No season may drive a "wait until" answer without a populated `source_url`.
+
+## Demo core (2026-12-15)
+
+The demo will be driven by 12–15 offers flagged `dataset_tier=CORE`, focused on **Riyadh and Khobar**. The remaining rows from the 2026-12-13 draft are historical `BACKGROUND` calibration data: they remain importable for calibration and admin CRUD, but are not served on the demo consumer search surface. Quotas for the CORE set:
+
+- **≥5** dining/entertainment stated-discount offers with a real offer-page `source_url`.
+- **≥5** offers with actual SAR `price_sar` / `original_price_sar` so the envelope + discount fit inputs are real.
+- **≥3** grocery flyer offers with `flyer_url` / `flyer_pages`.
+- **≥2** `ONLINE` offers; **≥5** `IN_STORE` offers with verified branch coordinates in Riyadh or Khobar inside 10 km of the city centre (Khobar branches must be curated first — the current registry has 0 Khobar branches).
+- Eligibility mix across `NONE` / `PROGRAMME` / `CARD`, with at least some CARD rows scoped or product-linked so the my-cards filter yields both matches and non-matches for a seeded demo user.
+- Arabic as above: carry Arabic title/summary where the source publishes it; English-only sources deliberately exercise the D17 badge path; never invent a translation.
+
+These quotas are enforced by a derived contract test that selects CORE rows by `dataset_tier` and asserts the quotas and strict rules — not by a hand-maintained `offer_key` list.
+
+## Known data issues to fix before CORE
+
+Verified against the current CSVs (2026-12-15):
+
+- **Offers:** `price_sar` / `original_price_sar` are 100% empty; no flyer columns exist yet; all 41 CARD rows have empty `card_keys` (need scope values, `card_issuers` / `card_networks` / `card_types`, or resolvable product keys); many `source_url` values are directory/aggregate pages rather than specific offer pages; `entertainer-ksa-abla-roastery-alsalman` likely points at the wrong source page URL.
+- **Branches:** 0 Khobar branches (29 branches across 11 merchants: 17 Riyadh, 6 Jeddah, 6 Dammam, 0 Khobar); Arabic address cells are 0/58, with literal `?` placeholders in 3 rows where the Arabic address was lost; `branch_key` naming inconsistencies (e.g. `bob-s-famous-jeddah-jeddah-7`, `tim-hortons-riyadh-jeddah-22`, `tim-hortons-riyadh-riyadh-15`).
+- **Card products:** row `snb-wessam-gold-world` is misaligned — its kredit.ae URL sits in `image_url` and prose sits in `source_url`; 0/12 have `name_ar`; 6/12 have an empty `network`; 11/12 have an empty `image_url`.
+- **Membership programmes:** price conflict in one row — `285` in the price column versus "Membership from 650 a year" in notes.
+- **Sale seasons:** 4/7 rows have an empty `source_url`.
+- **Offers with coordinates:** 15 coordinate rows, 14 with a city (13 Riyadh, 1 Jeddah); the empty-city row is `entertainer-ksa-princes-coffee-1`, rejected by `MISSING_CITY`.
+
+## Historical draft set (2026-12-13)
 
 56 rows, 49 merchants, four source domains. Every one of the 29 distinct `source_url` values was re-fetched: HTTP 200, page larger than 100 KB, and the merchant name present in the body. Nothing in the set was invented to fill a gap.
 
-| Dimension   | Result                                                                            |
-| ----------- | --------------------------------------------------------------------------------- |
-| Rows        | 56                                                                                |
-| Categories  | 32 DINING · 16 SHOPPING · 8 ENTERTAINMENT                                         |
-| Cities      | 13 with branch coordinates · 42 merchant-wide, awaiting `branches.csv` · 0 Dammam |
-| Eligibility | 41 card-gated · 15 membership-gated                                               |
-| Arabic      | 0 of 56 — see finding 2                                                           |
-| Confidence  | 55 HIGH · 1 MEDIUM                                                                |
-| Sources     | 7 Riyad Bank pages · 1 SAB offers page · 12 STC Bank pages · 9 ENTERTAINER pages  |
+| Dimension   | Result                                                                                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Rows        | 56                                                                                                                            |
+| Categories  | 32 DINING · 16 SHOPPING · 8 ENTERTAINMENT                                                                                     |
+| Channels    | 35 BOTH · 15 IN_STORE · 6 ONLINE                                                                                              |
+| Geography   | 15 coordinate rows (14 with city — 13 Riyadh, 1 Jeddah; 1 empty city) · 42 merchant-wide                                      |
+| Eligibility | 41 CARD (all `card_keys` empty) · 15 PROGRAMME                                                                                |
+| Confidence  | 55 HIGH · 1 MEDIUM                                                                                                            |
+| Arabic      | 0/280 offer cells — see finding 2                                                                                             |
+| Sources     | 7 Riyad Bank pages · 1 SAB offers page · 12 STC Bank pages · 9 ENTERTAINER pages (4 domains, 29 distinct `source_url` values) |
+
+Authoritative counts are derived from the registry and CSVs by tests, not from prose in this document.
 
 ### Findings that change the build
 
-1. **Card offers name a merchant, not an address.** Every bank offer in the set is merchant-wide: it says "at Shovel" or "at Panda", never which branch. That is not a defect in the data — it is how card offers work — but it means the offer cannot appear in a radius result until the merchant's branches exist. 42 of the 56 rows are in exactly that state; 13 arrive with coordinates because the ENTERTAINER pages publish them.
-2. **Arabic offer copy is not published in the English sources.** All 56 rows have an empty `title_ar`. Either the `/ar/` version of each source is harvested in a second pass, or the UI needs an explicit fallback. A bilingual app showing an empty Arabic offer title is worse than an English fallback with a badge.
-3. **The branch registry came from OSM, not from the geocoder.** Tested 2026-12-13: MapTiler geocoding resolved 10 of 49 brand names and most matches were wrong, while one Overpass query per city produced 29 usable branches across 11 merchants. MapTiler stays for map tiles and for turning a known address into coordinates; OSM Overpass is the brand-to-branch tool, with Google Places as the paid fallback.
+1. **Card offers name a merchant, not an address.** Every bank offer in the set is merchant-wide: it says "at Shovel" or "at Panda", never which branch. That is not a defect in the data — it is how card offers work — but it means the offer cannot appear in a radius result until the merchant's branches exist. 42 of the 56 rows are in exactly that state; 15 arrive with coordinates because the ENTERTAINER pages publish them (14 with a usable city).
+2. **Arabic offer copy is not published in the English sources.** All 56 rows have empty Arabic offer cells (0/280). Either the `/ar/` version of each source is harvested in a second pass, or the UI needs an explicit fallback. A bilingual app showing an empty Arabic offer title is worse than an English fallback with a badge.
+3. **The branch registry came from OSM, not from the geocoder.** Tested 2026-12-13: MapTiler geocoding resolved 10 of 49 brand names and most matches were wrong, while one Overpass query per city produced 29 usable branches across 11 merchants (17 Riyadh, 6 Jeddah, 6 Dammam, 0 Khobar). MapTiler stays for map tiles and for turning a known address into coordinates; OSM Overpass is the brand-to-branch tool, with Google Places as the paid fallback.
 4. **STC Bank is the highest-yield card source.** Its offers index is server-rendered, lists 49 detail pages, and its detail pages state the title, description, promo code, validity and eligible card tiers in clean text. Twelve offers were kept; the rest were prize draws, cashback campaigns, groceries, car services, or non-Saudi retail, and were excluded because their product domain was either out of scope or unstated. D360 remains unharvested and reproducible from `d360.com/offers`.
 5. **Scale.** Reaching 250–400 rows needs roughly six issuer domains plus ENTERTAINER plus geocoding — about one focused session per two sources. The 56-row set is the calibration set the importer needs, not the demo catalogue.
 
 ### What is deliberately not in this set
 
-Dammam (no source produced a Dammam venue in the pages that loaded), any Arabic copy, and the D360 offers. All three are gaps with known refills, not unknowns. Twenty-five offers were extracted from STC and then dropped on purpose: prize draws, cashback and fee campaigns, groceries, car services and education platforms are outside the three v1 categories, and a handful of merchants never state what they sell, so classifying them would have been a guess.
+Dammam offers (no source produced a Dammam venue in the pages that loaded), Khobar branches and offers (the current registry has **0 Khobar branches**, the main blocker for the Khobar demo focus), any Arabic copy, and the D360 offers. All are gaps with known refills, not unknowns. Twenty-five offers were extracted from STC and then dropped on purpose: prize draws, cashback and fee campaigns, groceries, car services and education platforms are outside the v1 categories, and a handful of merchants never state what they sell, so classifying them would have been a guess.
 
 ### How this tranche was produced, so the next one is cheaper
 
@@ -158,6 +201,6 @@ The drafted rows live beside this file in the same directory:
 - `2026-12-13-mfg-seed/branches.csv`
 - `2026-12-13-mfg-seed/offers.csv`
 
-The branch registry holds **29 branches across 11 merchants and all three cities** (17 Riyadh, 6 Jeddah, 6 Dammam), built from coordinates published on the source pages plus OSM POIs, with a strict name and category match. That makes **17 of the 56 offers placeable today**, 6 online-only by nature, and 33 still waiting on a branch. The registry, not the offer count, is what the demo's radius is limited by.
+The branch registry holds **29 branches across 11 merchants** (17 Riyadh, 6 Jeddah, 6 Dammam, 0 Khobar), built from coordinates published on the source pages plus OSM POIs, with a strict name and category match. That makes **17 of the 56 offers placeable today** — those belonging to merchants present in the branch registry — 6 online-only by nature, and the rest still waiting on branches. Plan 2 measured **55 accepted offers, 12 of 55 within 10 km of central Riyadh** (10 branch-specific + 2 merchant-wide). The registry, not the offer count, is what the demo's radius is limited by.
 
-They are a calibration set, not a finished catalogue: enough to exercise the importer, the model and the demo's three categories across three cities, with every row traceable.
+They are a calibration set, not a finished catalogue: enough to exercise the importer, the model and the demo's three categories. The 2026-12-13 tranche covered three cities (Riyadh, Jeddah, Dammam), with **no Khobar branch and no Khobar offer**; the 2026-12-15 demo core shifts the focus to Riyadh and Khobar, with every CORE row traceable to its publishing offer page.

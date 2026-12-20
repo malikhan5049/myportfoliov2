@@ -2,6 +2,7 @@ package com.okta.developer.mfg.service.importer;
 
 import com.okta.developer.mfg.domain.EligibilityRule;
 import com.okta.developer.mfg.domain.Offer;
+import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferStatus;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
@@ -35,8 +36,8 @@ import reactor.core.scheduler.Schedulers;
  *
  * <p>The identity of an offer is {@code (source_tier, offer_key)}, backed by a unique index: a second run over the
  * same file updates every row and creates none. Nothing here deletes an offer - a key missing from a run is withdrawn
- * within the source tiers that run accepted - and nothing here writes {@code external_id} or the {@code flyer_*} columns, which no curated CSV
- * carries: a run that did would blank what an affiliate feed had written.
+ * within the source tiers that run accepted - and nothing here writes {@code external_id}, which is not part of the
+ * CSV contract. The CSV now owns the {@code flyer_url}/{@code flyer_pages} and dataset tier columns.
  *
  * <p>Rows are processed sequentially, never in parallel: a row's children need its id, and the duplicate check is
  * only meaningful against the rows accepted before it. The unit of atomicity is one offer, deliberately not the
@@ -44,7 +45,8 @@ import reactor.core.scheduler.Schedulers;
  *
  * <p>A CSV {@code card_key} is an in-file identity, not a database key: {@code card_product} has no
  * {@code card_key} column. It is translated through {@code card-products.csv} to {@code (issuer, name_en)} and then
- * to an id, so a key that names no row of that file is rejected rather than silently dropped.
+ * to an id. On a {@code CORE} row an unknown key or programme is rejected; on a {@code BACKGROUND} row it is
+ * reported as a warning and the link is omitted so the row still imports with its text rule.
  */
 @Service
 public class OfferImportService {
@@ -96,7 +98,8 @@ public class OfferImportService {
             run.reject(rejected.rowNumber(), rejected.offerKey(), rejected.reasons());
             return Mono.empty();
         }
-        OfferDraft draft = ((SourceRow.Valid) row).draft();
+        SourceRow.Valid valid = (SourceRow.Valid) row;
+        OfferDraft draft = valid.draft();
         String identity = draft.sourceTier() + "|" + draft.offerKey();
         if (run.seen.contains(identity)) {
             run.reject(row.rowNumber(), draft.offerKey(), List.of("duplicate (source_tier, offer_key) in this run"));
@@ -109,19 +112,20 @@ public class OfferImportService {
                 return Mono.empty();
             }
             run.accept(draft);
-            return persist(draft, resolved, run);
+            return persist(draft, resolved, valid.warnings(), run);
         });
     }
 
     /**
-     * Resolves the reference rows a draft points at and collects every reason it cannot. A missing card product or
-     * programme is a rejection, not a warning: an eligibility rule that points at nothing would silently widen the
-     * offer to every customer.
+     * Resolves the reference rows a draft points at. On a CORE row a missing card product or programme is a
+     * rejection: a demo offer whose rule points at nothing would silently widen the offer to every customer. On a
+     * BACKGROUND row the same defect warns and the unresolved link is omitted, keeping the rule text-only.
      *
      * <p>Package-private so the key index can be exercised against a draft without a database.
      */
     Mono<Resolved> resolve(OfferDraft draft, ReferenceKeyIndex index) {
         List<String> reasons = new ArrayList<>();
+        List<WarningCode> warnings = new ArrayList<>();
         // Re-asserted here, not only in the CSV adapter: a hand-built adapter can bypass the adapter's checks,
         // and an offer without either field is unservable, so it must never reach the database.
         if (draft.sourceUrl() == null || isBlank(draft.sourceUrl().toString())) {
@@ -130,37 +134,63 @@ public class OfferImportService {
         if (draft.lastVerifiedAt() == null) {
             reasons.add("last_verified_at is required");
         }
+        boolean core = draft.datasetTier() == DatasetTier.CORE;
         List<String> cardKeys = draft.cardKeys() == null ? List.of() : draft.cardKeys();
         return Flux
             .fromIterable(cardKeys)
-            .concatMap(cardKey -> resolveCardProduct(cardKey, index, reasons))
+            .concatMap(cardKey -> resolveCardProduct(cardKey, index, core, reasons, warnings))
             .collectList()
             .flatMap(cardProductIds ->
-                resolveProgramme(draft, index, reasons)
+                resolveProgramme(draft, index, core, reasons, warnings)
                     .map(Optional::of)
                     .defaultIfEmpty(Optional.empty())
-                    .map(programmeId -> new Resolved(cardProductIds, programmeId.orElse(null), List.copyOf(reasons)))
+                    .map(programmeId -> new Resolved(
+                        cardProductIds,
+                        programmeId.orElse(null),
+                        List.copyOf(reasons),
+                        List.copyOf(warnings)
+                    ))
             );
     }
 
-    private Mono<Long> resolveCardProduct(String cardKey, ReferenceKeyIndex index, List<String> reasons) {
+    private Mono<Long> resolveCardProduct(
+        String cardKey,
+        ReferenceKeyIndex index,
+        boolean core,
+        List<String> reasons,
+        List<WarningCode> warnings
+    ) {
         String reason = "card key '" + cardKey + "' is not in card-products.csv";
         ReferenceKeyIndex.CardRef ref = index.cards().get(cardKey);
         if (ref == null) {
-            reasons.add(reason);
+            unresolvedCardKey(core, reason, reasons, warnings);
             return Mono.empty();
         }
-        // Only reject when neither the key nor the row it names resolves: the registry importer keeps the two in
-        // step, so an unreachable row means the file names a product the database does not have.
+        // Only resolve when the key and the row it names resolve: the registry importer keeps the two in step, so
+        // an unreachable row means the file names a product the database does not have.
         return reference
             .findCardProductIdByIssuerAndName(ref.issuer(), ref.name())
             .switchIfEmpty(Mono.defer(() -> {
-                reasons.add(reason);
+                unresolvedCardKey(core, reason, reasons, warnings);
                 return Mono.empty();
             }));
     }
 
-    private Mono<Long> resolveProgramme(OfferDraft draft, ReferenceKeyIndex index, List<String> reasons) {
+    private static void unresolvedCardKey(boolean core, String reason, List<String> reasons, List<WarningCode> warnings) {
+        if (core) {
+            reasons.add(reason);
+        } else {
+            warnings.add(WarningCode.UNKNOWN_CARD_KEY);
+        }
+    }
+
+    private Mono<Long> resolveProgramme(
+        OfferDraft draft,
+        ReferenceKeyIndex index,
+        boolean core,
+        List<String> reasons,
+        List<WarningCode> warnings
+    ) {
         if (draft.eligibilityKind() != EligibilityKind.PROGRAMME) {
             return Mono.empty();
         }
@@ -171,18 +201,26 @@ public class OfferImportService {
         String reason = "programme key '" + draft.programmeKey() + "' is not in membership-programmes.csv";
         String name = index.programmes().get(draft.programmeKey());
         if (name == null) {
-            reasons.add(reason);
+            unresolvedProgrammeKey(core, reason, reasons, warnings);
             return Mono.empty();
         }
         return reference
             .findProgrammeIdByName(name)
             .switchIfEmpty(Mono.defer(() -> {
-                reasons.add(reason);
+                unresolvedProgrammeKey(core, reason, reasons, warnings);
                 return Mono.empty();
             }));
     }
 
-    private Mono<Void> persist(OfferDraft draft, Resolved resolved, Run run) {
+    private static void unresolvedProgrammeKey(boolean core, String reason, List<String> reasons, List<WarningCode> warnings) {
+        if (core) {
+            reasons.add(reason);
+        } else {
+            warnings.add(WarningCode.UNKNOWN_PROGRAMME_KEY);
+        }
+    }
+
+    private Mono<Void> persist(OfferDraft draft, Resolved resolved, List<WarningCode> adapterWarnings, Run run) {
         Instant verifiedAt = draft.lastVerifiedAt().atStartOfDay(ZoneOffset.UTC).toInstant();
         MerchantFacts merchant = new MerchantFacts(
             draft.merchantSlug(),
@@ -201,7 +239,7 @@ public class OfferImportService {
                     .defaultIfEmpty(Optional.empty())
                     .flatMap(branchId -> upsert(draft, merchantId, branchId.orElse(null), verifiedAt, run))
             )
-            .flatMap(offer -> replaceChildren(offer, draft, resolved, run));
+            .flatMap(offer -> replaceChildren(offer, draft, resolved, adapterWarnings, run));
     }
 
     /** A row without coordinates is merchant-wide: it has no branch, and no branch means it serves no radius. */
@@ -252,15 +290,24 @@ public class OfferImportService {
         offer.setOriginalPrice(draft.originalPriceSar());
         offer.setStatus(OfferStatus.ACTIVE);
         offer.setSourceTier(draft.sourceTier());
+        offer.setDatasetTier(draft.datasetTier() == null ? DatasetTier.BACKGROUND : draft.datasetTier());
         offer.setSourceUrl(draft.sourceUrl().toString());
         offer.setLastVerifiedAt(verifiedAt);
         offer.setConfidence(draft.confidence());
         offer.setDeepLink(draft.deepLink());
+        offer.setFlyerUrl(blankToNull(draft.flyerUrl()));
+        offer.setFlyerPages(draft.flyerPages());
         offer.setMerchantId(merchantId);
         offer.setBranchId(branchId);
     }
 
-    private Mono<Void> replaceChildren(Offer offer, OfferDraft draft, Resolved resolved, Run run) {
+    private Mono<Void> replaceChildren(
+        Offer offer,
+        OfferDraft draft,
+        Resolved resolved,
+        List<WarningCode> adapterWarnings,
+        Run run
+    ) {
         return db
             .sql("DELETE FROM offer_window WHERE offer_id = :id")
             .bind("id", offer.getId())
@@ -269,7 +316,7 @@ public class OfferImportService {
             .then(db.sql("DELETE FROM eligibility_rule WHERE offer_id = :id").bind("id", offer.getId()).fetch().rowsUpdated())
             .then(insertWindow(offer, draft))
             .then(insertEligibilityRule(offer, draft, resolved))
-            .then(Mono.<Void>fromRunnable(() -> run.warn(draft, resolved)));
+            .then(Mono.<Void>fromRunnable(() -> run.warn(draft, resolved, adapterWarnings)));
     }
 
     // `valid_from`/`valid_to` are `timestamp without time zone`, and Spring renders an `Instant` through the JVM
@@ -339,7 +386,17 @@ public class OfferImportService {
             .textEn(draft.eligibilityTextEn())
             .textAr(blankToNull(draft.eligibilityTextAr()));
         rule.setOfferId(offer.getId());
+        rule.setCardIssuer(joinPipeList(draft.cardIssuers()));
+        rule.setCardNetwork(joinPipeList(draft.cardNetworks()));
+        rule.setCardType(joinPipeList(draft.cardTypes()));
         return rule;
+    }
+
+    private static String joinPipeList(List<String> tokens) {
+        if (tokens == null || tokens.isEmpty()) {
+            return null;
+        }
+        return String.join("|", tokens);
     }
 
     /**
@@ -428,7 +485,7 @@ public class OfferImportService {
         return value == null || value.isBlank();
     }
 
-    record Resolved(List<Long> cardProductIds, Long programmeId, List<String> reasons) {}
+    record Resolved(List<Long> cardProductIds, Long programmeId, List<String> reasons, List<WarningCode> warnings) {}
 
     /** Mutable tally for one run; the pipeline is sequential, so no synchronisation is needed. */
     private static final class Run {
@@ -470,11 +527,18 @@ public class OfferImportService {
             rejections.add(new RowRejection(rowNumber, key, List.copyOf(reasons)));
         }
 
-        void warn(OfferDraft draft, Resolved resolved) {
+        void warn(OfferDraft draft, Resolved resolved, List<WarningCode> adapterWarnings) {
+            for (WarningCode code : adapterWarnings) {
+                warnings.merge(code, 1, Integer::sum);
+            }
+            for (WarningCode code : resolved.warnings()) {
+                warnings.merge(code, 1, Integer::sum);
+            }
             if (isBlank(draft.titleAr())) {
                 warnings.merge(WarningCode.MISSING_ARABIC, 1, Integer::sum);
             }
-            boolean keylessCard = draft.eligibilityKind() == EligibilityKind.CARD && resolved.cardProductIds().isEmpty();
+            boolean keylessCard =
+                draft.eligibilityKind() == EligibilityKind.CARD && (draft.cardKeys() == null || draft.cardKeys().isEmpty());
             if (keylessCard) {
                 warnings.merge(WarningCode.CARD_WITHOUT_CARD_KEYS, 1, Integer::sum);
             }

@@ -2,6 +2,7 @@ package com.okta.developer.mfg;
 
 import com.okta.developer.mfg.config.ApplicationProperties;
 import com.okta.developer.mfg.config.CRLFLogConverter;
+import com.okta.developer.mfg.config.PublicRateLimitProperties;
 import jakarta.annotation.PostConstruct;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -20,7 +21,7 @@ import tech.jhipster.config.DefaultProfileUtil;
 import tech.jhipster.config.JHipsterConstants;
 
 @SpringBootApplication()
-@EnableConfigurationProperties({ LiquibaseProperties.class, ApplicationProperties.class })
+@EnableConfigurationProperties({ LiquibaseProperties.class, ApplicationProperties.class, PublicRateLimitProperties.class })
 public class MfgApp {
 
     private static final Logger LOG = LoggerFactory.getLogger(MfgApp.class);

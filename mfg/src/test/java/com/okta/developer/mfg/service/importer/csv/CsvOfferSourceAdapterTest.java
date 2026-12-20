@@ -1,7 +1,9 @@
 package com.okta.developer.mfg.service.importer.csv;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
@@ -9,12 +11,16 @@ import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.OfferDraft;
 import com.okta.developer.mfg.service.importer.SeedPaths;
 import com.okta.developer.mfg.service.importer.SourceRow;
+import com.okta.developer.mfg.service.importer.WarningCode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,46 +29,130 @@ class CsvOfferSourceAdapterTest {
     @TempDir
     Path dir;
 
+    private static final List<String> COLUMNS = List.of(
+        "offer_key",
+        "source_tier",
+        "dataset_tier",
+        "source_url",
+        "last_verified_at",
+        "merchant_slug",
+        "merchant_name_en",
+        "merchant_name_ar",
+        "category",
+        "channel",
+        "title_en",
+        "title_ar",
+        "summary_en",
+        "summary_ar",
+        "condition",
+        "price_sar",
+        "original_price_sar",
+        "flyer_url",
+        "flyer_pages",
+        "city",
+        "address_en",
+        "address_ar",
+        "latitude",
+        "longitude",
+        "phone",
+        "website",
+        "app_url",
+        "deep_link",
+        "eligibility_kind",
+        "card_keys",
+        "card_issuers",
+        "card_networks",
+        "card_types",
+        "programme_key",
+        "eligibility_text_en",
+        "eligibility_text_ar",
+        "valid_from",
+        "valid_to",
+        "days_of_week",
+        "start_time",
+        "end_time",
+        "timezone",
+        "confidence",
+        "notes"
+    );
+
+    private static final String HEADER = String.join(",", COLUMNS) + "\n";
+
     private List<SourceRow> rowsOf(String content) throws Exception {
         Path file = dir.resolve("offers.csv");
         Files.writeString(file, HEADER + content, StandardCharsets.UTF_8);
         return new CsvOfferSourceAdapter(file).fetch().collectList().block();
     }
 
-    private static final String HEADER =
-        "offer_key,source_tier,source_url,last_verified_at,merchant_slug,merchant_name_en,merchant_name_ar," +
-        "category,channel,title_en,title_ar,summary_en,summary_ar,condition,price_sar,original_price_sar," +
-        "city,address_en,address_ar,latitude,longitude,phone,website,app_url,deep_link,eligibility_kind," +
-        "card_keys,programme_key,eligibility_text_en,eligibility_text_ar,valid_from,valid_to,days_of_week," +
-        "start_time,end_time,timezone,confidence,notes\n";
+    private static Row goodRow() {
+        return new Row()
+            .with("offer_key", "seed-a")
+            .with("source_tier", "SEED")
+            .with("source_url", "https://example.test/a")
+            .with("last_verified_at", "2026-12-13")
+            .with("merchant_slug", "merchant-a")
+            .with("merchant_name_en", "Merchant A")
+            .with("category", "DINING")
+            .with("channel", "BOTH")
+            .with("title_en", "25% off, all day")
+            .with("summary_en", "A summary")
+            .with("condition", "SERVICE")
+            .with("eligibility_kind", "CARD")
+            .with("eligibility_text_en", "Riyad Bank cards")
+            .with("valid_from", "2026-12-01")
+            .with("valid_to", "2027-12-01")
+            .with("start_time", "18:00")
+            .with("end_time", "23:00")
+            .with("timezone", "Asia/Riyadh")
+            .with("confidence", "HIGH")
+            .with("notes", "note");
+    }
 
-    private static final String GOOD_ROW =
-        "seed-a,SEED,https://example.test/a,2026-12-13,merchant-a,Merchant A,,DINING,BOTH," +
-        "\"25% off, all day\",,A summary,,SERVICE,,,,,,,,,,,," +
-        "CARD,,,Riyad Bank cards,,2026-12-01,2027-12-01,,\"18:00\",\"23:00\",Asia/Riyadh,HIGH,note\n";
+    private static final class Row {
+
+        private final Map<String, String> cells = new LinkedHashMap<>();
+
+        Row with(String column, String value) {
+            cells.put(column, value);
+            return this;
+        }
+
+        String toCsv() {
+            List<String> out = new ArrayList<>(COLUMNS.size());
+            for (String column : COLUMNS) {
+                String value = cells.getOrDefault(column, "");
+                if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
+                    value = "\"" + value.replace("\"", "\"\"") + "\"";
+                }
+                out.add(value);
+            }
+            return String.join(",", out) + "\n";
+        }
+    }
 
     @Test
-    void reads_the_shipped_file_into_55_valid_and_one_rejected_row() {
+    void reads_the_shipped_file_into_63_valid_and_one_rejected_row() {
         List<SourceRow> rows = new CsvOfferSourceAdapter(SeedPaths.DIR.resolve("offers.csv")).fetch().collectList().block();
-        assertThat(rows).hasSize(56);
-        assertThat(
-            rows
-                .stream()
-                .filter(r -> r instanceof SourceRow.Valid)
-                .count()
-        ).isEqualTo(55);
+        assertThat(rows).hasSize(64);
+        assertThat(rows.stream().filter(r -> r instanceof SourceRow.Valid).count()).isEqualTo(63);
         SourceRow.Rejected rejected = (SourceRow.Rejected) rows
             .stream()
             .filter(r -> r instanceof SourceRow.Rejected)
             .findFirst()
             .orElseThrow();
         assertThat(rejected.offerKey()).isEqualTo("entertainer-ksa-princes-coffee-1");
-        assertThat(rejected.reasons()).containsExactly("city required when latitude/longitude are present");
+        assertThat(rejected.reasons()).containsExactly("MISSING_CITY: city required when latitude/longitude are present");
+
+        List<SourceRow.Valid> valid = rows.stream().filter(r -> r instanceof SourceRow.Valid).map(r -> (SourceRow.Valid) r).toList();
+        // Curated 2026-12-18 seed: 15 CORE rows (Riyadh/Khobar) and 48 BACKGROUND calibration rows.
+        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.CORE).count()).isEqualTo(15);
+        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.BACKGROUND).count()).isEqualTo(48);
+        assertThat(valid.stream().filter(row -> row.warnings().contains(WarningCode.NON_SPECIFIC_SOURCE_URL)).count()).isGreaterThan(0);
     }
 
     @Test
     void maps_typed_fields_including_a_quoted_comma_and_a_pipe_list() throws Exception {
-        OfferDraft draft = (OfferDraft) ((SourceRow.Valid) rowsOf(GOOD_ROW).getFirst()).draft();
+        OfferDraft draft = (OfferDraft) ((SourceRow.Valid) rowsOf(goodRow().toCsv()).getFirst()).draft();
         assertThat(draft.titleEn()).isEqualTo("25% off, all day");
         assertThat(draft.sourceTier()).isEqualTo(SourceTier.SEED);
         assertThat(draft.category()).isEqualTo(OfferCategory.DINING);
@@ -74,33 +164,78 @@ class CsvOfferSourceAdapterTest {
     }
 
     @Test
+    void an_empty_dataset_tier_defaults_to_background() throws Exception {
+        SourceRow.Valid valid = (SourceRow.Valid) rowsOf(goodRow().toCsv()).getFirst();
+        assertThat(valid.draft().datasetTier()).isEqualTo(DatasetTier.BACKGROUND);
+        assertThat(valid.warnings()).isEmpty();
+    }
+
+    @Test
+    void parses_a_core_dataset_tier() throws Exception {
+        SourceRow row = (SourceRow.Valid) rowsOf(goodRow().with("dataset_tier", "CORE").toCsv()).getFirst();
+        assertThat(((SourceRow.Valid) row).draft().datasetTier()).isEqualTo(DatasetTier.CORE);
+    }
+
+    @Test
+    void rejects_an_unknown_dataset_tier() throws Exception {
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(goodRow().with("dataset_tier", "GOLD").toCsv()).getFirst();
+        assertThat(rejected.reasons()).containsExactly("unknown dataset_tier 'GOLD'");
+    }
+
+    @Test
     void splits_card_keys_and_days_on_the_pipe() throws Exception {
-        String row = GOOD_ROW.replace("CARD,,,Riyad Bank cards,", "CARD,sab-cashback-visa|sab-noon-visa,,Riyad Bank cards,").replace(
-            "2027-12-01,,",
-            "2027-12-01,MON|WED,"
-        );
+        String row = goodRow()
+            .with("card_keys", "sab-cashback-visa|sab-noon-visa")
+            .with("days_of_week", "MON|WED")
+            .toCsv();
         OfferDraft draft = (OfferDraft) ((SourceRow.Valid) rowsOf(row).getFirst()).draft();
         assertThat(draft.cardKeys()).containsExactly("sab-cashback-visa", "sab-noon-visa");
         assertThat(draft.daysOfWeek()).containsExactly("MON", "WED");
     }
 
     @Test
+    void splits_all_three_card_scope_pipe_lists_with_trim_and_preserves_order() throws Exception {
+        String row = goodRow()
+            .with("card_issuers", " Saudi National Bank | Al Rajhi Bank | ")
+            .with("card_networks", "Mada | Mastercard")
+            .with("card_types", "credit|debit")
+            .toCsv();
+        OfferDraft draft = (OfferDraft) ((SourceRow.Valid) rowsOf(row).getFirst()).draft();
+        assertThat(draft.cardIssuers()).containsExactly("Saudi National Bank", "Al Rajhi Bank");
+        assertThat(draft.cardNetworks()).containsExactly("Mada", "Mastercard");
+        assertThat(draft.cardTypes()).containsExactly("credit", "debit");
+    }
+
+    @Test
+    void parses_flyer_fields_and_rejects_a_non_integer_page_count() throws Exception {
+        String valid = goodRow()
+            .with("flyer_url", "https://bank.example/flyers/coffee.pdf")
+            .with("flyer_pages", "12")
+            .toCsv();
+        OfferDraft draft = (OfferDraft) ((SourceRow.Valid) rowsOf(valid).getFirst()).draft();
+        assertThat(draft.flyerUrl()).isEqualTo("https://bank.example/flyers/coffee.pdf");
+        assertThat(draft.flyerPages()).isEqualTo(12);
+
+        String invalid = goodRow().with("flyer_pages", "twelve").toCsv();
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(invalid).getFirst();
+        assertThat(rejected.reasons()).containsExactly("'twelve' is not a valid integer");
+    }
+
+    @Test
     void rejects_a_row_with_no_source_url() throws Exception {
-        String row = GOOD_ROW.replace("https://example.test/a", "");
-        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(row).getFirst();
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(goodRow().with("source_url", "").toCsv()).getFirst();
         assertThat(rejected.reasons()).containsExactly("source_url is required");
     }
 
     @Test
     void rejects_a_row_with_no_last_verified_at() throws Exception {
-        String row = GOOD_ROW.replace(",2026-12-13,merchant-a", ",,merchant-a");
-        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(row).getFirst();
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(goodRow().with("last_verified_at", "").toCsv()).getFirst();
         assertThat(rejected.reasons()).containsExactly("last_verified_at is required");
     }
 
     @Test
     void rejects_a_programme_row_with_no_programme_key() throws Exception {
-        String row = GOOD_ROW.replace("CARD,,,Riyad Bank cards", "PROGRAMME,,,Membership");
+        String row = goodRow().with("eligibility_kind", "PROGRAMME").with("eligibility_text_en", "Membership").with("programme_key", "").toCsv();
         SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(row).getFirst();
         assertThat(rejected.reasons()).containsExactly("programme_key required when eligibility_kind = PROGRAMME");
     }
@@ -110,8 +245,7 @@ class CsvOfferSourceAdapterTest {
     // imports an ACTIVE offer with no title in either language.
     @Test
     void rejects_a_row_with_no_merchant_slug() throws Exception {
-        String row = GOOD_ROW.replace("2026-12-13,merchant-a,Merchant A", "2026-12-13,,Merchant A");
-        List<SourceRow> rows = rowsOf(row);
+        List<SourceRow> rows = rowsOf(goodRow().with("merchant_slug", "").toCsv());
         assertThat(rows).singleElement().isInstanceOf(SourceRow.Rejected.class);
         SourceRow.Rejected rejected = (SourceRow.Rejected) rows.getFirst();
         assertThat(rejected.offerKey()).isEqualTo("seed-a");
@@ -120,8 +254,7 @@ class CsvOfferSourceAdapterTest {
 
     @Test
     void rejects_a_row_with_no_merchant_name_en() throws Exception {
-        String row = GOOD_ROW.replace("merchant-a,Merchant A,,DINING", "merchant-a,,,DINING");
-        List<SourceRow> rows = rowsOf(row);
+        List<SourceRow> rows = rowsOf(goodRow().with("merchant_name_en", "").toCsv());
         assertThat(rows).singleElement().isInstanceOf(SourceRow.Rejected.class);
         SourceRow.Rejected rejected = (SourceRow.Rejected) rows.getFirst();
         assertThat(rejected.reasons()).containsExactly("merchant_name_en is required");
@@ -129,8 +262,7 @@ class CsvOfferSourceAdapterTest {
 
     @Test
     void rejects_a_row_with_no_title_en() throws Exception {
-        String row = GOOD_ROW.replace("BOTH,\"25% off, all day\",", "BOTH,,");
-        List<SourceRow> rows = rowsOf(row);
+        List<SourceRow> rows = rowsOf(goodRow().with("title_en", "").toCsv());
         assertThat(rows).singleElement().isInstanceOf(SourceRow.Rejected.class);
         SourceRow.Rejected rejected = (SourceRow.Rejected) rows.getFirst();
         assertThat(rejected.reasons()).containsExactly("title_en is required");
@@ -138,21 +270,96 @@ class CsvOfferSourceAdapterTest {
 
     @Test
     void rejects_an_unknown_day_token() throws Exception {
-        String row = GOOD_ROW.replace("2027-12-01,,", "2027-12-01,MON|FUNDAY,");
-        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(row).getFirst();
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(goodRow().with("days_of_week", "MON|FUNDAY").toCsv()).getFirst();
         assertThat(rejected.reasons()).containsExactly("days_of_week token 'FUNDAY' is not MON..SUN");
     }
 
     @Test
     void rejects_coordinates_without_a_city_and_coordinates_without_a_pair() throws Exception {
-        String noCity = GOOD_ROW.replace("SERVICE,,,,,,,,,,,,CARD", "SERVICE,,,,,,21.227739,40.421364,,,,,CARD");
+        String noCity = goodRow()
+            .with("latitude", "21.227739")
+            .with("longitude", "40.421364")
+            .with("city", "")
+            .toCsv();
         assertThat(((SourceRow.Rejected) rowsOf(noCity).getFirst()).reasons()).containsExactly(
-            "city required when latitude/longitude are present"
+            "MISSING_CITY: city required when latitude/longitude are present"
         );
 
-        String loneLatitude = GOOD_ROW.replace("SERVICE,,,,,,,,,,,,CARD", "SERVICE,,,,,,21.227739,,,,,,CARD");
+        String loneLatitude = goodRow().with("latitude", "21.227739").with("longitude", "").toCsv();
         assertThat(((SourceRow.Rejected) rowsOf(loneLatitude).getFirst()).reasons()).containsExactly(
             "latitude and longitude must both be present or both be empty"
         );
+    }
+
+    @Test
+    void core_row_with_an_index_source_url_is_rejected_but_background_imports_with_a_warning() throws Exception {
+        String core = goodRow().with("dataset_tier", "CORE").with("source_url", "https://bank.example/offers/").toCsv();
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(core).getFirst();
+        assertThat(rejected.reasons()).containsExactly("NON_SPECIFIC_SOURCE_URL: source_url must be a specific offer page");
+
+        String background = goodRow().with("dataset_tier", "BACKGROUND").with("source_url", "https://bank.example/offers/").toCsv();
+        SourceRow.Valid valid = (SourceRow.Valid) rowsOf(background).getFirst();
+        assertThat(valid.warnings()).containsExactly(WarningCode.NON_SPECIFIC_SOURCE_URL);
+    }
+
+    @Test
+    void core_row_without_a_discount_price_or_flyer_is_rejected_but_background_imports_with_a_warning() throws Exception {
+        String core = goodRow().with("dataset_tier", "CORE").with("title_en", "Regular menu prices").with("summary_en", "See cafe for details").toCsv();
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(core).getFirst();
+        assertThat(rejected.reasons()).containsExactly("NO_OFFER_CONTENT: CORE row needs a stated discount, price or flyer");
+
+        String background = goodRow()
+            .with("dataset_tier", "BACKGROUND")
+            .with("title_en", "Regular menu prices")
+            .with("summary_en", "See cafe for details")
+            .toCsv();
+        SourceRow.Valid valid = (SourceRow.Valid) rowsOf(background).getFirst();
+        assertThat(valid.warnings()).containsExactly(WarningCode.NO_OFFER_CONTENT);
+    }
+
+    @Test
+    void rejects_a_44_column_header_that_drops_a_required_contract_column() throws Exception {
+        List<String> withoutTier = COLUMNS.stream().filter(column -> !column.equals("dataset_tier")).toList();
+        Path file = dir.resolve("offers.csv");
+        Files.writeString(file, String.join(",", withoutTier) + "\n", StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> new CsvOfferSourceAdapter(file).fetch().collectList().block())
+            .isInstanceOf(OfferCsvFormatException.class)
+            .hasMessageContaining("dataset_tier");
+
+        List<String> withoutFlyerPages = COLUMNS.stream().filter(column -> !column.equals("flyer_pages")).toList();
+        Files.writeString(file, String.join(",", withoutFlyerPages) + "\n", StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> new CsvOfferSourceAdapter(file).fetch().collectList().block())
+            .isInstanceOf(OfferCsvFormatException.class)
+            .hasMessageContaining("flyer_pages");
+    }
+
+    @Test
+    void core_row_with_a_stated_price_or_flyer_has_offer_content() throws Exception {
+        String priced = goodRow().with("dataset_tier", "CORE").with("title_en", "Breakfast platter").with("summary_en", "See cafe").with("price_sar", "15").toCsv();
+        assertThat(rowsOf(priced).getFirst()).isInstanceOf(SourceRow.Valid.class);
+
+        String flyered = goodRow()
+            .with("dataset_tier", "CORE")
+            .with("title_en", "Breakfast platter")
+            .with("summary_en", "See cafe")
+            .with("flyer_url", "https://bank.example/flyers/breakfast.pdf")
+            .toCsv();
+        assertThat(rowsOf(flyered).getFirst()).isInstanceOf(SourceRow.Valid.class);
+    }
+
+    @Test
+    void core_row_with_bogo_or_half_price_wording_has_offer_content() throws Exception {
+        List<String> statements = List.of(
+            "BUY 1 GET 1 FREE — Main Menu Item",
+            "Buy one get one free on large pizza",
+            "BOGO dessert",
+            "Half-price breakfast",
+            "خصم على القائمة",
+            "خصومات على القائمة"
+        );
+        for (String statement : statements) {
+            String row = goodRow().with("dataset_tier", "CORE").with("title_en", statement).with("summary_en", "Terms apply").toCsv();
+            assertThat(rowsOf(row).getFirst()).as("statement '%s'", statement).isInstanceOf(SourceRow.Valid.class);
+        }
     }
 }

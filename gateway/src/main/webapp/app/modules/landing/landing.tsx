@@ -286,6 +286,7 @@ export function Landing() {
           onEditingChange={setWidgetEditing}
           canEdit={isAdmin}
           onCoverChange={handleCoverChange}
+          authorities={account?.authorities}
         />
       </section>
     </AppShell>

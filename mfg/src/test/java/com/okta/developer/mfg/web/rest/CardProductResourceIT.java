@@ -10,6 +10,7 @@ import static org.springframework.security.test.web.reactive.server.SecurityMock
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.CardProduct;
 import com.okta.developer.mfg.repository.CardProductRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.CardProductDTO;
 import com.okta.developer.mfg.service.mapper.CardProductMapper;
 import java.util.Random;
@@ -30,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class CardProductResourceIT {
 
     private static final String DEFAULT_ISSUER = "AAAAAAAAAA";

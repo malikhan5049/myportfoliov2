@@ -10,6 +10,14 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-12-mfg-design.md` (Plan 2 row; D7, D16, G7), plus `docs/superpowers/specs/2026-12-13-mfg-seed-contract.md` and the dataset in `docs/superpowers/specs/2026-12-13-mfg-seed/`.
 
+## Post-implementation amendments (2026-12-15)
+
+- Task 1's decision-recording edits already landed in the design doc and seed contract; do not re-run Task 1.
+- D2-5/D2-6 are folded into the seed contract; design adds D22 (scoped card eligibility: issuer/network/type + exact product), the seed contract adds `dataset_tier` (CORE/BACKGROUND), the Riyadh + Khobar demo core, and the explicit `MISSING_CITY` rejection rule for coordinate rows without city.
+- D2-4's 29-branch/12-of-55 counts are a historical snapshot of the 56-row dataset, not demo-core requirements; demo focus is now Riyadh + Khobar, and the current registry has 0 Khobar branches, so Khobar branch curation is still required.
+- D7 "nothing deleted" is clarified: no hard-delete of Offer/Merchant/Branch; OfferWindow/EligibilityRule children are atomically replaced per offer during upsert.
+- The functional PostGIS `ST_DWithin` Testcontainers test is owned by Plan 3a.
+
 ## Settled decisions
 
 The owner approved these four on 2026-12-14. Task 1 writes them into the design doc; every later task implements them.
@@ -109,7 +117,7 @@ Shipped data and docs:
 
 ---
 
-### Task 1: Record the decisions and supersede D7
+### Task 1: Record the decisions and supersede D7 [Done — retained for history; do not re-run]
 
 **Files:**
 

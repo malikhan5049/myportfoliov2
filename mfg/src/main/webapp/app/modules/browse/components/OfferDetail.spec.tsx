@@ -1,0 +1,424 @@
+import React from 'react';
+import { existsSync, readFileSync } from 'fs';
+import path from 'path';
+import { configureStore } from '@reduxjs/toolkit';
+import axios from 'axios';
+import { Provider } from 'react-redux';
+import { TranslatorContext, translate } from 'react-jhipster';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import localeReducer, { updateLocale } from 'app/shared/reducers/locale';
+
+import arBrowse from '../../../../i18n/ar-ly/mfgBrowse.json';
+import enBrowse from '../../../../i18n/en/mfgBrowse.json';
+import type { OfferDetail as OfferDetailModel } from '../api/types';
+import browseReducer from '../store/browse-slice';
+import OfferDetail from './OfferDetail';
+
+const makeDetail = (overrides: Partial<OfferDetailModel> = {}): OfferDetailModel => ({
+  id: 42,
+  offerKey: 'offer-42',
+  titleEn: 'Coffee deal',
+  titleAr: 'عرض القهوة',
+  summaryEn: 'Save 25% on coffee',
+  summaryAr: 'وفر 25% على القهوة',
+  category: 'DINING',
+  channel: 'IN_STORE',
+  condition: 'NEW',
+  price: 25,
+  originalPrice: 40,
+  currency: 'SAR',
+  flyerUrl: 'https://example.test/flyer.pdf',
+  flyerPages: 3,
+  sourceUrl: 'https://example.test/offer-42',
+  lastVerifiedAt: new Date().toISOString(),
+  deepLink: 'myapp://offers/42',
+  merchantId: 1,
+  merchantSlug: 'cafe',
+  merchantNameEn: 'Cafe',
+  merchantNameAr: 'مقهى',
+  merchantWebsite: 'https://cafe.example.test',
+  merchantPhone: '+966500000000',
+  merchantAppUrl: 'https://app.example.test/cafe',
+  branchId: 5,
+  branchCity: 'RIYADH',
+  branchAddressEn: '123 Main St',
+  branchAddressAr: 'شارع الرئيسي',
+  branchHours: '09:00-23:00',
+  branchLatitude: 24.7136,
+  branchLongitude: 46.6753,
+  eligibility: [
+    {
+      id: 1,
+      kind: 'CARD',
+      cardProductNameEn: 'Platinum Card',
+      cardIssuer: 'Al Rajhi Bank',
+      cardNetwork: 'Visa',
+      cardType: 'CREDIT',
+      textEn: 'Valid with any Al Rajhi Visa credit card',
+      textAr: 'صالح مع أي بطاقة ائتمانية من الراجحي فيزا',
+    },
+    {
+      id: 2,
+      kind: 'PROGRAMME',
+      programmeName: 'Loyalty Club',
+      textEn: 'Join Loyalty Club',
+      textAr: 'انضم إلى نادي الولاء',
+    },
+    { id: 3, kind: 'NONE' },
+  ],
+  windows: [
+    {
+      id: 1,
+      validFrom: '2026-01-01T00:00:00Z',
+      validTo: '2026-12-31T00:00:00Z',
+      daysOfWeek: 'MON,TUE',
+      startTime: '09:00',
+      endTime: '12:00',
+      timezone: 'Asia/Riyadh',
+    },
+    { id: 2, validFrom: '2026-06-01T00:00:00Z', validTo: null },
+  ],
+  ...overrides,
+});
+
+const byCy = (cy: string): HTMLElement => {
+  const element = document.querySelector(`[data-cy="${cy}"]`);
+  if (!element) {
+    throw new Error(`Missing element with data-cy="${cy}"`);
+  }
+  return element as HTMLElement;
+};
+
+const renderDetail = (offerId: number, locale = 'en') => {
+  const store = configureStore({ reducer: { browse: browseReducer, locale: localeReducer } });
+  if (locale !== 'en') {
+    store.dispatch(updateLocale(locale));
+  }
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[`/browse/offers/${offerId}`]}>
+        <Routes>
+          <Route path="/browse">
+            <Route path="offers/:id" element={<OfferDetail offerId={offerId} />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </Provider>,
+  );
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  TranslatorContext.registerTranslations('en', enBrowse);
+  TranslatorContext.registerTranslations('ar-ly', arBrowse);
+  TranslatorContext.setLocale('en');
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+  TranslatorContext.setLocale('en');
+});
+
+describe('OfferDetail', () => {
+  it('renders_all_detail_fields_for_a_branch_offer', async () => {
+    const detail = makeDetail();
+    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/public/offers/42');
+    expect(byCy('offer-detail')).toBeTruthy();
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+    expect(screen.getByText('Save 25% on coffee')).toBeTruthy();
+
+    // branch + address + hours
+    expect(byCy('branch-info').textContent).toContain('123 Main St');
+    expect(byCy('branch-info').textContent).toContain('09:00-23:00');
+    expect(byCy('branch-info').textContent).toContain(translate('mfgBrowse.city.riyadh'));
+
+    // OSM map link
+    const mapLink = byCy('offer-map-link') as HTMLAnchorElement;
+    expect(mapLink.getAttribute('href')).toBe('https://www.openstreetmap.org/?mlat=24.7136&mlon=46.6753#map=16/24.7136/46.6753');
+    expect(mapLink.getAttribute('target')).toBe('_blank');
+    expect(mapLink.getAttribute('rel')).toContain('noopener');
+
+    // website + phone + app + deep link
+    const website = byCy('offer-website-link') as HTMLAnchorElement;
+    expect(website.getAttribute('href')).toBe('https://cafe.example.test');
+    expect(website.getAttribute('target')).toBe('_blank');
+    expect(website.getAttribute('rel')).toContain('noopener');
+
+    const phone = byCy('offer-phone-link') as HTMLAnchorElement;
+    expect(phone.getAttribute('href')).toBe('tel:+966500000000');
+
+    const appLink = byCy('offer-app-link') as HTMLAnchorElement;
+    expect(appLink.getAttribute('href')).toBe('https://app.example.test/cafe');
+    expect(appLink.getAttribute('target')).toBe('_blank');
+    expect(appLink.getAttribute('rel')).toContain('noopener');
+
+    const deepLink = byCy('offer-deep-link') as HTMLAnchorElement;
+    expect(deepLink.getAttribute('href')).toBe('myapp://offers/42');
+
+    // eligibility rule text and D22 scope fields spelled out
+    const rootText = byCy('offer-detail').textContent ?? '';
+    expect(rootText).toContain('Valid with any Al Rajhi Visa credit card');
+    expect(rootText).toContain(translate('mfgBrowse.detail.eligibilityFields.issuer', { issuer: 'Al Rajhi Bank' }));
+    expect(rootText).toContain(translate('mfgBrowse.detail.eligibilityFields.network', { network: 'Visa' }));
+    expect(rootText).toContain(translate('mfgBrowse.detail.eligibilityFields.cardType', { cardType: 'CREDIT' }));
+    expect(rootText).toContain(translate('mfgBrowse.detail.eligibilityFields.cardProduct', { cardProduct: 'Platinum Card' }));
+    expect(rootText).toContain(translate('mfgBrowse.detail.eligibilityFields.programme', { programme: 'Loyalty Club' }));
+    expect(rootText).toContain('Join Loyalty Club');
+    expect(rootText).toContain(translate('mfgBrowse.offer.unlock.none'));
+
+    // windows incl. unbounded
+    const windowsText = byCy('offer-windows').textContent ?? '';
+    expect(windowsText).toContain(translate('mfgBrowse.offer.validFrom', { date: '2026-01-01' }));
+    expect(windowsText).toContain(translate('mfgBrowse.offer.validTo', { date: '2026-12-31' }));
+    expect(windowsText).toContain(translate('mfgBrowse.detail.windowDays', { days: 'MON,TUE' }));
+    expect(windowsText).toContain(translate('mfgBrowse.detail.windowTime', { start: '09:00', end: '12:00' }));
+    expect(windowsText).toContain(translate('mfgBrowse.offer.unbounded'));
+
+    // verified
+    expect(byCy('offer-verified').textContent).toBe(translate('mfgBrowse.detail.verifiedToday'));
+
+    // source + flyer + pages
+    const source = byCy('offer-source-link') as HTMLAnchorElement;
+    expect(source.getAttribute('href')).toBe('https://example.test/offer-42');
+    expect(source.getAttribute('target')).toBe('_blank');
+    expect(source.getAttribute('rel')).toContain('noopener');
+
+    const flyer = byCy('offer-flyer-link') as HTMLAnchorElement;
+    expect(flyer.getAttribute('href')).toBe('https://example.test/flyer.pdf');
+    expect(flyer.getAttribute('target')).toBe('_blank');
+    expect(flyer.getAttribute('rel')).toContain('noopener');
+    expect(byCy('offer-flyer-pages').textContent).toBe(translate('mfgBrowse.detail.pagesCount', { pages: 3 }));
+
+    // condition + price
+    expect(rootText).toContain(translate('mfgBrowse.offer.condition.NEW'));
+    const priceValue = translate('mfgBrowse.offer.priceValue', { amount: 25, currency: 'SAR' });
+    expect(rootText).toContain(translate('mfgBrowse.offer.price', { price: priceValue }));
+
+    // back link
+    expect(byCy('offer-back-link').getAttribute('href')).toBe('/browse');
+  });
+
+  it('shows_not_found_state_on_404', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(
+      Object.assign(new Error('Request failed with status code 404'), { response: { status: 404 } }),
+    );
+
+    renderDetail(404);
+
+    await waitFor(() => expect(byCy('offer-not-found')).toBeTruthy());
+    expect(byCy('offer-not-found').textContent).toContain(translate('mfgBrowse.detail.notFound'));
+    expect(byCy('offer-detail')).toBeTruthy();
+    expect(document.querySelector('[data-cy="offer-error"]')).toBeNull();
+  });
+
+  it('uses_http_status_for_not_found_even_when_message_has_no_404_text', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(Object.assign(new Error('gone'), { response: { status: 404 } }));
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-not-found')).toBeTruthy());
+    expect(document.querySelector('[data-cy="offer-error"]')).toBeNull();
+  });
+
+  it('does_not_classify_an_error_as_not_found_from_message_text_alone', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(new Error('upstream error 404 in body'));
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-error')).toBeTruthy());
+    expect(document.querySelector('[data-cy="offer-not-found"]')).toBeNull();
+  });
+
+  it('renders_not_found_for_an_invalid_offer_id_without_requesting', () => {
+    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+
+    renderDetail(Number.NaN);
+
+    expect(byCy('offer-not-found').textContent).toContain(translate('mfgBrowse.detail.notFound'));
+    expect(document.querySelector('[data-cy="offer-loading"]')).toBeNull();
+    expect(getSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows_loading_state_with_aria_live', () => {
+    vi.spyOn(axios, 'get').mockImplementation(() => new Promise(() => undefined) as never);
+
+    renderDetail(42);
+
+    const loading = byCy('offer-loading');
+    expect(loading.textContent).toContain(translate('mfgBrowse.detail.loading'));
+    expect(loading.getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('shows_error_state_when_request_fails', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(new Error('network down'));
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-error')).toBeTruthy());
+    const error = byCy('offer-error');
+    expect(error.textContent).toContain(translate('mfgBrowse.detail.loadError'));
+    expect(error.getAttribute('role')).toBe('alert');
+  });
+
+  it('renders_online_offer_without_branch_cleanly', async () => {
+    const detail = makeDetail({
+      channel: 'ONLINE',
+      branchId: null,
+      branchCity: null,
+      branchAddressEn: null,
+      branchAddressAr: null,
+      branchHours: null,
+      branchLatitude: null,
+      branchLongitude: null,
+    });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(document.querySelector('[data-cy="branch-info"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-map-link"]')).toBeNull();
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+  });
+
+  it('ar_ly_missing_arabic_title_shows_english_title_with_d17_badge_and_never_empty', async () => {
+    const detail = makeDetail({ titleEn: 'Coffee deal', titleAr: null, summaryAr: 'وفر 25% على القهوة', merchantNameAr: 'مقهى' });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42, 'ar-ly');
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    const title = byCy('offer-title');
+    expect(title.textContent).toBe('Coffee deal');
+    expect((title.textContent ?? '').trim().length).toBeGreaterThan(0);
+
+    const badges = document.querySelectorAll('[data-cy="english-only-badge"]');
+    expect(badges.length).toBeGreaterThan(0);
+    expect(badges[0].textContent).toContain(translate('mfgBrowse.englishOnly'));
+  });
+
+  it('ar_ly_whitespace_arabic_title_falls_back_to_english_with_badge', async () => {
+    const detail = makeDetail({ titleEn: 'Coffee deal', titleAr: '   ', summaryAr: 'وفر 25% على القهوة', merchantNameAr: 'مقهى' });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42, 'ar-ly');
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+    expect(document.querySelectorAll('[data-cy="english-only-badge"]').length).toBeGreaterThan(0);
+  });
+
+  it('ar_ly_arabic_title_shows_arabic_without_badge', async () => {
+    const detail = makeDetail();
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42, 'ar-ly');
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(byCy('offer-title').textContent).toBe('عرض القهوة');
+    expect(document.querySelector('[data-cy="english-only-badge"]')).toBeNull();
+  });
+
+  it('renders_pipe_list_scope_fields_as_translated_or_alternatives_without_raw_pipes', async () => {
+    const detail = makeDetail({
+      eligibility: [
+        {
+          id: 1,
+          kind: 'CARD',
+          cardIssuer: 'Al Rajhi Bank|SNB',
+          cardNetwork: 'Mastercard|Visa',
+          cardType: 'CREDIT|DEBIT',
+          cardProductNameEn: 'Platinum|Gold',
+          textEn: 'Eligible card required',
+          textAr: 'بطاقة مؤهلة مطلوبة',
+        },
+      ],
+    });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42);
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+
+    const eligibilityText = byCy('offer-eligibility').textContent ?? '';
+    const or = translate('mfgBrowse.detail.eligibilityOr');
+    expect(or.trim().length).toBeGreaterThan(0);
+    expect(eligibilityText).toContain(`Mastercard${or}Visa`);
+    expect(eligibilityText).toContain(`Al Rajhi Bank${or}SNB`);
+    expect(eligibilityText).toContain(`CREDIT${or}DEBIT`);
+    expect(eligibilityText).toContain(`Platinum${or}Gold`);
+    expect(eligibilityText).not.toContain('|');
+    expect(byCy('offer-detail').textContent ?? '').not.toContain('|');
+  });
+
+  it('never_claims_full_bilingual_support', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+
+    const { container } = renderDetail(42);
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+
+    expect(container.textContent ?? '').not.toMatch(/bilingual/i);
+    expect(JSON.stringify(enBrowse)).not.toMatch(/bilingual/i);
+    expect(JSON.stringify(arBrowse)).not.toMatch(/bilingual/i);
+  });
+
+  it('all_visible_chrome_comes_from_i18n_in_ar_ly', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+
+    renderDetail(42, 'ar-ly');
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+
+    const text = byCy('offer-detail').textContent ?? '';
+    expect(text).toContain(translate('mfgBrowse.detail.address'));
+    expect(text).toContain(translate('mfgBrowse.detail.hours'));
+    expect(text).toContain(translate('mfgBrowse.detail.map'));
+    expect(text).toContain(translate('mfgBrowse.detail.website'));
+    expect(text).toContain(translate('mfgBrowse.detail.phone'));
+    expect(text).toContain(translate('mfgBrowse.detail.app'));
+    expect(text).toContain(translate('mfgBrowse.detail.deepLink'));
+    expect(text).toContain(translate('mfgBrowse.detail.eligibility'));
+    expect(text).toContain(translate('mfgBrowse.detail.windows'));
+    expect(text).toContain(translate('mfgBrowse.detail.source'));
+    expect(text).toContain(translate('mfgBrowse.detail.flyer'));
+    expect(text).toContain(translate('mfgBrowse.detail.back'));
+
+    expect(text).not.toContain('Address');
+    expect(text).not.toContain('Website');
+    expect(text).not.toContain('Phone');
+    expect(text).not.toContain('Eligibility');
+    expect(text).not.toContain('Validity windows');
+    expect(text).not.toContain('Source');
+    expect(text).not.toContain('Flyer');
+  });
+
+  it('contains_no_hardcoded_english_chrome_literals_in_source', () => {
+    const candidateBases = [
+      'src/main/webapp/app/modules/browse/components',
+      'app/modules/browse/components',
+      'mfg/src/main/webapp/app/modules/browse/components',
+    ];
+    const readComponentSource = (name: string): string => {
+      for (const base of candidateBases) {
+        const candidate = path.resolve(process.cwd(), base, name);
+        if (existsSync(candidate)) {
+          return readFileSync(candidate, 'utf8');
+        }
+      }
+      throw new Error(`Could not locate ${name} from ${process.cwd()}`);
+    };
+    const detailSource = readComponentSource('OfferDetail.tsx');
+    const ruleSource = readComponentSource('EligibilityRuleLine.tsx');
+    const forbidden =
+      /['"](Address|Website|Phone|Eligibility|Validity windows|Offer not found|Could not load this offer|Back|Source|Flyer|Loading)/;
+    expect(detailSource).not.toMatch(forbidden);
+    expect(ruleSource).not.toMatch(forbidden);
+  });
+});

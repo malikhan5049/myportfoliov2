@@ -31,23 +31,23 @@
 - **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 2 open, 0 materialized
 
-### permit-mfe-build-assets-and-401-xhr-paths
-
-- **Statement:** Permit the microfrontend build-asset paths the federation manifest actually serves, and answer XHR paths with 401 instead of an IdP redirect.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `gateway/AGENTS.md`
-- **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#163085` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#da271c` (open)
-- **Meta:** first_seen 2026-12-09 · implementation_ref — · notes new from the expired-session redirect fix; Vite emits remote chunks under `/services/<svc>/assets/**` and only `/api/**` mapped to 401, so expired chunk and API fetches followed the IdP redirect; target proposed, not implemented · links: 2 open, 0 materialized
-
 ### run-the-whole-integration-suite
 
 - **Statement:** Run the whole backend integration suite, not only the classes a change touched, before calling a task or branch done.
+- **Count:** 2 / threshold 2
+- **Status:** ready
+- **Target:** `AGENTS.md` (repo root) — Commands, reconciled with the Task loop rule
+- **Sources:** 2026-12-14 · Plan 12 · mfg-offer-pipeline · Went well · `#939322` (open) · 2026-12-14 · Plan 12 · mfg-offer-pipeline · Continue · `#a05d0d` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Went well · `#bc81c0` (open)
+- **Meta:** first_seen 2026-12-14 · implementation_ref — · notes new from the mfg offer pipeline: the full-suite run surfaced 78 failures every targeted class run had missed, because the reused shared Testcontainer leaked reference data into the generated suites' fixed-slug fixtures; target proposed for the Commands section, where it must be reconciled with the existing "targeted tests and linters for the changed areas" wording; two further sightings from the same entry (naive-UTC timestamp contract, review beyond the plan's review focus) were left unrecorded because the fifth active slot is the last free one; matched at the 2026-12-20 feat-mfg-consumer-core analysis, where the branch-end whole-suite runs surfaced a pre-existing gateway test-order leak that targeted class runs missed; ready 2026-12-20 · feat/mfg-consumer-core; queued 2026-12-20 · feat/mfg-consumer-core · links: 3 open, 0 materialized
+
+### update-seeded-row-preserve-lists-with-each-seed
+
+- **Statement:** When a new seeded service or entity is added, update every test cleanup allowlist that preserves seeded rows, or derive the preserved keys from the seed source.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
-- **Target:** `AGENTS.md` (repo root) — Commands, reconciled with the Task loop rule
-- **Sources:** 2026-12-14 · Plan 12 · mfg-offer-pipeline · Went well · `#939322` (open) · 2026-12-14 · Plan 12 · mfg-offer-pipeline · Continue · `#a05d0d` (open)
-- **Meta:** first_seen 2026-12-14 · implementation_ref — · notes new from the mfg offer pipeline: the full-suite run surfaced 78 failures every targeted class run had missed, because the reused shared Testcontainer leaked reference data into the generated suites' fixed-slug fixtures; target proposed for the Commands section, where it must be reconciled with the existing "targeted tests and linters for the changed areas" wording; two further sightings from the same entry (naive-UTC timestamp contract, review beyond the plan's review focus) were left unrecorded because the fifth active slot is the last free one · links: 2 open, 0 materialized
+- **Target:** `gateway/AGENTS.md` — Liquibase gotchas
+- **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
 
 ## Materialized lessons
 
@@ -141,6 +141,30 @@
 - **Sources:** 2026-12-14 · Plan 12 · mfg-offer-pipeline · Stop · `#b0fedd` (materialized)
 - **Meta:** first_seen 2026-12-14 · implementation_ref `AGENTS.md` § Conventions — "If a generated-entity test fails validation, fix the test data — never the test architecture." · notes mapped to that existing rule; the branch's edits to a generated `*ResourceIT` were reverted and the fix moved into our own test classes, so no new implementation is needed · links: 0 open, 1 materialized
 
+## 2026-12-20 · Plan 13 · feat-mfg-consumer-core
+
+<!-- scanned: #226542 -->
+
+**Headline:** Delivered the anonymous MFG consumer core and role-aware landing — public browse/detail/catalogue APIs behind a token-bucket rate limit, CORE seed and dataset-tier schema, browse and detail microfrontends with Arabic fallback, and role-filtered gateway card links — verified by 523 mfg and 126 gateway backend tests plus 1,549 frontend tests across six workspaces.
+
+**Went well:**
+
+- Locking generated entity endpoints to ROLE_ADMIN with a derived access-control matrix test and one enumerated public GET allowlist.
+- Curating the Riyadh and Khobar CORE seed with a derived contract test and a real ST_DWithin/GiST proof instead of frozen assertions.
+- Filtering gateway app card menu links by authority metadata while deriving admin landing shortcuts from generated entities/menu.tsx.
+- Running the whole per-app backend suites at branch end surfaced a pre-existing gateway test-order leak: AppCardResourceIT cleanup deleted the seeded mfg card because its preserved-key list omitted mfg.
+
+**Continue:**
+
+- Derive seeded-key allowlists and contract assertions from the seed or changelog source rather than hand-maintained copies.
+- When a branch-end suite fails in an untouched app, diff the failing files against main to prove pre-existing status before deciding the fix.
+- Exercise the ar-ly fallback with an explicit English-title plus D17 badge test so missing Arabic never renders an empty title.
+
+**Stop:**
+
+- Adding a seeded service card without updating every test cleanup list that preserves seeded rows; the stale AppCardResourceIT list broke a later integration test.
+- Reporting a delegated test run from its summary alone without checking the saved output when the gate times out on a long workspace command.
+
 ## 2026-12-14 · Plan 12 · mfg-offer-pipeline
 
 <!-- scanned: #777e22 -->
@@ -188,21 +212,3 @@
 - Chain node -e one-liners inside double-quoted PowerShell: the shell expands $1 and $2, and a JSON repair silently corrupted the file.
 - Treat a JDL languages list as proof the non-native bundle was generated: enableTranslation defaults to false.
 
-## 2026-12-12 · Ad-hoc · generated-entity-contract-guards
-
-<!-- scanned: #8fa6ab -->
-
-**Headline:** Wrote the generated-entity contract guard convention into `AGENTS.md` after recon showed all four remotes already test hand-written landing links against the generated entity menu, and closed the deferred lesson's four sources.
-
-**Went well:**
-
-- Checking what the repo already did before writing the rule, and finding the guard existed in all four remotes, so the change stayed documentation-only.
-
-**Continue:**
-
-- Keeping the rule beside the generated-entity-test convention it extends instead of opening a new section.
-- Compare a hand-written contract to the generated source it mirrors (`entities/menu.tsx`, `entities/routes.tsx`) instead of a frozen copy of the generator's output.
-
-**Stop:**
-
-- Leaving a cross-cutting convention unwritten while the practice ships in one app — the payments derive pattern had no repo rule, so the earlier zero-entity guard broke on the first generated entity.

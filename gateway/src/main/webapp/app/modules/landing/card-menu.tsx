@@ -43,8 +43,19 @@ export const parseMenuLinks = (menuLinks?: string | null): CardMenuLink[] => {
   }, []);
 };
 
+/**
+ * Keeps the links that carry no authority gate plus the ones whose required authorities intersect the
+ * user's. An ungated link is visible to everyone; an empty/missing `authorities` list hides gated links.
+ */
+export const filterLinksForAuthorities = <T extends { authorities?: string[] }>(links: T[], authorities?: string[]): T[] => {
+  const held = authorities ?? [];
+  return links.filter(link => !link.authorities?.length || link.authorities.some(authority => held.includes(authority)));
+};
+
 export interface CardMenuProps {
   card: IAppCard;
+  /** Current user's authorities, used to filter internal federation links. External links are not filtered. */
+  authorities?: string[];
 }
 
 /**
@@ -59,7 +70,7 @@ export interface CardMenuProps {
  * and Tab-away dismissal plus ArrowUp/ArrowDown roving focus over `.dropdown-item` elements, so no
  * hand-rolled `role="menu"` ships without the matching keyboard contract.
  */
-export function CardMenu({ card }: CardMenuProps) {
+export function CardMenu({ card, authorities }: CardMenuProps) {
   const [open, setOpen] = useState(false);
   const [remoteLinks, setRemoteLinks] = useState<LandingMenuLink[]>([]);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -96,8 +107,9 @@ export function CardMenu({ card }: CardMenuProps) {
   }, [isInternal, serviceKey]);
 
   const internalLinks = isInternal && serviceKey ? remoteLinks : [];
+  const visibleInternalLinks = useMemo(() => filterLinksForAuthorities(internalLinks, authorities), [internalLinks, authorities]);
   const externalLinks = useMemo(() => (isInternal ? [] : parseMenuLinks(card.menuLinks)), [isInternal, card.menuLinks]);
-  const linkCount = internalLinks.length + externalLinks.length;
+  const linkCount = visibleInternalLinks.length + externalLinks.length;
 
   const menuLabel = translate('landing.card.menuLinks');
 
@@ -170,7 +182,7 @@ export function CardMenu({ card }: CardMenuProps) {
           </p>
         ) : (
           <>
-            {internalLinks.map(link => (
+            {visibleInternalLinks.map(link => (
               <Dropdown.Item
                 key={link.id}
                 className="card-menu-link"

@@ -10,6 +10,11 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-12-mfg-design.md` (D1, D2, D3, D14)
 
+## Post-implementation amendments (2026-12-15)
+
+- The PostGIS availability placeholder test (`PostgisAvailabilityTest`) is still a placeholder; its replacement with a real PostGIS `ST_DWithin` Testcontainers test (validating result set and GiST index use via EXPLAIN) is now explicitly owned by **Plan 3a**.
+- Other 2026-12-15 amendments (anonymous identity/merge, admin-only enforcement, card eligibility scoping D22, demo core, split of consumer core into Plan 3a/3b) live in `2026-12-12-mfg-design.md` and `2026-12-13-mfg-seed-contract.md`.
+
 ## Global Constraints
 
 - Backend port **8085**, webapp dev port **9005** — the next free pair after `payments` (8084/9004).

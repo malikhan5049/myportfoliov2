@@ -1,0 +1,7124 @@
+{
+  "version": 1,
+  "fetchedAt": "2026-12-16T19:39:11.301Z",
+  "measured": true,
+  "offline": false,
+  "catalogPath": "V:\\Dev\\Projects\\myportfoliov2.worktrees\\feat\\mfg-consumer-core\\.opencode\\router-profiles\\catalog-20261216-193831.json",
+  "catalogSha256": "796066ea0142e9499f85320cf5c7b41605599281a9e93ca3c20813b02de06575",
+  "overlaySha256": null,
+  "sources": [
+    {
+      "name": "lmarena",
+      "status": "ok",
+      "configs": {
+        "webdev": {
+          "status": "ok",
+          "publishDate": "2026-12-15"
+        }
+      },
+      "fetchedAt": "2026-12-16T19:38:44.449Z"
+    },
+    {
+      "name": "livebench",
+      "status": "ok",
+      "releaseDate": "20261106",
+      "fetchedAt": "2026-12-16T19:38:44.449Z",
+      "items": 48
+    },
+    {
+      "name": "benchlm",
+      "status": "ok",
+      "fetchedAt": "2026-12-16T19:38:45.568Z",
+      "items": 195,
+      "attribution": "Data from BenchLM.ai"
+    },
+    {
+      "name": "swebench-multilingual",
+      "status": "error",
+      "fetchedAt": "2026-12-16T19:38:49.093Z",
+      "items": 0
+    },
+    {
+      "name": "agent-overlay",
+      "status": "skipped",
+      "items": 0
+    },
+    {
+      "name": "bundled",
+      "status": "ok",
+      "items": 40
+    }
+  ],
+  "inputs": {
+    "lmarena": {
+      "status": "ok",
+      "fetchedAt": "2026-12-16T19:38:44.449Z",
+      "configs": {
+        "webdev": {
+          "status": "ok",
+          "publishDate": "2026-12-15",
+          "items": [
+            {
+              "modelName": "GPT-6.3 Astra (Max)",
+              "organization": "openai",
+              "rating": 1948.9930092413672,
+              "rank": 1,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 5.5 (Max)",
+              "organization": "anthropic",
+              "rating": 1817.5561685956013,
+              "rank": 2,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Fable 5.2 (xHigh)",
+              "organization": "anthropic",
+              "rating": 1816.6788961463783,
+              "rank": 3,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-6.2 Astra (Max)",
+              "organization": "openai",
+              "rating": 1776.3140426800921,
+              "rank": 4,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Sonnet 5.5 (xHigh)",
+              "organization": "anthropic",
+              "rating": 1770.942693507868,
+              "rank": 5,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-6 Astra (Max)",
+              "organization": "openai",
+              "rating": 1765.6767550768045,
+              "rank": 6,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 4 Carbon (High)",
+              "organization": "google",
+              "rating": 1758.3599595018327,
+              "rank": 7,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 4 Neon (xHigh)",
+              "organization": "google",
+              "rating": 1758.3505307175342,
+              "rank": 8,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-6.2 Sol (Max)",
+              "organization": "openai",
+              "rating": 1755.1152960648121,
+              "rank": 9,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-6.1 Sol (Max)",
+              "organization": "openai",
+              "rating": 1749.913675118345,
+              "rank": 10,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Fable 5.1 (Max)",
+              "organization": "anthropic",
+              "rating": 1743.0036049912374,
+              "rank": 11,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen4-Max (xHigh)",
+              "organization": "alibaba",
+              "rating": 1739.1787118319521,
+              "rank": 12,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MAI-Code-2.1",
+              "organization": "microsoft-ai",
+              "rating": 1737.4377221752213,
+              "rank": 13,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiniMax-M4",
+              "organization": "minimax",
+              "rating": 1731.6049438389607,
+              "rank": 14,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Wonder Full (Max)",
+              "organization": "meta",
+              "rating": 1721.7474660830744,
+              "rank": 15,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Sonnet 5.5 (High)",
+              "organization": "anthropic",
+              "rating": 1710.9319699793825,
+              "rank": 16,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V4.1-Flash-20261214 (Max)",
+              "organization": "deepseek",
+              "rating": 1709.6192795804363,
+              "rank": 17,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 4 Hydrogen (xHigh)",
+              "organization": "google",
+              "rating": 1700.5374789237903,
+              "rank": 18,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-6.1 Terra (Max)",
+              "organization": "openai",
+              "rating": 1692.4253344083068,
+              "rank": 19,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 5 (Max)",
+              "organization": "anthropic",
+              "rating": 1691.9843924771494,
+              "rank": 20,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GLM-5.4 (Max)",
+              "organization": "zai",
+              "rating": 1690.6610126274422,
+              "rank": 21,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 4 Argon (High)",
+              "organization": "google",
+              "rating": 1683.569805227348,
+              "rank": 22,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Kimi K3.1 Pro (Max)",
+              "organization": "moonshot",
+              "rating": 1683.2896390483181,
+              "rank": 23,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-6 Sol (Max)",
+              "organization": "openai",
+              "rating": 1673.336709885533,
+              "rank": 24,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.8-Max",
+              "organization": "alibaba",
+              "rating": 1670.9026661398018,
+              "rank": 25,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.8-Max (0902)",
+              "organization": "alibaba",
+              "rating": 1668.0334617735425,
+              "rank": 26,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Kimi K3 (Max)",
+              "organization": "moonshot",
+              "rating": 1660.1381677244947,
+              "rank": 27,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 5 (High)",
+              "organization": "anthropic",
+              "rating": 1656.5089226091638,
+              "rank": 28,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V4.1-Flash-20261017 (Max)",
+              "organization": "deepseek",
+              "rating": 1656.2348435254182,
+              "rank": 29,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Hy4",
+              "organization": "tencent",
+              "rating": 1651.7204230865902,
+              "rank": 30,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Spark 1.3 (Max)",
+              "organization": "meta",
+              "rating": 1651.474892405947,
+              "rank": 31,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Ember 1.1 (Max)",
+              "organization": "meta",
+              "rating": 1645.260399252933,
+              "rank": 32,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Wonder (Max)",
+              "organization": "meta",
+              "rating": 1642.1558689981246,
+              "rank": 33,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Grok 4.7 (xHigh)",
+              "organization": "xai",
+              "rating": 1640.7517931638552,
+              "rank": 34,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Inkling 2 Small",
+              "organization": "thinky",
+              "rating": 1639.1324502513553,
+              "rank": 35,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiMo-V2.6-Flash",
+              "organization": "xiaomi",
+              "rating": 1635.1420497789793,
+              "rank": 36,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Hy4 preview",
+              "organization": "tencent",
+              "rating": 1631.531742283012,
+              "rank": 37,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.8-Flash-Next",
+              "organization": "alibaba",
+              "rating": 1626.3318612478868,
+              "rank": 38,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiMo-V2.6-Pro",
+              "organization": "xiaomi",
+              "rating": 1626.0415546163774,
+              "rank": 39,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Fable 5 (High)",
+              "organization": "anthropic",
+              "rating": 1625.2522399323007,
+              "rank": 40,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GLM-5.3 (Max)",
+              "organization": "zai",
+              "rating": 1621.690993561731,
+              "rank": 41,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Grok 4.6 (High)",
+              "organization": "xai",
+              "rating": 1618.4980415584241,
+              "rank": 42,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Spark 1.3 (xHigh)",
+              "organization": "meta",
+              "rating": 1618.132929068459,
+              "rank": 43,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Ernie 5.5 Flash Preview",
+              "organization": "baidu",
+              "rating": 1617.0098463452016,
+              "rank": 44,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.6 Sol (xHigh, Codex Harness)",
+              "organization": "openai",
+              "rating": 1615.6563795617408,
+              "rank": 45,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GLM-5.3-Flash",
+              "organization": "zai",
+              "rating": 1612.6622031420393,
+              "rank": 46,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Ergo",
+              "organization": "amazon",
+              "rating": 1612.5468579918468,
+              "rank": 47,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GLM-5.2 (Max)",
+              "organization": "zai",
+              "rating": 1607.9402791781638,
+              "rank": 48,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "U2 Flash",
+              "organization": "unisound",
+              "rating": 1605.7821876196879,
+              "rank": 49,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Haiku 5.5 (High)",
+              "organization": "anthropic",
+              "rating": 1594.822420519598,
+              "rank": 50,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.8-27B",
+              "organization": "alibaba",
+              "rating": 1590.507321942739,
+              "rank": 51,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3.7 Flash (High)",
+              "organization": "google",
+              "rating": 1589.392169434925,
+              "rank": 52,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3.8 Flash (High)",
+              "organization": "google",
+              "rating": 1584.494436740908,
+              "rank": 53,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V4-Flash (High)",
+              "organization": "deepseek",
+              "rating": 1582.4335293155482,
+              "rank": 54,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V4-Pro (High, 20260813)",
+              "organization": "deepseek",
+              "rating": 1581.7772286614186,
+              "rank": 55,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiniMax-M3.1-Flash",
+              "organization": "minimax",
+              "rating": 1581.6868507838267,
+              "rank": 56,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Ember (Max)",
+              "organization": "meta",
+              "rating": 1581.5075310017621,
+              "rank": 57,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-6 Luna (Max)",
+              "organization": "openai",
+              "rating": 1579.8510397053883,
+              "rank": 58,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Step 5 Preview (High)",
+              "organization": "stepfun",
+              "rating": 1578.844613354989,
+              "rank": 59,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Hy4 Flash",
+              "organization": "tencent",
+              "rating": 1577.639248244493,
+              "rank": 60,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Mistral Large 4",
+              "organization": "mistral",
+              "rating": 1571.5540419113863,
+              "rank": 61,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen4-35B-A3B",
+              "organization": "alibaba",
+              "rating": 1564.7600394954102,
+              "rank": 62,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Inkling 2 Mini",
+              "organization": "thinky",
+              "rating": 1559.8484752872305,
+              "rank": 63,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 4.7 (High)",
+              "organization": "anthropic",
+              "rating": 1557.5567988627772,
+              "rank": 64,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 4.8 (High)",
+              "organization": "anthropic",
+              "rating": 1555.9124171006729,
+              "rank": 65,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 4.7",
+              "organization": "anthropic",
+              "rating": 1555.6675308147242,
+              "rank": 66,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Grok 4.5",
+              "organization": "xai",
+              "rating": 1552.9449133698145,
+              "rank": 67,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 4.6 (High)",
+              "organization": "anthropic",
+              "rating": 1546.329031219118,
+              "rank": 68,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Spark 1.1",
+              "organization": "meta",
+              "rating": 1541.1206857447619,
+              "rank": 69,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Sonnet 5 (High)",
+              "organization": "anthropic",
+              "rating": 1540.3685819198988,
+              "rank": 70,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3.6 Flash (High)",
+              "organization": "google",
+              "rating": 1537.749257756491,
+              "rank": 71,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 4.8",
+              "organization": "anthropic",
+              "rating": 1536.779423059283,
+              "rank": 72,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 4.6",
+              "organization": "anthropic",
+              "rating": 1536.6559223001198,
+              "rank": 73,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Spark 1.2 (xHigh)",
+              "organization": "meta",
+              "rating": 1533.7527536679079,
+              "rank": 74,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Spark Open (Max)",
+              "organization": "meta",
+              "rating": 1523.7619159494302,
+              "rank": 75,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Sonnet 4.6",
+              "organization": "anthropic",
+              "rating": 1522.074060696551,
+              "rank": 76,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.6 Terra (xHigh, Codex Harness)",
+              "organization": "openai",
+              "rating": 1520.6028284315917,
+              "rank": 77,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.6 Luna (xHigh, Codex Harness)",
+              "organization": "openai",
+              "rating": 1519.6451435808192,
+              "rank": 78,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Seed2.1 Pro Preview",
+              "organization": "bytedance",
+              "rating": 1517.454630036354,
+              "rank": 79,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.7-Max (20260517)",
+              "organization": "alibaba",
+              "rating": 1515.9547234140407,
+              "rank": 80,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.5 (xHigh, Codex Harness)",
+              "organization": "openai",
+              "rating": 1512.3442838078379,
+              "rank": 81,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Kimi K2.6",
+              "organization": "moonshot",
+              "rating": 1509.006161824015,
+              "rank": 82,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GLM-5.1",
+              "organization": "zai",
+              "rating": 1508.546970687291,
+              "rank": 83,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Hy3",
+              "organization": "tencent",
+              "rating": 1506.846968366368,
+              "rank": 84,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3.5 Flash (High)",
+              "organization": "google",
+              "rating": 1499.9584958441374,
+              "rank": 85,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 4.5 (High, 32K, 20251101)",
+              "organization": "anthropic",
+              "rating": 1493.6548277641843,
+              "rank": 86,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3.5 Flash (Medium)",
+              "organization": "google",
+              "rating": 1490.6224711416007,
+              "rank": 87,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.5 (High, Codex Harness)",
+              "organization": "openai",
+              "rating": 1487.652431294427,
+              "rank": 88,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Spark-X2.6",
+              "organization": "synlan",
+              "rating": 1487.1474132032297,
+              "rank": 89,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiniMax-M3",
+              "organization": "minimax",
+              "rating": 1484.3756169202836,
+              "rank": 90,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.6-Max-Preview",
+              "organization": "alibaba",
+              "rating": 1481.62043079949,
+              "rank": 91,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiMo-V2.5-Pro",
+              "organization": "xiaomi",
+              "rating": 1479.580350856134,
+              "rank": 92,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Kimi K2.7 Code",
+              "organization": "moonshot",
+              "rating": 1474.472127963402,
+              "rank": 93,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 4.5 (20251101)",
+              "organization": "anthropic",
+              "rating": 1469.0694406284254,
+              "rank": 94,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V4-Pro Preview (High)",
+              "organization": "deepseek",
+              "rating": 1463.805376992905,
+              "rank": 95,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.6-Plus",
+              "organization": "alibaba",
+              "rating": 1462.3343748402833,
+              "rank": 96,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.4 (High, Codex Harness)",
+              "organization": "openai",
+              "rating": 1461.616885216856,
+              "rank": 97,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.5 (Codex Harness)",
+              "organization": "openai",
+              "rating": 1455.9377162363858,
+              "rank": 98,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V4-Pro",
+              "organization": "deepseek",
+              "rating": 1448.761590527382,
+              "rank": 99,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3.1 Pro Preview",
+              "organization": "google",
+              "rating": 1446.7658841037905,
+              "rank": 100,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.4 (Medium, Codex Harness)",
+              "organization": "openai",
+              "rating": 1442.0015026593608,
+              "rank": 101,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3 Pro",
+              "organization": "google",
+              "rating": 1441.385392106643,
+              "rank": 102,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3 Flash",
+              "organization": "google",
+              "rating": 1440.4716947081786,
+              "rank": 103,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiMo-V2.5",
+              "organization": "xiaomi",
+              "rating": 1438.4020092739247,
+              "rank": 104,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Beam 1.0 501B A23B",
+              "organization": "reflection",
+              "rating": 1437.9285881772985,
+              "rank": 105,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Kimi K2.5 (Thinking)",
+              "organization": "moonshot",
+              "rating": 1436.3475623038303,
+              "rank": 106,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GLM-4.7",
+              "organization": "zai",
+              "rating": 1435.7085507650008,
+              "rank": 107,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GLM-5",
+              "organization": "zai",
+              "rating": 1435.2345204303394,
+              "rank": 108,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3.5 Flash-Lite",
+              "organization": "google",
+              "rating": 1434.7331149610507,
+              "rank": 109,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiMo-V2-Pro",
+              "organization": "xiaomi",
+              "rating": 1434.6947039897382,
+              "rank": 110,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V4-Flash Preview (High)",
+              "organization": "deepseek",
+              "rating": 1431.052369578482,
+              "rank": 111,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.2",
+              "organization": "openai",
+              "rating": 1419.2019638145634,
+              "rank": 112,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5 (Medium)",
+              "organization": "openai",
+              "rating": 1417.6254803588915,
+              "rank": 113,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Inkling",
+              "organization": "thinky",
+              "rating": 1414.3073093813548,
+              "rank": 114,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Inkling-Small",
+              "organization": "thinky",
+              "rating": 1407.5227542475043,
+              "rank": 115,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.3-Codex (Codex Harness)",
+              "organization": "openai",
+              "rating": 1371.2385059813062,
+              "rank": 131,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Kimi K2.5 (Instant)",
+              "organization": "moonshot",
+              "rating": 1405.3517434027806,
+              "rank": 117,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)",
+              "organization": "nvidia",
+              "rating": 1404.1629474218478,
+              "rank": 118,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.5-397B-A17B",
+              "organization": "alibaba",
+              "rating": 1400.2889710123343,
+              "rank": 119,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.4",
+              "organization": "openai",
+              "rating": 1398.9420302462704,
+              "rank": 120,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiniMax-M2.7",
+              "organization": "minimax",
+              "rating": 1398.3782598173811,
+              "rank": 121,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.4 mini (High)",
+              "organization": "openai",
+              "rating": 1398.1431571595758,
+              "rank": 122,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.1 (Medium)",
+              "organization": "openai",
+              "rating": 1397.3888563938112,
+              "rank": 123,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Sonnet 4.5 (High, 32K, 20250929)",
+              "organization": "anthropic",
+              "rating": 1393.7502387560019,
+              "rank": 124,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Opus 4.1 (20250805)",
+              "organization": "anthropic",
+              "rating": 1390.9257015481176,
+              "rank": 125,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiniMax-M2.5",
+              "organization": "minimax",
+              "rating": 1386.0092663031212,
+              "rank": 126,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Sonnet 4.5 (20250929)",
+              "organization": "anthropic",
+              "rating": 1384.8047224547731,
+              "rank": 127,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3 Flash (Minimal)",
+              "organization": "google",
+              "rating": 1384.793157878162,
+              "rank": 128,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiniMax-M2.1 Preview",
+              "organization": "minimax",
+              "rating": 1384.184283301191,
+              "rank": 129,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Grok 4.20 Beta (Reasoning, 0309)",
+              "organization": "xai",
+              "rating": 1376.6537613681332,
+              "rank": 130,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemma 4 31B",
+              "organization": "google",
+              "rating": 1371.1325875097189,
+              "rank": 132,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Solar Pro 4",
+              "organization": "upstage",
+              "rating": 1369.4038714814626,
+              "rank": 133,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V3.2 (Thinking)",
+              "organization": "deepseek",
+              "rating": 1362.6028916542512,
+              "rank": 134,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.5-122B-A10B",
+              "organization": "alibaba",
+              "rating": 1360.372754687577,
+              "rank": 135,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Hy3 preview",
+              "organization": "tencent",
+              "rating": 1359.4530597563,
+              "rank": 136,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemma 4 26B A4B",
+              "organization": "google",
+              "rating": 1357.9770722161736,
+              "rank": 137,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.5-27B",
+              "organization": "alibaba",
+              "rating": 1357.6701000900173,
+              "rank": 138,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Grok 4.3",
+              "organization": "xai",
+              "rating": 1357.578983471768,
+              "rank": 139,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Muse Glimmer",
+              "organization": "meta",
+              "rating": 1352.6941560487437,
+              "rank": 140,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Laguna M.1",
+              "organization": "poolside",
+              "rating": 1350.6379150177647,
+              "rank": 141,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.1",
+              "organization": "openai",
+              "rating": 1342.4817526412503,
+              "rank": 142,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GLM-4.6",
+              "organization": "zai",
+              "rating": 1342.000786399275,
+              "rank": 143,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.2-Codex",
+              "organization": "openai",
+              "rating": 1339.368617374684,
+              "rank": 144,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.1-Codex",
+              "organization": "openai",
+              "rating": 1338.4776474997075,
+              "rank": 145,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiMo-V2-Flash (Non-Thinking)",
+              "organization": "xiaomi",
+              "rating": 1331.7991115608843,
+              "rank": 146,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Claude Haiku 4.5 (20251001)",
+              "organization": "anthropic",
+              "rating": 1330.2367194585297,
+              "rank": 147,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V3.2",
+              "organization": "deepseek",
+              "rating": 1325.6271091257906,
+              "rank": 148,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Kimi K2 Thinking Turbo",
+              "organization": "moonshot",
+              "rating": 1321.9054425155628,
+              "rank": 149,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Laguna XS.2",
+              "organization": "poolside",
+              "rating": 1303.1473615599753,
+              "rank": 150,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiniMax-M2",
+              "organization": "minimax",
+              "rating": 1299.0712729427685,
+              "rank": 151,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "MiMo-V2-Flash (Thinking)",
+              "organization": "xiaomi",
+              "rating": 1290.9715334924822,
+              "rank": 152,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3-Coder-480B-A35B-Instruct",
+              "organization": "alibaba",
+              "rating": 1274.6836793791767,
+              "rank": 153,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "DeepSeek-V3.2-Exp",
+              "organization": "deepseek",
+              "rating": 1271.83039363753,
+              "rank": 154,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Mistral Medium 3.5",
+              "organization": "mistral",
+              "rating": 1263.080403520233,
+              "rank": 155,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "KAT-Coder-Pro V1",
+              "organization": "kwaikat",
+              "rating": 1256.961122599874,
+              "rank": 156,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 3.1 Flash-Lite Preview",
+              "organization": "google",
+              "rating": 1256.0926143545348,
+              "rank": 157,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.5-35B-A3B",
+              "organization": "alibaba",
+              "rating": 1253.228996861823,
+              "rank": 158,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "GPT-5.1-Codex-Mini",
+              "organization": "openai",
+              "rating": 1243.9706722140513,
+              "rank": 159,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Qwen3.5-Flash",
+              "organization": "alibaba",
+              "rating": 1242.6231030399144,
+              "rank": 160,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Grok 4.1 Fast (Reasoning)",
+              "organization": "xai",
+              "rating": 1241.6796434922767,
+              "rank": 161,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Trinity Large Thinking",
+              "organization": "arcee-ai",
+              "rating": 1237.7185878834416,
+              "rank": 162,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Mistral Large 3",
+              "organization": "mistral",
+              "rating": 1233.8998776376038,
+              "rank": 163,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Gemini 2.5 Pro",
+              "organization": "google",
+              "rating": 1226.9817267453468,
+              "rank": 164,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Grok 4.1 (Thinking)",
+              "organization": "xai",
+              "rating": 1216.0982646564032,
+              "rank": 165,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Devstral 2",
+              "organization": "mistral",
+              "rating": 1195.5798957464674,
+              "rank": 166,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Granite 4.1 8B",
+              "organization": "ibm",
+              "rating": 1193.3046928926713,
+              "rank": 167,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Mercury 2",
+              "organization": "inception-ai",
+              "rating": 1169.9540442514044,
+              "rank": 168,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Grok Code Fast 1",
+              "organization": "xai",
+              "rating": 1165.9645902679285,
+              "rank": 169,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Grok 4 Fast (Reasoning)",
+              "organization": "xai",
+              "rating": 1158.9566756848965,
+              "rank": 170,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            },
+            {
+              "modelName": "Devstral Medium (2507)",
+              "organization": "mistral",
+              "rating": 1072.092959199256,
+              "rank": 171,
+              "category": "overall",
+              "publishDate": "2026-12-15"
+            }
+          ]
+        }
+      }
+    },
+    "livebench": {
+      "status": "ok",
+      "fetchedAt": "2026-12-16T19:38:44.449Z",
+      "releaseDate": "20261106",
+      "items": [
+        {
+          "slug": "claude-fable-5-1",
+          "longAgentic": 74.2,
+          "reasoning": 91.7,
+          "coding": 89.7,
+          "browser": 89.8,
+          "dataAnalysis": 80.3,
+          "research": 88.5,
+          "design": 81.6
+        },
+        {
+          "slug": "claude-fable-5-2",
+          "longAgentic": 82.9,
+          "reasoning": 88.8,
+          "coding": 79.2,
+          "browser": 86.9,
+          "dataAnalysis": 81.5,
+          "research": 94.5,
+          "design": 85.1
+        },
+        {
+          "slug": "claude-haiku-5-5",
+          "longAgentic": 47.9,
+          "reasoning": 82.4,
+          "coding": 77.6,
+          "browser": 69.5,
+          "dataAnalysis": 53.1,
+          "research": 84.3,
+          "design": 79.3
+        },
+        {
+          "slug": "claude-opus-5-5",
+          "longAgentic": 72.8,
+          "reasoning": 92.2,
+          "coding": 87.1,
+          "browser": 88.4,
+          "dataAnalysis": 80.3,
+          "research": 88.9,
+          "design": 83.3
+        },
+        {
+          "slug": "claude-sonnet-5-5",
+          "longAgentic": 62.5,
+          "reasoning": 91.6,
+          "coding": 77.2,
+          "browser": 89.3,
+          "dataAnalysis": 59.5,
+          "research": 88,
+          "design": 81.3
+        },
+        {
+          "slug": "deepseek-v4-1-flash-1017",
+          "longAgentic": 38.8,
+          "reasoning": 89.1,
+          "coding": 80.4,
+          "browser": 67.2,
+          "dataAnalysis": 79.5,
+          "research": 78.6,
+          "design": 79.8
+        },
+        {
+          "slug": "deepseek-v4-1-flash-1214",
+          "longAgentic": 45.8,
+          "reasoning": 91.1,
+          "coding": 81.1,
+          "browser": 70.8,
+          "dataAnalysis": 79.4,
+          "research": 82.4,
+          "design": 77.4
+        },
+        {
+          "slug": "ergo-1-0",
+          "longAgentic": 43.9,
+          "reasoning": 87.7,
+          "coding": 84.4,
+          "browser": 0,
+          "dataAnalysis": 79.1,
+          "research": 81.7,
+          "design": 70.2
+        },
+        {
+          "slug": "gemini-3-8-flash",
+          "longAgentic": 16.5,
+          "reasoning": 89.3,
+          "coding": 73.3,
+          "browser": 45.1,
+          "dataAnalysis": 54,
+          "research": 79.4,
+          "design": 69.7
+        },
+        {
+          "slug": "gemini-4-argon",
+          "longAgentic": 58.5,
+          "reasoning": 95.1,
+          "coding": 85.7,
+          "browser": 82.8,
+          "dataAnalysis": 85.2,
+          "research": 86.8,
+          "design": 69.2
+        },
+        {
+          "slug": "gemini-4-carbon",
+          "longAgentic": 71.8,
+          "reasoning": 90.6,
+          "coding": 91,
+          "browser": 80,
+          "dataAnalysis": 86.5,
+          "research": 92.5,
+          "design": 80.2
+        },
+        {
+          "slug": "gemini-4-hydrogen",
+          "longAgentic": 61.8,
+          "reasoning": 88.6,
+          "coding": 78.5,
+          "browser": 77.1,
+          "dataAnalysis": 83.2,
+          "research": 86.8,
+          "design": 77.3
+        },
+        {
+          "slug": "gemini-4-neon",
+          "longAgentic": 82.6,
+          "reasoning": 89.6,
+          "coding": 89.7,
+          "browser": 95.6,
+          "dataAnalysis": 85.3,
+          "research": 94.5,
+          "design": 81.5
+        },
+        {
+          "slug": "gemma-4-31b",
+          "longAgentic": 8.5,
+          "reasoning": 68.3,
+          "coding": 20.3,
+          "browser": 0,
+          "dataAnalysis": 53.3,
+          "research": 38.1,
+          "design": 56.5
+        },
+        {
+          "slug": "glm-5-3-flash",
+          "longAgentic": 20.7,
+          "reasoning": 77.6,
+          "coding": 70.9,
+          "browser": 59.8,
+          "dataAnalysis": 76.4,
+          "research": 73.9,
+          "design": 73.7
+        },
+        {
+          "slug": "glm-5-4",
+          "longAgentic": 41.3,
+          "reasoning": 85.2,
+          "coding": 74.5,
+          "browser": 64.5,
+          "dataAnalysis": 72.2,
+          "research": 86,
+          "design": 74.2
+        },
+        {
+          "slug": "gpt-5-6-terra",
+          "longAgentic": 25.9,
+          "reasoning": 90.6,
+          "coding": 84.2,
+          "browser": 70.3,
+          "dataAnalysis": 79.3,
+          "research": 79.7,
+          "design": 70.9
+        },
+        {
+          "slug": "gpt-6-astra",
+          "longAgentic": 74.7,
+          "reasoning": 92.7,
+          "coding": 87.5,
+          "browser": 91.3,
+          "dataAnalysis": 83,
+          "research": 90.6,
+          "design": 80
+        },
+        {
+          "slug": "gpt-6-luna",
+          "longAgentic": 24.7,
+          "reasoning": 81.8,
+          "coding": 70.8,
+          "browser": 70.3,
+          "dataAnalysis": 73.4,
+          "research": 48.5,
+          "design": 76.1
+        },
+        {
+          "slug": "gpt-6-1-sol",
+          "longAgentic": 64.7,
+          "reasoning": 92.6,
+          "coding": 82.1,
+          "browser": 93.3,
+          "dataAnalysis": 82.7,
+          "research": 90,
+          "design": 79.6
+        },
+        {
+          "slug": "gpt-6-1-terra",
+          "longAgentic": 55.3,
+          "reasoning": 88.7,
+          "coding": 89.2,
+          "browser": 93.1,
+          "dataAnalysis": 82.3,
+          "research": 79.1,
+          "design": 79.7
+        },
+        {
+          "slug": "gpt-6-2-astra",
+          "longAgentic": 70.8,
+          "reasoning": 91.6,
+          "coding": 91.9,
+          "browser": 93,
+          "dataAnalysis": 84.1,
+          "research": 91.5,
+          "design": 82.8
+        },
+        {
+          "slug": "gpt-6-2-sol",
+          "longAgentic": 63.6,
+          "reasoning": 90.6,
+          "coding": 83.7,
+          "browser": 88.2,
+          "dataAnalysis": 81.1,
+          "research": 90.1,
+          "design": 80
+        },
+        {
+          "slug": "gpt-6-3-astra",
+          "longAgentic": 74.4,
+          "reasoning": 90.1,
+          "coding": 89.1,
+          "browser": 96.6,
+          "dataAnalysis": 82.9,
+          "research": 86.8,
+          "design": 84.3
+        },
+        {
+          "slug": "grok-4-6",
+          "longAgentic": 18.7,
+          "reasoning": 91.2,
+          "coding": 76.7,
+          "browser": 49.4,
+          "dataAnalysis": 75.3,
+          "research": 88.8,
+          "design": 76.3
+        },
+        {
+          "slug": "grok-4-7",
+          "longAgentic": 45.3,
+          "reasoning": 82.7,
+          "coding": 73.1,
+          "browser": 49.3,
+          "dataAnalysis": 76.9,
+          "research": 89.5,
+          "design": 75
+        },
+        {
+          "slug": "inkling-2-mini",
+          "longAgentic": 18.9,
+          "reasoning": 78.9,
+          "coding": 59,
+          "browser": 35.7,
+          "dataAnalysis": 71.6,
+          "research": 71.8,
+          "design": 73.4
+        },
+        {
+          "slug": "inkling-2-small",
+          "longAgentic": 28.8,
+          "reasoning": 87.1,
+          "coding": 78.9,
+          "browser": 37.1,
+          "dataAnalysis": 78.2,
+          "research": 88.5,
+          "design": 65.7
+        },
+        {
+          "slug": "inkling",
+          "longAgentic": 9.8,
+          "reasoning": 78.3,
+          "coding": 48.7,
+          "browser": 12,
+          "dataAnalysis": 72.8,
+          "research": 60.3,
+          "design": 55.2
+        },
+        {
+          "slug": "kimi-k3-1-pro",
+          "longAgentic": 38.7,
+          "reasoning": 91.1,
+          "coding": 67.8,
+          "browser": 75.9,
+          "dataAnalysis": 79.1,
+          "research": 82.1,
+          "design": 73.7
+        },
+        {
+          "slug": "kimi-k3",
+          "longAgentic": 36,
+          "reasoning": 90.7,
+          "coding": 53.1,
+          "browser": 75.2,
+          "dataAnalysis": 78.7,
+          "research": 79.8,
+          "design": 72.5
+        },
+        {
+          "slug": "mimo-v2-6-pro",
+          "longAgentic": 36.4,
+          "reasoning": 79.6,
+          "coding": 64.5,
+          "browser": 77.3,
+          "dataAnalysis": 72.3,
+          "research": 84.8,
+          "design": 74.3
+        },
+        {
+          "slug": "minimax-m3-1-flash",
+          "longAgentic": 25.7,
+          "reasoning": 82.9,
+          "coding": 68.8,
+          "browser": 80.6,
+          "dataAnalysis": 71.4,
+          "research": 76.7,
+          "design": 71.2
+        },
+        {
+          "slug": "minimax-m4",
+          "longAgentic": 50.9,
+          "reasoning": 85.8,
+          "coding": 79.3,
+          "browser": 68.5,
+          "dataAnalysis": 78.8,
+          "research": 86.8,
+          "design": 77.3
+        },
+        {
+          "slug": "mistral-large-4-0",
+          "longAgentic": 24.7,
+          "reasoning": 85.2,
+          "coding": 79.4,
+          "browser": 17.4,
+          "dataAnalysis": 76.6,
+          "research": 80.3,
+          "design": 76.3
+        },
+        {
+          "slug": "mistral-large-4",
+          "longAgentic": 9.2,
+          "reasoning": 83.9,
+          "coding": 44.4,
+          "browser": 0.6,
+          "dataAnalysis": 76.5,
+          "research": 30.8,
+          "design": 60.7
+        },
+        {
+          "slug": "muse-ember-1-1",
+          "longAgentic": 40.1,
+          "reasoning": 90.6,
+          "coding": 78.2,
+          "browser": 63.7,
+          "dataAnalysis": 80,
+          "research": 90.9,
+          "design": 70.8
+        },
+        {
+          "slug": "muse-spark-1-3",
+          "longAgentic": 47.9,
+          "reasoning": 89.7,
+          "coding": 84.4,
+          "browser": 30.9,
+          "dataAnalysis": 79.6,
+          "research": 82.5,
+          "design": 74.8
+        },
+        {
+          "slug": "muse-spark-open",
+          "longAgentic": 12.1,
+          "reasoning": 73.7,
+          "coding": 55.1,
+          "browser": 26.2,
+          "dataAnalysis": 60.2,
+          "research": 82.7,
+          "design": 58.1
+        },
+        {
+          "slug": "muse-wonder-1-0",
+          "longAgentic": 46.2,
+          "reasoning": 90.6,
+          "coding": 74.9,
+          "browser": 60,
+          "dataAnalysis": 81.6,
+          "research": 93,
+          "design": 70.9
+        },
+        {
+          "slug": "nemotron-super-vl-3-5-nvfp4",
+          "longAgentic": 11,
+          "reasoning": 71.7,
+          "coding": 34.8,
+          "browser": 18,
+          "dataAnalysis": 65.7,
+          "research": 67.4,
+          "design": 55.6
+        },
+        {
+          "slug": "nemotron-super-vl-3-5",
+          "longAgentic": 12,
+          "reasoning": 74.6,
+          "coding": 54.1,
+          "browser": 21.6,
+          "dataAnalysis": 64.6,
+          "research": 67.1,
+          "design": 60
+        },
+        {
+          "slug": "qwen3-8-27b",
+          "longAgentic": 15.9,
+          "reasoning": 80,
+          "coding": 69.3,
+          "browser": 24.2,
+          "dataAnalysis": 76.6,
+          "research": 61.3,
+          "design": 72.4
+        },
+        {
+          "slug": "qwen3-8-max",
+          "longAgentic": 26.6,
+          "reasoning": 88.2,
+          "coding": 60.9,
+          "browser": 49.4,
+          "dataAnalysis": 78.4,
+          "research": 72.8,
+          "design": 76.6
+        },
+        {
+          "slug": "qwen4-35b-a3b",
+          "longAgentic": 24.7,
+          "reasoning": 75.8,
+          "coding": 77.8,
+          "browser": 49.9,
+          "dataAnalysis": 74.2,
+          "research": 77.5,
+          "design": 71.1
+        },
+        {
+          "slug": "qwen4-max",
+          "longAgentic": 46.6,
+          "reasoning": 92.2,
+          "coding": 69.8,
+          "browser": 80.7,
+          "dataAnalysis": 83.4,
+          "research": 84.7,
+          "design": 79.1
+        },
+        {
+          "slug": "smaug-nemotron-3-5-nvfp4",
+          "longAgentic": 11.3,
+          "reasoning": 75.1,
+          "coding": 51.5,
+          "browser": 25.6,
+          "dataAnalysis": 65.1,
+          "research": 66.8,
+          "design": 60.6
+        },
+        {
+          "slug": "step-5-preview",
+          "longAgentic": 19.4,
+          "reasoning": 83.8,
+          "coding": 67.6,
+          "browser": 24.8,
+          "dataAnalysis": 63.5,
+          "research": 75.5,
+          "design": 70.8
+        }
+      ]
+    },
+    "benchlm": {
+      "status": "ok",
+      "fetchedAt": "2026-12-16T19:38:45.568Z",
+      "items": [
+        {
+          "name": "GPT-6.3 Astra",
+          "slug": "gpt-6-3-astra",
+          "coding": 96.1,
+          "agentic": 93.4,
+          "reasoning": 94.9,
+          "overall": 94.7,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Claude Fable 5.2",
+          "slug": "claude-fable-5-2",
+          "coding": 92.4,
+          "agentic": 92.8,
+          "reasoning": 93.7,
+          "overall": 93.2,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Gemini 4 Neon",
+          "slug": "gemini-4-neon",
+          "coding": 92.4,
+          "agentic": 92.2,
+          "reasoning": 93.8,
+          "overall": 92.5,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-6.2 Astra",
+          "slug": "gpt-6-2-astra",
+          "coding": 90.3,
+          "agentic": 93,
+          "reasoning": 92.7,
+          "overall": 91.4,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Gemini 4 Carbon",
+          "slug": "gemini-4-carbon",
+          "coding": 91.8,
+          "agentic": 88.8,
+          "reasoning": 88.9,
+          "overall": 88.6,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-6.2 Sol",
+          "slug": "gpt-6-2-sol",
+          "coding": 82.5,
+          "agentic": 87.1,
+          "reasoning": 89,
+          "overall": 85.6,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-6 Astra",
+          "slug": "gpt-6-astra",
+          "coding": 82.5,
+          "agentic": 86.7,
+          "reasoning": 87.7,
+          "overall": 83.7,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Claude Opus 5.5",
+          "slug": "claude-opus-5-5",
+          "coding": 87.6,
+          "agentic": 87,
+          "reasoning": 80.7,
+          "overall": 82.4,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-6.1 Sol",
+          "slug": "gpt-6-1-sol",
+          "coding": 80.9,
+          "agentic": 83.8,
+          "reasoning": 82.7,
+          "overall": 81.1,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-6.1 Terra",
+          "slug": "gpt-6-1-terra",
+          "coding": 80.6,
+          "agentic": 83.1,
+          "reasoning": 80,
+          "overall": 80.8,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Gemini 4 Argon",
+          "slug": "gemini-4-argon",
+          "coding": 79.4,
+          "agentic": 82,
+          "reasoning": 77.6,
+          "overall": 79.4,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Gemini 4 Hydrogen",
+          "slug": "gemini-4-hydrogen",
+          "coding": 77.9,
+          "agentic": 81.7,
+          "reasoning": 77.4,
+          "overall": 79.1,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Claude Fable 5.1",
+          "slug": "claude-fable-5-1",
+          "coding": 81.1,
+          "agentic": 80.6,
+          "reasoning": 75,
+          "overall": 78.6,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "DeepSeek V4.1 Flash 1214",
+          "slug": "deepseek-v4-1-flash-1214",
+          "coding": 85.9,
+          "agentic": 74.2,
+          "reasoning": null,
+          "overall": 78,
+          "evidenceStatus": "estimated"
+        },
+        {
+          "name": "Claude Sonnet 5.5",
+          "slug": "claude-sonnet-5-5",
+          "coding": 86,
+          "agentic": 81.3,
+          "reasoning": 75,
+          "overall": 77.4,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Muse Wonder Full",
+          "slug": "muse-wonder-full",
+          "coding": 81.4,
+          "agentic": 77.7,
+          "reasoning": null,
+          "overall": 77.3,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Claude Opus 5",
+          "slug": "claude-opus-5",
+          "coding": 76.4,
+          "agentic": 76.1,
+          "reasoning": 74.7,
+          "overall": 75,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Claude Fable 5",
+          "slug": "claude-fable-5",
+          "coding": 77.9,
+          "agentic": 72.1,
+          "reasoning": 70.9,
+          "overall": 74.8,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-6 Sol",
+          "slug": "gpt-6-sol",
+          "coding": 75.2,
+          "agentic": 76.3,
+          "reasoning": 73.3,
+          "overall": 73.8,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-5.6 Sol",
+          "slug": "gpt-5-6-sol",
+          "coding": 75,
+          "agentic": 72.9,
+          "reasoning": 73.1,
+          "overall": 73.5,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Step 5",
+          "slug": "step-5",
+          "coding": 76.3,
+          "agentic": 72.5,
+          "reasoning": 68.6,
+          "overall": 72.4,
+          "evidenceStatus": "estimated"
+        },
+        {
+          "name": "Muse Wonder",
+          "slug": "muse-wonder",
+          "coding": 73.9,
+          "agentic": 70.5,
+          "reasoning": 70.3,
+          "overall": 71.4,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "DeepSeek V4.1 Flash 1017",
+          "slug": "deepseek-v4-1-flash-1017",
+          "coding": 78.7,
+          "agentic": 68.4,
+          "reasoning": 67.8,
+          "overall": 70.6,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Qwen4 Max",
+          "slug": "qwen4-max",
+          "coding": 74.7,
+          "agentic": 72,
+          "reasoning": 64.3,
+          "overall": 70.4,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-5.5 Pro",
+          "slug": "gpt-5-5-pro",
+          "coding": null,
+          "agentic": 68.3,
+          "reasoning": 75.2,
+          "overall": 70.3,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Kimi K3.1 Pro",
+          "slug": "kimi-k3-1-pro",
+          "coding": 74.7,
+          "agentic": 71.8,
+          "reasoning": 66.2,
+          "overall": 70.2,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "MiniMax M4",
+          "slug": "minimax-m4",
+          "coding": 72.8,
+          "agentic": 73.4,
+          "reasoning": 64.5,
+          "overall": 69.8,
+          "evidenceStatus": "estimated"
+        },
+        {
+          "name": "Amazon Ergo",
+          "slug": "amazon-ergo",
+          "coding": 78.8,
+          "agentic": 66.2,
+          "reasoning": null,
+          "overall": 69.8,
+          "evidenceStatus": "estimated"
+        },
+        {
+          "name": "GPT-5.5",
+          "slug": "gpt-5-5",
+          "coding": 65.1,
+          "agentic": 67.5,
+          "reasoning": 72.8,
+          "overall": 69.4,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Hy4",
+          "slug": "hy4",
+          "coding": null,
+          "agentic": 72.9,
+          "reasoning": 66.5,
+          "overall": 68.6,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-5.4 Pro",
+          "slug": "gpt-5-4-pro",
+          "coding": null,
+          "agentic": 68.1,
+          "reasoning": 72.9,
+          "overall": 68.3,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Muse Ember 1.1",
+          "slug": "muse-ember-1-1",
+          "coding": 68.7,
+          "agentic": 70.7,
+          "reasoning": 64.1,
+          "overall": 68.3,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Hy4 preview",
+          "slug": "hy4-preview",
+          "coding": 71.5,
+          "agentic": 66.5,
+          "reasoning": 66,
+          "overall": 68.2,
+          "evidenceStatus": "estimated"
+        },
+        {
+          "name": "Gemini 3.8 Flash",
+          "slug": "gemini-3-8-flash",
+          "coding": 65.2,
+          "agentic": 66.1,
+          "reasoning": 69.4,
+          "overall": 67.9,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "MiniMax M3.1 Flash",
+          "slug": "minimax-m3-1-flash",
+          "coding": 77.8,
+          "agentic": 63.2,
+          "reasoning": 61.4,
+          "overall": 67.1,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Gemini 3.7 Flash",
+          "slug": "gemini-3-7-flash",
+          "coding": 65,
+          "agentic": 63.7,
+          "reasoning": 67.1,
+          "overall": 66.7,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Ling 3.1 Flash",
+          "slug": "ling-3-1-flash",
+          "coding": 66.2,
+          "agentic": 69.9,
+          "reasoning": null,
+          "overall": 66.6,
+          "evidenceStatus": "estimated"
+        },
+        {
+          "name": "GPT-5.6 Terra",
+          "slug": "gpt-5-6-terra",
+          "coding": 70.2,
+          "agentic": 65.9,
+          "reasoning": 63.5,
+          "overall": 66.5,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Claude Opus 4.8",
+          "slug": "claude-opus-4-8",
+          "coding": 69.1,
+          "agentic": 65.7,
+          "reasoning": 66.3,
+          "overall": 66.5,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Grok 4.6",
+          "slug": "grok-4-6",
+          "coding": 67.6,
+          "agentic": 66,
+          "reasoning": 62.9,
+          "overall": 65.4,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Qwen3.8 Max",
+          "slug": "qwen3-8-max",
+          "coding": 67.4,
+          "agentic": 64.6,
+          "reasoning": 64.1,
+          "overall": 65.3,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Kimi K3",
+          "slug": "kimi-k3",
+          "coding": 64.8,
+          "agentic": 65.6,
+          "reasoning": 61.9,
+          "overall": 65.2,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GLM-5.4",
+          "slug": "glm-5-4",
+          "coding": 67.3,
+          "agentic": 65.6,
+          "reasoning": 62.5,
+          "overall": 65,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Inkling 2 Small",
+          "slug": "inkling-2-small",
+          "coding": 70.5,
+          "agentic": 64.2,
+          "reasoning": 64.3,
+          "overall": 64.3,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-5.2 Pro",
+          "slug": "gpt-5-2-pro",
+          "coding": null,
+          "agentic": null,
+          "reasoning": 70.7,
+          "overall": 63.7,
+          "evidenceStatus": "estimated"
+        },
+        {
+          "name": "GLM-5.3",
+          "slug": "glm-5-3",
+          "coding": 63.1,
+          "agentic": 65.3,
+          "reasoning": 60.7,
+          "overall": 63.5,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Claude Haiku 5.5",
+          "slug": "claude-haiku-5-5",
+          "coding": 66.9,
+          "agentic": 68.1,
+          "reasoning": 62.6,
+          "overall": 63.2,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Claude Opus 4.7",
+          "slug": "claude-opus-4-7",
+          "coding": 64.9,
+          "agentic": 62.1,
+          "reasoning": 61.1,
+          "overall": 63.2,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "GPT-5.4",
+          "slug": "gpt-5-4",
+          "coding": 60.9,
+          "agentic": 62.7,
+          "reasoning": 65.4,
+          "overall": 63.1,
+          "evidenceStatus": "supported"
+        },
+        {
+          "name": "Ornith-1.5-397B",
+          "slug": "ornith-1-5-397b",
+          "coding": 66.8,
+          "agentic": 63.8,
+          "reasoning": null,
+          "overall": 63,
+          "evidenceStatus": "estimated"
+        },
+        {
+          "name": "DeepSeek V4.1 Flash 1017",
+          "slug": "deepseek-v4-1-flash",
+          "coding": 78.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Fable 5",
+          "slug": "claude-fable",
+          "coding": 77.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Kimi K3.1 Pro",
+          "slug": "kimi-3-1-pro",
+          "coding": 74.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Step 5 Preview",
+          "slug": "step-5-preview",
+          "coding": 68.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "MiMo-V2.6-Pro",
+          "slug": "mimo-v2-6-pro",
+          "coding": 66.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "MiMo-V2.6-Flash",
+          "slug": "mimo-v2-6-flash",
+          "coding": 66.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Composer 2 Fast",
+          "slug": "composer-2-fast",
+          "coding": 66.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-6 Luna",
+          "slug": "gpt-6-luna",
+          "coding": 62.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5.6 Luna",
+          "slug": "gpt-5-6-luna",
+          "coding": 62.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Sonnet 5",
+          "slug": "claude-sonnet-5",
+          "coding": 61.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen4-35B-A3B",
+          "slug": "qwen4-35b-a3b",
+          "coding": 61.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Mistral Large 4",
+          "slug": "mistral-large-4",
+          "coding": 61.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GLM-5.3-Flash",
+          "slug": "glm-5-3-flash",
+          "coding": 61.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.8-Omni-Flash",
+          "slug": "qwen3-8-omni-flash",
+          "coding": 60.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Grok 4.5",
+          "slug": "grok-4-5",
+          "coding": 60.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 3 Pro",
+          "slug": "gemini-3-pro",
+          "coding": 60.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GLM-5.2",
+          "slug": "glm-5-2",
+          "coding": 60.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Opus 4.6",
+          "slug": "claude-opus-4-6",
+          "coding": 59.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Opus 4.6 (Adaptive)",
+          "slug": "claude-opus-4-6-thinking",
+          "coding": 59.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5.3 Codex",
+          "slug": "gpt-5-3-codex",
+          "coding": 59.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.8-Flash-Next",
+          "slug": "qwen3-8-flash-next",
+          "coding": 59.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "dots3-note Preview",
+          "slug": "dots3-note-preview",
+          "coding": 59.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Muse Spark 1.2",
+          "slug": "muse-spark-1-2",
+          "coding": 58.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 3.6 Flash",
+          "slug": "gemini-3-6-flash",
+          "coding": 58,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Muse Spark 1.1",
+          "slug": "muse-spark-1-1",
+          "coding": 57.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "DeepSeek V4 Pro",
+          "slug": "deepseek-v4-pro",
+          "coding": 57.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.7 Max",
+          "slug": "qwen3-7-max",
+          "coding": 57.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5.2",
+          "slug": "gpt-5-2",
+          "coding": 57.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 3.1 Pro",
+          "slug": "gemini-3-1-pro",
+          "coding": 56.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 3.5 Flash",
+          "slug": "gemini-3-5-flash",
+          "coding": 55.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.8-27B",
+          "slug": "qwen3-8-27b",
+          "coding": 55.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Inkling 2 Mini",
+          "slug": "inkling-2-mini",
+          "coding": 53.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Kimi K2.6",
+          "slug": "kimi-2-6",
+          "coding": 53,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Opus 4.5",
+          "slug": "claude-opus-4-5",
+          "coding": 52.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Opus 4.5 Thinking",
+          "slug": "claude-opus-4-5-thinking",
+          "coding": 52.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Sonnet 4.6",
+          "slug": "claude-sonnet-4-6",
+          "coding": 52.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Sage-A1.5",
+          "slug": "sage-a1-5",
+          "coding": 52.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen 3.6 Max (preview)",
+          "slug": "qwen3-6-max-preview",
+          "coding": 52.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.7 Plus",
+          "slug": "qwen3-7-plus",
+          "coding": 52.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Ornith-1.5-35B-A3B",
+          "slug": "ornith-1-5-35b-a3b",
+          "coding": 52.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "o3",
+          "slug": "o3",
+          "coding": 51.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "MiniMax M3",
+          "slug": "minimax-m3",
+          "coding": 51.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5.4 mini",
+          "slug": "gpt-5-4-mini",
+          "coding": 51.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GLM-5.1",
+          "slug": "glm-5-1",
+          "coding": 51.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5",
+          "slug": "gpt-5",
+          "coding": 50.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Composer 2.5",
+          "slug": "composer-2-5",
+          "coding": 50.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Muse Spark Open",
+          "slug": "muse-spark-open",
+          "coding": 52.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5.1",
+          "slug": "gpt-5-1",
+          "coding": 50,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 3 Flash",
+          "slug": "gemini-3-flash",
+          "coding": 49.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Inkling-Small",
+          "slug": "inkling-small",
+          "coding": 49.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "MiMo-V2.5-Pro",
+          "slug": "mimo-v2-5-pro",
+          "coding": 51.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "o3-pro",
+          "slug": "o3-pro",
+          "coding": 51.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Composer 2",
+          "slug": "composer-2",
+          "coding": 49.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Muse Spark",
+          "slug": "muse-spark",
+          "coding": 49.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Ternary Bonsai 2 27B",
+          "slug": "ternary-bonsai-2-27b",
+          "coding": 51,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Kimi K2.7 Code",
+          "slug": "kimi-k2-7-code",
+          "coding": 48.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.6 Plus",
+          "slug": "qwen3-6-plus",
+          "coding": 48.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Laguna S 2.1",
+          "slug": "laguna-s-2-1",
+          "coding": 48.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Nemotron 3 Ultra",
+          "slug": "nemotron-3-ultra",
+          "coding": 46.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Grok 4.20",
+          "slug": "grok-4-20-beta",
+          "coding": 46.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5.1-Codex-Max",
+          "slug": "gpt-5-1-codex-max",
+          "coding": 46.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "MiniMax M2.7",
+          "slug": "minimax-m2-7",
+          "coding": 46.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Nemotron 3.5 Super VL 120B A12B",
+          "slug": "nemotron-3-5-super-vl-120b-a12b",
+          "coding": 46.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Sonnet 4.5",
+          "slug": "claude-sonnet-4-5",
+          "coding": 46.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Sonnet 4.5 Thinking",
+          "slug": "claude-sonnet-4-5-thinking",
+          "coding": 46.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 3.5 Flash-Lite",
+          "slug": "gemini-3-5-flash-lite",
+          "coding": 46,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Ling 3.0 Flash",
+          "slug": "ling-3-0-flash",
+          "coding": 46,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "MiMo-V2.5",
+          "slug": "mimo-v2-5",
+          "coding": 47.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GLM-5",
+          "slug": "glm-5",
+          "coding": 44.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5.2-Codex",
+          "slug": "gpt-5-2-codex",
+          "coding": 44.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "o3-mini",
+          "slug": "o3-mini",
+          "coding": 46.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Muse Glimmer 30B",
+          "slug": "muse-glimmer-30b",
+          "coding": 44,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.6-27B",
+          "slug": "qwen3-6-27b",
+          "coding": 43.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "o1",
+          "slug": "o1",
+          "coding": 43.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Grok 4",
+          "slug": "grok-4",
+          "coding": 43.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Step 3.7 Flash",
+          "slug": "step-3-7-flash",
+          "coding": 45.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 2.5 Pro",
+          "slug": "gemini-2-5-pro",
+          "coding": 43.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Step 3.5 Flash",
+          "slug": "step-3-5-flash",
+          "coding": 45.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5 mini",
+          "slug": "gpt-5-mini",
+          "coding": 43.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemma 4 31B",
+          "slug": "gemma-4-31b",
+          "coding": 43.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GLM-4.7",
+          "slug": "glm-4-7",
+          "coding": 43,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Grok 4.3",
+          "slug": "grok-4-3",
+          "coding": 42.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5.4 nano",
+          "slug": "gpt-5-4-nano",
+          "coding": 42.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Kimi K2.5",
+          "slug": "kimi-k2-5",
+          "coding": 42.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Inkling",
+          "slug": "inkling",
+          "coding": 41.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "o1-preview",
+          "slug": "o1-preview",
+          "coding": 43.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 2.5 Flash",
+          "slug": "gemini-2-5-flash",
+          "coding": 40.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude 4 Sonnet",
+          "slug": "claude-4-sonnet",
+          "coding": 42.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-OSS 120B",
+          "slug": "gpt-oss-120b",
+          "coding": 40.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.5 397B",
+          "slug": "qwen3-5-397b",
+          "coding": 40,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Mistral Medium 3.5 128B",
+          "slug": "mistral-medium-3-5-128b",
+          "coding": 41.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "DeepSeek-R1",
+          "slug": "deepseek-r1",
+          "coding": 39.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Grok Code Fast 1",
+          "slug": "grok-code-fast-1",
+          "coding": 39.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Grok 3 Mini",
+          "slug": "grok-3-mini",
+          "coding": 38.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 3.1 Flash-Lite",
+          "slug": "gemini-3-1-flash-lite",
+          "coding": 40.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Spark-X2.6-4B",
+          "slug": "spark-x2-6-4b",
+          "coding": 38.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "MiMo-V2-Flash",
+          "slug": "mimo-v2-flash",
+          "coding": 38.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.5-27B",
+          "slug": "qwen3-5-27b",
+          "coding": 38.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-4.1",
+          "slug": "gpt-4-1",
+          "coding": 37.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Mistral Large 2",
+          "slug": "mistral-large-2",
+          "coding": 37.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GLM-4.5",
+          "slug": "glm-4-5",
+          "coding": 37.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Ornith-1.5-9B",
+          "slug": "ornith-1-5-9b",
+          "coding": 37.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude 3.5 Sonnet",
+          "slug": "claude-3-5-sonnet",
+          "coding": 37.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "DeepSeek V3.2",
+          "slug": "deepseek-v3-2",
+          "coding": 36.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-5 nano",
+          "slug": "gpt-5-nano",
+          "coding": 38.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Mercury 2.5",
+          "slug": "mercury-2-5",
+          "coding": 38.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Mercury 2",
+          "slug": "mercury-2",
+          "coding": 38.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "DeepSeek V3.1",
+          "slug": "deepseek-v3-1",
+          "coding": 36.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "DeepSeek V3",
+          "slug": "deepseek-v3",
+          "coding": 36.2,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GLM-4.7-Flash",
+          "slug": "glm-4-7-flash",
+          "coding": 37,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.5-122B-A10B",
+          "slug": "qwen3-5-122b-a10b",
+          "coding": 37,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemini 1.5 Pro",
+          "slug": "gemini-1-5-pro",
+          "coding": 36.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude 3 Haiku",
+          "slug": "claude-3-haiku",
+          "coding": 34.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.6-35B-A3B",
+          "slug": "qwen3-6-35b-a3b",
+          "coding": 34.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "DeepSeek V3 0324",
+          "slug": "deepseek-v3-0324",
+          "coding": 36.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "LFM2.5-24B-A2B",
+          "slug": "lfm2-5-24b-a2b",
+          "coding": 36.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Kimi K2",
+          "slug": "kimi-k2",
+          "coding": 33.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "LFM2.5-2.6B",
+          "slug": "lfm2-5-2-6b",
+          "coding": 35.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemma 4 26B A4B",
+          "slug": "gemma-4-26b-a4b",
+          "coding": 33.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-4.1 mini",
+          "slug": "gpt-4-1-mini",
+          "coding": 32.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-OSS 20B",
+          "slug": "gpt-oss-20b",
+          "coding": 32.1,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemma 4 E2B",
+          "slug": "gemma-4-e2b",
+          "coding": 33.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Laguna M.1",
+          "slug": "laguna-m-1",
+          "coding": 33.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Mistral Medium 3",
+          "slug": "mistral-medium-3",
+          "coding": 31.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemma 4 E4B",
+          "slug": "gemma-4-e4b",
+          "coding": 33.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3 235B 2507",
+          "slug": "qwen3-235b-2507",
+          "coding": 33.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Haiku 4.5",
+          "slug": "claude-haiku-4-5",
+          "coding": 31.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude Haiku 4.5 Thinking",
+          "slug": "claude-haiku-4-5-thinking",
+          "coding": 31.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Nemotron 3 Super 120B A12B",
+          "slug": "nemotron-3-super-120b-a12b",
+          "coding": 32.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Qwen3.5-35B-A3B",
+          "slug": "qwen3-5-35b-a3b",
+          "coding": 30,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-4 Turbo",
+          "slug": "gpt-4-turbo",
+          "coding": 31.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Nemotron 3 Nano Omni 30B A3B",
+          "slug": "nemotron-3-nano-omni-30b-a3b",
+          "coding": 31.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Beam 1.0 501B-A23B",
+          "slug": "reflection-beam",
+          "coding": 31.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Granite 4.2 8B",
+          "slug": "granite-4-2-8b",
+          "coding": 27.7,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Claude 3 Opus",
+          "slug": "claude-3-opus",
+          "coding": 28.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemma 3 27B",
+          "slug": "gemma-3-27b",
+          "coding": 28.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Nemotron 3.5 Lightning 30B A3B NVFP4",
+          "slug": "nemotron-3-5-lightning-30b-a3b-nvfp4",
+          "coding": 25.6,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "LFM3-1.7B",
+          "slug": "lfm3-1-7b",
+          "coding": 25.4,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-4o",
+          "slug": "gpt-4o",
+          "coding": 25,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Llama 4 Maverick",
+          "slug": "llama-4-maverick",
+          "coding": 26.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-4o mini",
+          "slug": "gpt-4o-mini",
+          "coding": 24.3,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "Gemma 4 12B",
+          "slug": "gemma-4-12b",
+          "coding": 24.5,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "ZAYA1-8B",
+          "slug": "zaya1-8b",
+          "coding": 21.8,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "GPT-4.1 nano",
+          "slug": "gpt-4-1-nano",
+          "coding": 18.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        },
+        {
+          "name": "MiniCPM5-1B",
+          "slug": "minicpm5-1b",
+          "coding": 10.9,
+          "agentic": null,
+          "reasoning": null,
+          "overall": null,
+          "evidenceStatus": null
+        }
+      ],
+      "attribution": "Data from BenchLM.ai"
+    },
+    "swebenchMultilingual": {
+      "status": "error",
+      "fetchedAt": "2026-12-16T19:38:49.093Z",
+      "items": []
+    }
+  },
+  "capabilities": {
+    "deepseek-v4.1-flash": {
+      "id": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "high",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": "2025-05",
+        "family": "deepseek-flash",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-12-14",
+        "price": {
+          "inUsd": 0.15,
+          "outUsd": 0.6,
+          "blendUsd": 0.4875
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 73.85,
+          "scale": "livebench-score",
+          "percentile": 93,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 91.1,
+          "scale": "livebench-score",
+          "percentile": 87,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 81.1,
+          "scale": "livebench-score",
+          "percentile": 93,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1709.6192795804363,
+          "scale": "lmarena-rating",
+          "percentile": 91,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 45.8,
+          "scale": "livebench-score",
+          "percentile": 73,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "deepseek-v4-pro": {
+      "id": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "high",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": "2025-05",
+        "family": "deepseek-pro",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-04-24",
+        "price": {
+          "inUsd": 0.66,
+          "outUsd": 1.98,
+          "blendUsd": 1.65
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 57.8,
+          "scale": "benchlm-score",
+          "percentile": 38,
+          "source": "benchlm",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": null,
+        "backend": {
+          "value": 57.8,
+          "scale": "benchlm-score",
+          "percentile": 43,
+          "source": "benchlm",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1581.7772286614186,
+          "scale": "lmarena-rating",
+          "percentile": 27,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "glm-5.3": {
+      "id": "glm-5.3",
+      "name": "GLM-5.3",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "high",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "glm",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-08-14",
+        "price": {
+          "inUsd": 1.4,
+          "outUsd": 4.4,
+          "blendUsd": 3.65
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 63.03333333333334,
+          "scale": "benchlm-score",
+          "percentile": 63,
+          "source": "benchlm",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 60.7,
+          "scale": "benchlm-score",
+          "percentile": 33,
+          "source": "benchlm",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 63.1,
+          "scale": "benchlm-score",
+          "percentile": 71,
+          "source": "benchlm",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1621.690993561731,
+          "scale": "lmarena-rating",
+          "percentile": 41,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 65.3,
+          "scale": "benchlm-score",
+          "percentile": 33,
+          "source": "benchlm",
+          "metric": "agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "grok-4.7": {
+      "id": "grok-4.7",
+      "name": "Grok 4.7",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 500000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": "2026-05",
+        "family": "grok",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": false,
+        "releaseDate": "2026-09-21",
+        "price": {
+          "inUsd": 2,
+          "outUsd": 6,
+          "blendUsd": 5
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 69.02499999999999,
+          "scale": "livebench-score",
+          "percentile": 60,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 82.7,
+          "scale": "livebench-score",
+          "percentile": 33,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 73.1,
+          "scale": "livebench-score",
+          "percentile": 60,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1640.7517931638552,
+          "scale": "lmarena-rating",
+          "percentile": 55,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 45.3,
+          "scale": "livebench-score",
+          "percentile": 67,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "glm-5.3-flash": {
+      "id": "glm-5.3-flash",
+      "name": "GLM-5.3-Flash",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "high",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "video/mp4",
+            "video/x-matroska",
+            "video/quicktime"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "glm-flash",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-08-26",
+        "price": {
+          "inUsd": 0.15,
+          "outUsd": 0.5,
+          "blendUsd": 0.4125
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 60.725,
+          "scale": "livebench-score",
+          "percentile": 7,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 77.6,
+          "scale": "livebench-score",
+          "percentile": 7,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 70.9,
+          "scale": "livebench-score",
+          "percentile": 53,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1612.6622031420393,
+          "scale": "lmarena-rating",
+          "percentile": 36,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 20.7,
+          "scale": "livebench-score",
+          "percentile": 7,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "gpt-5.6-luna": {
+      "id": "gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1050000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": "2026-02-16",
+        "family": "gpt-luna",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": false,
+        "releaseDate": "2026-07-09",
+        "price": {
+          "inUsd": 0.2,
+          "outUsd": 1.2,
+          "blendUsd": 0.95
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 62.2,
+          "scale": "benchlm-score",
+          "percentile": 50,
+          "source": "benchlm",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": null,
+        "backend": {
+          "value": 62.2,
+          "scale": "benchlm-score",
+          "percentile": 57,
+          "source": "benchlm",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1519.6451435808192,
+          "scale": "lmarena-rating",
+          "percentile": 9,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "gpt-6-luna": {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1050000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": "2026-05-18",
+        "family": "gpt-luna",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": false,
+        "releaseDate": "2026-09-22",
+        "price": {
+          "inUsd": 0.1,
+          "outUsd": 0.5,
+          "blendUsd": 0.4
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 63.349999999999994,
+          "scale": "livebench-score",
+          "percentile": 33,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 81.8,
+          "scale": "livebench-score",
+          "percentile": 20,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 70.8,
+          "scale": "livebench-score",
+          "percentile": 47,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1579.8510397053883,
+          "scale": "lmarena-rating",
+          "percentile": 18,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 24.7,
+          "scale": "livebench-score",
+          "percentile": 13,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "claude-haiku-5-5": {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": "2026-06",
+        "family": "claude-haiku",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": false,
+        "releaseDate": "2026-10-07",
+        "price": {
+          "inUsd": 0.1,
+          "outUsd": 0.5,
+          "blendUsd": 0.4
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 71.8,
+          "scale": "livebench-score",
+          "percentile": 73,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 82.4,
+          "scale": "livebench-score",
+          "percentile": 27,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 77.6,
+          "scale": "livebench-score",
+          "percentile": 73,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1594.822420519598,
+          "scale": "lmarena-rating",
+          "percentile": 32,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 47.9,
+          "scale": "livebench-score",
+          "percentile": 87,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "kimi-k3": {
+      "id": "kimi-k3",
+      "name": "Kimi K3",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "image/bmp",
+            "image/heic",
+            "image/heif",
+            "video/mp4",
+            "video/mpeg",
+            "video/mov",
+            "video/avi",
+            "video/x-flv",
+            "video/mpg",
+            "video/webm",
+            "video/wmv",
+            "video/3gpp"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "kimi",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-07-16",
+        "price": {
+          "inUsd": 3,
+          "outUsd": 15,
+          "blendUsd": 12
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 63.075,
+          "scale": "livebench-score",
+          "percentile": 27,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 90.7,
+          "scale": "livebench-score",
+          "percentile": 73,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 53.1,
+          "scale": "livebench-score",
+          "percentile": 7,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1660.1381677244947,
+          "scale": "lmarena-rating",
+          "percentile": 68,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 36,
+          "scale": "livebench-score",
+          "percentile": 33,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "mimo-v2.6-flash": {
+      "id": "mimo-v2.6-flash",
+      "name": "MiMo-V2.6-Flash",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "image/bmp",
+            "audio/mpeg",
+            "audio/wav",
+            "audio/flac",
+            "audio/mp4",
+            "audio/ogg",
+            "video/mp4",
+            "video/quicktime",
+            "video/x-msvideo",
+            "video/x-ms-wmv"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "mimo-flash",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-09-22",
+        "price": {
+          "inUsd": 0.14,
+          "outUsd": 0.28,
+          "blendUsd": 0.245
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 66.6,
+          "scale": "benchlm-score",
+          "percentile": 75,
+          "source": "benchlm",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": null,
+        "backend": {
+          "value": 66.6,
+          "scale": "benchlm-score",
+          "percentile": 86,
+          "source": "benchlm",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1635.1420497789793,
+          "scale": "lmarena-rating",
+          "percentile": 50,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "mimo-v2.6-pro": {
+      "id": "mimo-v2.6-pro",
+      "name": "MiMo-V2.6-Pro",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "image/bmp",
+            "audio/mpeg",
+            "audio/wav",
+            "audio/flac",
+            "audio/mp4",
+            "audio/ogg",
+            "video/mp4",
+            "video/quicktime",
+            "video/x-msvideo",
+            "video/x-ms-wmv"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "mimo-pro",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-09-22",
+        "price": {
+          "inUsd": 0.435,
+          "outUsd": 0.87,
+          "blendUsd": 0.76125
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 63.7,
+          "scale": "livebench-score",
+          "percentile": 40,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 79.6,
+          "scale": "livebench-score",
+          "percentile": 13,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 64.5,
+          "scale": "livebench-score",
+          "percentile": 20,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1626.0415546163774,
+          "scale": "lmarena-rating",
+          "percentile": 45,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 36.4,
+          "scale": "livebench-score",
+          "percentile": 40,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "minimax-m3": {
+      "id": "minimax-m3",
+      "name": "MiniMax-M3",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "video/mp4",
+            "video/x-msvideo",
+            "video/quicktime",
+            "video/x-matroska"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": "2025-01",
+        "family": "minimax-m",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": false,
+        "releaseDate": "2026-06-01",
+        "price": {
+          "inUsd": 0.3,
+          "outUsd": 1.2,
+          "blendUsd": 0.975
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 51.6,
+          "scale": "benchlm-score",
+          "percentile": 13,
+          "source": "benchlm",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": null,
+        "backend": {
+          "value": 51.6,
+          "scale": "benchlm-score",
+          "percentile": 14,
+          "source": "benchlm",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1484.3756169202836,
+          "scale": "lmarena-rating",
+          "percentile": 5,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "minimax-m3.1-flash": {
+      "id": "minimax-m3.1-flash",
+      "name": "MiniMax M3.1 Flash",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "video/mp4",
+            "video/x-msvideo",
+            "video/quicktime",
+            "video/x-matroska"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "minimax-m-flash",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": false,
+        "releaseDate": "2026-10-19",
+        "price": {
+          "inUsd": 0.15,
+          "outUsd": 0.6,
+          "blendUsd": 0.4875
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 62.15,
+          "scale": "livebench-score",
+          "percentile": 13,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 82.9,
+          "scale": "livebench-score",
+          "percentile": 40,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 68.8,
+          "scale": "livebench-score",
+          "percentile": 33,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1581.6868507838267,
+          "scale": "lmarena-rating",
+          "percentile": 23,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 25.7,
+          "scale": "livebench-score",
+          "percentile": 20,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "qwen3.8-max": {
+      "id": "qwen3.8-max",
+      "name": "Qwen3.8 Max",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "xhigh"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/bmp",
+            "image/jpeg",
+            "image/png",
+            "image/tiff",
+            "image/webp",
+            "image/heic",
+            "video/mp4",
+            "video/x-msvideo",
+            "video/x-matroska",
+            "video/quicktime",
+            "video/x-flv",
+            "video/x-ms-wmv"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "qwen-max",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-08-03",
+        "price": {
+          "inUsd": 2,
+          "outUsd": 6,
+          "blendUsd": 5
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 63.075,
+          "scale": "livebench-score",
+          "percentile": 27,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 88.2,
+          "scale": "livebench-score",
+          "percentile": 60,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 60.9,
+          "scale": "livebench-score",
+          "percentile": 13,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1670.9026661398018,
+          "scale": "lmarena-rating",
+          "percentile": 73,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 26.6,
+          "scale": "livebench-score",
+          "percentile": 27,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "qwen3.8-flash": {
+      "id": "qwen3.8-flash",
+      "name": "Qwen3.8 Flash",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "xhigh"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/bmp",
+            "image/jpeg",
+            "image/png",
+            "image/tiff",
+            "image/webp",
+            "image/heic",
+            "video/mp4",
+            "video/x-msvideo",
+            "video/x-matroska",
+            "video/quicktime",
+            "video/x-flv",
+            "video/x-ms-wmv"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "qwen-flash",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-08-26",
+        "price": {
+          "inUsd": 0.15,
+          "outUsd": 0.47,
+          "blendUsd": 0.39
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "qwen3.7-plus": {
+      "id": "qwen3.7-plus",
+      "name": "Qwen3.7 Plus",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/bmp",
+            "image/jpeg",
+            "image/png",
+            "image/tiff",
+            "image/webp",
+            "image/heic",
+            "video/mp4",
+            "video/x-msvideo",
+            "video/x-matroska",
+            "video/quicktime",
+            "video/x-flv",
+            "video/x-ms-wmv"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "qwen-plus",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-06-02",
+        "price": {
+          "inUsd": 0.4,
+          "outUsd": 1.6,
+          "blendUsd": 1.3
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 52.2,
+          "scale": "benchlm-score",
+          "percentile": 25,
+          "source": "benchlm",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": null,
+        "backend": {
+          "value": 52.2,
+          "scale": "benchlm-score",
+          "percentile": 29,
+          "source": "benchlm",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "kimi-k3.1-pro": {
+      "id": "kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "high",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "image/bmp",
+            "image/heic",
+            "image/heif",
+            "video/mp4",
+            "video/mpeg",
+            "video/mov",
+            "video/avi",
+            "video/x-flv",
+            "video/mpg",
+            "video/webm",
+            "video/wmv",
+            "video/3gpp"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "kimi-pro",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-10-23",
+        "price": {
+          "inUsd": 2,
+          "outUsd": 10,
+          "blendUsd": 8
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 67.82499999999999,
+          "scale": "livebench-score",
+          "percentile": 47,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 91.1,
+          "scale": "livebench-score",
+          "percentile": 87,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 67.8,
+          "scale": "livebench-score",
+          "percentile": 27,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1683.2896390483181,
+          "scale": "lmarena-rating",
+          "percentile": 77,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 38.7,
+          "scale": "livebench-score",
+          "percentile": 47,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "iceman-contributor-free": {
+      "id": "iceman-contributor-free",
+      "name": "Iceman Contributor Free",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 262144,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": null,
+        "training": true,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": false,
+        "releaseDate": "2026-10-24",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "gemini-4-argon": {
+      "id": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/heic",
+            "image/heif",
+            "video/mp4",
+            "video/mpeg",
+            "video/mov",
+            "video/avi",
+            "video/x-flv",
+            "video/mpg",
+            "video/webm",
+            "video/wmv",
+            "video/3gpp",
+            "audio/wav",
+            "audio/mp3",
+            "audio/aiff",
+            "audio/aac",
+            "audio/ogg",
+            "audio/flac",
+            "audio/mpeg",
+            "audio/m4a",
+            "audio/l16",
+            "audio/opus",
+            "audio/alaw",
+            "audio/mulaw",
+            "audio/webm",
+            "application/pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": "2026-03",
+        "family": "gemini",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": false,
+        "releaseDate": "2026-10-13",
+        "price": {
+          "inUsd": 4,
+          "outUsd": 20,
+          "blendUsd": 16
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 77.125,
+          "scale": "livebench-score",
+          "percentile": 100,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 95.1,
+          "scale": "livebench-score",
+          "percentile": 100,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 85.7,
+          "scale": "livebench-score",
+          "percentile": 100,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1683.569805227348,
+          "scale": "lmarena-rating",
+          "percentile": 82,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 58.5,
+          "scale": "livebench-score",
+          "percentile": 100,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "hy4": {
+      "id": "hy4",
+      "name": "Hy4",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "none",
+          "high"
+        ],
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "hy",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-11-04",
+        "price": {
+          "inUsd": 0.834,
+          "outUsd": 2.501,
+          "blendUsd": 2.08425
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 69.7,
+          "scale": "benchlm-score",
+          "percentile": 88,
+          "source": "benchlm",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 66.5,
+          "scale": "benchlm-score",
+          "percentile": 67,
+          "source": "benchlm",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 1651.7204230865902,
+          "scale": "lmarena-rating",
+          "percentile": 64,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1651.7204230865902,
+          "scale": "lmarena-rating",
+          "percentile": 64,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 72.9,
+          "scale": "benchlm-score",
+          "percentile": 100,
+          "source": "benchlm",
+          "metric": "agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "qwen4-max": {
+      "id": "qwen4-max",
+      "name": "Qwen4 Max",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "high",
+          "xhigh"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/bmp",
+            "image/jpeg",
+            "image/png",
+            "image/tiff",
+            "image/webp",
+            "image/heic",
+            "video/mp4",
+            "video/x-msvideo",
+            "video/x-matroska",
+            "video/quicktime",
+            "video/x-flv",
+            "video/x-ms-wmv"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "qwen-max",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-11-16",
+        "price": {
+          "inUsd": 1.5,
+          "outUsd": 4.5,
+          "blendUsd": 3.75
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 71.925,
+          "scale": "livebench-score",
+          "percentile": 80,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 92.2,
+          "scale": "livebench-score",
+          "percentile": 93,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 69.8,
+          "scale": "livebench-score",
+          "percentile": 40,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1739.1787118319521,
+          "scale": "lmarena-rating",
+          "percentile": 100,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 46.6,
+          "scale": "livebench-score",
+          "percentile": 80,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "longcat-2.5": {
+      "id": "longcat-2.5",
+      "name": "LongCat-2.5",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/gif"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "longcat",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-11-02",
+        "price": {
+          "inUsd": 0.3,
+          "outUsd": 1.2,
+          "blendUsd": 0.975
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "step-5": {
+      "id": "step-5",
+      "name": "Step 5",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "video/mp4",
+            "video/quicktime",
+            "video/x-matroska"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "step",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-12-01",
+        "price": {
+          "inUsd": 1,
+          "outUsd": 2.7,
+          "blendUsd": 2.275
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 72.46666666666667,
+          "scale": "benchlm-score",
+          "percentile": 100,
+          "source": "benchlm",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 68.6,
+          "scale": "benchlm-score",
+          "percentile": 100,
+          "source": "benchlm",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 76.3,
+          "scale": "benchlm-score",
+          "percentile": 100,
+          "source": "benchlm",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": null,
+        "multimodal": null,
+        "agentic": {
+          "value": 72.5,
+          "scale": "benchlm-score",
+          "percentile": 67,
+          "source": "benchlm",
+          "metric": "agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "hy4-flash": {
+      "id": "hy4-flash",
+      "name": "Hy4 flash",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "none",
+          "high"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "hy-flash",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-11-30",
+        "price": {
+          "inUsd": 0.07,
+          "outUsd": 0.281,
+          "blendUsd": 0.22825
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": {
+          "value": 1577.639248244493,
+          "scale": "lmarena-rating",
+          "percentile": 14,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1577.639248244493,
+          "scale": "lmarena-rating",
+          "percentile": 14,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "beam-contributor": {
+      "id": "beam-contributor",
+      "name": "Beam Contributor",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": "2026-06-30",
+        "family": "beam",
+        "training": true,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": true,
+        "releaseDate": "2026-12-01",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "glm-5.4": {
+      "id": "glm-5.4",
+      "name": "GLM-5.4",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "high",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "application/pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "glm",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-12-03",
+        "price": {
+          "inUsd": 1.4,
+          "outUsd": 4.4,
+          "blendUsd": 3.65
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 68.8,
+          "scale": "livebench-score",
+          "percentile": 53,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 85.2,
+          "scale": "livebench-score",
+          "percentile": 47,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 74.5,
+          "scale": "livebench-score",
+          "percentile": 67,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1690.6610126274422,
+          "scale": "lmarena-rating",
+          "percentile": 86,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 41.3,
+          "scale": "livebench-score",
+          "percentile": 60,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "minimax-m4": {
+      "id": "minimax-m4",
+      "name": "MiniMax M4",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "video/mp4",
+            "video/x-msvideo",
+            "video/quicktime",
+            "video/x-matroska"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "minimax-m",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": false,
+        "releaseDate": "2026-12-03",
+        "price": {
+          "inUsd": 0.8,
+          "outUsd": 3.1,
+          "blendUsd": 2.525
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 73.325,
+          "scale": "livebench-score",
+          "percentile": 87,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 85.8,
+          "scale": "livebench-score",
+          "percentile": 53,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 79.3,
+          "scale": "livebench-score",
+          "percentile": 87,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1731.6049438389607,
+          "scale": "lmarena-rating",
+          "percentile": 95,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 50.9,
+          "scale": "livebench-score",
+          "percentile": 93,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "subq-savant-1.4-free": {
+      "id": "subq-savant-1.4-free",
+      "name": "SubQ Savant 1.4 Free",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 4194304,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "high",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "application/pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "subq-savant",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": true,
+        "releaseDate": "2026-12-06",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "muse-ember-1.1": {
+      "id": "muse-ember-1.1",
+      "name": "Muse Ember 1.1",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "video/mp4",
+            "application/pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "muse-ember",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": false,
+        "limitedRegions": true,
+        "releaseDate": "2026-12-16",
+        "price": {
+          "inUsd": 0.07,
+          "outUsd": 0.35,
+          "blendUsd": 0.28
+        }
+      },
+      "scores": {
+        "general": {
+          "value": 69.925,
+          "scale": "livebench-score",
+          "percentile": 67,
+          "source": "livebench",
+          "metric": "composite",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "reasoning": {
+          "value": 90.6,
+          "scale": "livebench-score",
+          "percentile": 67,
+          "source": "livebench",
+          "metric": "reasoning",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "backend": {
+          "value": 78.2,
+          "scale": "livebench-score",
+          "percentile": 80,
+          "source": "livebench",
+          "metric": "coding",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        },
+        "frontend": {
+          "value": 1645.260399252933,
+          "scale": "lmarena-rating",
+          "percentile": 59,
+          "source": "lmarena",
+          "metric": "webdev.overall",
+          "date": "2026-12-15",
+          "confidence": "measured"
+        },
+        "multimodal": null,
+        "agentic": {
+          "value": 40.1,
+          "scale": "livebench-score",
+          "percentile": 53,
+          "source": "livebench",
+          "metric": "long_agentic",
+          "date": "2026-12-16",
+          "confidence": "measured"
+        }
+      }
+    },
+    "deepseek-v4.1-flash-fast": {
+      "id": "deepseek-v4.1-flash-fast",
+      "name": "DeepSeek V4.1 Flash 1214 Fast",
+      "provider": "opencode-go",
+      "facts": {
+        "context": 1000000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "high",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": "2025-05",
+        "family": "deepseek-flash-fast",
+        "training": false,
+        "trainingKnown": true,
+        "zdr": true,
+        "limitedRegions": false,
+        "releaseDate": "2026-12-15",
+        "price": {
+          "inUsd": 0.3,
+          "outUsd": 1.2,
+          "blendUsd": 0.975
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "big-pickle": {
+      "id": "big-pickle",
+      "name": "Big Pickle",
+      "provider": "opencode",
+      "facts": {
+        "context": 200000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": "2025-01",
+        "family": "big-pickle",
+        "training": false,
+        "trainingKnown": false,
+        "zdr": null,
+        "limitedRegions": false,
+        "releaseDate": "2025-10-17",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "mimo-v2.6-flash-free": {
+      "id": "mimo-v2.6-flash-free",
+      "name": "MiMo-V2.6-Flash Free",
+      "provider": "opencode",
+      "facts": {
+        "context": 200000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "image/bmp",
+            "audio/mpeg",
+            "audio/wav",
+            "audio/flac",
+            "audio/mp4",
+            "audio/ogg",
+            "video/mp4",
+            "video/quicktime",
+            "video/x-msvideo",
+            "video/x-ms-wmv"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "mimo-flash-free",
+        "training": false,
+        "trainingKnown": false,
+        "zdr": null,
+        "limitedRegions": false,
+        "releaseDate": "2026-09-22",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "deepseek-v4.1-flash-free": {
+      "id": "deepseek-v4.1-flash-free",
+      "name": "DeepSeek V4.1 Flash 1214 Free",
+      "provider": "opencode",
+      "facts": {
+        "context": 200000,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "low",
+          "high",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": "2025-05",
+        "family": "deepseek-flash-free",
+        "training": false,
+        "trainingKnown": false,
+        "zdr": null,
+        "limitedRegions": false,
+        "releaseDate": "2026-12-14",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "iceman-free": {
+      "id": "iceman-free",
+      "name": "Iceman Free",
+      "provider": "opencode",
+      "facts": {
+        "context": 262144,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": null,
+        "training": false,
+        "trainingKnown": false,
+        "zdr": null,
+        "limitedRegions": false,
+        "releaseDate": "2026-11-06",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "nemotron-3.5-super-vl-free": {
+      "id": "nemotron-3.5-super-vl-free",
+      "name": "Nemotron 3.5 Super VL Free",
+      "provider": "opencode",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "nemotron-super-free",
+        "training": false,
+        "trainingKnown": false,
+        "zdr": null,
+        "limitedRegions": false,
+        "releaseDate": "2026-10-15",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "nemotron-3.5-lightning-free": {
+      "id": "nemotron-3.5-lightning-free",
+      "name": "Nemotron 3.5 Lightning Free",
+      "provider": "opencode",
+      "facts": {
+        "context": 262144,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": "2025-09",
+        "family": "nemotron-lightning-free",
+        "training": false,
+        "trainingKnown": false,
+        "zdr": null,
+        "limitedRegions": false,
+        "releaseDate": "2026-08-11",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "hy4-flash-free": {
+      "id": "hy4-flash-free",
+      "name": "Hy4 flash Free",
+      "provider": "opencode",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "none",
+          "high"
+        ],
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": null,
+        "family": "hy-flash-free",
+        "training": false,
+        "trainingKnown": false,
+        "zdr": null,
+        "limitedRegions": false,
+        "releaseDate": "2026-11-16",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "muse-ember-1.1-free": {
+      "id": "muse-ember-1.1-free",
+      "name": "Muse Ember 1.1 Free",
+      "provider": "opencode",
+      "facts": {
+        "context": 1048576,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "structuredOutput": true,
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "video/mp4",
+            "application/pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": false,
+        "knowledge": null,
+        "family": "muse-ember-free",
+        "training": false,
+        "trainingKnown": false,
+        "zdr": null,
+        "limitedRegions": false,
+        "releaseDate": "2026-12-08",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    },
+    "flint-v1.1-free": {
+      "id": "flint-v1.1-free",
+      "name": "Flint 1.1 Free",
+      "provider": "opencode",
+      "facts": {
+        "context": 262144,
+        "tools": true,
+        "reasoning": true,
+        "reasoningEffort": null,
+        "structuredOutput": null,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "openWeights": true,
+        "knowledge": "2026-06",
+        "family": "flint-free",
+        "training": false,
+        "trainingKnown": false,
+        "zdr": null,
+        "limitedRegions": false,
+        "releaseDate": "2026-12-02",
+        "price": {
+          "inUsd": 0,
+          "outUsd": 0,
+          "blendUsd": 0
+        }
+      },
+      "scores": {
+        "general": null,
+        "reasoning": null,
+        "backend": null,
+        "frontend": null,
+        "multimodal": null,
+        "agentic": null
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "deepseek-v4.1-flash",
+      "rank": 93,
+      "focusWeights": {
+        "ui": 1,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "blended: lmarena 90, livebench-benchlm 95",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "rank": 20,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 27, livebench-benchlm 13",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "glm-5.3",
+      "rank": 36,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 41, livebench-benchlm 30",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "grok-4.7",
+      "rank": 60,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 54, livebench-benchlm 65",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "glm-5.3-flash",
+      "rank": 27,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 36, livebench-benchlm 17",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "rank": 18,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 9, livebench-benchlm 26",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "gpt-6-luna",
+      "rank": 31,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 18, livebench-benchlm 43",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "rank": 55,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 1
+      },
+      "notes": "blended: lmarena 32, livebench-benchlm 77",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "kimi-k3",
+      "rank": 54,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 68, livebench-benchlm 39",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "mimo-v2.6-flash",
+      "rank": 51,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 50, livebench-benchlm 52",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "mimo-v2.6-pro",
+      "rank": 46,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 45, livebench-benchlm 47",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "minimax-m3",
+      "rank": 5,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 5, livebench-benchlm 4",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "minimax-m3.1-flash",
+      "rank": 23,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 23, livebench-benchlm 22",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "qwen3.8-max",
+      "rank": 53,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 72, livebench-benchlm 34",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "qwen3.8-flash",
+      "rank": 54,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "qwen3.7-plus",
+      "rank": 9,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "livebench-benchlm 9; ui carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "benchlm",
+        "bundled"
+      ],
+      "basis": "benchlm"
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "rank": 67,
+      "focusWeights": {
+        "ui": 1,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 77, livebench-benchlm 56",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "iceman-contributor-free",
+      "rank": 40,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "gemini-4-argon",
+      "rank": 90,
+      "focusWeights": {
+        "ui": 1,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "blended: lmarena 81, livebench-benchlm 99",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "hy4",
+      "rank": 66,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 1
+      },
+      "notes": "blended: lmarena 63, livebench-benchlm 69; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "benchlm",
+        "bundled"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "qwen4-max",
+      "rank": 91,
+      "focusWeights": {
+        "ui": 1,
+        "general": 1,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 99, livebench-benchlm 82",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "longcat-2.5",
+      "rank": 64,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "step-5",
+      "rank": 86,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "livebench-benchlm 86; ui carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "benchlm",
+        "bundled"
+      ],
+      "basis": "benchlm"
+    },
+    {
+      "id": "hy4-flash",
+      "rank": 14,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 1
+      },
+      "notes": "lmarena 14; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "bundled"
+      ],
+      "basis": "lmarena-webdev"
+    },
+    {
+      "id": "beam-contributor",
+      "rank": 20,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 0
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "glm-5.4",
+      "rank": 73,
+      "focusWeights": {
+        "ui": 1,
+        "general": 1,
+        "backend": 0
+      },
+      "notes": "blended: lmarena 86, livebench-benchlm 60",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "minimax-m4",
+      "rank": 93,
+      "focusWeights": {
+        "ui": 1,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "blended: lmarena 95, livebench-benchlm 90",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "subq-savant-1.4-free",
+      "rank": 25,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 0
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "muse-ember-1.1",
+      "rank": 66,
+      "focusWeights": {
+        "ui": 0,
+        "general": 0,
+        "backend": 1
+      },
+      "notes": "blended: lmarena 59, livebench-benchlm 73",
+      "updated": "2026-12-16",
+      "sources": [
+        "lmarena",
+        "livebench",
+        "benchlm"
+      ],
+      "basis": "blended"
+    },
+    {
+      "id": "big-pickle",
+      "rank": 65,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "mimo-v2.6-flash-free",
+      "rank": 30,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "deepseek-v4.1-flash-free",
+      "rank": 48,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "iceman-free",
+      "rank": 40,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "nemotron-3.5-super-vl-free",
+      "rank": 28,
+      "focusWeights": {
+        "ui": 1,
+        "general": 1,
+        "backend": 0
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "nemotron-3.5-lightning-free",
+      "rank": 30,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 0
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "hy4-flash-free",
+      "rank": 40,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "muse-ember-1.1-free",
+      "rank": 30,
+      "focusWeights": {
+        "ui": 1,
+        "general": 1,
+        "backend": 0
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    },
+    {
+      "id": "flint-v1.1-free",
+      "rank": 35,
+      "focusWeights": {
+        "ui": 0,
+        "general": 1,
+        "backend": 1
+      },
+      "notes": "carried from bundled table; ui carried from bundled; general carried from bundled; backend carried from bundled",
+      "updated": "2026-12-16",
+      "sources": [
+        "bundled"
+      ],
+      "basis": "bundled"
+    }
+  ],
+  "unranked": [
+    "deepseek-v4.1-flash-fast"
+  ],
+  "warnings": [
+    "swebench-multilingual: SWE-bench Multilingual fetch failed: fetch failed",
+    "1 unranked model(s) excluded (rank -1): deepseek-v4.1-flash-fast"
+  ]
+}

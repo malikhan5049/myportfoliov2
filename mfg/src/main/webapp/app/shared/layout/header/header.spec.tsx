@@ -95,8 +95,8 @@ describe('Header', () => {
     expect(html).toContain('navbar');
     // Not find AdminMenu component
     expect(html).not.toContain('admin-menu');
-    // Find EntitiesMenu component
-    expect(html).toContain('entity-menu');
+    // Not find EntitiesMenu component (admin only)
+    expect(html).not.toContain('entity-menu');
     // Find SettingsMenu component
     expect(html).toContain('settings-menu');
   });

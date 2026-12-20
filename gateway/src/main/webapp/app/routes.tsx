@@ -27,6 +27,8 @@ const PaymentsRoutes = React.lazy(() => loadRemote<any>('payments/entities-route
 
 const MfgRoutes = React.lazy(() => loadRemote<any>('mfg/entities-routes').catch(() => import('app/shared/error/error-loading')));
 
+const MfgBrowse = React.lazy(() => loadRemote<any>('mfg/browse').catch(() => import('app/shared/error/error-loading')));
+
 const BlogLanding = React.lazy(() => loadRemote<any>('blog/landing').catch(() => import('app/shared/error/error-loading')));
 
 const StoreLanding = React.lazy(() => loadRemote<any>('store/landing').catch(() => import('app/shared/error/error-loading')));
@@ -146,6 +148,7 @@ const AppRoutes = () => {
               </PrivateRoute>
             }
           />
+          <Route path="mfg/browse/*" element={<MfgBrowse />} />
           <Route
             path="mfg"
             element={

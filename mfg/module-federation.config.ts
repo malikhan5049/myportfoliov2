@@ -24,6 +24,7 @@ export default {
     './entities-routes': './app/entities/routes',
     './landing-menu-links': './app/landing/menu-links',
     './landing': './app/modules/home/home',
+    './browse': './app/modules/browse/browse',
     // jhipster-needle-expose
   },
   filename: 'remoteEntry.js',

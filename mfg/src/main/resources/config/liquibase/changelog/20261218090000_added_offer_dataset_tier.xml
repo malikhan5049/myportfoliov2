@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261218090000-1" author="mfg">
+        <addColumn tableName="offer">
+            <column name="dataset_tier" type="varchar(20)" defaultValue="BACKGROUND">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <sql>UPDATE offer SET dataset_tier = 'BACKGROUND' WHERE dataset_tier IS NULL</sql>
+        <rollback>
+            <dropColumn tableName="offer" columnName="dataset_tier"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -10,6 +10,7 @@ import static org.springframework.security.test.web.reactive.server.SecurityMock
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.UsageEvent;
 import com.okta.developer.mfg.repository.UsageEventRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.UsageEventDTO;
 import com.okta.developer.mfg.service.mapper.UsageEventMapper;
 import java.time.Instant;
@@ -31,7 +32,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class UsageEventResourceIT {
 
     private static final String DEFAULT_FEATURE = "AAAAAAAAAA";

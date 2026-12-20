@@ -1,0 +1,12 @@
+{
+  "rows": [
+    {
+      "id": "deepseek-v4.1-flash-fast",
+      "rank": 93,
+      "ui": 1,
+      "general": 1,
+      "backend": 1,
+      "notes": "same capability as deepseek-v4.1-flash (fast serving variant)"
+    }
+  ]
+}

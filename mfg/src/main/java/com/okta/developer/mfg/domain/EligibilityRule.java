@@ -57,6 +57,15 @@ public class EligibilityRule implements Serializable {
     @Column("programme_id")
     private Long programmeId;
 
+    @Column("card_issuer")
+    private String cardIssuer;
+
+    @Column("card_network")
+    private String cardNetwork;
+
+    @Column("card_type")
+    private String cardType;
+
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
     public Long getId() {
@@ -175,6 +184,45 @@ public class EligibilityRule implements Serializable {
 
     public void setProgrammeId(Long membershipProgramme) {
         this.programmeId = membershipProgramme;
+    }
+
+    public String getCardIssuer() {
+        return this.cardIssuer;
+    }
+
+    public EligibilityRule cardIssuer(String cardIssuer) {
+        this.setCardIssuer(cardIssuer);
+        return this;
+    }
+
+    public void setCardIssuer(String cardIssuer) {
+        this.cardIssuer = cardIssuer;
+    }
+
+    public String getCardNetwork() {
+        return this.cardNetwork;
+    }
+
+    public EligibilityRule cardNetwork(String cardNetwork) {
+        this.setCardNetwork(cardNetwork);
+        return this;
+    }
+
+    public void setCardNetwork(String cardNetwork) {
+        this.cardNetwork = cardNetwork;
+    }
+
+    public String getCardType() {
+        return this.cardType;
+    }
+
+    public EligibilityRule cardType(String cardType) {
+        this.setCardType(cardType);
+        return this;
+    }
+
+    public void setCardType(String cardType) {
+        this.cardType = cardType;
     }
 
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here

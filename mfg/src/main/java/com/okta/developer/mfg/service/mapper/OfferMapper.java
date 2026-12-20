@@ -13,6 +13,10 @@ import org.mapstruct.*;
  */
 @Mapper(componentModel = "spring")
 public interface OfferMapper extends EntityMapper<OfferDTO, Offer> {
+    @Override
+    @Mapping(target = "datasetTier", defaultValue = "BACKGROUND")
+    Offer toEntity(OfferDTO dto);
+
     @Mapping(target = "merchant", source = "merchant", qualifiedByName = "merchantId")
     @Mapping(target = "branch", source = "branch", qualifiedByName = "branchId")
     OfferDTO toDto(Offer s);

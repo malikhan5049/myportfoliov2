@@ -10,6 +10,9 @@ import com.okta.developer.mfg.service.importer.SeedPaths;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,17 +42,75 @@ class AdminOfferImportResourceIT {
 
     private static final String URI = "/api/admin/offers/import";
 
-    private static final String HEADER =
-        "offer_key,source_tier,source_url,last_verified_at,merchant_slug,merchant_name_en,merchant_name_ar," +
-        "category,channel,title_en,title_ar,summary_en,summary_ar,condition,price_sar,original_price_sar," +
-        "city,address_en,address_ar,latitude,longitude,phone,website,app_url,deep_link,eligibility_kind," +
-        "card_keys,programme_key,eligibility_text_en,eligibility_text_ar,valid_from,valid_to,days_of_week," +
-        "start_time,end_time,timezone,confidence,notes\n";
+    private static final List<String> COLUMNS = List.of(
+        "offer_key",
+        "source_tier",
+        "dataset_tier",
+        "source_url",
+        "last_verified_at",
+        "merchant_slug",
+        "merchant_name_en",
+        "merchant_name_ar",
+        "category",
+        "channel",
+        "title_en",
+        "title_ar",
+        "summary_en",
+        "summary_ar",
+        "condition",
+        "price_sar",
+        "original_price_sar",
+        "flyer_url",
+        "flyer_pages",
+        "city",
+        "address_en",
+        "address_ar",
+        "latitude",
+        "longitude",
+        "phone",
+        "website",
+        "app_url",
+        "deep_link",
+        "eligibility_kind",
+        "card_keys",
+        "card_issuers",
+        "card_networks",
+        "card_types",
+        "programme_key",
+        "eligibility_text_en",
+        "eligibility_text_ar",
+        "valid_from",
+        "valid_to",
+        "days_of_week",
+        "start_time",
+        "end_time",
+        "timezone",
+        "confidence",
+        "notes"
+    );
 
-    private static final String TWO_ROWS =
-        HEADER +
-        "admin-probe-a,SEED,https://example.test/a,2026-12-13,probe-merchant,Probe,,DINING,BOTH,A,,,,SERVICE,,,,,,,,,,,,PROGRAMME,,entertainer-ksa,,,,,,,,Asia/Riyadh,HIGH,\n" +
-        "admin-probe-b,SEED,https://example.test/b,2026-12-13,probe-merchant,Probe,,DINING,BOTH,B,,,,SERVICE,,,,,,,,,,,,PROGRAMME,,entertainer-ksa,,,,,,,,Asia/Riyadh,HIGH,\n";
+    private static final String HEADER = String.join(",", COLUMNS) + "\n";
+
+    private static String csvRow(String offerKey, String titleEn) {
+        Map<String, String> cells = new LinkedHashMap<>();
+        cells.put("offer_key", offerKey);
+        cells.put("source_tier", "SEED");
+        cells.put("source_url", "https://example.test/" + offerKey);
+        cells.put("last_verified_at", "2026-12-13");
+        cells.put("merchant_slug", "probe-merchant");
+        cells.put("merchant_name_en", "Probe");
+        cells.put("category", "DINING");
+        cells.put("channel", "BOTH");
+        cells.put("title_en", titleEn);
+        cells.put("condition", "SERVICE");
+        cells.put("eligibility_kind", "PROGRAMME");
+        cells.put("programme_key", "entertainer-ksa");
+        cells.put("timezone", "Asia/Riyadh");
+        cells.put("confidence", "HIGH");
+        return COLUMNS.stream().map(column -> cells.getOrDefault(column, "")).reduce((a, b) -> a + "," + b).orElse("") + "\n";
+    }
+
+    private static final String TWO_ROWS = HEADER + csvRow("admin-probe-a", "A") + csvRow("admin-probe-b", "B");
 
     @Autowired
     WebTestClient webTestClient;
@@ -147,7 +208,7 @@ class AdminOfferImportResourceIT {
 
     @Test
     @WithMockUser(authorities = AuthoritiesConstants.ADMIN)
-    void the_shipped_file_imports_55_offers_and_a_second_upload_reports_55_updates() throws IOException {
+    void the_shipped_file_imports_63_offers_and_a_second_upload_reports_63_updates() throws IOException {
         String seedCsv = Files.readString(SeedPaths.DIR.resolve("offers.csv"), StandardCharsets.UTF_8);
 
         upload(seedCsv)
@@ -155,15 +216,19 @@ class AdminOfferImportResourceIT {
             .isOk()
             .expectBody()
             .jsonPath("$.rowsRead")
-            .isEqualTo(56)
+            .isEqualTo(64)
+            .jsonPath("$.created")
+            .isEqualTo(63)
             .jsonPath("$.rejected")
             .isEqualTo(1)
             .jsonPath("$.rejections[0].offerKey")
             .isEqualTo("entertainer-ksa-princes-coffee-1")
             .jsonPath("$.warnings.MISSING_ARABIC")
-            .isEqualTo(55)
+            .isEqualTo(62)
             .jsonPath("$.warnings.CARD_WITHOUT_CARD_KEYS")
-            .isEqualTo(41);
+            .isEqualTo(41)
+            .jsonPath("$.warnings.NON_SPECIFIC_SOURCE_URL")
+            .isEqualTo(23);
 
         long offersAfterFirstUpload = offerCount();
 
@@ -172,11 +237,11 @@ class AdminOfferImportResourceIT {
             .isOk()
             .expectBody()
             .jsonPath("$.rowsRead")
-            .isEqualTo(56)
+            .isEqualTo(64)
             .jsonPath("$.created")
             .isEqualTo(0)
             .jsonPath("$.updated")
-            .isEqualTo(55)
+            .isEqualTo(63)
             .jsonPath("$.rejected")
             .isEqualTo(1);
 

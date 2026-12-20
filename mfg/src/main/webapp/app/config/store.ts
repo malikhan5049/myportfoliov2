@@ -1,6 +1,7 @@
 import { Action, Reducer, ReducersMapObject, Store, ThunkAction, UnknownAction, combineReducers, configureStore } from '@reduxjs/toolkit';
 import { TypedUseSelectorHook, useDispatch, useSelector } from 'react-redux';
 
+import browse from 'app/modules/browse/store/browse-slice';
 import sharedReducers from 'app/shared/reducers';
 
 import errorMiddleware from './error-middleware';
@@ -8,8 +9,13 @@ import loadingBarMiddleware from './loading-bar-middleware';
 import loggerMiddleware from './logger-middleware';
 import notificationMiddleware from './notification-middleware';
 
+const rootReducer = {
+  ...sharedReducers,
+  browse,
+};
+
 const store = configureStore({
-  reducer: sharedReducers,
+  reducer: rootReducer,
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({
       serializableCheck: {
@@ -33,7 +39,7 @@ export function configureInjectableStore(storeToInject) {
     injectableStore.asyncReducers[key] = asyncReducer;
     injectableStore.replaceReducer(
       combineReducers({
-        ...sharedReducers,
+        ...rootReducer,
         ...injectableStore.asyncReducers,
       }),
     );

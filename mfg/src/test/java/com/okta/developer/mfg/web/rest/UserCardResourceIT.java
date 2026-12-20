@@ -11,6 +11,7 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.domain.CardProduct;
 import com.okta.developer.mfg.domain.UserCard;
 import com.okta.developer.mfg.repository.UserCardRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.UserCardDTO;
 import com.okta.developer.mfg.service.mapper.UserCardMapper;
 import java.util.Random;
@@ -31,7 +32,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class UserCardResourceIT {
 
     private static final String DEFAULT_USER_KEY = "AAAAAAAAAA";

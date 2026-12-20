@@ -1,0 +1,90 @@
+{
+  "mfgBrowse": {
+    "title": "تصفّح العروض",
+    "nearCitySetLocation": "بالقرب من {{city}} — حدّد موقعك",
+    "whatDoYouWant": "ماذا تريد أن تفعل؟",
+    "intent": {
+      "eat": "تناول الطعام",
+      "fun": "ترفيه",
+      "shop": "تسوّق",
+      "freeTextLabel": "ابحث في العروض",
+      "placeholder": "مثال: قهوة، سينما",
+      "apply": "تطبيق",
+      "clear": "مسح",
+      "close": "إغلاق"
+    },
+    "location": {
+      "setLocation": "تحديد الموقع",
+      "useMyLocation": "استخدم موقعي"
+    },
+    "city": {
+      "riyadh": "الرياض",
+      "khobar": "الخبر"
+    },
+    "results": {
+      "nearby": "عروض قريبة",
+      "online": "عروض إلكترونية",
+      "loading": "جارٍ التحميل…",
+      "empty": "لا توجد عروض",
+      "error": "تعذّر تحميل العروض",
+      "retry": "إعادة المحاولة"
+    },
+    "offer": {
+      "distanceMetres": "{{distance}} م",
+      "distanceKm": "{{distance}} كم",
+      "price": "السعر: {{price}}",
+      "was": "كان: {{price}}",
+      "priceValue": "{{amount}} {{currency}}",
+      "validRange": "{{from}} – {{to}}",
+      "condition": {
+        "NEW": "جديد",
+        "REFURBISHED": "مجدّد",
+        "USED": "مستعمل",
+        "SERVICE": "خدمة"
+      },
+      "unlock": {
+        "card": "بطاقة مطلوبة",
+        "programme": "برنامج مطلوب",
+        "none": "لا حاجة إلى بطاقة"
+      },
+      "validWindow": "فترة الصلاحية",
+      "validFrom": "من {{date}}",
+      "validTo": "حتى {{date}}",
+      "unbounded": "بدون تاريخ انتهاء"
+    },
+    "englishOnly": "هذا العرض متوفر باللغة الإنجليزية فقط.",
+    "detail": {
+      "address": "العنوان",
+      "hours": "ساعات العمل",
+      "map": "الخريطة",
+      "website": "الموقع الإلكتروني",
+      "phone": "الهاتف",
+      "app": "التطبيق",
+      "deepLink": "افتح في التطبيق",
+      "eligibility": "الأهلية",
+      "windows": "فترات الصلاحية",
+      "verifiedToday": "تم التحقق اليوم",
+      "verifiedDaysAgo": "تم التحقق قبل {{days}} يوم",
+      "source": "المصدر",
+      "flyer": "المنشور",
+      "pages": "الصفحات",
+      "back": "رجوع",
+      "notFound": "العرض غير موجود",
+      "loadError": "تعذّر تحميل هذا العرض",
+      "loading": "جارٍ التحميل…",
+      "pagesCount": "الصفحات: {{pages}}",
+      "windowDays": "الأيام: {{days}}",
+      "windowTime": "الوقت: {{start}}–{{end}}",
+      "windowTimezone": "المنطقة الزمنية: {{timezone}}",
+      "eligibilityFields": {
+        "issuer": "جهة الإصدار: {{issuer}}",
+        "network": "الشبكة: {{network}}",
+        "cardType": "نوع البطاقة: {{cardType}}",
+        "cardProduct": "البطاقة: {{cardProduct}}",
+        "programme": "البرنامج: {{programme}}"
+      },
+      "eligibilityOr": " أو ",
+      "separator": " · "
+    }
+  }
+}

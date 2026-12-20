@@ -12,6 +12,7 @@ import com.okta.developer.mfg.domain.EligibilityRule;
 import com.okta.developer.mfg.domain.Offer;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.repository.EligibilityRuleRepository;
+import com.okta.developer.mfg.security.AuthoritiesConstants;
 import com.okta.developer.mfg.service.dto.EligibilityRuleDTO;
 import com.okta.developer.mfg.service.mapper.EligibilityRuleMapper;
 import java.util.Random;
@@ -32,7 +33,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
-@WithMockUser
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class EligibilityRuleResourceIT {
 
     private static final EligibilityKind DEFAULT_KIND = EligibilityKind.NONE;

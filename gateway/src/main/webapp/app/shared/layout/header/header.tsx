@@ -75,7 +75,7 @@ const Header = (props: IHeaderProps) => {
           <Brand to={homeTo} titleKey={`global.service.${menuScope}`} />
           <Nav className="jh-sidebar-nav flex-column">
             <Home to={homeTo} end={!isServiceScope} />
-            {props.isAuthenticated && <EntitiesMenu activeService={menuScope} />}
+            {props.isAuthenticated && props.isAdmin && <EntitiesMenu activeService={menuScope} />}
             {props.isAuthenticated && showAdminMenu && (
               <AdminMenu
                 showOpenAPI={props.isOpenAPIEnabled}

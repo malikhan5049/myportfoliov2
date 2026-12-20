@@ -1,6 +1,7 @@
 # My Finance Guy (MFG) — Design
 
 **Date:** 2026-12-12
+**Amended:** 2026-12-19
 **Status:** Draft for approval
 **Scope:** A new `mfg` application in the monorepo, its gateway-resident microfrontend, and the first release built on it.
 **Author's note:** This document records a product conversation, not just an implementation. The product decisions below were made with the owner in that conversation; the engineering decisions that were mine to make are marked **Call**.
@@ -104,7 +105,7 @@ These make the product a failure even if the code works:
 - **A PWA cannot track location in the background.** The browser only reports position while the app is open. "Along my route" therefore means _a route the user named_, not passive tracking.
 - **iOS web push requires the PWA to be installed.** Confirmations therefore default to the next app open, not a notification.
 - **JHipster 9.4.0 generates no PWA support** — verified: `jhipsterVersion` is `9.4.0` in `gateway/.yo-rc.json`, and `pwa` appears nowhere in `node_modules/generator-jhipster/dist`. There is no `pwa` key in JDL either. PWA is a post-generation `vite-plugin-pwa` addition.
-- **PDPL** applies to the financial profile: minimum collection, purpose limitation, deletion on request, and explicit consent for location.
+- **PDPL** applies to the financial profile: minimum collection, purpose limitation, deletion on request, and explicit consent for location. See D7 for the deletion procedure.
 - **mada** is mandatory for later billing and is not supported by Stripe; **ZATCA** e-invoicing applies to B2C subscriptions; prices include 15% VAT.
 - **Offer data has no open API in KSA.** Coverage comes from affiliate feeds, partner agreements, card-network publisher programmes, or curated public sources.
 
@@ -171,13 +172,13 @@ Thirteen entities in v1. Names are the generator's; fields are the design.
 
 | Entity                | Purpose                             | Key fields                                                                                                                                                                                                                                                                                                            |
 | --------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CardProduct`         | A card as a product, not an account | issuer, name, network, type (credit/debit/prepaid/charge), tier, imageUrl                                                                                                                                                                                                                                             |
+| `CardProduct`         | A card as a product, not an account | issuer, name, network, type (credit/charge/prepaid/debit, including Mada debit), tier, imageUrl                                                                                                                                                                                                                       |
 | `UserCard`            | Which products a household holds    | userKey, cardProduct, label ("mine", "husband's")                                                                                                                                                                                                                                                                     |
 | `Merchant`            | The brand                           | nameEn, nameAr, slug, category, logo, website, phone, appUrl                                                                                                                                                                                                                                                          |
 | `Branch`              | A physical location                 | merchant, addressEn, addressAr, city, latitude, longitude, placeId, hours, verifiedAt                                                                                                                                                                                                                                 |
 | `Offer`               | The commercial claim                | merchant, branch (null = every branch of that merchant), channel (IN_STORE/ONLINE/BOTH), titleEn/Ar, summaryEn/Ar, category (DINING/ENTERTAINMENT/SHOPPING/GROCERY), condition, price, originalPrice, currency, externalId, status, sourceTier, sourceUrl, lastVerifiedAt, confidence, deepLink, flyerUrl, flyerPages |
 | `OfferWindow`         | When it is valid                    | offer, validFrom, validTo, daysOfWeek[], startTime, endTime, timezone                                                                                                                                                                                                                                                 |
-| `EligibilityRule`     | What unlocks it                     | offer, kind (CARD/PROGRAMME/NONE), cardProduct?, programme?, textEn/Ar                                                                                                                                                                                                                                                |
+| `EligibilityRule`     | What unlocks it                     | offer, kind (CARD/PROGRAMME/NONE), cardProduct?, cardIssuer?, cardNetwork?, cardType? (D22), programme?, textEn/Ar                                                                                                                                                                                                    |
 | `MembershipProgramme` | Non-card memberships                | name (Entertainer, Qitaf), price, renewalPeriod, affiliateUrl                                                                                                                                                                                                                                                         |
 | `Commitment`          | Declared intent                     | userKey, kind (PLAN/OCCASION/WATCH), status, startsAt, deadline, city, budgetAmount                                                                                                                                                                                                                                   |
 | `CommitmentItem`      | One resolved line of intent         | commitment, offer, plannedAmount, outcome, resolvedAt                                                                                                                                                                                                                                                                 |
@@ -187,9 +188,12 @@ Thirteen entities in v1. Names are the generator's; fields are the design.
 
 Supporting, also v1: `PreferenceSignal` (category/merchant/attribute weights, written by chip taps and confirmations), `UsageEvent` (feature, costUnits, occurredAt).
 
-Two model rules that matter more than the rest:
+`CardProduct` represents credit, charge, prepaid and debit cards, including Mada debit cards: the type and network fields must be able to represent all of them, and the catalogue needs at least one Mada/debit product per demo issuer where relevant.
+
+Model rules that matter more than the rest:
 
 - **A `CommitmentItem` resolves at most once**, to at most one offer. Every savings figure is a sum over resolved items, so the number is reproducible.
+- **`CommitmentItem.outcome ∈ {USED, NOT_USED, LAPSED}`.** A `SavingsEvent` row is creatable only from an item whose outcome is `USED`. Confirmation sets `resolvedAt` via a conditional update and is idempotent: a second confirm returns the first result, and concurrent confirms resolve single-winner. Saved figures sum only `USED` items; `NOT_USED` and `LAPSED` render as history, never as savings.
 - **`SavingsEvent.grade` is immutable.** An estimate can be upgraded to verified by an affiliate postback; nothing is ever downgraded silently.
 
 ### D4 — Radius
@@ -201,8 +205,11 @@ The owner's stated figure was 50 km. **Call:** default to **10 km**, with 50 km 
 Supersedes the earlier "chips first" choice (decided 2026-12-13). Opening the app shows every offer near the user immediately, with a prominent **What do you want?** button above the list. Chips are a filter bar on the results, not a gate in front of them.
 
 - The first screen paints from the last known location, then refines when a fresh fix arrives. Something useful must be on screen before the location resolves.
+- **Cold open without location.** When there is no last-known location or location permission is denied, paint results around the default city centre (the last chosen city, default Riyadh) labelled "Near Riyadh — set your location", with a manual city/location picker on the same screen. The 60-second demo target is measured on this no-location/denied path.
+- **A separate engineering budget.** Cached shell interactive in seconds, warm results fast. The 60-second demo gate is a demo flow target, not the performance target.
 - **What do you want?** opens intent capture: chips (`Eat · Fun · Shop`) plus free text. It narrows an existing list; it does not create one.
-- A chip tap remains a preference signal, and so does ignoring a chip.
+- A chip tap remains a preference signal, and so does ignoring a chip. Ignored-chip signals decay rather than becoming permanent negative weights from one session.
+- Discount input is zero/vacuous when prices are absent. The e2e asserts deterministic ordering on demo fixtures.
 
 Why: the promise is "open it and see what's good around you". A mandatory question before any value delays that promise at the exact moment the user is standing in a car park.
 
@@ -210,13 +217,19 @@ Why: the promise is "open it and see what's good around you". A mandatory questi
 
 **Anonymous-first.** Location, chips and offer browsing work with no account. The account is created at the first commitment (a plan, an occasion, a watch) — the first moment there is something worth keeping.
 
-**The anonymous API surface is a deliberate departure from the rest of the fleet**, where every `/api/**` call answers 401 without a bearer token. `mfg` exposes these as public GETs, at both the gateway route and the service security config: offer search, offer detail, card catalogue, sale seasons, and the eligibility and window data those render. Nothing under commitments, savings or envelopes is public, and anonymous writes do not exist.
+**The anonymous API surface is a deliberate departure from the rest of the fleet**, where every `/api/**` call answers 401 without a bearer token. `mfg` exposes an enumerated allowlist in one place (`SecurityConfiguration`), with a contract test that walks every generated and custom endpoint unauthenticated and asserts 401 everywhere except the allowlist. The public GETs are offer search, offer detail, card catalogue, sale seasons, and the eligibility and window data those render. Nothing under commitments, savings or envelopes is public. Anonymous writes are limited to the rows the merge re-keys (below) and never include `SavingsEvent`.
 
-**What the client sends with each anonymous query**: latitude/longitude, the card product ids it holds, and the optional envelope amount. The server scores with the same algorithm it uses for a signed-in user; an anonymous visitor simply has empty preference weights and no history. Nothing about an anonymous visitor is persisted server-side, and the public endpoints are rate-limited per IP — which is also the cost-control mechanism.
+**An anonymous visitor may create only the rows the merge re-keys**: `Commitment`, `CommitmentItem`, `BudgetEnvelope`, `UserCard`, `PreferenceSignal`, `UsageEvent`, keyed by a server-issued anon key. Nothing else is persisted against an anonymous key: no location, no query history, no envelope amount beyond the `BudgetEnvelope` row.
 
-**`userKey`** is a plain column holding the Keycloak `sub` claim for signed-in users, and an opaque device uuid for anonymous ones, prefixed `anon:`. It is **not** a relationship to the generator's shared `User` entity: `userKey` scopes rows inside this service, and coupling thirteen entities to a global user table buys nothing and costs a cross-service join.
+**What the client sends with each anonymous query**: latitude/longitude and the card product ids it holds only. The envelope amount is never accepted on the anonymous surface and never in query strings. The server scores with the same algorithm it uses for a signed-in user; an anonymous visitor simply has empty preference weights and no history.
 
-**The merge on first login** is one idempotent endpoint: `POST /api/identity/merge {anonKey}` re-keys `Commitment`, `CommitmentItem` (by cascade), `BudgetEnvelope`, `UserCard`, `PreferenceSignal` and `UsageEvent` from `anon:<uuid>` to `<sub>`, then tombstones the anonymous key so a replay is a no-op. `SavingsEvent` rows are re-keyed, never merged — they are immutable facts. Conflicts follow _server rows win, anonymous rows are attached, nothing is summed_: a user who already has an envelope on the server keeps it, and the anonymous envelope is closed at its `periodEnd`. A second device starts a fresh anonymous session and merges on login the same way.
+**The anon key** is generated server-side (≥128-bit opaque), returned once, and bound to an HttpOnly SameSite cookie. **`userKey`** is a plain column holding the Keycloak `sub` claim for signed-in users, and the server-issued anon key prefixed `anon:` for anonymous ones. It is **not** a relationship to the generator's shared `User` entity: `userKey` scopes rows inside this service, and coupling thirteen entities to a global user table buys nothing and costs a cross-service join.
+
+**The merge on first login** is one idempotent endpoint: `POST /api/identity/merge` reads the anon key from that cookie — never the request body; a body-supplied `anonKey` is ignored. It re-keys `Commitment`, `CommitmentItem` (by cascade), `BudgetEnvelope`, `UserCard`, `PreferenceSignal` and `UsageEvent` from `anon:<key>` to `<sub>`, then tombstones the anonymous key. A tombstoned key returns the current state and re-keys nothing; concurrent merges resolve first-writer-wins via a conditional `UPDATE` on the tombstone. Conflicts follow _server rows win, anonymous rows are attached, nothing is summed_: a user who already has an envelope on the server keeps it, and the anonymous envelope is closed at its `periodEnd`. A second device starts a fresh anonymous session and merges on login the same way.
+
+**Invariant:** `SavingsEvent` rows exist only under a signed-in `sub` (confirmation requires login); merge never touches `SavingsEvent`.
+
+**Rate limiting.** A hard per-IP token bucket with a trusted-proxy setting for client-IP extraction. Per-key anonymous quotas are soft accounting that degrade gracefully (list-only/OSM raster) and never hard-block; CGNAT/shared IPs mean limits degrade, not block. Device-key rotation is a soft-accounting limitation. Anonymous metering uses the server-issued anon key (align D10).
 
 **An abandoned login loses nothing.** Draft state is device-local and keyed to the anonymous id, so returning to the app resumes where the redirect left off. The MFG realm's self-registration setting is part of this branch's Keycloak configuration, not an assumption.
 
@@ -226,11 +239,15 @@ Why: the promise is "open it and see what's good around you". A mandatory questi
 
 **v1 ships a working importer, not four adapters.** One `SourceAdapter` interface (`fetch() → OfferDraft[]`), one implementation that reads a CSV or JSON file, and one run trigger: an admin-only endpoint plus a Gradle-callable entry point — never a schedule. The affiliate, partner and card-network adapters are written against the same interface when their accounts exist. This is deliberately an operable path rather than a Liquibase fixture, because a fixture never exercises the pipeline that production will run.
 
-**Dedupe and withdrawal.** `Offer.offerKey` is the stable key within a source tier, and a unique constraint on `(source_tier, offer_key)` makes re-ingestion an upsert. `externalId` is reserved for future affiliate feeds and is not the key. `sourceUrl` alone is not a key - merchant URLs change, and one page can carry many offers. Nothing is deleted: an offer missing from a new run becomes `status = WITHDRAWN`, and a passed `validTo` renders as `EXPIRED`. `SavingsEvent` rows keep pointing at the offer they resolved on, which is why withdrawal cannot mean deletion.
+**Dedupe and withdrawal.** `Offer.offerKey` is the stable key within a source tier, and a unique constraint on `(source_tier, offer_key)` makes re-ingestion an upsert. `externalId` is reserved for future affiliate feeds and is not the key. `sourceUrl` alone is not a key - merchant URLs change, and one page can carry many offers. Nothing is deleted means **no `Offer`, `Merchant` or `Branch` row is hard-deleted**: an offer missing from a new run becomes `status = WITHDRAWN`, and a passed `validTo` renders as `EXPIRED`. Re-import atomically replaces `OfferWindow`/`EligibilityRule` children per-offer upsert (a documented deviation), and no user-owned row may reference those children by id — a contract test enforces it. `SavingsEvent` rows keep pointing at the offer they resolved on, which is why withdrawal cannot mean deletion.
 
-**The rule: no offer is servable without `sourceUrl` and `lastVerifiedAt`.** Everything else about sourcing is negotiable.
+**Withdrawn/expired plan state.** A `WITHDRAWN` or `EXPIRED` offer vanishes from search, but a commitment pointing at it renders an explicit "offer no longer available" state.
 
-Demo policy: 250–400 curated offers across Riyadh, Jeddah and Dammam, drawn from real public sources, attributed, dated, and marked `SEED`. Two demo accounts: a **cold** account proving onboarding, and a **warm** account ("Sara, Riyadh, family of four, six months of history") whose `SavingsEvent` rows were written through the same path a real user would use.
+**PDPL deletion procedure.** On deletion request: delete `UserCard`, `Commitment`, `CommitmentItem`, `BudgetEnvelope`, `PreferenceSignal`, `UsageEvent` for the user's `sub`, and delete the Keycloak account. Retained `SavingsEvent` rows are re-keyed to an unlinkable random id so no row points at an identifiable person (aggregate integrity preserved); offer the user an export of their ledger first. Anonymous keys and their rows are deleted on merge or by the 30-day inactivity sweep.
+
+**The rule: no offer is servable without `sourceUrl` and `lastVerifiedAt`.** Everything else about sourcing is negotiable. The `sourceUrl` rule applies hard to `dataset_tier=CORE` rows; `BACKGROUND` rows from the 2026-12-13 tranche that point at directory pages are background/non-demo.
+
+Demo policy: 250–400 curated offers with demo focus cities **Riyadh and Khobar** (Khobar is the owner's hands-on test city); Jeddah and Dammam remain allowed for background/later expansion. Offers are drawn from real public sources, attributed, dated, and marked `SEED`. Introduce the **demo core**: a 12–15 offer subset flagged `dataset_tier=CORE` in `offers.csv` (strict rules, see the seed contract); remaining rows are `BACKGROUND` warning-only: importable for calibration and admin CRUD, but not served on the demo consumer search surface. Demo core quotas live in the seed contract. Two demo accounts: a **cold** account proving onboarding, and a **warm** account ("Sara, Riyadh, family of four, six months of history") whose `SavingsEvent` rows were written through the same path a real user would use.
 
 ### Plan 2 decisions (2026-12-14)
 
@@ -238,10 +255,10 @@ Plan 2 implements the offer pipeline. Four decisions were approved on 2026-12-14
 
 - **D2-1 - the upsert key is `(source_tier, offer_key)`.** This supersedes the `(sourceTier, externalId)` key stated above. `Offer.offerKey` is `varchar(255) NOT NULL` while `externalId` is nullable and absent from all 56 seed rows, and the seed contract already fixes `offer_key` as "stable within `source_tier`. Required, unique". `external_id` stays reserved for future affiliate feeds.
 - **D2-2 - Plan 2 imports the real 56-row dataset**, not a toy fixture, proving the pipeline end to end.
-- **D2-3 - the nearby search ships as authenticated `GET /api/offers/nearby`.** The public read surface, rate limiting and UI belong to Plan 3. No `SecurityConfiguration` change is needed: `/api/**` already requires authentication.
-- **D2-4 - branch coverage is accepted as-is (29 branches)**, measured and documented rather than fixed in this plan. Twelve of the 55 accepted offers resolve within 10 km of central Riyadh (24.7136, 46.6753) - 10 branch-specific plus 2 merchant-wide; the test asserts that number and the comment says it tracks the registry, not the code.
+- **D2-3 - the nearby search ships as authenticated `GET /api/offers/nearby`.** The public read surface, rate limiting and UI belong to Plan 3a. No `SecurityConfiguration` change is needed in Plan 2: `/api/**` already requires authentication.
+- **D2-4 - branch coverage is accepted as-is (29 branches)**, measured and documented rather than fixed in this plan. Twelve of the 55 accepted offers resolve within 10 km of central Riyadh (24.7136, 46.6753) - 10 branch-specific plus 2 merchant-wide; the test asserts that number and the comment says it tracks the registry, not the code. These 56-row registry counts (29 branches; 12 of 55 accepted offers within 10 km of central Riyadh) are a historical snapshot of the Plan 2 dataset, not a demo-core requirement — the demo core's strict rules and quotas live in the seed contract.
 - **D2-5 (derived from D2-2) - a `CARD` row with an empty `card_keys` is accepted with the `CARD_WITHOUT_CARD_KEYS` warning.** All 41 CARD rows in the real set name the eligible cards as free text and reference no product in `card-products.csv`; rejecting them would leave 14 importable rows. Such a row becomes an `EligibilityRule` with `kind = CARD`, no `cardProduct`, and its `eligibility_text_en/ar`. A `card_key` that names a product absent from `card-products.csv` is still rejected.
-- **D2-6 - a row with empty Arabic is accepted with a `MISSING_ARABIC` warning, and the importer never invents a translation.** The fetched pages publish English only, so `offers.csv` populates 0 of 280 Arabic cells and `branches.csv` 0 of 58; "Arabic required for all demo rows" is unachievable for bank-sourced offers. The importer records one warning per affected row, leaves the column null, and Arabic mode renders translated chrome around English merchant copy - a visible, recorded gap. **Gate for Plan 3:** no consumer screen may claim to be fully bilingual until Arabic offer copy is curated.
+- **D2-6 - a row with empty Arabic is accepted with a `MISSING_ARABIC` warning, and the importer never invents a translation.** The fetched pages publish English only, so `offers.csv` populates 0 of 280 Arabic cells and `branches.csv` 0 of 58; "Arabic required for all demo rows" is unachievable for bank-sourced offers. The importer records one warning per affected row, leaves the column null, and Arabic mode renders translated chrome around English merchant copy - a visible, recorded gap. **Gate for Plan 3a:** no consumer screen may claim to be fully bilingual until Arabic offer copy is curated.
 
 ### D8 — Timing engine
 
@@ -257,6 +274,8 @@ GASTAT's CPI is deliberately **not** a rung. A national monthly index says nothi
 
 The answer format is fixed: `buy now` / `wait until <date>` / `unknown`, plus a one-line reason and a confidence. `unknown` is a legitimate answer and must be rendered.
 
+No `SaleSeason` drives a "wait until" answer without a populated `sourceUrl`. The sale-seasons contract activates in Plan 4 (current unsourced rows are editorial drafts; D7's `sourceUrl` rule does not apply until then).
+
 ### D9 — Answer surface, not a chatbot
 
 **Call:** v1's "Ask" is a structured entry point, not free-form generation. It captures intent and answers from computed data ("this fits your month", "cheaper at 7pm", "you qualify"). A conversational layer needs an LLM, guardrails against hallucinated financial claims, and a compliance story; that is v1.5, and it is the right ambition — just not the foundation.
@@ -268,9 +287,9 @@ Meter now, bill later.
 - **Free and unmetered**: list browsing, offer detail, the ledger.
 - **Metered**: the expensive verbs — `map_session`, `place_search`, `route_search`, `concierge_answer`. Each is a `UsageEvent` with a cost weight.
 - `QuotaPolicy` is configuration, not code: per feature, per period, per plan.
-- **v1 defaults**, all tunable without a deploy: `map_session` 120/month, `place_search` 60/month, `route_search` 20/month. `concierge_answer` has no v1 quota because the feature does not exist yet. A confirmed redemption earns 5 `map_session` and 2 `route_search` credits, capped at twice the monthly allowance. Anonymous visitors are metered against their device key with the same defaults.
+- **v1 defaults**, all tunable without a deploy: `map_session` 120/month, `place_search` 60/month, `route_search` 20/month. `concierge_answer` has no v1 quota because the feature does not exist yet. A confirmed redemption earns 5 `map_session` and 2 `route_search` credits, capped at twice the monthly allowance. Anonymous visitors are metered against the server-issued anonymous key with the same defaults.
 - `Entitlement` resolves plan + remaining quota + earned credit into "what may this user do now".
-- **Confirmed redemptions earn usage credit.** This reuses the ledger's confirmation step as the currency, rewards closing the loop honestly, and makes "more purchases → more quota" true without incentivising spending.
+- **Confirmed redemptions earn bounded usage credit.** This reuses the ledger's confirmation step as the currency with a bounded incentive: self-reported confirmations earn credits capped at ≤2 counting confirmations/month; gaming buys quota, never credibility. The verified-share metric counts only `VERIFIED` grade (requires postback).
 - Exhaustion degrades gracefully to the cheaper surface ("today's route searches are used — here's the list"), never a hard wall.
 - No billing code in v1. When it lands: mada-capable gateway (Moyasar / Tap / HyperPay / PayTabs), ZATCA invoice, 15% VAT, web checkout (PWA means no app-store IAP obligation).
 
@@ -282,7 +301,7 @@ The ADR-level consequence: **map loads are a product design decision, not a vend
 
 ### D12 — PWA
 
-`vite-plugin-pwa` after generation. Manifest, icons, an explicit update prompt, and a cache strategy that keeps the app shell, the last result set and recently viewed tiles. Not a generated service worker: we want control over what goes stale, because a stale offer is worse than no offer.
+`vite-plugin-pwa` after generation. Manifest, icons, an explicit update prompt, and a cache strategy: the service worker caches the app shell, anonymous offer-search responses and tiles only. It never caches commitments, savings, envelope or auth responses, and logout clears the service-worker caches. Not a generated service worker: we want control over what goes stale, because a stale offer is worse than no offer. Verify Keycloak redirect/login inside installed-PWA standalone display mode in Plan 5.
 
 ### D13 — Anti-scope: what the app must never say
 
@@ -292,11 +311,15 @@ Three sentences MFG may not produce without the evidence named:
 2. "It's cheaper in November" — unless a `SaleSeason` or observed history backs it, and then with its confidence.
 3. "This fits your month" — as a plan against the envelope, never as a statement about money already spent.
 
+Affiliate disclosure: any offer with `sourceTier=AFFILIATE` or a monetized deep link displays an explicit "affiliate link" marker.
+
 ### D14 — Generated entity screens are admin-only
 
 Every entity gets its standard generated list/detail/edit screens, menu entry and i18n — that is what the generator produces, and hand-replacing it would break the repo's generator rule while throwing away the admin surface the demo needs.
 
 **All thirteen are routed under `ROLE_ADMIN` only.** No user-facing surface is a generated entity screen: intent chips, results, offer detail, plan, calendar and ledger are bespoke and read through purpose-built endpoints. This also gives the demo an operable way to edit offers without a redeploy, which is what makes a 250–400 row seed set maintainable at all.
+
+**Enforcement.** Every generated entity REST endpoint requires `ROLE_ADMIN` (not merely authentication). `SecurityConfiguration` pins each generated `/api/<entity>/**` to `hasAuthority(ROLE_ADMIN)`, with the path list derived by test from the generated resource classes; a non-admin authenticated token gets 403. Ship this as the first task of Plan 3a.
 
 ### D15 — Which integrations are live in v1
 
@@ -317,7 +340,7 @@ The product is social by nature — a savings ledger is a status object, which i
 **Phase 1 — social-shaped, no network:**
 
 - The home rail is story-shaped: a horizontal run of offer cards near the user. It reads like a stories row without needing a friend graph.
-- **Aggregate social proof** on results and offer detail: "142 people saved with this offer this week", "best offer in Riyadh tonight". One count over our own ledger — no friends, no consent surface, no moderation.
+- **Aggregate social proof** on results and offer detail: "142 people saved with this offer this week", "best offer in Riyadh tonight". One count over our own ledger — no friends, no consent surface, no moderation. A k-anonymity threshold applies: never render aggregate counts below k (e.g. k=10); below threshold show "people are saving with this offer". SEED-derived aggregate counts carry the demo-data badge (same honesty as G7 rows).
 - **Share card**: "I saved SAR 240 this month", rendered as an image or link for Snapchat, WhatsApp and X. Outbound only. It is also the cheapest possible test of the hypothesis the social product rests on — that people want to show this.
 
 **Phase 2 — the network:** friends, follows, a feed, comments, brand stories, blocking and reporting. Start when three things are true: users exist, share cards travel, and there is a budget for moderation. Brand stories additionally need the business self-serve flow (deferred item 7).
@@ -337,7 +360,16 @@ Corrected by the owner on 2026-12-13. The product must not narrow to card-linked
 - **`category` gains `GROCERY`.** v1 covers groceries, dining, shopping and entertainment.
 - **The earlier "DISCOUNT vs CATALOGUE" split is dropped.** It described the shape of the data, not the promise to the user, and it would have forced two detail screens for one idea.
 
-Data availability, separately: grocery chains publish their offers on flyer platforms of the D4D class and on their own sites, so the information exists — that is a sourcing question, not a scope question. Where a flyer is the only artefact, the offer is still an offer: it names the merchant, the window and the link.
+Data availability, separately: grocery chains publish their offers on flyer platforms of the D4D class and on their own sites, so the information exists — that is a sourcing question, not a scope question. Where a flyer is the only artefact, the offer is still an offer: it names the merchant, the window and the link. A row carries a stated discount, a price, a flyer, or a combination — never an empty offer. Flyer fields are specified in the seed contract (`flyer_url`, `flyer_pages`).
+
+### D22 — Card eligibility is scoped, not product-only
+
+Real bank offers say "any Riyad Bank card" or "SAB credit or Mada card", so `EligibilityRule` supports optional issuer/network/type scope fields (`cardIssuer`, `cardNetwork`, `cardType`) alongside exact `cardProduct`.
+
+- **Matching semantics:** constraints are AND across non-empty fields, OR within a pipe-list value. A user matches through their `UserCard` → `CardProduct` issuer/network/type.
+- **`cardProduct` stays** for exact product requirements.
+- **`CARD` with no product and no scope** (current D2-5 rows) remains valid but does not match "only offers my cards unlock". The demo core must include scoped or product-resolvable `CARD` rows.
+- **Seed contract:** gains `card_issuers`, `card_networks`, `card_types` columns. The catalogue must represent Mada/debit cards.
 
 ## What the seed run taught us
 
@@ -357,10 +389,10 @@ So a user in Riyadh gets "20% off at Panda" **because a Panda branch is inside t
 
 **D17 — Arabic fallback is a UI rule, not a data hope.** No English source published Arabic offer copy: 56 of 56 drafted rows have an empty `title_ar`. Either the `/ar/` pages are harvested in a second pass, or the UI renders the English title with an explicit "English only" marker. Silently showing an empty title in the Arabic UI is the one option that is not allowed.
 
-**D18 — The branch registry is the load-bearing dataset, and building it is a pipeline stage.** The 56 drafted offers resolve to 49 merchants, and each merchant needs its branches in the three cities with real coordinates before the radius search has anything to find. Three sources, in order:
+**D18 — The branch registry is the load-bearing dataset, and building it is a pipeline stage.** The 56 drafted offers resolve to 49 merchants, and each merchant needs its branches in the target cities with real coordinates before the radius search has anything to find. Branch-registry priority is now **Riyadh and Khobar** (the demo focus cities, D7). Three sources, in order:
 
 1. **The offer page itself**, where it publishes a location — the ENTERTAINER `ld+json` carries `geo`, which is why those venues are already placeable.
-2. **OpenStreetMap's Overpass API** for brand POIs. Tested 2026-12-13: one query per city returned 29 branches across 11 of the 49 merchants and all three cities, including three each for Costa Coffee, Papa John's and Tim Hortons. TGI Fridays resolved within 30 m of the coordinates the ENTERTAINER page published, which is the cross-check that makes the source trustworthy. Free, no key, real coordinates.
+2. **OpenStreetMap's Overpass API** for brand POIs. Tested 2026-12-13: one query per city returned 29 branches across 11 of the 49 merchants and all three cities — 17 in Riyadh, 6 in Jeddah and 6 in Dammam — including three each for Costa Coffee, Papa John's and Tim Hortons. TGI Fridays resolved within 30 m of the coordinates the ENTERTAINER page published, which is the cross-check that makes the source trustworthy. Free, no key, real coordinates. That measurement is the historical branch-registry baseline; the current registry has **0 Khobar branches**, so Khobar branch curation is the top data gap before the Khobar demo core is placeable.
 3. **Curated entry, then Google Places** for the remainder. 33 of the 56 offers still have no branch — mostly small cafés and boutiques with no OSM presence. Places is the paid fallback when curation does not scale.
 
 **MapTiler geocoding is not the tool for this, and the test proves it.** Asked for 49 brand names it resolved 10, and most matches were wrong ("Al-Salman Optics" → آل سلمة, "Tim Hortons" → الرياض, "Oxygen" → a pharmacy). It is an address geocoder. Keep it for turning a known address into coordinates and for the map itself — never for discovering which branches a chain has.
@@ -371,35 +403,118 @@ No branch data means no demo, so this is scheduled as work in its own right, not
 
 ## Delivery sequence
 
-This is five subsystems, not one. Each ships working, testable software on its own, and each gets its own step-level implementation plan once this design is approved — one plan per subsystem, so a reviewer can reject one without reopening the others.
+This is five subsystems, not one — eight delivery slices. The consumer core is split into 3a (public browse) and 3b (identity and ledger), with 3a.5 (offer lifecycle foundation) and 3a.6 (offer map view) sitting between them: the data backbone is settled before the ledger and calendar build on retirement and freshness semantics, and the driving map view extends the browse surface without touching the ledger. Each ships working, testable software on its own, and each gets its own step-level implementation plan once this design is approved — one plan per slice, so a reviewer can reject one without reopening the others.
 
-| #   | Plan                         | Delivers                                                                                                                                                                                                                                                                                                   | Depends on |
-| --- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 1   | **Foundation**               | `mfg` generated from its JDL app config, gateway microfrontend wiring, PostGIS container, the 13 entities via the entity sub-generator, admin-only CRUD, ports 8085/9005 in `kill:all`, build and tests green                                                                                              | —          |
-| 2   | **Offer pipeline**           | CSV importer with upsert and withdrawal, the branch registry (source coordinates, OSM, curation) that makes merchant offers placeable, the search API that resolves offers through merchant branches, online-offer grouping, eligibility filtering, and the contract test for `sourceUrl`/`lastVerifiedAt` | 1          |
-| 3   | **Consumer core**            | intent chips and refine, results list, offer detail, the public read surface with rate limiting, auth-on-first-commitment with the merge endpoint, plan → confirm → savings ledger, budget envelope, aggregate social proof                                                                                | 2          |
-| 4   | **Calendar and timing**      | sale seasons, recurring windows, the month view with planned occasions, and the `buy now` / `wait until` / `unknown` answers with confidence                                                                                                                                                               | 3          |
-| 5   | **PWA, metering and polish** | installable PWA with offline cache, usage metering and entitlements with graceful degradation, the Arabic fallback rule, the share card, accessibility pass                                                                                                                                                | 2, 3       |
+| #   | Plan                         | Delivers                                                                                                                                                                                                                                                                                                                                                                    | Depends on |
+| --- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 1   | **Foundation**               | `mfg` generated from its JDL app config, gateway microfrontend wiring, PostGIS container, the 13 entities via the entity sub-generator, admin-only CRUD, ports 8085/9005 in `kill:all`, build and tests green                                                                                                                                                               | —          |
+| 2   | **Offer pipeline**           | CSV importer with upsert and withdrawal, the branch registry (source coordinates, OSM, curation) that makes merchant offers placeable, the search API that resolves offers through merchant branches, online-offer grouping, eligibility filtering, and the contract test for `sourceUrl`/`lastVerifiedAt`                                                                  | 1          |
+| 3a  | **Consumer browse**          | public read surface with rate limiting and enumerated allowlist contract test, `ROLE_ADMIN` lockdown of generated entity endpoints (first task) + 403 matrix test, intent chips/refine, results list, offer detail, no-location default paint + city/location picker, Arabic fallback rule, functional PostGIS `ST_DWithin` Testcontainers test (result set + GiST EXPLAIN) | 2          |
+| 3a.5 | **Offer lifecycle foundation** | the deferred-backlog P0 data backbone: governance ADR revising the no-schedule/freshness/`EXPIRED` invariants, gateway anonymous public-browse allowlist, transactional per-offer import + import lock, materialized expiry/withdrawal + soft archive/history, scheduled DB-locked ingestion skeleton behind `SourceAdapter` + read-time freshness TTL | 3a         |
+| 3a.6 | **Offer map view** | card/map view toggle on the landing page and browse-all-offers page (cards default, last choice remembered), MapLibre GL JS + MapTiler map with plain-OSM raster fallback, live-GPS vehicle marker, nearby-offer pins at branch coordinates with popups linking to offer detail, branch `latitude`/`longitude` added to the nearby `OfferSummary` response | 3a |
+| 3b  | **Identity and ledger**      | auth-on-first-commitment with server-issued cookie-bound anon key, merge endpoint + merge test matrix, plan→confirm→savings ledger with `CommitmentItem.outcome` state machine/idempotent confirm, budget envelope, aggregate social proof with k-threshold/demo badge, bounded credits                                                                                     | 3a, 3a.5   |
+| 4   | **Calendar and timing**      | sale seasons, recurring windows, the month view with planned occasions, and the `buy now` / `wait until` / `unknown` answers with confidence                                                                                                                                                                                                                                | 3b         |
+| 5   | **PWA, metering and polish** | installable PWA with offline cache, usage metering and entitlements with graceful degradation, the share card, accessibility pass                                                                                                                                                                                                                                           | 2, 3a, 3a.5, 3b |
 
-Plan 1 is the only one that can start before the seed dataset is complete; plans 2 and 3 exercise the 44 calibration rows already committed.
+Plan 1 is the only one that can start before the seed dataset is complete; plans 2, 3a, 3a.5, 3a.6 and 3b exercise the 44 calibration rows already committed.
+
+## Deferred architecture backlog — Plan 3a.5 (offer lifecycle)
+
+Pinned 2026-12-19 from the Plan 3a (`feat/mfg-consumer-core`) readiness review and promoted into the Delivery sequence as slice **3a.5 — Offer lifecycle foundation**, to be planned once Plan 3a merges and before Plan 3b — 3b's commitment "offer no longer available" state and Plan 4's timing both build on retirement and freshness semantics, and Plan 5's offline cache cannot stay trustworthy without them. The P0 scope below is that slice's backlog; the plan stays deferred until then.
+
+**Verdict.** The data model and serving core are solid for a one-shot curated snapshot and should not be rebuilt: `(source_tier, offer_key)` identity, provenance fields, the CORE/BACKGROUND serving guard, the shared read-time `EXPIRY_FILTER`, tier-scoped withdrawal with rejected-row protection, the PostGIS/eligibility model, and the functional test suite. The continuous-lifecycle layer is what is missing: no automated fetch/scheduler/source adapters, no freshness enforcement, no materialized expiry/withdrawal/archive history, non-atomic per-offer import, and no anonymous public browse path at the gateway.
+
+Two findings are defects against contracts already shipped, not new scope, and should be fixed with or immediately after 3a regardless of when 3a.5 is planned:
+
+- **Gateway anonymous browse.** `gateway/src/main/java/com/okta/developer/gateway/config/SecurityConfiguration.java` requires authentication for `/services/**`; the browse UI is unauthenticated and calls `/services/mfg/api/**`, so the consumer path is blocked at the edge despite `mfg`'s public allowlist. Add explicit `permitAll` for `/services/mfg/api/offers/nearby` and `/services/mfg/api/public/**` after confirming runtime 401 and rate-limit coverage.
+- **Transactional child replacement.** The design claims atomic per-offer replacement of `OfferWindow`/`EligibilityRule`, but `OfferImportService.replaceChildren` deletes and re-inserts via separate R2DBC calls with no transaction. A crash or concurrent import between delete and insert leaves an offer with no windows, which `EXPIRY_FILTER` treats as always valid (immortal). Wrap upsert + children in one transaction, serialize concurrent imports, and add an IT for the failure mode.
+
+### P0 — before any real continuous use (and before 3b planning)
+
+- **Governance ADR.** Consciously revise the "never a schedule" rule (this design's offer-pipeline rules and `mfg/AGENTS.md`), the "freshness is a write-time guarantee only" rule, and "`EXPIRED` is never written", in favour of a locked, observable lifecycle scheduler, read-time freshness TTL, and materialized expiry timestamps while keeping the read-time `EXPIRY_FILTER` as the display safety net. Keep "no offer row is deleted" — archival is soft.
+- **Materialize lifecycle truth + soft archive.** Additive `expired_at`, `withdrawn_at`, `last_seen_at` columns; a locked reconciliation job writes `EXPIRED` when all windows are in the past and stamps withdrawal; append-only `offer_status_history`. A separate archive table and hard purge are rejected for now (FK references from commitments/savings; "archived" stays soft until an owner retention decision).
+- **Continuous ingestion skeleton + freshness guard.** A scheduled, DB-locked, observable job behind the existing `SourceAdapter` seam; file-drop CSV is the first automated source until real feed accounts exist. Persist run records and rejected rows (DB-backed checkpoint), retries/backoff, lifecycle metrics, and fix `OfferImportRunner` so a successful withdrawal-only run does not exit 1. Add a read-time freshness guard: CORE offers require `valid_to` or hide once `last_verified_at` exceeds an owner-set TTL (no window or open-ended `valid_to` must not mean "forever"). Owner dependencies: production dataset and affiliate/partner accounts.
+
+### P1 — after the P0 skeleton
+
+- Real affiliate/partner/card-network adapters behind `SourceAdapter` (auth, per-source cursor, rate-limit respect) once accounts exist.
+- Registry import through the admin path and a DB-backed `card_key` reference index instead of classpath `seed/` CSVs.
+- Pagination/cursor for `/api/offers/nearby` and the browse UI (online group paged separately).
+- Search: `pg_trgm` GIN + `unaccent` + Arabic normalisation; defer a search engine.
+- Enforce weekday/time-of-day windows and pin UTC vs Asia/Riyadh semantics; resolve the multi-window detail-semantics open question.
+- Re-verification loop + per-source freshness SLA + automatic withdrawal for dead feeds.
+- Admin ops filters (status/tier/expired/stale), persisted import runs/rejections, lifecycle metrics/alerts; persist or remove dropped contract fields (`external_id`, `notes`).
+
+### P2 — later
+
+- Retention/purge policy only after an owner decision (soft archive first).
+- Cache hot nearby/catalogue responses after pagination/search land.
+- Anonymous quotas/API keys, ShedLock/leader election if `mfg` runs multiple replicas, worker separation only if scheduling becomes a contention point, production-dataset onboarding and dev faker cleanup.
+
+### Owner questions to settle before the P0 slice is planned
+
+1. Which real sources and what cadence; is scheduled file-drop CSV acceptable until accounts exist?
+2. Does "archived" mean soft history (status + timestamps), a separate archive store, or purge after a retention period?
+3. Freshness SLA: maximum days unverified for CORE offers, and are offers without `valid_to` allowed only with a TTL?
+4. Must public browse work anonymously through the gateway?
+5. Are weekday/time-of-day windows redeemability constraints (hide outside hours) or informational?
+6. Expected scale, multi-replica plans for `mfg`, and production-dataset owner/timing.
+
+**Runtime checks to confirm when this slice starts:** anonymous nearby call currently returns 401 at the gateway; a crash/concurrent-import IT proving the windowless-immortal failure mode; no-window/open-ended offers serving indefinitely end-to-end; withdrawal-only runner exit code; admin import cannot resolve a card product absent from the classpath seed; `valid_to` following-day-midnight-exclusive vs Asia/Riyadh off-by-one under time-of-day enforcement.
+
+## Plan 3a.6 — Offer map view (pinned)
+
+Pinned 2026-12-19 at the owner's request during the Plan 3a (`feat/mfg-consumer-core`) review and promoted into the Delivery sequence as slice **3a.6 — Offer map view**, ordered after 3a.5 and before 3b — it extends the 3a browse surface and needs no ledger or lifecycle work, so it can be planned once Plan 3a merges. It implements D11's map half for nearby results: **list-first stays the default; the map is one tap away.** D11's choice of **MapLibre GL JS + MapTiler tiles** (already-recorded architecture, not Google Maps) and the plain-OSM raster fallback when no MapTiler key is configured are fixed inputs. Route/corridor search ("along the way home") stays deferred to v1.5/post-v1; this slice shows offers near the driver's live position only.
+
+**Intent.** A driver opens MFG and flicks the offers view from cards to map: the map shows the user's vehicle on a road basemap, with the nearby offers pinned where their branch is, and tapping a pin surfaces the offer. Cards remain the default on first visit (D11 anti-goal: no map-first UI that bills a map load on every open).
+
+### Scope (deliverables)
+
+- **View toggle on both offer surfaces.** Landing (`UserHome`) and browse-all-offers (`BrowseResults`) each get a two-state cards/map toggle; cards stay the initial/default view on first visit, and the last chosen view is remembered per device (localStorage alongside the existing city key). Toggle state is accessible (segmented control/radio with labels) and i18n keys live in both `en` and `ar-ly`.
+- **Map component.** New `OfferMap` component using MapLibre GL JS with a MapTiler style; when no MapTiler key is exposed it falls back to a plain OSM raster style so the app still runs without secrets (D11, owner TODO MapTiler key). Map centres on the active browse location: picked city centre, manual location, or live geolocation.
+- **Vehicle marker + live position.** While the map view is active, use `navigator.geolocation.watchPosition` (not one-shot) to keep the vehicle marker at the user's current position, with heading when the browser supplies it. The watch stops when the map view unmounts or the user switches back to cards; a recentre control returns to the vehicle. If permission is denied/unavailable, show the city-centre map with the existing non-error location state (no blocking dialog).
+- **Offer pins + popup.** Nearby offers with branch coordinates render as pins; tapping a pin opens a popup/sheet with the offer summary (title, merchant, distance, eligibility/unlock text — reusing the `ResultCard` content) and a tap-through to the existing offer detail route. `ONLINE`-only offers are never pinned (D19: no branch/distance, never competes on distance) and remain in the card view / a non-map list.
+- **Nearby API contract.** Extend `OfferSummary` in the nearby response with the branch's `latitude` and `longitude` (nullable; null for `ONLINE`-only offers) so pins render from the single existing `/api/offers/nearby` call — no per-offer detail fetch and no new endpoint. Mirror in the TypeScript `NearbySearchResponse` types, and cover the DTO mapping with a test.
+- **No metering in this slice.** `map_session` metering stays Plan 5 (D10); the OSM raster fallback keeps unkeyed/dev environments cost-free.
+
+### Non-goals
+
+- Route/corridor search, "along my route", turn-by-turn navigation and background location tracking (post-v1, D11/v1.5).
+- A map-first default or a map on every page (D11 anti-goal; success measure "share of sessions that never load the map").
+- Pinning online-only offers, admin entity maps, or Places/geocoding changes.
+- Google Maps SDK/tiles.
+
+### Builder calls
+
+- Map style choice within MapTiler and the exact OSM raster fallback style URL; simple marker clustering is optional if a 50-offer result feels crowded.
+- Popup vs bottom-sheet presentation for a selected pin; keep the popup content identical to `ResultCard` values so no copy is hardcoded.
+
+**Verification when planned:** Vitest for toggle state/persistence and the map component with MapLibre mocked (pins from fixture, online excluded, popup opens detail, watch start/stop); backend test that nearby `OfferSummary` carries branch coordinates and online offers carry null; both `en`/`ar-ly` keys present (missing-key test); prettier/lint/build green. Cypress/e2e covers the toggle and pin popup with the map canvas stubbed or tiles ignored; no test asserts on live map tiles.
 
 ## Serving and performance
 
 - Results come from the database, not from a map or search API. The query resolves in this order: bounding-box prefilter on `Branch`, `ST_DWithin` to the radius, then the offers that apply at each surviving branch — offers pointing at that branch directly, plus merchant-wide offers whose merchant has a surviving branch — then fit scoring in the application. `ONLINE`-only offers form a separate group and never compete on distance.
-- Fit score inputs: distance, eligibility match, price against envelope headroom, preference weight, time-window validity, and discount against `originalPrice` — used only when `sourceUrl` and `lastVerifiedAt` back it, capped so it cannot dominate the ranking, and contributing zero when absent. Never a guessed baseline.
-- A result page must render from cache when the network is poor; the demo target is first useful result under 60 seconds from cold open, including intent capture.
+- Fit score inputs: distance, eligibility match, price against envelope headroom, preference weight, time-window validity, and discount against `originalPrice` — used only when `sourceUrl` and `lastVerifiedAt` back it, capped so it cannot dominate the ranking, and contributing zero when absent. Never a guessed baseline. When prices are absent the discount input is zero — vacuous — until prices exist; the e2e asserts deterministic ordering on the demo fixtures and states why.
+- Anonymous requests never carry an envelope amount (D6): envelope headroom is empty for anonymous visitors, so the plan-against-envelope input contributes nothing until the visitor signs in.
+- A result page must render from cache when the network is poor; the demo target is first useful result under 60 seconds from cold open, including intent capture, measured on the D5 no-location/denied path (default city centre, manual location picker visible).
 
 ## Testing
 
 - **Backend**: unit tests for scoring, eligibility and the ledger's arithmetic; integration tests for PostGIS queries with Testcontainers on the `postgis/postgis` image; a contract test for the ingestion rule (no servable offer without `sourceUrl` and `lastVerifiedAt`).
+- **PostGIS functional test (Plan 3a)**: a `ST_DWithin` Testcontainers test with known-distance fixtures asserting the result set and GiST index use via `EXPLAIN`; it replaces the Foundation placeholder test and is owned by Plan 3a.
+- **Merge matrix**: fresh key, second device, replay after tombstone, conflicting envelope (server rows win), and concurrent merges (first-writer wins).
+- **403 matrix**: derived by test from the generated resource classes — any non-admin authenticated token on generated entity endpoints returns 403; unauthenticated requests return 401 everywhere except the enumerated allowlist.
+- **Arabic-locale e2e**: every offer title is non-empty or carries the D17 "English only" badge (per the D2-6 gate).
+- **Seed CORE contract test**: derives `CORE` rows from `dataset_tier`, asserts the strict source rules and demo-core quotas (see the seed contract).
 - **Webapp**: Vitest for the surfaces; the federation contract spec derives expected exposures from generated sources, per repo convention.
 - **e2e**: Cypress for the single path that matters — open → intent → result → plan → confirm → ledger increments.
-- **Fixtures**: a fixed seed dataset with known expected savings, so the ledger test asserts a number rather than a shape.
+- **Fixtures**: a fixed seed dataset with known expected savings, so the ledger e2e asserts a known number against fixed seed fixtures rather than a shape.
 
 ## Rollout
 
-- **Demo**: three cities, three categories, two accounts, labelled demo data, real affiliate links where they exist.
-- **First real users**: Riyadh first — density decides whether a radius search ever returns three useful results.
+- **Demo**: Riyadh and Khobar, three categories, two accounts, labelled demo data, real affiliate links where they exist.
+- **First real users**: Riyadh and Khobar (Khobar is the owner's hands-on test city) — density decides whether a radius search ever returns three useful results.
+- **Rollout prerequisite**: Keycloak must be on a public HTTPS hostname before external demo users can log in — the `keycloak:9080` hosts-entry setup is dev-machine-only; verify login inside installed-PWA standalone display mode in Plan 5.
 - **Success measures**: first useful result under 60 s; ≥3 relevant offers per query; commitment rate per session; confirmation rate per resolved commitment; verified share of claimed savings; share of sessions that never load the map.
 
 ## Deferred (post-v1), in the order they should be picked up
@@ -412,7 +527,7 @@ Plan 1 is the only one that can start before the seed dataset is complete; plans
 6. Conversational Ask.
 7. Business self-serve listing.
 8. Household accounts (shared envelopes, multiple adults).
-9. Cities beyond the first three.
+9. Cities beyond Riyadh and Khobar (Jeddah, Dammam, …).
 10. The social network — friends, follows, feed, comments, brand stories, moderation. See D20 for the trigger.
 
 ## Left to the builder
@@ -424,6 +539,7 @@ Plan 1 is the only one that can start before the seed dataset is complete; plans
 - The affiliate programme list still needs verification before the affiliate adapter is written: several entries are well known but were not confirmed in the research, and `amazon.sa` Associates in particular is ambiguous.
 - The precise MapTiler style, and the fallback when a tile request fails.
 - How the cold demo account is reset between demos.
+- Which 12–15 offers form the demo core and the Khobar branch curation are Plan 3a seed tasks.
 
 ## Owner TODOs (none block implementation)
 
@@ -433,3 +549,4 @@ Decided 2026-12-13: the **builder drafts the demo seed dataset**; the owner supp
 - [ ] Open an affiliate account (ArabClicks or Admitad) so the postback adapter runs live instead of stubbed. This needs the owner's identity and payout details, so it cannot be done on their behalf.
 - [ ] Create a MapTiler account and put the key in the environment. The app runs without it on the plain-OSM fallback.
 - [ ] Optional: a Google Places key, only if Arabic place search proves visibly weak.
+- [ ] Put Keycloak on a public HTTPS hostname for external demo users (the dev `keycloak:9080` hosts entry is not sufficient); verify login inside an installed PWA in Plan 5.

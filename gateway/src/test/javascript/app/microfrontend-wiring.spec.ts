@@ -56,6 +56,21 @@ describe('microfrontend wiring', () => {
     expect(loaded).toEqual(registered);
   });
 
+  it('exposes the mfg public browse remote', () => {
+    expect(readRemoteFederationConfig('mfg')).toContain(`'./browse': './app/modules/browse/browse'`);
+    expect(routesSource).toContain(`loadRemote<any>('mfg/browse')`);
+  });
+
+  it('mounts /mfg/browse/* unguarded and strictly before /mfg/*', () => {
+    const browseRoute = 'path="mfg/browse/*"';
+    const mfgSplatRoute = 'path="mfg/*"';
+    expect(routesSource).toContain(browseRoute);
+    expect(routesSource.indexOf(browseRoute)).toBeGreaterThan(-1);
+    expect(routesSource.indexOf(browseRoute)).toBeLessThan(routesSource.indexOf(mfgSplatRoute));
+    // The browse route renders MfgBrowse directly, not inside the PrivateRoute wrapper.
+    expect(routesSource).toContain('<Route path="mfg/browse/*" element={<MfgBrowse />} />');
+  });
+
   remotes.forEach(remote => {
     it(`routes "${remote}" through a dedicated route`, () => {
       expect(routesSource).toContain(`path="${remote}/*"`);

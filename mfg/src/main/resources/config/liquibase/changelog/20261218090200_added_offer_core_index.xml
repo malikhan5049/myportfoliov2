@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261218090200-1" author="mfg">
+        <createIndex tableName="offer" indexName="idx_offer__dataset_tier_status_channel">
+            <column name="dataset_tier"/>
+            <column name="status"/>
+            <column name="channel"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="offer" indexName="idx_offer__dataset_tier_status_channel"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

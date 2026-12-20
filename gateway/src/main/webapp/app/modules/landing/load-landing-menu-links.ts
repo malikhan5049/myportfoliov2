@@ -5,7 +5,7 @@ import { loadRemote } from '@module-federation/runtime';
  * `labelKey` is a fully qualified i18n key (e.g. `blogLanding.menu.posts`): every microfrontend uses its own
  * namespace, as all translations are merged into the translator shared with the host application.
  */
-export type LandingMenuLink = { id: string; labelKey: string; to: string; icon?: string };
+export type LandingMenuLink = { id: string; labelKey: string; to: string; icon?: string; authorities?: string[] };
 
 /** Shape of the `./landing-menu-links` expose of a microfrontend. */
 type LandingMenuLinksModule = {

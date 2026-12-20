@@ -13,6 +13,51 @@
     "login": {
       "prompt": "Sign in to explore your cards, offers and savings."
     },
+    "browse": {
+      "title": "Browse offers",
+      "detail": {
+        "title": "Offer details"
+      }
+    },
+    "loading": "Loading your Finance Guy home…",
+    "admin": {
+      "badge": "Admin",
+      "title": "Operations overview",
+      "subtitle": "Manage the catalogue, offers, eligibility rules and user finance data behind Finance Guy.",
+      "viewPublicBrowse": "View public browse",
+      "groups": {
+        "catalogue": "Catalogue",
+        "offers": "Offers & rules",
+        "finance": "User finance",
+        "signals": "Signals"
+      },
+      "entities": {
+        "cardProduct": "Card networks, tiers and issuers",
+        "merchant": "Merchant directory and links",
+        "branch": "Locations, hours and coordinates",
+        "saleSeason": "Seasonal campaign windows",
+        "membershipProgramme": "Programme definitions and rules",
+        "offer": "Published discounts and prices",
+        "offerWindow": "Validity periods per offer",
+        "eligibilityRule": "Who unlocks each offer",
+        "userCard": "Cards linked by users",
+        "budgetEnvelope": "Monthly spending plans",
+        "commitment": "Planned user purchases",
+        "commitmentItem": "Line items within commitments",
+        "savingsEvent": "Confirmed savings ledger",
+        "preferenceSignal": "Intent and interest signals",
+        "usageEvent": "Product interaction events"
+      },
+      "import": {
+        "title": "Offer import",
+        "body": "Upload a CSV as multipart/form-data using the file part. Rows upsert by (source_tier, offer_key); missing rows are withdrawn, never deleted."
+      },
+      "tiers": {
+        "title": "Dataset tiers",
+        "core": "Strict demo data served on public browse",
+        "background": "Admin-only calibration rows, never public"
+      }
+    },
     "question": "If you have any questions on JHipster:",
     "link": {
       "homepage": "JHipster homepage",
@@ -22,6 +67,34 @@
       "follow": "follow @jhipster on Twitter"
     },
     "like": "If you like JHipster, don't forget to give us a star on",
-    "github": "GitHub"
+    "github": "GitHub",
+    "user": {
+      "eyebrow": "Finance Guy",
+      "greeting": "Welcome back, {{name}}",
+      "greetingPlain": "Welcome back",
+      "subtitle": "Your finance companion in Saudi Arabia — offers near you, your cards, your plan and savings in one place.",
+      "whatDoYouWant": "What do you want?",
+      "intentHint": "Eat · Fun · Shop — narrow the offers below",
+      "nearbyOffers": "Nearby offers",
+      "browseAll": "Browse all offers",
+      "financeTitle": "Your money",
+      "comingSoon": "Coming soon",
+      "cards": {
+        "title": "Your cards",
+        "empty": "No cards linked yet",
+        "why": "Link your cards to see the offers they unlock."
+      },
+      "plan": {
+        "title": "Monthly plan",
+        "empty": "No budget plan yet",
+        "why": "Plan the month against your budget envelope."
+      },
+      "savings": {
+        "title": "Savings ledger",
+        "empty": "No savings recorded yet",
+        "why": "Confirmed savings appear here after you commit."
+      },
+      "cityNote": "Near {{city}} — change city to see offers around you."
+    }
   }
 }

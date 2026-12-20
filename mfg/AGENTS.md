@@ -24,6 +24,11 @@ Run from the repo root; `--workspace mfg` scopes each command to this app.
 - `npm run e2e:headless --workspace mfg` — Cypress e2e run, headless.
 - `npm run docker:db:up --workspace mfg` — start the PostGIS container from `src/main/docker/postgresql.yml`.
 
+## Delivery timeline
+
+- `docs/superpowers/mfg-timeline.md` is the running record of the main-plan delivery sequence (slices 1 Foundation, 2 Offer pipeline, 3a Consumer browse, 3a.5 Offer lifecycle foundation, 3b Identity and ledger, 4 Calendar and timing, 5 PWA/metering/polish). **Update it after every phase/slice completion — and after any follow-up that changes slice scope or deferrals — before closing the phase.**
+- Record the date, the phase status, the commit(s), decisions settled or superseded, deferrals added or changed, and the retrospective entry link. Verify the timeline stays consistent with the design spec (`docs/superpowers/specs/2026-12-12-mfg-design.md`) and the slice plans before closing the phase.
+
 ## Data import
 
 - Offers enter the database through `OfferImportService` only. Two triggers exist and both call it: `POST /api/admin/offers/import` (multipart, admin) and `.\gradlew.bat bootRun --args='--mfg.import.dir=<dir>'` (`OfferImportRunner`, a bean that exists only while that property is set). Never add a schedule, a Liquibase fixture or a direct insert path. The runner exits 0 when it imported at least one offer and 1 only when it imported nothing or the import threw — a rejected row is a data-quality signal in the report, not a failed run, because the shipped seed rejects one row on purpose.
