@@ -31,15 +31,6 @@
 - **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 2 open, 0 materialized
 
-### resume-exhausted-subagent-with-plan
-
-- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented · links: 1 open, 0 materialized
-
 ### update-seeded-row-preserve-lists-with-each-seed
 
 - **Statement:** When a new seeded service or entity is added, update every test cleanup allowlist that preserves seeded rows, or derive the preserved keys from the seed source.
@@ -159,6 +150,29 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Went well · `#b64c93` (materialized) · 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Stop · `#bf5072` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md · links: 0 open, 2 materialized
 
+## 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0
+
+<!-- scanned: #8c12f7 -->
+
+**Headline:** Delivered the Module 0 agentic SDLC foundations — architecture spec, baseline report, ADR store plus ADR-0001, and approval matrix — verified by targeted Prettier checks and independent review, then encoded the owner's minimal-CI, security-scan, no-duplication and deferred-Dependabot constraints.
+
+**Went well:**
+
+- Verifying baseline inventory and counts with commands before publishing, then fixing the independent review's findings against the files.
+- Recording the owner's mid-review constraints — minimal CI, no duplicated automation, security scan retained, Dependabot deferred — in the spec, ADR and baseline in the same branch.
+- Tracing a historical spec/plan exposed that PR linkage and Issue/ADR records were not verifiable from the repo, naming the traceability gaps to close in M1 and M2.
+
+**Continue:**
+
+- Make CI a thin caller of existing repo scripts and delete any duplicate command definition before adding new automation.
+- Keep active-development CI minimal: retain the minimal security scan while Sonar, CodeQL, e2e in PRs, scheduled jobs, SBOM/provenance and Dependabot remain deferred until the owner decides.
+- Update the governing spec, ADR and baseline together when an owner constraint changes instead of leaving it in chat.
+
+**Stop:**
+
+- Letting non-essential CI gates or dependency-update bots creep into the active-development gate by default.
+- Assuming a skill's normal behaviour proves a historical change has a PR or Issue link; verify the link from repository evidence.
+
 ## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
 
 <!-- scanned: #f3fbf4 -->
@@ -202,26 +216,5 @@
 
 - Adding a seeded service card without updating every test cleanup list that preserves seeded rows; the stale AppCardResourceIT list broke a later integration test.
 - Reporting a delegated test run from its summary alone without checking the saved output when the gate times out on a long workspace command.
-
-## 2026-12-14 · Plan 12 · mfg-offer-pipeline
-
-<!-- scanned: #777e22 -->
-
-**Headline:** The mfg service gained the whole offer pipeline — indexed source keys, typed CSV drafts, a reference registry, tier-scoped upsert and withdrawal, spatial nearby resolution and the admin upload runner — verified by 323 integration tests and 120 unit tests, with a heavy review's one Critical and six Important defects fixed test-first.
-
-**Went well:**
-
-- A full-suite run caught 78 failures that every targeted class run had missed, because the shared reused Testcontainer leaked reference data into the generated suites' fixed-slug fixtures.
-- Separating RED from GREEN with a real failing assertion exposed that the plan's `valid_to` test asserted through `AT TIME ZONE 'UTC'` on a naive column, which renders in the session zone and would pass only on a UTC host.
-- The review's highest-value finding (the reference key index read from a build-time relative path) was in code no plan task questioned, and the classpath fallback made the packaged app correct without touching a generated file.
-
-**Continue:**
-
-- Run the entire integration suite, never only the classes a task touched, before calling a task or branch done.
-- Pin a naive-UTC timestamp contract in one sentence and make every SQL predicate repeat it, rather than relying on the host's timezone.
-
-**Stop:**
-
-- Editing a generated `*ResourceIT` to make a test pass; the fix belonged in our own test classes, and the edits were reverted.
 
 

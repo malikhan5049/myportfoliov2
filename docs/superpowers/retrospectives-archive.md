@@ -2,6 +2,27 @@
 
 ## Archived retro entries
 
+## 2026-12-14 · Plan 12 · mfg-offer-pipeline
+
+<!-- scanned: #777e22 -->
+
+**Headline:** The mfg service gained the whole offer pipeline — indexed source keys, typed CSV drafts, a reference registry, tier-scoped upsert and withdrawal, spatial nearby resolution and the admin upload runner — verified by 323 integration tests and 120 unit tests, with a heavy review's one Critical and six Important defects fixed test-first.
+
+**Went well:**
+
+- A full-suite run caught 78 failures that every targeted class run had missed, because the shared reused Testcontainer leaked reference data into the generated suites' fixed-slug fixtures.
+- Separating RED from GREEN with a real failing assertion exposed that the plan's `valid_to` test asserted through `AT TIME ZONE 'UTC'` on a naive column, which renders in the session zone and would pass only on a UTC host.
+- The review's highest-value finding (the reference key index read from a build-time relative path) was in code no plan task questioned, and the classpath fallback made the packaged app correct without touching a generated file.
+
+**Continue:**
+
+- Run the entire integration suite, never only the classes a task touched, before calling a task or branch done.
+- Pin a naive-UTC timestamp contract in one sentence and make every SQL predicate repeat it, rather than relying on the host's timezone.
+
+**Stop:**
+
+- Editing a generated `*ResourceIT` to make a test pass; the fix belonged in our own test classes, and the edits were reverted.
+
 ## 2026-12-13 · Plan 11 · mfg-foundation
 
 <!-- scanned: #eb9396 -->
@@ -626,3 +647,21 @@
 - **Target:** `gateway/AGENTS.md`
 - **Sources:** 2026-12-09 · Ad-hoc · expired-session-redirect-host · Continue · `#163085` (open) · 2026-12-09 · Ad-hoc · expired-session-redirect-host · Stop · `#da271c` (open)
 - **Meta:** first_seen 2026-12-09 · implementation_ref — · notes new from the expired-session redirect fix; Vite emits remote chunks under `/services/<svc>/assets/**` and only `/api/**` mapped to 401, so expired chunk and API fetches followed the IdP redirect; target proposed, not implemented; evicted at the 2026-12-14 mfg-foundation-followups analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 2 open, 0 materialized
+
+### resume-exhausted-subagent-with-plan
+
+- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; evicted at the 2026-12-20 docs-agentic-sdlc-module-0 analysis under the five-active-slot cap (count 1 tie, lexicographic slug) · links: 1 open, 0 materialized
+
+### keep-ci-thin-and-essential-for-the-phase
+
+- **Statement:** When adding CI or automation, make workflows thin callers of existing repo scripts, remove duplicate command definitions before adding new ones, and keep only the essential gates for the project's current phase.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root) — CI and automation rule
+- **Sources:** 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Continue · `#c27bf8` (open) · 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Continue · `#2fed6b` (open) · 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0 · Stop · `#e6d5eb` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 0 branch: the first spec environment prescribed broad M4 CI gates (Sonar, dependency/secret scans, e2e, SBOM) before the owner's review set a minimal-CI, no-duplication direction; the corrected spec, ADR and baseline now require thin callers of existing scripts, a minimal security scan and deferral of non-essential gates; the resume-exhausted-subagent-with-plan candidate was evicted under the five-active-slot cap (count 1 tie, lexicographic slug); declined at owner review on PR #33 — one-off architecture-stage decision already recorded in the spec/ADR, not failure-derived; do not revive unless the owner explicitly reopens it · links: 3 open, 0 materialized
