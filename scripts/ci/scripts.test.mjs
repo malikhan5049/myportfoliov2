@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { APPS, classifyChangedFiles } from './changed-scope.mjs';
+import { APPS, classifyChangedFiles, packageJsonNeedsAllApps } from './changed-scope.mjs';
 import { filterFormatFiles } from './verify-changed-format.mjs';
 import { scanText } from '../security-scan.mjs';
 
@@ -23,6 +23,13 @@ test('changed-scope ignores similarly prefixed directories and handles docs-only
 
 test('changed-scope selects all apps for root dependency manifests', () => {
   assert.deepEqual(classifyChangedFiles(['package-lock.json']), APPS);
+  const base = JSON.stringify({ scripts: { a: '1' }, devDependencies: { x: '1' } });
+  const scriptOnly = JSON.stringify({ scripts: { a: '2' }, devDependencies: { x: '1' } });
+  const depChanged = JSON.stringify({ scripts: { a: '1' }, devDependencies: { x: '2' } });
+  assert.equal(packageJsonNeedsAllApps(base, scriptOnly), false);
+  assert.equal(packageJsonNeedsAllApps(base, depChanged), true);
+  assert.deepEqual(classifyChangedFiles(['package.json'], { packageJsonNeedsAll: false }), []);
+  assert.deepEqual(classifyChangedFiles(['package.json'], { packageJsonNeedsAll: true }), APPS);
 });
 
 test('changed format filter keeps supported existing files only', () => {

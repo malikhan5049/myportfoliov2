@@ -12,13 +12,28 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const APPS = ['gateway', 'blog', 'store', 'orders', 'payments', 'mfg'];
-const GLOBAL_DEPENDENCY_FILES = new Set(['package.json', 'package-lock.json']);
+const GLOBAL_DEPENDENCY_FILES = new Set(['package-lock.json']);
 
-export function classifyChangedFiles(files) {
+export function packageJsonNeedsAllApps(baseText, headText) {
+  const normalized = text => {
+    try {
+      const manifest = JSON.parse(text);
+      delete manifest.scripts;
+      return JSON.stringify(manifest);
+    } catch {
+      return null;
+    }
+  };
+  const base = normalized(baseText);
+  const head = normalized(headText);
+  return base === null || head === null || base !== head;
+}
+
+export function classifyChangedFiles(files, { packageJsonNeedsAll = false } = {}) {
   const apps = new Set();
   for (const raw of files) {
     const file = raw.replaceAll('\\', '/');
-    if (GLOBAL_DEPENDENCY_FILES.has(file)) {
+    if (GLOBAL_DEPENDENCY_FILES.has(file) || (file === 'package.json' && packageJsonNeedsAll)) {
       for (const app of APPS) {
         apps.add(app);
       }
@@ -30,6 +45,14 @@ export function classifyChangedFiles(files) {
     }
   }
   return APPS.filter(app => apps.has(app));
+}
+
+function gitShow(ref, path) {
+  try {
+    return execFileSync('git', ['show', `${ref}:${path}`], { encoding: 'utf8' });
+  } catch {
+    return null;
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -45,7 +68,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     .split(/\r?\n/)
     .map(line => line.trim())
     .filter(Boolean);
-  const apps = classifyChangedFiles(files);
+  const packageJsonNeedsAll =
+    files.includes('package.json') && packageJsonNeedsAllApps(gitShow(base, 'package.json') ?? '', gitShow(head, 'package.json') ?? '');
+  const apps = classifyChangedFiles(files, { packageJsonNeedsAll });
   console.log(`apps=${JSON.stringify(apps)}`);
   console.log(`has_apps=${apps.length > 0}`);
 }
