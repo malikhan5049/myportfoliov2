@@ -240,7 +240,7 @@ Notes:
 
 ## Success criteria and verification
 
-- M0 (this module) is done when the five documents exist (this spec, ADR convention + ADR-0001, approval matrix, baseline report), pass `npx prettier --check`, and no existing files are modified.
+- M0 (this module) is done when the five documents exist (this spec, ADR convention + ADR-0001, approval matrix, baseline report), pass the targeted `npx prettier --check` on all five files (see the verification appendix in the baseline), and no existing files are modified.
 - M1–M6 modules are each done when their listed primary outputs exist, pass the repo's deterministic checks (targeted `npx prettier --check` on changed docs until M4's recursive docs check exists; targeted app tests; builds), and interlink correctly through the Issue trace chain.
 - Evals are done when `scripts/evals/` contains golden tasks per phase with recorded thresholds and prompt-injection safety cases, and pass thresholds are enforced for prompt/skill/AGENTS/router changes.
 - CI is done when GitHub Actions runs the deterministic gates on PRs and failures block merge by policy.
