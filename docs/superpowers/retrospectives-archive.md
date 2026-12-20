@@ -2,6 +2,29 @@
 
 ## Archived retro entries
 
+## 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2
+
+<!-- scanned: #0d2e85 -->
+
+**Headline:** Delivered the Module 2 Design phase foundation — extended the ADR/design gate with review and change-type checklists, a read-only design skill, and seeded design evals with rubric and validator — verified by 10 design-eval tests, Prettier, and a passing five-case design smoke.
+
+**Went well:**
+
+- Extending the existing ADR convention and folding threat/compliance checks into one design-review checklist instead of creating duplicate templates or a second store.
+- Keeping the design skill read-only and gated on recorded DoR sign-off, label, owner questions and security decisions; all five design eval reports had no hard fails.
+- Running historical design evals at true pre-change commits with only six process files overlaid, then scoring all five cases without a hard fail.
+
+**Continue:**
+
+- Keep phase skills read-only until owner sign-off; return drafts and explicit owner questions instead of editing code or self-approving.
+- Apply spec/ADR thresholds per risk flag and cite existing accepted ADRs/specs/checklists before proposing new ones.
+- Verify eval seed metadata structurally (source paths and base commits) so cases cannot silently drift to contaminated snapshots.
+
+**Stop:**
+
+- Creating a parallel design checklist or second ADR store when existing conventions can be extended; duplicate guidance drifts.
+- Treating an approved Issue as automatically ready for design exit when genuine state, authority or scope questions remain unresolved.
+
 ## 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1
 
 <!-- scanned: #ee4059 -->

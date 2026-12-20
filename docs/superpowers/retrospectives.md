@@ -159,6 +159,28 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Went well · `#b64c93` (materialized) · 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Stop · `#bf5072` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md · links: 0 open, 2 materialized
 
+## 2026-12-21 · Plan 19 · docs-agentic-sdlc-module-4
+
+<!-- scanned: #9c229e -->
+
+**Headline:** Added the minimal PR CI gate, secret and dependency security scan, changed-file format check with immutable retro-log exclusion, and eval seed index — verified by six new Node tests, the validator suite, Prettier and secret scan.
+
+**Went well:**
+
+- Splitting CI into scope, validate and affected-app matrix jobs so docs-only PRs skip expensive app suites.
+- Excluding immutable retrospective logs from the changed-file format gate instead of reformatting historical entries.
+- Testing path classification, format filtering and secret patterns before committing workflow helpers.
+
+**Continue:**
+
+- Keep workflow YAML a thin caller of root scripts and standard npm/Gradle commands.
+- Run the same security, format and validator scripts locally and in CI.
+
+**Stop:**
+
+- Adding Sonar, CodeQL, e2e-in-PR, scheduled jobs, SBOM or Dependabot before owner approval; keep active-development CI minimal.
+- Fixing pre-existing root Prettier debt or reformatting retrospective history to make a format gate pass.
+
 ## 2026-12-21 · Plan 18 · docs-agentic-sdlc-module-3
 
 <!-- scanned: #272c53 -->
@@ -202,28 +224,5 @@
 
 - Starting implementation subagent tasks without enough budget to reach edits, tests and commit in one turn — most tasks needed a resume.
 - Chaining ingestion with flatMap so a thrown ingestion error skipped reconciliation; the final review caught it and the fix made reconciliation run before propagating the error.
-
-## 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2
-
-<!-- scanned: #0d2e85 -->
-
-**Headline:** Delivered the Module 2 Design phase foundation — extended the ADR/design gate with review and change-type checklists, a read-only design skill, and seeded design evals with rubric and validator — verified by 10 design-eval tests, Prettier, and a passing five-case design smoke.
-
-**Went well:**
-
-- Extending the existing ADR convention and folding threat/compliance checks into one design-review checklist instead of creating duplicate templates or a second store.
-- Keeping the design skill read-only and gated on recorded DoR sign-off, label, owner questions and security decisions; all five design eval reports had no hard fails.
-- Running historical design evals at true pre-change commits with only six process files overlaid, then scoring all five cases without a hard fail.
-
-**Continue:**
-
-- Keep phase skills read-only until owner sign-off; return drafts and explicit owner questions instead of editing code or self-approving.
-- Apply spec/ADR thresholds per risk flag and cite existing accepted ADRs/specs/checklists before proposing new ones.
-- Verify eval seed metadata structurally (source paths and base commits) so cases cannot silently drift to contaminated snapshots.
-
-**Stop:**
-
-- Creating a parallel design checklist or second ADR store when existing conventions can be extended; duplicate guidance drifts.
-- Treating an approved Issue as automatically ready for design exit when genuine state, authority or scope questions remain unresolved.
 
 
