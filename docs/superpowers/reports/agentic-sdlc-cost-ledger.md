@@ -2,7 +2,7 @@
 
 Status: Active manual baseline (started in Module 3)
 Date: 2026-12-21
-Related: [Agentic SDLC architecture](../specs/2026-12-20-agentic-sdlc-architecture.md), [Approval Matrix](../../agentic-sdlc/approval-matrix.md), [Baseline report](agentic-sdlc-baseline.md), [Develop skill](../../../.opencode/skills/sdlc-develop/SKILL.md)
+Related: [Agentic SDLC architecture](../specs/2026-12-20-agentic-sdlc-architecture.md), [Approval Matrix](../../agentic-sdlc/approval-matrix.md), [Baseline report](agentic-sdlc-baseline.md), [Observability and cost policy](../../agentic-sdlc/observability-and-cost.md), [Develop skill](../../../.opencode/skills/sdlc-develop/SKILL.md)
 
 Purpose: track agent-process cost and effort per Issue/phase/PR until automated usage export exists. This is a manual/structured baseline; numeric per-phase caps and kill-switch thresholds are set in Module 6 after enough entries exist. Never record secrets, tokens, card data or confidential prompts here.
 
@@ -26,7 +26,7 @@ Purpose: track agent-process cost and effort per Issue/phase/PR until automated 
 - Add/update a row per completed phase or meaningful task checkpoint; include branch/PR and retro evidence in Notes.
 - Automated usage/token export is not available today; leave those cells `N/A — not exported` until capture exists. Do not fabricate cost estimates.
 - **Interim cost stop rule (before numeric caps exist):** the owner selects `/budget` + `/preset` at task start per `AGENTS.md`; stop and ask before heavy-tier batches or when a run appears likely to exceed the selected budget. The owner can halt any active run. Concrete stop steps: halt the current OpenCode run; dispatch no further agents; record the partial result in the Issue and this ledger; wait for recorded owner approval to resume.
-- Numeric per-phase budgets/kill-switch thresholds and monthly review are set in Module 6 after baseline data exists.
+- Numeric per-phase budgets/kill-switch thresholds and monthly review are set in Module 6 after baseline data exists. The initial M6 caps are defined in [observability-and-cost.md](../../agentic-sdlc/observability-and-cost.md): soft cap 25% and hard stop 50% of the selected preset's 5-hour allowance, $0 new external model spend, plus the stop/halt/escalate steps above; recalibrate after three recorded cycles.
 - Retrospective/lesson materialization is not implemented automatically from ledger rows; follow `plan-retrospectives` and the approval matrix.
 
 ## Baseline rows
