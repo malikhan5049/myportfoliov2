@@ -1,17 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from 'react-bootstrap';
 import { translate } from 'react-jhipster';
 import { useNavigate } from 'react-router';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
-import type { CityKey, OfferSummary } from '../api/types';
+import type { CityKey, Coordinates, OfferSummary } from '../api/types';
 import type { IntentChip } from '../intent';
-import { readLastCity, locationLabelKey } from '../location';
+import { CITY_CENTRES, locationLabelKey, readLastCity, readLastView, writeLastView, type OfferView } from '../location';
 import { clearIntent, loadNearby, setCity, setGeolocationCoords, setQueryText, toggleChip } from '../store/browse-slice';
 import IntentPanel from './IntentPanel';
 import LocationPicker from './LocationPicker';
+import OfferViewToggle from './OfferViewToggle';
 import ResultCard from './ResultCard';
+
+const OfferMap = lazy(() => import('./OfferMap'));
 
 const CITY_LABEL_KEYS: Record<CityKey, string> = {
   RIYADH: 'mfgBrowse.city.riyadh',
@@ -28,6 +31,7 @@ export const BrowseResults = () => {
   const navigate = useNavigate();
 
   const city = useAppSelector(state => state.browse.city);
+  const coords = useAppSelector(state => state.browse.coords);
   const locationSource = useAppSelector(state => state.browse.locationSource);
   const selectedChips = useAppSelector(state => state.browse.selectedChips);
   const queryText = useAppSelector(state => state.browse.queryText);
@@ -38,6 +42,7 @@ export const BrowseResults = () => {
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
 
   const [intentOpen, setIntentOpen] = useState(false);
+  const [view, setView] = useState<OfferView>(() => readLastView(localStorage));
   const mountedRef = useRef(false);
   const geolocationGenerationRef = useRef(0);
 
@@ -122,6 +127,13 @@ export const BrowseResults = () => {
     navigate(`offers/${id}`);
   };
 
+  const handleViewChange = (next: OfferView) => {
+    setView(next);
+    writeLastView(localStorage, next);
+  };
+
+  const activeCentre: Coordinates = coords ?? CITY_CENTRES[city];
+
   const nearbyOffers = useMemo<OfferSummary[]>(() => nearby, [nearby]);
   const onlineOffers = useMemo<OfferSummary[]>(() => online, [online]);
 
@@ -139,7 +151,7 @@ export const BrowseResults = () => {
         <LocationPicker city={city} onSelectCity={handleSelectCity} onUseMyLocation={requestGeolocation} />
       </header>
 
-      <div className="browse-results__toolbar mb-3">
+      <div className="browse-results__toolbar mb-3 d-flex flex-wrap align-items-center gap-2">
         <Button
           type="button"
           variant={intentOpen ? 'primary' : 'outline-secondary'}
@@ -150,6 +162,7 @@ export const BrowseResults = () => {
         >
           {translate('mfgBrowse.whatDoYouWant')}
         </Button>
+        <OfferViewToggle view={view} onChange={handleViewChange} />
       </div>
 
       <IntentPanel
@@ -188,20 +201,39 @@ export const BrowseResults = () => {
       ) : null}
 
       {nearbyOffers.length > 0 ? (
-        <section
-          className="browse-results__section mb-4"
-          data-cy="results-nearby"
-          aria-label={translate('mfgBrowse.results.nearby') as string}
-        >
-          <h2 className="h5 mb-3">{translate('mfgBrowse.results.nearby')}</h2>
-          <div className="row g-3">
-            {nearbyOffers.map(offer => (
-              <div className="col-12 col-md-6 col-xl-4" key={offer.id}>
-                <ResultCard offer={offer} locale={locale} onOpen={handleOpen} />
-              </div>
-            ))}
-          </div>
-        </section>
+        view === 'map' ? (
+          <section
+            className="browse-results__section browse-results__section--map mb-4"
+            data-cy="results-map"
+            aria-label={translate('mfgBrowse.results.nearby') as string}
+          >
+            <h2 className="h5 mb-3">{translate('mfgBrowse.results.nearby')}</h2>
+            <Suspense
+              fallback={
+                <p className="text-body-secondary" data-cy="results-map-loading">
+                  {translate('mfgBrowse.map.loading')}
+                </p>
+              }
+            >
+              <OfferMap offers={nearbyOffers} centre={activeCentre} locale={locale} onOpen={handleOpen} />
+            </Suspense>
+          </section>
+        ) : (
+          <section
+            className="browse-results__section mb-4"
+            data-cy="results-nearby"
+            aria-label={translate('mfgBrowse.results.nearby') as string}
+          >
+            <h2 className="h5 mb-3">{translate('mfgBrowse.results.nearby')}</h2>
+            <div className="row g-3">
+              {nearbyOffers.map(offer => (
+                <div className="col-12 col-md-6 col-xl-4" key={offer.id}>
+                  <ResultCard offer={offer} locale={locale} onOpen={handleOpen} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )
       ) : null}
 
       {onlineOffers.length > 0 ? (
