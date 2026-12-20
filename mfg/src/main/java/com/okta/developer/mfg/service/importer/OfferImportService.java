@@ -8,6 +8,7 @@ import com.okta.developer.mfg.domain.enumeration.OfferStatus;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.repository.EligibilityRuleRepository;
 import com.okta.developer.mfg.repository.LifecycleLockRepository;
+import com.okta.developer.mfg.repository.OfferLifecycleRepository;
 import com.okta.developer.mfg.repository.OfferRepository;
 import com.okta.developer.mfg.repository.ReferenceDataRepository;
 import java.nio.file.Path;
@@ -17,7 +18,6 @@ import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +61,7 @@ public class OfferImportService {
     private final OfferRepository offers;
     private final EligibilityRuleRepository rules;
     private final LifecycleLockRepository locks;
+    private final OfferLifecycleRepository lifecycle;
     private final DatabaseClient db;
     private final TransactionalOperator tx;
     private final Path referenceDirectory;
@@ -71,6 +72,7 @@ public class OfferImportService {
         OfferRepository offers,
         EligibilityRuleRepository rules,
         LifecycleLockRepository locks,
+        OfferLifecycleRepository lifecycle,
         R2dbcEntityTemplate template,
         TransactionalOperator tx,
         @Value("${mfg.import.dir:}") String importDirectory
@@ -80,6 +82,7 @@ public class OfferImportService {
         this.offers = offers;
         this.rules = rules;
         this.locks = locks;
+        this.lifecycle = lifecycle;
         this.db = template.getDatabaseClient();
         this.tx = tx;
         // Null means "unset": the key index then comes from the classpath copy of the same CSVs, so a packaged
@@ -237,6 +240,7 @@ public class OfferImportService {
 
     private Mono<Void> persist(OfferDraft draft, Resolved resolved, List<WarningCode> adapterWarnings, Run run) {
         Instant verifiedAt = draft.lastVerifiedAt().atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant seenAt = Instant.now();
         MerchantFacts merchant = new MerchantFacts(
             draft.merchantSlug(),
             draft.merchantNameEn(),
@@ -256,7 +260,7 @@ public class OfferImportService {
                         // The offer upsert and its child replacement are one unit: a failure in either leaves no
                         // new offer behind and keeps an existing offer's previous window and rule intact.
                         tx.transactional(
-                            upsert(draft, merchantId, branchId.orElse(null), verifiedAt, run)
+                            upsert(draft, merchantId, branchId.orElse(null), verifiedAt, seenAt, run)
                                 .flatMap(offer -> replaceChildren(offer, draft, resolved, adapterWarnings, run))
                         )
                     )
@@ -284,18 +288,49 @@ public class OfferImportService {
         );
     }
 
-    private Mono<Offer> upsert(OfferDraft draft, Long merchantId, Long branchId, Instant verifiedAt, Run run) {
+    private Mono<Offer> upsert(OfferDraft draft, Long merchantId, Long branchId, Instant verifiedAt, Instant seenAt, Run run) {
         return findOfferId(draft.sourceTier(), draft.offerKey())
             .flatMap(offers::findById)
-            .doOnNext(existing -> run.updated++)
-            .switchIfEmpty(Mono.defer(() -> {
-                run.created++;
-                return Mono.just(new Offer().currency(CURRENT_CURRENCY));
-            }))
-            .flatMap(offer -> {
+            .map(Optional::of)
+            .defaultIfEmpty(Optional.empty())
+            .flatMap(existing -> {
+                Offer offer;
+                OfferStatus previousStatus;
+                if (existing.isPresent()) {
+                    offer = existing.get();
+                    previousStatus = offer.getStatus();
+                    run.updated++;
+                } else {
+                    offer = new Offer().currency(CURRENT_CURRENCY);
+                    previousStatus = null;
+                    run.created++;
+                }
                 applyDraft(offer, draft, merchantId, branchId, verifiedAt);
-                return offers.save(offer);
+                offer.setLastSeenAt(seenAt);
+                // An accepted row is live again: any earlier withdrawal or expiry stamp no longer applies.
+                offer.setExpiredAt(null);
+                offer.setWithdrawnAt(null);
+                return offers.save(offer).flatMap(saved -> recordImported(saved, previousStatus, seenAt));
             });
+    }
+
+    /**
+     * Records an import transition for a new offer ({@code null -> ACTIVE}) or a reactivated one
+     * ({@code previous -> ACTIVE}); re-importing an already-ACTIVE offer is a plain update and adds no history row.
+     */
+    private Mono<Offer> recordImported(Offer saved, OfferStatus previousStatus, Instant seenAt) {
+        if (previousStatus == OfferStatus.ACTIVE) {
+            return Mono.just(saved);
+        }
+        return lifecycle
+            .appendStatusHistory(
+                saved.getId(),
+                previousStatus,
+                OfferStatus.ACTIVE,
+                OfferLifecycleRepository.REASON_IMPORT,
+                seenAt
+            )
+            .thenReturn(saved);
     }
 
     private void applyDraft(Offer offer, OfferDraft draft, Long merchantId, Long branchId, Instant verifiedAt) {
@@ -441,39 +476,31 @@ public class OfferImportService {
     }
 
     private Mono<Void> withdrawTier(SourceTier tier, Set<String> seenKeys, Run run) {
-        StringBuilder sql = new StringBuilder(
-            "UPDATE offer SET status = 'WITHDRAWN' WHERE source_tier = :tier AND status = 'ACTIVE'"
+        Instant now = Instant.now();
+        // The status flip and its history rows are one unit: a withdrawn offer never shows without its
+        // ACTIVE->WITHDRAWN entry, and a history row never exists for a row the update did not change.
+        return tx.transactional(
+            lifecycle
+                .markWithdrawnMissing(tier, seenKeys, now)
+                .flatMap(offerId ->
+                    lifecycle
+                        .appendStatusHistory(
+                            offerId,
+                            OfferStatus.ACTIVE,
+                            OfferStatus.WITHDRAWN,
+                            OfferLifecycleRepository.REASON_WITHDRAWN_MISSING,
+                            now
+                        )
+                        .thenReturn(offerId)
+                )
+                .count()
+                .doOnNext(withdrawn -> {
+                    if (withdrawn != null && withdrawn > 0) {
+                        run.withdrawn.put(tier, Math.toIntExact(withdrawn));
+                    }
+                })
+                .then()
         );
-        // The keys are bound one by one rather than as a collection: R2DBC binds a scalar per parameter, and a
-        // NOT IN list of explicit placeholders cannot be misread as a Postgres array.
-        Map<String, String> keyBinds = new LinkedHashMap<>();
-        int position = 0;
-        if (!seenKeys.isEmpty()) {
-            sql.append(" AND offer_key NOT IN (");
-            for (String key : seenKeys) {
-                String name = "seenKey" + position;
-                if (position > 0) {
-                    sql.append(", ");
-                }
-                sql.append(':').append(name);
-                keyBinds.put(name, key);
-                position++;
-            }
-            sql.append(')');
-        }
-        DatabaseClient.GenericExecuteSpec spec = db.sql(sql.toString()).bind("tier", tier.name());
-        for (Map.Entry<String, String> keyBind : keyBinds.entrySet()) {
-            spec = spec.bind(keyBind.getKey(), keyBind.getValue());
-        }
-        return spec
-            .fetch()
-            .rowsUpdated()
-            .doOnNext(withdrawn -> {
-                if (withdrawn != null && withdrawn > 0) {
-                    run.withdrawn.put(tier, Math.toIntExact(withdrawn));
-                }
-            })
-            .then();
     }
 
     private Mono<Long> findOfferId(SourceTier tier, String offerKey) {

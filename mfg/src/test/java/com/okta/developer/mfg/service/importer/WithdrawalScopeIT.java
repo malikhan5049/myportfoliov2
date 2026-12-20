@@ -144,6 +144,10 @@ class WithdrawalScopeIT {
             .block();
     }
 
+    private long countByKey(String sql, String key) {
+        return db.sql(sql).bind("key", key).map((row, metadata) -> row.get(0, Long.class)).one().block();
+    }
+
     @Test
     void an_affiliate_run_never_withdraws_a_seed_row_with_the_same_key() {
         List<SourceRow> twoAffiliate = List.of(
@@ -256,5 +260,33 @@ class WithdrawalScopeIT {
         assertThat(report.withdrawnByTier()).isEmpty();
         assertThat(statusOf(SourceTier.SEED, "rejected-keeps-status")).isEqualTo(OfferStatus.ACTIVE);
         assertThat(count("rejected-keeps-status")).isEqualTo(1);
+    }
+
+    @Test
+    void withdrawal_stamps_withdrawn_at_and_records_history() {
+        offers
+            .importOffers(new ListSourceAdapter(List.of(new SourceRow.Valid(1, Drafts.of("withdrawn-history-probe", SourceTier.SEED)))))
+            .block();
+        offers
+            .importOffers(new ListSourceAdapter(List.of(new SourceRow.Valid(1, Drafts.of("withdrawn-history-keeper", SourceTier.SEED)))))
+            .block();
+
+        assertThat(statusOf(SourceTier.SEED, "withdrawn-history-probe")).isEqualTo(OfferStatus.WITHDRAWN);
+        assertThat(
+            countByKey("SELECT count(*) FROM offer WHERE offer_key = :key AND withdrawn_at IS NOT NULL", "withdrawn-history-probe")
+        ).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer_status_history h JOIN offer o ON o.id = h.offer_id WHERE o.offer_key = :key " +
+                    "AND h.from_status = 'ACTIVE' AND h.to_status = 'WITHDRAWN' AND h.reason = 'WITHDRAWN_MISSING'",
+                "withdrawn-history-probe"
+            )
+        ).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer_status_history h JOIN offer o ON o.id = h.offer_id WHERE o.offer_key = :key",
+                "withdrawn-history-probe"
+            )
+        ).isEqualTo(2);
     }
 }

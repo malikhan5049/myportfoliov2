@@ -499,4 +499,81 @@ class OfferImportServiceIT {
             "https://bank.example/offers/"
         );
     }
+
+    @Test
+    void import_sets_last_seen_at_and_records_initial_history() throws Exception {
+        importRows("lifecycle-initial.csv", row("lifecycle-history-probe"));
+        assertThat(
+            countByKey("SELECT count(*) FROM offer WHERE offer_key = :key AND last_seen_at IS NOT NULL", "lifecycle-history-probe")
+        ).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer_status_history h JOIN offer o ON o.id = h.offer_id WHERE o.offer_key = :key " +
+                    "AND h.from_status IS NULL AND h.to_status = 'ACTIVE' AND h.reason = 'IMPORT'",
+                "lifecycle-history-probe"
+            )
+        ).isEqualTo(1);
+    }
+
+    @Test
+    void reimport_of_an_active_offer_does_not_duplicate_history() throws Exception {
+        importRows("lifecycle-active-first.csv", row("lifecycle-active-probe"));
+        importRows("lifecycle-active-second.csv", row("lifecycle-active-probe"));
+
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer_status_history h JOIN offer o ON o.id = h.offer_id WHERE o.offer_key = :key",
+                "lifecycle-active-probe"
+            )
+        ).isEqualTo(1);
+        assertThat(
+            countByKey("SELECT count(*) FROM offer WHERE offer_key = :key AND last_seen_at IS NOT NULL", "lifecycle-active-probe")
+        ).isEqualTo(1);
+        assertThat(stringByKey("SELECT status FROM offer WHERE offer_key = :key", "lifecycle-active-probe")).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void withdrawn_offer_reimport_records_reactivation_and_clears_timestamps() throws Exception {
+        importRows("lifecycle-reactivation-first.csv", row("lifecycle-reactivation-probe"));
+        importRows("lifecycle-reactivation-withdraw.csv", row("lifecycle-reactivation-other"));
+
+        assertThat(stringByKey("SELECT status FROM offer WHERE offer_key = :key", "lifecycle-reactivation-probe")).isEqualTo(
+            "WITHDRAWN"
+        );
+        assertThat(
+            countByKey("SELECT count(*) FROM offer WHERE offer_key = :key AND withdrawn_at IS NOT NULL", "lifecycle-reactivation-probe")
+        ).isEqualTo(1);
+        // Simulate an expiry reconciliation stamp so the re-import has to clear both timestamps, not only withdrawn_at.
+        db.sql("UPDATE offer SET expired_at = now() AT TIME ZONE 'UTC' WHERE offer_key = :key")
+            .bind("key", "lifecycle-reactivation-probe")
+            .fetch()
+            .rowsUpdated()
+            .block();
+
+        importRows("lifecycle-reactivation-second.csv", row("lifecycle-reactivation-probe"));
+
+        assertThat(stringByKey("SELECT status FROM offer WHERE offer_key = :key", "lifecycle-reactivation-probe")).isEqualTo(
+            "ACTIVE"
+        );
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer WHERE offer_key = :key AND withdrawn_at IS NULL AND expired_at IS NULL",
+                "lifecycle-reactivation-probe"
+            )
+        ).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer_status_history h JOIN offer o ON o.id = h.offer_id WHERE o.offer_key = :key " +
+                    "AND h.from_status = 'ACTIVE' AND h.to_status = 'WITHDRAWN' AND h.reason = 'WITHDRAWN_MISSING'",
+                "lifecycle-reactivation-probe"
+            )
+        ).isEqualTo(1);
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer_status_history h JOIN offer o ON o.id = h.offer_id WHERE o.offer_key = :key " +
+                    "AND h.from_status = 'WITHDRAWN' AND h.to_status = 'ACTIVE' AND h.reason = 'IMPORT'",
+                "lifecycle-reactivation-probe"
+            )
+        ).isEqualTo(1);
+    }
 }
