@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261220100100-1" author="mfg">
+        <createTable tableName="import_run">
+            <column name="id" type="bigint" autoIncrement="true" startWith="1500">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="source_name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="started_at" type="${datetimeType}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="finished_at" type="${datetimeType}">
+                <constraints nullable="true"/>
+            </column>
+            <column name="rows_read" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="offers_created" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="offers_updated" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="offers_withdrawn" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rows_rejected" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="attempts" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="error_message" type="varchar(1024)">
+                <constraints nullable="true"/>
+            </column>
+        </createTable>
+        <createIndex tableName="import_run" indexName="idx_import_run__started_at">
+            <column name="started_at"/>
+        </createIndex>
+        <createTable tableName="import_rejected_row">
+            <column name="id" type="bigint" autoIncrement="true" startWith="1500">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="run_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="row_number" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="offer_key" type="varchar(255)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="reasons" type="varchar(2048)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint
+            baseColumnNames="run_id"
+            baseTableName="import_rejected_row"
+            constraintName="fk_import_rejected_row__import_run_id"
+            referencedColumnNames="id"
+            referencedTableName="import_run"/>
+        <createIndex tableName="import_rejected_row" indexName="idx_import_rejected_row__run_id">
+            <column name="run_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="import_rejected_row" indexName="idx_import_rejected_row__run_id"/>
+            <dropForeignKeyConstraint baseTableName="import_rejected_row" constraintName="fk_import_rejected_row__import_run_id"/>
+            <dropTable tableName="import_rejected_row"/>
+            <dropIndex tableName="import_run" indexName="idx_import_run__started_at"/>
+            <dropTable tableName="import_run"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

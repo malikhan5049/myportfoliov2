@@ -71,6 +71,12 @@ public class OfferDTO implements Serializable {
 
     private Integer flyerPages;
 
+    private Instant expiredAt;
+
+    private Instant withdrawnAt;
+
+    private Instant lastSeenAt;
+
     @NotNull
     private MerchantDTO merchant;
 
@@ -252,6 +258,30 @@ public class OfferDTO implements Serializable {
         this.flyerPages = flyerPages;
     }
 
+    public Instant getExpiredAt() {
+        return expiredAt;
+    }
+
+    public void setExpiredAt(Instant expiredAt) {
+        this.expiredAt = expiredAt;
+    }
+
+    public Instant getWithdrawnAt() {
+        return withdrawnAt;
+    }
+
+    public void setWithdrawnAt(Instant withdrawnAt) {
+        this.withdrawnAt = withdrawnAt;
+    }
+
+    public Instant getLastSeenAt() {
+        return lastSeenAt;
+    }
+
+    public void setLastSeenAt(Instant lastSeenAt) {
+        this.lastSeenAt = lastSeenAt;
+    }
+
     public MerchantDTO getMerchant() {
         return merchant;
     }
@@ -315,6 +345,9 @@ public class OfferDTO implements Serializable {
             ", deepLink='" + getDeepLink() + "'" +
             ", flyerUrl='" + getFlyerUrl() + "'" +
             ", flyerPages=" + getFlyerPages() +
+            ", expiredAt='" + getExpiredAt() + "'" +
+            ", withdrawnAt='" + getWithdrawnAt() + "'" +
+            ", lastSeenAt='" + getLastSeenAt() + "'" +
             ", merchant=" + getMerchant() +
             ", branch=" + getBranch() +
             "}";

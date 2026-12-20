@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261220100000-1" author="mfg">
+        <addColumn tableName="offer">
+            <column name="expired_at" type="${datetimeType}"/>
+            <column name="withdrawn_at" type="${datetimeType}"/>
+            <column name="last_seen_at" type="${datetimeType}"/>
+        </addColumn>
+        <createTable tableName="offer_status_history">
+            <column name="id" type="bigint" autoIncrement="true" startWith="1500">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="offer_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="from_status" type="varchar(255)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="to_status" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reason" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="occurred_at" type="${datetimeType}">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint
+            baseColumnNames="offer_id"
+            baseTableName="offer_status_history"
+            constraintName="fk_offer_status_history__offer_id"
+            referencedColumnNames="id"
+            referencedTableName="offer"/>
+        <createIndex tableName="offer_status_history" indexName="idx_offer_status_history__offer_id_occurred_at">
+            <column name="offer_id"/>
+            <column name="occurred_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="offer_status_history" indexName="idx_offer_status_history__offer_id_occurred_at"/>
+            <dropForeignKeyConstraint baseTableName="offer_status_history" constraintName="fk_offer_status_history__offer_id"/>
+            <dropTable tableName="offer_status_history"/>
+            <dropColumn tableName="offer" columnName="last_seen_at"/>
+            <dropColumn tableName="offer" columnName="withdrawn_at"/>
+            <dropColumn tableName="offer" columnName="expired_at"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -135,6 +135,15 @@ public class Offer implements Serializable {
     @Column("branch_id")
     private Long branchId;
 
+    @Column("expired_at")
+    private Instant expiredAt;
+
+    @Column("withdrawn_at")
+    private Instant withdrawnAt;
+
+    @Column("last_seen_at")
+    private Instant lastSeenAt;
+
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
     public Long getId() {
@@ -591,6 +600,45 @@ public class Offer implements Serializable {
         this.branchId = branch;
     }
 
+    public Instant getExpiredAt() {
+        return this.expiredAt;
+    }
+
+    public Offer expiredAt(Instant expiredAt) {
+        this.setExpiredAt(expiredAt);
+        return this;
+    }
+
+    public void setExpiredAt(Instant expiredAt) {
+        this.expiredAt = expiredAt;
+    }
+
+    public Instant getWithdrawnAt() {
+        return this.withdrawnAt;
+    }
+
+    public Offer withdrawnAt(Instant withdrawnAt) {
+        this.setWithdrawnAt(withdrawnAt);
+        return this;
+    }
+
+    public void setWithdrawnAt(Instant withdrawnAt) {
+        this.withdrawnAt = withdrawnAt;
+    }
+
+    public Instant getLastSeenAt() {
+        return this.lastSeenAt;
+    }
+
+    public Offer lastSeenAt(Instant lastSeenAt) {
+        this.setLastSeenAt(lastSeenAt);
+        return this;
+    }
+
+    public void setLastSeenAt(Instant lastSeenAt) {
+        this.lastSeenAt = lastSeenAt;
+    }
+
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here
 
     @Override
@@ -636,6 +684,9 @@ public class Offer implements Serializable {
             ", deepLink='" + getDeepLink() + "'" +
             ", flyerUrl='" + getFlyerUrl() + "'" +
             ", flyerPages=" + getFlyerPages() +
+            ", expiredAt='" + getExpiredAt() + "'" +
+            ", withdrawnAt='" + getWithdrawnAt() + "'" +
+            ", lastSeenAt='" + getLastSeenAt() + "'" +
             "}";
     }
 }
