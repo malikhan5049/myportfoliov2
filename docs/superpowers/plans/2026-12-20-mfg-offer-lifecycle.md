@@ -575,9 +575,9 @@ git commit -m "fix(mfg): exit zero after a withdrawal-only offer import"
 - [ ] Run the whole mfg backend suite from the repo worktree root:
   `npm run backend:unit:test --workspace mfg` — Expected: `BUILD SUCCESSFUL`, all unit + integration tests green.
 - [ ] Run `npm run backend:nohttp:test --workspace mfg` — Expected: checkstyle/spotless/nohttp clean for touched Java.
-- [ ] Run `npx prettier --check mfg/AGENTS.md docs/superpowers/mfg-timeline.md docs/superpowers/specs/2026-12-20-mfg-offer-lifecycle-adr.md` — Expected: no new formatting warnings (root `AGENTS.md`/`retrospectives.md` baseline warnings pre-existing).
+- [ ] Run `npx prettier --check mfg/AGENTS.md docs/superpowers/archive/mfg-timeline.md docs/superpowers/specs/2026-12-20-mfg-offer-lifecycle-adr.md` — Expected: no new formatting warnings (root `AGENTS.md`/`retrospectives.md` baseline warnings pre-existing).
 - [ ] Run the runtime checks from the design spec: confirm a fresh CORE offer serves without auth through gateway (PR #32 coverage remains), a stale/no-window offer is hidden by freshness TTL, an all-past offer becomes `EXPIRED` with history, and a withdrawal-only runner exits 0.
-- [ ] Update `docs/superpowers/mfg-timeline.md` at branch finish (slice 3a.5 status, decisions/commits, owner answers, deferrals); follow `finishing-a-development-branch` and the retrospective ritual before opening the PR.
+- [ ] Update `docs/superpowers/archive/mfg-timeline.md` at branch finish (slice 3a.5 status, decisions/commits, owner answers, deferrals); follow `finishing-a-development-branch` and the retrospective ritual before opening the PR.
 
 ## Open questions / owner dependencies
 
