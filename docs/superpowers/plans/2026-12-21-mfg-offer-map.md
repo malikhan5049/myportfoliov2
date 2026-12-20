@@ -35,11 +35,13 @@
 ### Task 1: Backend nearby branch coordinates
 
 **Files:**
+
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferSummary.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/repository/BranchSpatialRepository.java`
 - Test: `mfg/src/test/java/com/okta/developer/mfg/repository/BranchSpatialRepositoryIT.java`
 
 **Interfaces:**
+
 - Produces: `OfferSummary` record gains trailing components `Double branchLatitude, Double branchLongitude` (JSON names `branchLatitude`, `branchLongitude`); nullable and `null` on online rows.
 
 - [ ] **Step 1: Write the failing assertions**
@@ -71,11 +73,13 @@ Run the same targeted test command; expected PASS.
 ### Task 2: Frontend types and view preference helpers
 
 **Files:**
+
 - Modify: `mfg/src/main/webapp/app/modules/browse/api/types.ts`
 - Modify: `mfg/src/main/webapp/app/modules/browse/location.ts`
 - Test: create `mfg/src/main/webapp/app/modules/browse/location.spec.ts`
 
 **Interfaces:**
+
 - Produces in `types.ts`: `OfferSummary` gains optional `branchLatitude?: number | null` and `branchLongitude?: number | null`.
 - Produces in `location.ts`: `export type OfferView = 'cards' | 'map'`; `export const LAST_VIEW_STORAGE_KEY = 'mfg.browse.view'`; `export const readLastView = (storage: Storage): OfferView`; `export const writeLastView = (storage: Storage, view: OfferView): void`. `readLastView` returns `'map'` only for stored `'map'`, otherwise `'cards'`, and catches storage errors; `writeLastView` catches storage errors.
 
@@ -105,12 +109,14 @@ Commit `feat(mfg): add offer view preference helpers and branch coordinate types
 ### Task 3: Accessible view toggle and i18n keys
 
 **Files:**
+
 - Create: `mfg/src/main/webapp/app/modules/browse/components/OfferViewToggle.tsx`
 - Create: `mfg/src/main/webapp/app/modules/browse/components/OfferViewToggle.spec.tsx`
 - Modify: `mfg/src/main/webapp/i18n/en/mfgBrowse.json`
 - Modify: `mfg/src/main/webapp/i18n/ar-ly/mfgBrowse.json`
 
 **Interfaces:**
+
 - Produces: `OfferViewToggle({ view, onChange }: { view: OfferView; onChange: (view: OfferView) => void })` rendering a `role="group"` with `aria-label={translate('mfgBrowse.view.label')}`, `data-cy="offer-view-toggle"`, and two buttons: Cards (`data-cy="offer-view-cards"`, `aria-pressed={view === 'cards'}`) and Map (`data-cy="offer-view-map"`, `aria-pressed={view === 'map'}`), calling `onChange` with the chosen view.
 - Produces i18n keys under `mfgBrowse`:
   - en: `view.label` "Offer view", `view.cards` "Cards", `view.map` "Map"; `map.loading` "Loading map…", `map.unavailable` "Map unavailable", `map.recenter` "Recentre map", `map.vehicle` "Your location", `map.offerPin` "Offer: {{title}}", `map.close` "Close".
@@ -142,6 +148,7 @@ Commit `feat(mfg): add accessible offer view toggle and map translations`.
 ### Task 4: OfferMap component, MapLibre dependency and map config
 
 **Files:**
+
 - Modify: `mfg/package.json` + `package-lock.json` (add `maplibre-gl@6.23.0` via root workspace install)
 - Modify: `mfg/vite.config.ts` (define `MAPTILER_KEY` from `process.env.MAPTILER_KEY || ''`)
 - Modify: `mfg/src/main/webapp/app/typings.d.ts` (declare `const MAPTILER_KEY: string;`)
@@ -152,6 +159,7 @@ Commit `feat(mfg): add accessible offer view toggle and map translations`.
 - Create: `mfg/src/main/webapp/app/modules/browse/components/offer-map.scss` (map canvas/controls/pin/vehicle/popup + toggle styles)
 
 **Interfaces:**
+
 - Produces default-export `OfferMap` with props `{ offers: OfferSummary[]; centre: Coordinates; locale: string; onOpen: (id: number) => void }`.
 - Produces named helper `resolveMapStyle(key: string): string | StyleSpecification` (MapTiler `https://api.maptiler.com/maps/streets-v2/style.json?key=<encoded>` when non-empty trimmed key; inline OSM raster style `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with attribution "© OpenStreetMap contributors" otherwise).
 - Root DOM: `data-cy="offer-map"`; canvas container; recenter button `data-cy="offer-map-recenter"` with `aria-label={translate('mfgBrowse.map.recenter')}`; popup sheet `data-cy="offer-map-popup"` containing `<ResultCard offer={selectedOffer} locale={locale} onOpen={onOpen} />` and close button `data-cy="offer-map-popup-close"`; pin buttons `data-cy="offer-map-pin"` `data-offer-id`; vehicle marker `data-cy="offer-map-vehicle"`; unavailable fallback `data-cy="offer-map-unavailable"`.
@@ -164,6 +172,7 @@ Run from repo root: `npm install maplibre-gl@6.23.0 --workspace mfg`. Confirm `m
 - [ ] **Step 2: Write failing OfferMap tests with MapLibre mocked**
 
 Mock `maplibre-gl` in `OfferMap.spec.tsx` (fake Map with `addControl`/`remove`/`easeTo`/`on` as needed; fake Marker with `setLngLat`/`addTo`/`remove` that appends/removes its element in container; stub `MAPTILER_KEY`). Test:
+
 1. Map initializes with centre `[lon, lat]`, zoom, and OSM raster style when key empty; helper returns MapTiler URL with encoded key when key set.
 2. Pins created only for non-online offers with both branch coordinates; online-only and missing-coordinate offers produce no pin.
 3. Pin click opens popup with `ResultCard` content; clicking result card calls `onOpen(id)`; close button closes popup.
@@ -191,6 +200,7 @@ Commit `feat(mfg): add lazy-loadable MapLibre offer map component`.
 ### Task 5: Wire cards/map toggle and lazy map into landing and browse
 
 **Files:**
+
 - Modify: `mfg/src/main/webapp/app/modules/home/components/UserHome.tsx`
 - Modify: `mfg/src/main/webapp/app/modules/home/components/UserHome.spec.tsx`
 - Modify: `mfg/src/main/webapp/app/modules/browse/components/BrowseResults.tsx`
@@ -198,6 +208,7 @@ Commit `feat(mfg): add lazy-loadable MapLibre offer map component`.
 - Modify: `mfg/src/main/webapp/app/modules/home/home.scss` and/or `mfg/src/main/webapp/app/modules/browse/browse.scss` if local wrapper styling is needed.
 
 **Interfaces:**
+
 - Consumes: `OfferViewToggle`, `readLastView`/`writeLastView`, lazy `OfferMap`, `OfferSummary` coordinate fields, `CITY_CENTRES`.
 - `UserHome` and `BrowseResults` each hold `view` local state initialized from `readLastView(localStorage)` (default cards), update localStorage with `writeLastView` on toggle, and render `OfferMap` only when `view === 'map'` inside `Suspense` with `translate('mfgBrowse.map.loading')` fallback.
 - Landing: toggle in `mfg-user-home__section-head`; map replaces nearby cards grid using `nearbyOffers` and `centre={CITY_CENTRES[city]}`; online group remains accessible and never becomes pins.
@@ -206,6 +217,7 @@ Commit `feat(mfg): add lazy-loadable MapLibre offer map component`.
 - [ ] **Step 1: Write failing surface tests**
 
 Mock lazy `OfferMap` module in both specs with a lightweight component exposing received `offers` count/centre. Add tests:
+
 - Landing defaults to cards (`landing-offers`), clicking `offer-view-map` sets localStorage `mfg.browse.view=map`, renders mock map with nearby offers and city centre, and online offers still render; clicking cards returns to cards and persists `cards`. Remembered `map` in localStorage renders map initially.
 - Browse defaults to cards, toggling map persists and renders map with store nearby/centre (city centre or geolocation coords), online stays; returning cards unmounts map; remembered map renders map on initial mount; existing tests stay green.
 
@@ -230,11 +242,13 @@ Commit `feat(mfg): wire cards and map views into landing and browse`.
 ### Task 6: E2E test, map key docs and branch verification
 
 **Files:**
+
 - Modify: `mfg/src/test/javascript/cypress/e2e/browse.cy.ts` (and interface fields in `browse-arabic.cy.ts` if needed)
 - Modify: `mfg/AGENTS.md` (add short note under Commands/Gotchas: optional `MAPTILER_KEY` build env; empty uses plain-OSM raster fallback)
 - Test: `mfg/src/test/javascript/cypress/e2e/browse.cy.ts`
 
 **Interfaces:**
+
 - Consumes existing nearby intercept fixture; add branch lat/lon to at least two nearby offers and ensure one online fixture has none.
 
 - [ ] **Step 1: Add Cypress coverage**
