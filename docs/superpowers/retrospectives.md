@@ -34,11 +34,11 @@
 ### resume-exhausted-subagent-with-plan
 
 - **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
+- **Count:** 2 / threshold 2
+- **Status:** ready
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented · links: 1 open, 0 materialized
+- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle · links: 3 open, 0 materialized
 
 ### update-seeded-row-preserve-lists-with-each-seed
 
@@ -159,6 +159,28 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Went well · `#b64c93` (materialized) · 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Stop · `#bf5072` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md · links: 0 open, 2 materialized
 
+## 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle
+
+<!-- scanned: #364956 -->
+
+**Headline:** Implemented Plan 3a.5 offer lifecycle foundation — governance ADR, materialized expiry/withdrawal/history, locked hourly ready-marker file-drop ingestion with run persistence and metrics, and read-time CORE freshness TTL — verified by the full mfg backend suite on the final-review-hardened HEAD.
+
+**Went well:**
+
+- Resolving the six owner decisions before planning fixed hourly ready-marker file-drop ingestion, 7-day CORE freshness TTL, soft history and single-replica advisory locks up front, so the plan carried exact schema, SQL predicates, config defaults and test-profile values.
+- Running the full mfg backend suite before and after the final-review fix wave verified all unit and integration tests; task reviews plus the final whole-branch review's one fix wave closed a Critical and five Important findings.
+- Keeping fixed-date seed fixtures servable by disabling the scheduler and using a long TTL in the test profile, while a dedicated relative-timestamp IT pinned the 7-day freshness boundary.
+
+**Continue:**
+
+- Resume a tool-budget-exhausted implementation subagent with its recorded plan and a fresh budget instead of re-exploring from scratch.
+- Give a final-review fix wave one fixer with a prepared per-finding plan and resume that same session for verification and commit.
+
+**Stop:**
+
+- Starting implementation subagent tasks without enough budget to reach edits, tests and commit in one turn — most tasks needed a resume.
+- Chaining ingestion with flatMap so a thrown ingestion error skipped reconciliation; the final review caught it and the fix made reconciliation run before propagating the error.
+
 ## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
 
 <!-- scanned: #f3fbf4 -->
@@ -202,26 +224,5 @@
 
 - Adding a seeded service card without updating every test cleanup list that preserves seeded rows; the stale AppCardResourceIT list broke a later integration test.
 - Reporting a delegated test run from its summary alone without checking the saved output when the gate times out on a long workspace command.
-
-## 2026-12-14 · Plan 12 · mfg-offer-pipeline
-
-<!-- scanned: #777e22 -->
-
-**Headline:** The mfg service gained the whole offer pipeline — indexed source keys, typed CSV drafts, a reference registry, tier-scoped upsert and withdrawal, spatial nearby resolution and the admin upload runner — verified by 323 integration tests and 120 unit tests, with a heavy review's one Critical and six Important defects fixed test-first.
-
-**Went well:**
-
-- A full-suite run caught 78 failures that every targeted class run had missed, because the shared reused Testcontainer leaked reference data into the generated suites' fixed-slug fixtures.
-- Separating RED from GREEN with a real failing assertion exposed that the plan's `valid_to` test asserted through `AT TIME ZONE 'UTC'` on a naive column, which renders in the session zone and would pass only on a UTC host.
-- The review's highest-value finding (the reference key index read from a build-time relative path) was in code no plan task questioned, and the classpath fallback made the packaged app correct without touching a generated file.
-
-**Continue:**
-
-- Run the entire integration suite, never only the classes a task touched, before calling a task or branch done.
-- Pin a naive-UTC timestamp contract in one sentence and make every SQL predicate repeat it, rather than relying on the host's timezone.
-
-**Stop:**
-
-- Editing a generated `*ResourceIT` to make a test pass; the fix belonged in our own test classes, and the edits were reverted.
 
 
