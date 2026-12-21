@@ -159,6 +159,37 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Went well · `#b64c93` (materialized) · 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Stop · `#bf5072` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md · links: 0 open, 2 materialized
 
+### resume-exhausted-subagent-with-plan
+
+- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
+- **Count:** 2 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — Resume an exhausted implementation subagent
+- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
+- **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
+
+## 2026-12-21 · Plan 25 · feat-blog-app-card-cover-artwork
+
+<!-- scanned: #520c68 -->
+
+**Headline:** Replaced the seeded Blog app card cover with a hand-authored blog-journal SVG at the existing `/content/images/landing-blog-cover.svg` path, guarded by a Vitest asset test and recorded in spec/ADR-0002/plan — verified by the full gateway webapp suite, gateway backend suite, Vite build, format/security checks and secret scan.
+
+**Went well:**
+
+- Checking the Issue screenshot against the seeded assets showed the dedicated `landing-blog-cover.svg` was already in use, so replacing the artwork in place avoided a Liquibase changeset and kept seeded URLs and rollback predicates intact.
+- Watching the new Vitest asset guard fail on the missing `data-artwork` marker before replacing the SVG proved the test covers the new artwork; the full gateway webapp suite (58 files / 578 tests), backend suite and build stayed green.
+- Rebasing onto the owner-updated `main` and rerunning gateway checks kept the diff limited to the docs, ADR index, SVG and one test.
+
+**Continue:**
+
+- Keep seeded static asset artwork at the existing URL when changelog rollback predicates and test URL constants depend on it.
+- Rerun affected app suites after rebasing a feature branch onto new `main` commits from other sessions.
+
+**Stop:**
+
+- Proposing a database migration or new changeset for purely visual artwork when the seeded path can stay unchanged.
+- Claiming the changed-file format script passed locally on Windows when `npx.cmd` spawn fails; verify formatting directly with Prettier and rely on CI for the wrapper.
+
 ## 2026-12-21 · Plan 18 · feat-mfg-offer-map
 
 <!-- scanned: #179c4c -->
@@ -180,22 +211,6 @@
 
 - Relying on a summarized spec section instead of quoting each pinned requirement into the implementation plan; the missed vehicle-heading requirement surfaced only in review.
 
-## 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle
-
-<!-- scanned: #364956 -->
-
-**Headline:** Implemented Plan 3a.5 offer lifecycle foundation — governance ADR, materialized expiry/withdrawal/history, locked hourly ready-marker file-drop ingestion with run persistence and metrics, and read-time CORE freshness TTL — verified by the full mfg backend suite on the final-review-hardened HEAD.
-- **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md; rule retired 2026-12-21 per owner request; timeline archived at `docs/superpowers/archive/mfg-timeline.md` · links: 0 open, 2 materialized
-
-### resume-exhausted-subagent-with-plan
-
-- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
-- **Count:** 2 / threshold 2
-- **Status:** materialized
-- **Target:** `AGENTS.md` (repo root) — Resume an exhausted implementation subagent
-- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
-- **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
-
 ## 2026-12-21 · Plan 24 · chore-retro-defer-evaluate-historical
 
 <!-- scanned: #cbff2a -->
@@ -214,44 +229,3 @@
 **Stop:**
 
 - Treating a "Protected branches only" environment policy as branch protection when `main` is protected by a ruleset only.
-
-## 2026-12-21 · Plan 23 · chore-retro-close-materialized-standing
-
-<!-- scanned: #815f0b -->
-
-**Headline:** Closed out the materialization bookkeeping by moving the already-materialized `resume-exhausted-subagent-with-plan` lesson out of Standing lessons and restoring count ordering — verified by Prettier, changed-file format, validators and secret scan.
-
-**Went well:**
-
-- Removed the stale standing copy left behind when PR #39 materialized the lesson; the materialized entry and its three closed source links remain under Materialized lessons.
-- Re-sorted the five active slots by descending count, placing evaluate-historical-requirements-at-pre-change-snapshot above the count-1 candidate.
-
-**Continue:**
-
-- resume-exhausted-subagent-with-plan is materialized and lives only in Materialized lessons; the remaining standing list holds three deferred lessons, one ready lesson (evaluate-historical-requirements-at-pre-change-snapshot) and one candidate.
-
-**Stop:**
-
-- Leaving a ready copy in Standing lessons after the same lesson is recorded as materialized.
-
-## 2026-12-21 · Plan 22 · docs-agentic-sdlc-module-7
-
-<!-- scanned: #3a2dd8 -->
-
-**Headline:** Added the Module 7 operating manual, maturity rubric and capstone/audit walkthrough checklist, consolidating roles, gates, policies, runbooks and open gaps — verified by Prettier and link checks; capstone execution and owner-recorded maturity scoring remain open.
-
-**Went well:**
-
-- Consolidating roles, gates, policies, runbooks, eval/cost status and RACI in one linked operating manual instead of duplicating rules.
-- Scoring every phase and layer provisionally while separating existing evidence from next-level gaps.
-- Keeping the capstone checklist explicit so unexecuted deploy, rollback and Kubernetes validation are not claimed complete.
-
-**Continue:**
-
-- Use the maturity rubric to pick the lowest-scoring area and create owner-approved Issues for missing evidence.
-- Run one real capstone Issue through every gate before claiming operational L3.
-
-**Stop:**
-
-- Marking the project L4/self-improving when eval/cost telemetry, capstone and rollback drill are not yet measured.
-- Closing owner gates or claiming release/K8s deployment without recorded target evidence.
