@@ -69,15 +69,15 @@ Before starting any Superpowers task, work through this prereq list. Goal for ev
 3. **Budget — hard gate** (medium/heavy): recommend `/budget` with a one-line reason — `budget` for routine medium work, `medium` for substantial/heavy work, `deep` only for high-risk or project-scale work (or after cheaper attempts fail), `quality` when output quality matters more than cost (premium routing; it overrides preset tier defaults — use `normal` to return to the preset). Ask the user to select it and wait before task work.
 4. **Preset — hard gate** (medium/heavy): recommend `/preset` from `opencode-model-router.overrides.jsonc` with a one-line reason and quota note; ask the user to confirm/select it and wait. Keep every preset listed as a selectable option; the table gives the recommended default, not an exclusion:
 
-   | Task shape | Recommend | Why / quota |
-   | --- | --- | --- |
-   | Routine backend/microservice | `myopencode-ms-base` | Value pick: deepseek-v4.1-flash, rank 90, ≈43,300/5h |
-   | Heavy backend (architecture, RCA, security, migration) | `myopencode-ms-top` | step-5 heavy-only, rank 95, ≈1,700/5h — batch heavy calls; medium stays on deepseek-v4.1-flash |
-   | Backend alternative / step-5 quota tight | `myopencode-ms-mid` | Value alternative: deepseek-v4.1-flash, rank 90, ≈43,300/5h |
-   | Routine frontend | `myopencode-fe-base` | Value pick: deepseek-v4.1-flash, rank 90, ≈43,300/5h, #3 webdev |
-   | Complex UI / design system / redesign | `myopencode-fe-top` | qwen4-max heavy-only, #1 LMArena webdev, ≈463/5h; medium stays on deepseek-v4.1-flash |
-   | Frontend alternative / top quota tight | `myopencode-fe-mid` | minimax-m4 heavy-only, #2 webdev, rank 86, ≈790/5h; medium stays on deepseek-v4.1-flash |
-   | All ranked models exhausted/unavailable | `myopencode-quota-fallback` | Automatic terminal fallback (free deepseek-v4.1-flash-free, rank 48; no Go allowance) |
+   | Task shape                                             | Recommend                   | Why / quota                                                                                    |
+   | ------------------------------------------------------ | --------------------------- | ---------------------------------------------------------------------------------------------- |
+   | Routine backend/microservice                           | `myopencode-ms-base`        | Value pick: deepseek-v4.1-flash, rank 90, ≈43,300/5h                                           |
+   | Heavy backend (architecture, RCA, security, migration) | `myopencode-ms-top`         | step-5 heavy-only, rank 95, ≈1,700/5h — batch heavy calls; medium stays on deepseek-v4.1-flash |
+   | Backend alternative / step-5 quota tight               | `myopencode-ms-mid`         | Value alternative: deepseek-v4.1-flash, rank 90, ≈43,300/5h                                    |
+   | Routine frontend                                       | `myopencode-fe-base`        | Value pick: deepseek-v4.1-flash, rank 90, ≈43,300/5h, #3 webdev                                |
+   | Complex UI / design system / redesign                  | `myopencode-fe-top`         | qwen4-max heavy-only, #1 LMArena webdev, ≈463/5h; medium stays on deepseek-v4.1-flash          |
+   | Frontend alternative / top quota tight                 | `myopencode-fe-mid`         | minimax-m4 heavy-only, #2 webdev, rank 86, ≈790/5h; medium stays on deepseek-v4.1-flash        |
+   | All ranked models exhausted/unavailable                | `myopencode-quota-fallback` | Automatic terminal fallback (free deepseek-v4.1-flash-free, rank 48; no Go allowance)          |
 
 5. **Workspace & environment pre-flight** (agent-side, before writes): confirm worktree isolation per `## Worktree policy`; only if the task needs Docker/Compose/Testcontainers/Keycloak, confirm those are ready.
 
@@ -85,7 +85,7 @@ Before starting any Superpowers task, work through this prereq list. Goal for ev
 
 - Default branch is `main`. **Never push directly to `main`** — every change, no matter how small, goes through a feature branch and a pull request. Enforcement lives in the GitHub repo settings (branch protection / rulesets), not in any file here.
 - **Task loop before integration:** never integrate or complete a task on its first pass. Drive each task through implement → review → fix loops, then verify the whole branch (the whole backend unit + integration suite for every touched backend app, plus frontend tests and linters for changed areas) before it merges.
-- **MFG timeline at branch finish:** whenever the `finishing-a-development-branch` skill is invoked for a branch that touches `mfg` (including its `docs/superpowers/**` mfg docs), update `docs/superpowers/mfg-timeline.md` before opening the pull request. This is in addition to the phase/slice-completion trigger in `mfg/AGENTS.md` § Delivery timeline; record the date, status, commits, decisions settled or superseded, deferrals changed and the retrospective entry link, and keep the timeline consistent with the design spec and slice plans.
+- **Resume an exhausted implementation subagent:** when an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
 - **Session isolation:** One branch and one worktree per _task_, not per session. Never edit files on `main`. Integrate finished work through a pull request from the feature branch; the main checkout stays on `main` and only fast-forwards via `git pull` after that PR merges — never merge into `main` locally and push it. Several sessions may deliberately share one worktree (for example one implementing, one reviewing); say so in your summary when you reuse one. Read-only sessions create nothing. The detection guard lives in `## Worktree policy` below; do not restate it here.
 
 - Dependabot is pre-configured in `.github/dependabot.yml` (monthly, currently disabled via `open-pull-requests-limit: 0`); see the comments in that file to enable it.

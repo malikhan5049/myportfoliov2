@@ -24,11 +24,6 @@ Run from the repo root; `--workspace mfg` scopes each command to this app.
 - `npm run e2e:headless --workspace mfg` — Cypress e2e run, headless.
 - `npm run docker:db:up --workspace mfg` — start the PostGIS container from `src/main/docker/postgresql.yml`.
 
-## Delivery timeline
-
-- `docs/superpowers/mfg-timeline.md` is the running record of the main-plan delivery sequence (slices 1 Foundation, 2 Offer pipeline, 3a Consumer browse, 3a.5 Offer lifecycle foundation, 3a.6 Offer map view, 3b Identity and ledger, 4 Calendar and timing, 5 PWA/metering/polish). **Update it after every phase/slice completion — and after any follow-up that changes slice scope or deferrals — before closing the phase.**
-- Record the date, the phase status, the commit(s), decisions settled or superseded, deferrals added or changed, and the retrospective entry link. Verify the timeline stays consistent with the design spec (`docs/superpowers/specs/2026-12-12-mfg-design.md`) and the slice plans before closing the phase.
-
 ## Data import
 
 - Offers enter the database through `OfferImportService` only. Three allowed triggers exist and all call it: `POST /api/admin/offers/import` (multipart, admin), `.\gradlew.bat bootRun --args='--mfg.import.dir=<dir>'` (`OfferImportRunner`, a bean that exists only while that property is set), and the DB-locked hourly `OfferLifecycleScheduler` (file-drop CSV; see `docs/superpowers/specs/2026-12-20-mfg-offer-lifecycle-adr.md`). Never add any other schedule, a Liquibase fixture or a direct insert path. The runner exits 0 when it imported or withdrew at least one offer and 1 only when it changed nothing or threw — a rejected row is a data-quality signal in the report, not a failed run, because the shipped seed rejects one row on purpose. Imports are serialized by a PostgreSQL advisory lock, and each offer's upsert + child replacement is one transaction. The file-drop handoff is atomic: the scheduler ingests `<mfg.lifecycle.drop-directory>/offers.csv` only while the ready marker `offers.csv.ready` also exists as a regular file; a `SUCCEEDED` ingestion deletes only the marker (keeping `offers.csv`), while a `FAILED` outcome or error keeps the marker for the next retry. Reconciliation takes the same import advisory lock, so it never races an admin, CLI or scheduled import.

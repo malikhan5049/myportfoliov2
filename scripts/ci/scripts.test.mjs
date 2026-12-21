@@ -18,7 +18,7 @@ test('changed-scope selects only touched apps', () => {
 });
 
 test('changed-scope ignores similarly prefixed directories and handles docs-only', () => {
-  assert.deepEqual(classifyChangedFiles(['mfg-extra/foo.ts', 'docs/guide.md']), []);
+  assert.deepEqual(classifyChangedFiles(['mfg-extra/foo.ts', 'docs/guide.md', 'mfg/AGENTS.md', 'gateway/README.md']), []);
 });
 
 test('changed-scope selects all apps for root dependency manifests', () => {
