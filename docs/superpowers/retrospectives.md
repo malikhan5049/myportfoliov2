@@ -17,10 +17,10 @@
 
 - **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
 - **Count:** 2 / threshold 2
-- **Status:** ready
+- **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open) · 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Went well · `#36c452` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen); revived at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis where a dead Cards/Map toggle was traced through state, render guard, CSS and Khobar seed data before editing; ready 2026-12-21 · fix/mfg-khobar-nearby-toggle · links: 3 open, 0 materialized
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen); revived at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis where a dead Cards/Map toggle was traced through state, render guard, CSS and Khobar seed data before editing; ready 2026-12-21 · fix/mfg-khobar-nearby-toggle; deferred 2026-12-21 · owner decision at the fix/mfg-khobar-nearby-toggle branch-end batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
 ### write-the-convention-with-the-practice
 
