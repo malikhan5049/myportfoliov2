@@ -2,6 +2,28 @@
 
 ## Archived retro entries
 
+## 2026-12-21 · Plan 21 · docs-agentic-sdlc-module-6
+
+<!-- scanned: #ae82de -->
+
+**Headline:** Added the Module 6 maintenance and incident playbook, observability and cost policy with initial caps/kill switch, Dependabot stay-disabled decision and ledger linkage — verified by Prettier and repo path checks.
+
+**Went well:**
+
+- Keeping maintenance and incident actions read-only or owner-gated while defining severity, rollback and post-incident review.
+- Recording explicit initial cost caps/kill switch and honest N/A ledger metrics instead of inventing usage export.
+- Documenting the Dependabot stay-disabled decision without touching its config or enabling bot PRs.
+
+**Continue:**
+
+- Track metrics from existing PR/CI/ledger/retro artifacts and review monthly before changing thresholds.
+- Turn production failures into regression tests or local eval seeds before closing incidents.
+
+**Stop:**
+
+- Enabling Dependabot or extra telemetry/automation without recorded owner approval.
+- Treating guessed token/cost figures or static docs as measured observability.
+
 ## 2026-12-21 · Plan 20 · docs-agentic-sdlc-module-5
 
 <!-- scanned: #eabc9c -->
