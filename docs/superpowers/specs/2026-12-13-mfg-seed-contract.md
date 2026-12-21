@@ -132,7 +132,7 @@ The demo will be driven by 12–15 offers flagged `dataset_tier=CORE`, focused o
 - **≥5** dining/entertainment stated-discount offers with a real offer-page `source_url`.
 - **≥5** offers with actual SAR `price_sar` / `original_price_sar` so the envelope + discount fit inputs are real.
 - **≥3** grocery flyer offers with `flyer_url` / `flyer_pages`.
-- **≥2** `ONLINE` offers; **≥5** `IN_STORE` offers with verified branch coordinates in Riyadh or Khobar inside 10 km of the city centre (Khobar branches must be curated first — the current registry has 0 Khobar branches).
+- **≥2** `ONLINE` offers; **≥5** `IN_STORE` offers with verified branch coordinates in Riyadh or Khobar inside 10 km of the city centre (Khobar is covered by the Tamimi Markets Khobar branch curated 2026-12-21, which also serves the merchant-wide Tamimi CORE flyers in Khobar).
 - Eligibility mix across `NONE` / `PROGRAMME` / `CARD`, with at least some CARD rows scoped or product-linked so the my-cards filter yields both matches and non-matches for a seeded demo user.
 - Arabic as above: carry Arabic title/summary where the source publishes it; English-only sources deliberately exercise the D17 badge path; never invent a translation.
 
@@ -143,7 +143,7 @@ These quotas are enforced by a derived contract test that selects CORE rows by `
 Verified against the current CSVs (2026-12-15):
 
 - **Offers:** `price_sar` / `original_price_sar` are 100% empty; no flyer columns exist yet; all 41 CARD rows have empty `card_keys` (need scope values, `card_issuers` / `card_networks` / `card_types`, or resolvable product keys); many `source_url` values are directory/aggregate pages rather than specific offer pages; `entertainer-ksa-abla-roastery-alsalman` likely points at the wrong source page URL.
-- **Branches:** 0 Khobar branches (29 branches across 11 merchants: 17 Riyadh, 6 Jeddah, 6 Dammam, 0 Khobar); Arabic address cells are 0/58, with literal `?` placeholders in 3 rows where the Arabic address was lost; `branch_key` naming inconsistencies (e.g. `bob-s-famous-jeddah-jeddah-7`, `tim-hortons-riyadh-jeddah-22`, `tim-hortons-riyadh-riyadh-15`).
+- **Branches:** Khobar is covered by the 2026-12-21 Tamimi Markets Khobar branch (31 branches across 12 merchants: 18 Riyadh, 6 Jeddah, 6 Dammam, 1 Khobar); before that the registry had 0 Khobar branches (29 branches across 11 merchants: 17 Riyadh, 6 Jeddah, 6 Dammam, 0 Khobar); Arabic address cells are 0/58, with literal `?` placeholders in 3 rows where the Arabic address was lost; `branch_key` naming inconsistencies (e.g. `bob-s-famous-jeddah-jeddah-7`, `tim-hortons-riyadh-jeddah-22`, `tim-hortons-riyadh-riyadh-15`).
 - **Card products:** row `snb-wessam-gold-world` is misaligned — its kredit.ae URL sits in `image_url` and prose sits in `source_url`; 0/12 have `name_ar`; 6/12 have an empty `network`; 11/12 have an empty `image_url`.
 - **Membership programmes:** price conflict in one row — `285` in the price column versus "Membership from 650 a year" in notes.
 - **Sale seasons:** 4/7 rows have an empty `source_url`.
@@ -176,7 +176,7 @@ Authoritative counts are derived from the registry and CSVs by tests, not from p
 
 ### What is deliberately not in this set
 
-Dammam offers (no source produced a Dammam venue in the pages that loaded), Khobar branches and offers (the current registry has **0 Khobar branches**, the main blocker for the Khobar demo focus), any Arabic copy, and the D360 offers. All are gaps with known refills, not unknowns. Twenty-five offers were extracted from STC and then dropped on purpose: prize draws, cashback and fee campaigns, groceries, car services and education platforms are outside the v1 categories, and a handful of merchants never state what they sell, so classifying them would have been a guess.
+Dammam offers (no source produced a Dammam venue in the pages that loaded), Khobar offers (the 2026-12-13 registry had **0 Khobar branches**, the main blocker for the Khobar demo focus; the demo core later covered Khobar with the Tamimi Markets Khobar branch instead of a Khobar-specific offer row), any Arabic copy, and the D360 offers. All are gaps with known refills, not unknowns. Twenty-five offers were extracted from STC and then dropped on purpose: prize draws, cashback and fee campaigns, groceries, car services and education platforms are outside the v1 categories, and a handful of merchants never state what they sell, so classifying them would have been a guess.
 
 ### How this tranche was produced, so the next one is cheaper
 
@@ -201,6 +201,6 @@ The drafted rows live beside this file in the same directory:
 - `2026-12-13-mfg-seed/branches.csv`
 - `2026-12-13-mfg-seed/offers.csv`
 
-The branch registry holds **29 branches across 11 merchants** (17 Riyadh, 6 Jeddah, 6 Dammam, 0 Khobar), built from coordinates published on the source pages plus OSM POIs, with a strict name and category match. That makes **17 of the 56 offers placeable today** — those belonging to merchants present in the branch registry — 6 online-only by nature, and the rest still waiting on branches. Plan 2 measured **55 accepted offers, 12 of 55 within 10 km of central Riyadh** (10 branch-specific + 2 merchant-wide). The registry, not the offer count, is what the demo's radius is limited by.
+The branch registry holds **31 branches across 12 merchants** (18 Riyadh, 6 Jeddah, 6 Dammam, 1 Khobar; the 2026-12-13 snapshot held 29 across 11 merchants with 0 Khobar), built from coordinates published on the source pages plus OSM POIs, with a strict name and category match. That makes **17 of the 56 offers placeable today** — those belonging to merchants present in the branch registry — 6 online-only by nature, and the rest still waiting on branches. Plan 2 measured **55 accepted offers, 12 of 55 within 10 km of central Riyadh** (10 branch-specific + 2 merchant-wide). The 2026-12-15 demo core adds the Tamimi Markets Riyadh S131 and Khobar branches, so the three Tamimi CORE flyers are nearby in both cities. The registry, not the offer count, is what the demo's radius is limited by.
 
-They are a calibration set, not a finished catalogue: enough to exercise the importer, the model and the demo's three categories. The 2026-12-13 tranche covered three cities (Riyadh, Jeddah, Dammam), with **no Khobar branch and no Khobar offer**; the 2026-12-15 demo core shifts the focus to Riyadh and Khobar, with every CORE row traceable to its publishing offer page.
+They are a calibration set, not a finished catalogue: enough to exercise the importer, the model and the demo's three categories. The 2026-12-13 tranche covered three cities (Riyadh, Jeddah, Dammam), with **no Khobar branch and no Khobar offer**; the 2026-12-15 demo core shifts the focus to Riyadh and Khobar, with every CORE row traceable to its publishing offer page, and the Khobar branch curated 2026-12-21 makes the merchant-wide Tamimi CORE flyers servable near Khobar centre.

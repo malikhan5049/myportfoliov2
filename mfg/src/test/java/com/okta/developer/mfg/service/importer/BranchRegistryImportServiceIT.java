@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.r2dbc.core.DatabaseClient;
 
 /**
- * The report is this import's own tally, so its numbers (11 merchants, 29 branches, 12 card products, 2
+ * The report is this import's own tally, so its numbers (12 merchants, 31 branches, 12 card products, 2
  * programmes) are asserted unchanged. The table counts are a different question: branch, card_product and
  * membership_programme are shared with every other integration test in the same container, and another IT may
  * legitimately plant a branch for a merchant this registry imports. So each table assertion is scoped to the
@@ -156,17 +156,17 @@ class BranchRegistryImportServiceIT {
     @Test
     void imports_the_registry_once_and_updates_it_on_a_second_run() {
         RegistryReport first = service.importRegistry(SeedPaths.DIR).block();
-        // Curated 2026-12-18 registry: 12 merchants, 30 branches (the extra branch is Tamimi Markets Riyadh S131).
+        // Curated 2026-12-21 registry: 12 merchants, 31 branches (Tamimi Markets Riyadh S131 and Khobar).
         assertThat(first.merchants()).isEqualTo(12);
-        assertThat(first.branches()).isEqualTo(30);
+        assertThat(first.branches()).isEqualTo(31);
         assertThat(first.cardProducts()).isEqualTo(12);
         assertThat(first.programmes()).isEqualTo(2);
         assertThat(first.rejected()).isZero();
 
         RegistryReport second = service.importRegistry(SeedPaths.DIR).block();
-        assertThat(second.branches()).isEqualTo(30);
+        assertThat(second.branches()).isEqualTo(31);
         // Scoped to the CSVs' own identifiers, so a branch another IT plants for the same merchant cannot move these.
-        assertThat(seedBranches()).isEqualTo(30);
+        assertThat(seedBranches()).isEqualTo(31);
         assertThat(seedMerchantsWithABranch()).isEqualTo(12);
         assertThat(seedCardProducts()).isEqualTo(12);
         assertThat(seedProgrammes()).isEqualTo(2);

@@ -26,6 +26,7 @@
       "online": "Online offers",
       "loading": "Loading…",
       "empty": "No offers found",
+      "nearbyEmpty": "No nearby offers in this city",
       "error": "Could not load offers",
       "retry": "Retry"
     },
