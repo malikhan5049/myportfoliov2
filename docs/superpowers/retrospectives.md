@@ -168,6 +168,25 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-21 · Plan 23 · chore-retro-close-materialized-standing
+
+<!-- scanned: #815f0b -->
+
+**Headline:** Closed out the materialization bookkeeping by moving the already-materialized `resume-exhausted-subagent-with-plan` lesson out of Standing lessons and restoring count ordering — verified by Prettier, changed-file format, validators and secret scan.
+
+**Went well:**
+
+- Removed the stale standing copy left behind when PR #39 materialized the lesson; the materialized entry and its three closed source links remain under Materialized lessons.
+- Re-sorted the five active slots by descending count, placing evaluate-historical-requirements-at-pre-change-snapshot above the count-1 candidate.
+
+**Continue:**
+
+- resume-exhausted-subagent-with-plan is materialized and lives only in Materialized lessons; the remaining standing list holds three deferred lessons, one ready lesson (evaluate-historical-requirements-at-pre-change-snapshot) and one candidate.
+
+**Stop:**
+
+- Leaving a ready copy in Standing lessons after the same lesson is recorded as materialized.
+
 ## 2026-12-21 · Plan 22 · docs-agentic-sdlc-module-7
 
 <!-- scanned: #3a2dd8 -->
@@ -211,27 +230,3 @@
 
 - Enabling Dependabot or extra telemetry/automation without recorded owner approval.
 - Treating guessed token/cost figures or static docs as measured observability.
-
-## 2026-12-21 · Plan 20 · docs-agentic-sdlc-module-5
-
-<!-- scanned: #eabc9c -->
-
-**Headline:** Added the Module 5 release runbook, protected manual release preflight workflow, release manifest generator and Skaffold all-app config update — verified by Prettier and manifest script checks; live image publication/deploy and Kubernetes validation remain owner-gated and not runtime-verified.
-
-**Went well:**
-
-- Writing the release runbook with explicit owner gates, Compose smoke checks, rollback and a release-record template.
-- Making the manual preflight build the apps/Jib images and upload a manifest without adding registry pushes, secrets or deploy automation ahead of owner approval.
-- Updating Skaffold to the current schema and all six app artifacts while keeping Kubernetes claims to manifest validation only.
-
-**Continue:**
-
-- Keep local Compose as the configured production target and Kubernetes validate-only until a real host/cluster/domain is chosen.
-- Run the release preflight on a clean green main commit and record its output in the Issue release record.
-
-**Stop:**
-
-- Claiming release/deploy or Kubernetes validation from static file changes without running the commands with the target tooling.
-- Publishing tags/images or deploying automatically without recorded owner approval.
-
-

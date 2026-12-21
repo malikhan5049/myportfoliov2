@@ -2,6 +2,28 @@
 
 ## Archived retro entries
 
+## 2026-12-21 · Plan 20 · docs-agentic-sdlc-module-5
+
+<!-- scanned: #eabc9c -->
+
+**Headline:** Added the Module 5 release runbook, protected manual release preflight workflow, release manifest generator and Skaffold all-app config update — verified by Prettier and manifest script checks; live image publication/deploy and Kubernetes validation remain owner-gated and not runtime-verified.
+
+**Went well:**
+
+- Writing the release runbook with explicit owner gates, Compose smoke checks, rollback and a release-record template.
+- Making the manual preflight build the apps/Jib images and upload a manifest without adding registry pushes, secrets or deploy automation ahead of owner approval.
+- Updating Skaffold to the current schema and all six app artifacts while keeping Kubernetes claims to manifest validation only.
+
+**Continue:**
+
+- Keep local Compose as the configured production target and Kubernetes validate-only until a real host/cluster/domain is chosen.
+- Run the release preflight on a clean green main commit and record its output in the Issue release record.
+
+**Stop:**
+
+- Claiming release/deploy or Kubernetes validation from static file changes without running the commands with the target tooling.
+- Publishing tags/images or deploying automatically without recorded owner approval.
+
 ## 2026-12-21 · Plan 19 · docs-agentic-sdlc-module-4
 
 <!-- scanned: #9c229e -->
