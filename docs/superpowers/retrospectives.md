@@ -176,6 +176,28 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-21 · Plan 21 · docs-agentic-sdlc-module-6
+
+<!-- scanned: #ae82de -->
+
+**Headline:** Added the Module 6 maintenance and incident playbook, observability and cost policy with initial caps/kill switch, Dependabot stay-disabled decision and ledger linkage — verified by Prettier and repo path checks.
+
+**Went well:**
+
+- Keeping maintenance and incident actions read-only or owner-gated while defining severity, rollback and post-incident review.
+- Recording explicit initial cost caps/kill switch and honest N/A ledger metrics instead of inventing usage export.
+- Documenting the Dependabot stay-disabled decision without touching its config or enabling bot PRs.
+
+**Continue:**
+
+- Track metrics from existing PR/CI/ledger/retro artifacts and review monthly before changing thresholds.
+- Turn production failures into regression tests or local eval seeds before closing incidents.
+
+**Stop:**
+
+- Enabling Dependabot or extra telemetry/automation without recorded owner approval.
+- Treating guessed token/cost figures or static docs as measured observability.
+
 ## 2026-12-21 · Plan 20 · docs-agentic-sdlc-module-5
 
 <!-- scanned: #eabc9c -->
@@ -219,27 +241,5 @@
 
 - Adding Sonar, CodeQL, e2e-in-PR, scheduled jobs, SBOM or Dependabot before owner approval; keep active-development CI minimal.
 - Fixing pre-existing root Prettier debt or reformatting retrospective history to make a format gate pass.
-
-## 2026-12-21 · Plan 18 · docs-agentic-sdlc-module-3
-
-<!-- scanned: #272c53 -->
-
-**Headline:** Delivered the Module 3 Development foundation — development skill and handoff template, PR template, tool/action policy, implementer/reviewer tiering with independent reviewer skill, and manual cost ledger baseline — verified by Prettier and repo path checks.
-
-**Went well:**
-
-- Extending the existing phase skills and PR template with guardrail checklists instead of creating another process store.
-- Giving the implementer and independent reviewer separate fresh-session roles and tier defaults while keeping every design/read-only gate explicit.
-- Starting the manual cost ledger with honest N/A usage/cost cells and the interim stop rule rather than inventing measurements.
-
-**Continue:**
-
-- Keep write scope limited to the current feature worktree; read-only triage, design and review skills return drafts instead of editing.
-- Resolve reviewer findings test-first and verify the whole branch before opening the PR.
-
-**Stop:**
-
-- Filling ledger or evidence cells with guessed numbers when harness usage export is unavailable.
-- Allowing a skill to self-approve or bypass recorded owner gates.
 
 
