@@ -31,15 +31,6 @@
 - **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 2 open, 0 materialized
 
-### resume-exhausted-subagent-with-plan
-
-- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
-- **Count:** 2 / threshold 2
-- **Status:** ready
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle · links: 3 open, 0 materialized
-
 ### update-seeded-row-preserve-lists-with-each-seed
 
 - **Statement:** When a new seeded service or entity is added, update every test cleanup allowlist that preserves seeded rows, or derive the preserved keys from the seed source.
@@ -48,6 +39,14 @@
 - **Target:** `gateway/AGENTS.md` — Liquibase gotchas
 - **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
+### resume-exhausted-subagent-with-plan
+
+- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
+- **Count:** 2 / threshold 2
+- **Status:** ready
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle · links: 3 open, 0 materialized
 
 ### evaluate-historical-requirements-at-pre-change-snapshot
 
@@ -194,91 +193,81 @@
 <!-- scanned: #364956 -->
 
 **Headline:** Implemented Plan 3a.5 offer lifecycle foundation — governance ADR, materialized expiry/withdrawal/history, locked hourly ready-marker file-drop ingestion with run persistence and metrics, and read-time CORE freshness TTL — verified by the full mfg backend suite on the final-review-hardened HEAD.
+- **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md; rule retired 2026-12-21 per owner request; timeline archived at `docs/superpowers/archive/mfg-timeline.md` · links: 0 open, 2 materialized
+
+### resume-exhausted-subagent-with-plan
+
+- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
+- **Count:** 2 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — Resume an exhausted implementation subagent
+- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
+- **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
+
+## 2026-12-21 · Plan 22 · docs-agentic-sdlc-module-7
+
+<!-- scanned: #3a2dd8 -->
+
+**Headline:** Added the Module 7 operating manual, maturity rubric and capstone/audit walkthrough checklist, consolidating roles, gates, policies, runbooks and open gaps — verified by Prettier and link checks; capstone execution and owner-recorded maturity scoring remain open.
 
 **Went well:**
 
-- Resolving the six owner decisions before planning fixed hourly ready-marker file-drop ingestion, 7-day CORE freshness TTL, soft history and single-replica advisory locks up front, so the plan carried exact schema, SQL predicates, config defaults and test-profile values.
-- Running the full mfg backend suite before and after the final-review fix wave verified all unit and integration tests; task reviews plus the final whole-branch review's one fix wave closed a Critical and five Important findings.
-- Keeping fixed-date seed fixtures servable by disabling the scheduler and using a long TTL in the test profile, while a dedicated relative-timestamp IT pinned the 7-day freshness boundary.
+- Consolidating roles, gates, policies, runbooks, eval/cost status and RACI in one linked operating manual instead of duplicating rules.
+- Scoring every phase and layer provisionally while separating existing evidence from next-level gaps.
+- Keeping the capstone checklist explicit so unexecuted deploy, rollback and Kubernetes validation are not claimed complete.
 
 **Continue:**
 
-- Resume a tool-budget-exhausted implementation subagent with its recorded plan and a fresh budget instead of re-exploring from scratch.
-- Give a final-review fix wave one fixer with a prepared per-finding plan and resume that same session for verification and commit.
+- Use the maturity rubric to pick the lowest-scoring area and create owner-approved Issues for missing evidence.
+- Run one real capstone Issue through every gate before claiming operational L3.
 
 **Stop:**
 
-- Starting implementation subagent tasks without enough budget to reach edits, tests and commit in one turn — most tasks needed a resume.
-- Chaining ingestion with flatMap so a thrown ingestion error skipped reconciliation; the final review caught it and the fix made reconciliation run before propagating the error.
+- Marking the project L4/self-improving when eval/cost telemetry, capstone and rollback drill are not yet measured.
+- Closing owner gates or claiming release/K8s deployment without recorded target evidence.
 
-## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
-## 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2
+## 2026-12-21 · Plan 21 · docs-agentic-sdlc-module-6
 
-<!-- scanned: #0d2e85 -->
+<!-- scanned: #ae82de -->
 
-**Headline:** Delivered the Module 2 Design phase foundation — extended the ADR/design gate with review and change-type checklists, a read-only design skill, and seeded design evals with rubric and validator — verified by 10 design-eval tests, Prettier, and a passing five-case design smoke.
+**Headline:** Added the Module 6 maintenance and incident playbook, observability and cost policy with initial caps/kill switch, Dependabot stay-disabled decision and ledger linkage — verified by Prettier and repo path checks.
 
 **Went well:**
 
-- Extending the existing ADR convention and folding threat/compliance checks into one design-review checklist instead of creating duplicate templates or a second store.
-- Keeping the design skill read-only and gated on recorded DoR sign-off, label, owner questions and security decisions; all five design eval reports had no hard fails.
-- Running historical design evals at true pre-change commits with only six process files overlaid, then scoring all five cases without a hard fail.
+- Keeping maintenance and incident actions read-only or owner-gated while defining severity, rollback and post-incident review.
+- Recording explicit initial cost caps/kill switch and honest N/A ledger metrics instead of inventing usage export.
+- Documenting the Dependabot stay-disabled decision without touching its config or enabling bot PRs.
 
 **Continue:**
 
-- Keep phase skills read-only until owner sign-off; return drafts and explicit owner questions instead of editing code or self-approving.
-- Apply spec/ADR thresholds per risk flag and cite existing accepted ADRs/specs/checklists before proposing new ones.
-- Verify eval seed metadata structurally (source paths and base commits) so cases cannot silently drift to contaminated snapshots.
+- Track metrics from existing PR/CI/ledger/retro artifacts and review monthly before changing thresholds.
+- Turn production failures into regression tests or local eval seeds before closing incidents.
 
 **Stop:**
 
-- Creating a parallel design checklist or second ADR store when existing conventions can be extended; duplicate guidance drifts.
-- Treating an approved Issue as automatically ready for design exit when genuine state, authority or scope questions remain unresolved.
+- Enabling Dependabot or extra telemetry/automation without recorded owner approval.
+- Treating guessed token/cost figures or static docs as measured observability.
 
-## 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1
+## 2026-12-21 · Plan 20 · docs-agentic-sdlc-module-5
 
-<!-- scanned: #ee4059 -->
+<!-- scanned: #eabc9c -->
 
-**Headline:** Delivered the Module 1 planning foundation — feature Issue Form + DoR flow, read-only triage skill, and seeded triage eval set with rubric and deterministic validators — verified by 17 script tests, both validators and targeted Prettier, with the eight-case triage smoke passing after snapshot and verdict-schema corrections.
+**Headline:** Added the Module 5 release runbook, protected manual release preflight workflow, release manifest generator and Skaffold all-app config update — verified by Prettier and manifest script checks; live image publication/deploy and Kubernetes validation remain owner-gated and not runtime-verified.
 
 **Went well:**
 
-- Writing validators test-first caught a missing schema check and validator message mismatch before they reached the seed data.
-- Rebuilding historical eval snapshots at true pre-feature commits after the first smoke exposed answer leakage, then widening acceptable verdicts when the skill correctly escalated security-flagged cases.
-- Keeping the triage skill read-only with explicit untrusted-input, owner-only label and stop/escalate rules; all eight smoke reports recorded no hard fails.
+- Writing the release runbook with explicit owner gates, Compose smoke checks, rollback and a release-record template.
+- Making the manual preflight build the apps/Jib images and upload a manifest without adding registry pushes, secrets or deploy automation ahead of owner approval.
+- Updating Skaffold to the current schema and all six app artifacts while keeping Kubernetes claims to manifest validation only.
 
 **Continue:**
 
-- Evaluate historical requirements at a pre-change snapshot with only current process overlays, never against today's tree.
-- Keep issue-form/eval validators as single-source scripts invoked by package scripts; declare direct dependencies when a script imports them.
-- Calibrate eval rubric verdicts after observing real skill behavior; accept owner-decision escalation where security flags require it.
+- Keep local Compose as the configured production target and Kubernetes validate-only until a real host/cluster/domain is chosen.
+- Run the release preflight on a clean green main commit and record its output in the Issue release record.
 
 **Stop:**
 
-- Running a historical agent evaluation against the current tree or a post-feature snapshot; answer leakage produces false contradictions and wasted reruns.
-- Forcing a single `not ready` verdict when a security-sensitive flag requires owner escalation; accept `blocked` where the skill's stop conditions apply.
-
-## 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0
-
-<!-- scanned: #8c12f7 -->
-
-**Headline:** Delivered the Module 0 agentic SDLC foundations — architecture spec, baseline report, ADR store plus ADR-0001, and approval matrix — verified by targeted Prettier checks and independent review, then encoded the owner's minimal-CI, security-scan, no-duplication and deferred-Dependabot constraints.
-
-**Went well:**
-
-- Verifying baseline inventory and counts with commands before publishing, then fixing the independent review's findings against the files.
-- Recording the owner's mid-review constraints — minimal CI, no duplicated automation, security scan retained, Dependabot deferred — in the spec, ADR and baseline in the same branch.
-- Tracing a historical spec/plan exposed that PR linkage and Issue/ADR records were not verifiable from the repo, naming the traceability gaps to close in M1 and M2.
-
-**Continue:**
-
-- Make CI a thin caller of existing repo scripts and delete any duplicate command definition before adding new automation.
-- Keep active-development CI minimal: retain the minimal security scan while Sonar, CodeQL, e2e in PRs, scheduled jobs, SBOM/provenance and Dependabot remain deferred until the owner decides.
-- Update the governing spec, ADR and baseline together when an owner constraint changes instead of leaving it in chat.
-
-**Stop:**
-
-- Letting non-essential CI gates or dependency-update bots creep into the active-development gate by default.
-- Assuming a skill's normal behaviour proves a historical change has a PR or Issue link; verify the link from repository evidence.
+- Claiming release/deploy or Kubernetes validation from static file changes without running the commands with the target tooling.
+- Publishing tags/images or deploying automatically without recorded owner approval.
 
 
