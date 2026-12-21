@@ -39,6 +39,10 @@ export function classifyChangedFiles(files, { packageJsonNeedsAll = false } = {}
       }
       continue;
     }
+    // Markdown files in an app directory are documentation, not app changes.
+    if (file.toLowerCase().endsWith('.md')) {
+      continue;
+    }
     const app = APPS.find(candidate => file === candidate || file.startsWith(`${candidate}/`));
     if (app) {
       apps.add(app);
