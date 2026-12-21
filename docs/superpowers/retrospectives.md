@@ -31,23 +31,6 @@
 - **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 2 open, 0 materialized
 
-### update-seeded-row-preserve-lists-with-each-seed
-
-- **Statement:** When a new seeded service or entity is added, update every test cleanup allowlist that preserves seeded rows, or derive the preserved keys from the seed source.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `gateway/AGENTS.md` — Liquibase gotchas
-- **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
-### resume-exhausted-subagent-with-plan
-
-- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
-- **Count:** 2 / threshold 2
-- **Status:** ready
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle · links: 3 open, 0 materialized
-
 ### evaluate-historical-requirements-at-pre-change-snapshot
 
 - **Statement:** When evaluating an agent against a historical requirement, run it from a pre-change snapshot with only current process inputs overlaid, never against the current tree.
@@ -56,6 +39,15 @@
 - **Target:** `AGENTS.md` (repo root) — agent-evaluation rule
 - **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2 · links: 3 open, 0 materialized
+
+### update-seeded-row-preserve-lists-with-each-seed
+
+- **Statement:** When a new seeded service or entity is added, update every test cleanup allowlist that preserves seeded rows, or derive the preserved keys from the seed source.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `gateway/AGENTS.md` — Liquibase gotchas
+- **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
 
 ## Materialized lessons
 
@@ -176,6 +168,25 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-21 · Plan 23 · chore-retro-close-materialized-standing
+
+<!-- scanned: #815f0b -->
+
+**Headline:** Closed out the materialization bookkeeping by moving the already-materialized `resume-exhausted-subagent-with-plan` lesson out of Standing lessons and restoring count ordering — verified by Prettier, changed-file format, validators and secret scan.
+
+**Went well:**
+
+- Removed the stale standing copy left behind when PR #39 materialized the lesson; the materialized entry and its three closed source links remain under Materialized lessons.
+- Re-sorted the five active slots by descending count, placing evaluate-historical-requirements-at-pre-change-snapshot above the count-1 candidate.
+
+**Continue:**
+
+- resume-exhausted-subagent-with-plan is materialized and lives only in Materialized lessons; the remaining standing list holds three deferred lessons, one ready lesson (evaluate-historical-requirements-at-pre-change-snapshot) and one candidate.
+
+**Stop:**
+
+- Leaving a ready copy in Standing lessons after the same lesson is recorded as materialized.
+
 ## 2026-12-21 · Plan 22 · docs-agentic-sdlc-module-7
 
 <!-- scanned: #3a2dd8 -->
@@ -219,27 +230,3 @@
 
 - Enabling Dependabot or extra telemetry/automation without recorded owner approval.
 - Treating guessed token/cost figures or static docs as measured observability.
-
-## 2026-12-21 · Plan 20 · docs-agentic-sdlc-module-5
-
-<!-- scanned: #eabc9c -->
-
-**Headline:** Added the Module 5 release runbook, protected manual release preflight workflow, release manifest generator and Skaffold all-app config update — verified by Prettier and manifest script checks; live image publication/deploy and Kubernetes validation remain owner-gated and not runtime-verified.
-
-**Went well:**
-
-- Writing the release runbook with explicit owner gates, Compose smoke checks, rollback and a release-record template.
-- Making the manual preflight build the apps/Jib images and upload a manifest without adding registry pushes, secrets or deploy automation ahead of owner approval.
-- Updating Skaffold to the current schema and all six app artifacts while keeping Kubernetes claims to manifest validation only.
-
-**Continue:**
-
-- Keep local Compose as the configured production target and Kubernetes validate-only until a real host/cluster/domain is chosen.
-- Run the release preflight on a clean green main commit and record its output in the Issue release record.
-
-**Stop:**
-
-- Claiming release/deploy or Kubernetes validation from static file changes without running the commands with the target tooling.
-- Publishing tags/images or deploying automatically without recorded owner approval.
-
-
