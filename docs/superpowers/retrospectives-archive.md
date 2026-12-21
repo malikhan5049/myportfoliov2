@@ -844,15 +844,6 @@
 - **Sources:** 2026-11-30 · Plan 4 · Stop · `#9cb231` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-02 keycloak-persist-data analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 1 open, 0 materialized
 
-### trace-no-op-ui-settings-to-compiled-styles
-
-- **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
-- **Count:** 1 / threshold 2
-- **Status:** archived
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen) · links: 2 open, 0 materialized
-
 ### keep-teardown-consistent-with-persistent-data
 
 - **Statement:** When you make service data persistent, keep routine teardown non-destructive and expose a separate reset that removes volumes.
@@ -888,3 +879,12 @@
 - **Target:** `gateway/AGENTS.md` — Liquibase gotchas
 - **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot; evicted at the 2026-12-21 docs-agentic-sdlc-module-3 analysis under the five-active-slot cap after resume-exhausted-subagent-with-plan returned to the active list (lowest-count candidate, count 1) · links: 2 open, 0 materialized
+
+### restore-exact-destination-and-scope-after-external-redirect
+
+- **Statement:** Restore the exact page, query and service scope a user left before an external sign-in, and test the round trip.
+- **Count:** 2 / threshold 2
+- **Status:** archived
+- **Target:** `gateway/AGENTS.md`
+- **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#6ce873` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; matched at the 2026-12-13 mfg-foundation analysis, where the sign-in redirect was ported from the reference app instead of rediscovered; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end; evicted at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis under the five-active-slot cap (count 2 tie, earliest first_seen, lexicographic slug) · links: 3 open, 0 materialized
