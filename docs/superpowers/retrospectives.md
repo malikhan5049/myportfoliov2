@@ -40,15 +40,6 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle · links: 3 open, 0 materialized
 
-### update-seeded-row-preserve-lists-with-each-seed
-
-- **Statement:** When a new seeded service or entity is added, update every test cleanup allowlist that preserves seeded rows, or derive the preserved keys from the seed source.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `gateway/AGENTS.md` — Liquibase gotchas
-- **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
-
 ### evaluate-historical-requirements-at-pre-change-snapshot
 
 - **Statement:** When evaluating an agent against a historical requirement, run it from a pre-change snapshot with only current process inputs overlaid, never against the current tree.
@@ -168,6 +159,28 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Went well · `#b64c93` (materialized) · 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Stop · `#bf5072` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — MFG timeline at branch finish and `docs/superpowers/mfg-timeline.md` How to maintain · notes new from the feat-mfg-lifecycle-defects branch: the timeline snapshot still said 3a was unmerged and the 3a.5 backlog uncommitted after PR #30 landed; the branch refreshed it from git history and wrote the branch-finish trigger into root AGENTS.md · links: 0 open, 2 materialized
 
+## 2026-12-21 · Plan 18 · docs-agentic-sdlc-module-3
+
+<!-- scanned: #272c53 -->
+
+**Headline:** Delivered the Module 3 Development foundation — development skill and handoff template, PR template, tool/action policy, implementer/reviewer tiering with independent reviewer skill, and manual cost ledger baseline — verified by Prettier and repo path checks.
+
+**Went well:**
+
+- Extending the existing phase skills and PR template with guardrail checklists instead of creating another process store.
+- Giving the implementer and independent reviewer separate fresh-session roles and tier defaults while keeping every design/read-only gate explicit.
+- Starting the manual cost ledger with honest N/A usage/cost cells and the interim stop rule rather than inventing measurements.
+
+**Continue:**
+
+- Keep write scope limited to the current feature worktree; read-only triage, design and review skills return drafts instead of editing.
+- Resolve reviewer findings test-first and verify the whole branch before opening the PR.
+
+**Stop:**
+
+- Filling ledger or evidence cells with guessed numbers when harness usage export is unavailable.
+- Allowing a skill to self-approve or bypass recorded owner gates.
+
 ## 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle
 
 <!-- scanned: #364956 -->
@@ -190,7 +203,6 @@
 - Starting implementation subagent tasks without enough budget to reach edits, tests and commit in one turn — most tasks needed a resume.
 - Chaining ingestion with flatMap so a thrown ingestion error skipped reconciliation; the final review caught it and the fix made reconciliation run before propagating the error.
 
-## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
 ## 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2
 
 <!-- scanned: #0d2e85 -->
@@ -213,51 +225,5 @@
 
 - Creating a parallel design checklist or second ADR store when existing conventions can be extended; duplicate guidance drifts.
 - Treating an approved Issue as automatically ready for design exit when genuine state, authority or scope questions remain unresolved.
-
-## 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1
-
-<!-- scanned: #ee4059 -->
-
-**Headline:** Delivered the Module 1 planning foundation — feature Issue Form + DoR flow, read-only triage skill, and seeded triage eval set with rubric and deterministic validators — verified by 17 script tests, both validators and targeted Prettier, with the eight-case triage smoke passing after snapshot and verdict-schema corrections.
-
-**Went well:**
-
-- Writing validators test-first caught a missing schema check and validator message mismatch before they reached the seed data.
-- Rebuilding historical eval snapshots at true pre-feature commits after the first smoke exposed answer leakage, then widening acceptable verdicts when the skill correctly escalated security-flagged cases.
-- Keeping the triage skill read-only with explicit untrusted-input, owner-only label and stop/escalate rules; all eight smoke reports recorded no hard fails.
-
-**Continue:**
-
-- Evaluate historical requirements at a pre-change snapshot with only current process overlays, never against today's tree.
-- Keep issue-form/eval validators as single-source scripts invoked by package scripts; declare direct dependencies when a script imports them.
-- Calibrate eval rubric verdicts after observing real skill behavior; accept owner-decision escalation where security flags require it.
-
-**Stop:**
-
-- Running a historical agent evaluation against the current tree or a post-feature snapshot; answer leakage produces false contradictions and wasted reruns.
-- Forcing a single `not ready` verdict when a security-sensitive flag requires owner escalation; accept `blocked` where the skill's stop conditions apply.
-
-## 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0
-
-<!-- scanned: #8c12f7 -->
-
-**Headline:** Delivered the Module 0 agentic SDLC foundations — architecture spec, baseline report, ADR store plus ADR-0001, and approval matrix — verified by targeted Prettier checks and independent review, then encoded the owner's minimal-CI, security-scan, no-duplication and deferred-Dependabot constraints.
-
-**Went well:**
-
-- Verifying baseline inventory and counts with commands before publishing, then fixing the independent review's findings against the files.
-- Recording the owner's mid-review constraints — minimal CI, no duplicated automation, security scan retained, Dependabot deferred — in the spec, ADR and baseline in the same branch.
-- Tracing a historical spec/plan exposed that PR linkage and Issue/ADR records were not verifiable from the repo, naming the traceability gaps to close in M1 and M2.
-
-**Continue:**
-
-- Make CI a thin caller of existing repo scripts and delete any duplicate command definition before adding new automation.
-- Keep active-development CI minimal: retain the minimal security scan while Sonar, CodeQL, e2e in PRs, scheduled jobs, SBOM/provenance and Dependabot remain deferred until the owner decides.
-- Update the governing spec, ADR and baseline together when an owner constraint changes instead of leaving it in chat.
-
-**Stop:**
-
-- Letting non-essential CI gates or dependency-update bots creep into the active-development gate by default.
-- Assuming a skill's normal behaviour proves a historical change has a PR or Issue link; verify the link from repository evidence.
 
 
