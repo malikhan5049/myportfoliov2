@@ -176,6 +176,28 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-21 · Plan 20 · docs-agentic-sdlc-module-5
+
+<!-- scanned: #eabc9c -->
+
+**Headline:** Added the Module 5 release runbook, protected manual release preflight workflow, release manifest generator and Skaffold all-app config update — verified by Prettier and manifest script checks; live image publication/deploy and Kubernetes validation remain owner-gated and not runtime-verified.
+
+**Went well:**
+
+- Writing the release runbook with explicit owner gates, Compose smoke checks, rollback and a release-record template.
+- Making the manual preflight build the apps/Jib images and upload a manifest without adding registry pushes, secrets or deploy automation ahead of owner approval.
+- Updating Skaffold to the current schema and all six app artifacts while keeping Kubernetes claims to manifest validation only.
+
+**Continue:**
+
+- Keep local Compose as the configured production target and Kubernetes validate-only until a real host/cluster/domain is chosen.
+- Run the release preflight on a clean green main commit and record its output in the Issue release record.
+
+**Stop:**
+
+- Claiming release/deploy or Kubernetes validation from static file changes without running the commands with the target tooling.
+- Publishing tags/images or deploying automatically without recorded owner approval.
+
 ## 2026-12-21 · Plan 19 · docs-agentic-sdlc-module-4
 
 <!-- scanned: #9c229e -->
@@ -219,27 +241,5 @@
 
 - Filling ledger or evidence cells with guessed numbers when harness usage export is unavailable.
 - Allowing a skill to self-approve or bypass recorded owner gates.
-
-## 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle
-
-<!-- scanned: #364956 -->
-
-**Headline:** Implemented Plan 3a.5 offer lifecycle foundation — governance ADR, materialized expiry/withdrawal/history, locked hourly ready-marker file-drop ingestion with run persistence and metrics, and read-time CORE freshness TTL — verified by the full mfg backend suite on the final-review-hardened HEAD.
-
-**Went well:**
-
-- Resolving the six owner decisions before planning fixed hourly ready-marker file-drop ingestion, 7-day CORE freshness TTL, soft history and single-replica advisory locks up front, so the plan carried exact schema, SQL predicates, config defaults and test-profile values.
-- Running the full mfg backend suite before and after the final-review fix wave verified all unit and integration tests; task reviews plus the final whole-branch review's one fix wave closed a Critical and five Important findings.
-- Keeping fixed-date seed fixtures servable by disabling the scheduler and using a long TTL in the test profile, while a dedicated relative-timestamp IT pinned the 7-day freshness boundary.
-
-**Continue:**
-
-- Resume a tool-budget-exhausted implementation subagent with its recorded plan and a fresh budget instead of re-exploring from scratch.
-- Give a final-review fix wave one fixer with a prepared per-finding plan and resume that same session for verification and commit.
-
-**Stop:**
-
-- Starting implementation subagent tasks without enough budget to reach edits, tests and commit in one turn — most tasks needed a resume.
-- Chaining ingestion with flatMap so a thrown ingestion error skipped reconciliation; the final review caught it and the fix made reconciliation run before propagating the error.
 
 

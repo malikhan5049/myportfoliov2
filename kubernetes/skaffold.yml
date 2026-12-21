@@ -1,5 +1,7 @@
-apiVersion: skaffold/v1
+apiVersion: skaffold/v4beta14
 kind: Config
+metadata:
+  name: myportfoliov2
 build:
   artifacts:
     - image: mraible/gateway
@@ -11,8 +13,19 @@ build:
     - image: mraible/store
       context: ../store
       jib: {}
+    - image: orders
+      context: ../orders
+      jib: {}
+    - image: payments
+      context: ../payments
+      jib: {}
+    - image: mfg
+      context: ../mfg
+      jib: {}
   tagPolicy:
     envTemplate:
       template: '{{.IMAGE_NAME}}:latest'
-deploy:
-  kustomize: {}
+manifests:
+  kustomize:
+    paths:
+      - .

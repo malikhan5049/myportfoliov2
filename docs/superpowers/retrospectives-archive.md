@@ -2,6 +2,28 @@
 
 ## Archived retro entries
 
+## 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle
+
+<!-- scanned: #364956 -->
+
+**Headline:** Implemented Plan 3a.5 offer lifecycle foundation — governance ADR, materialized expiry/withdrawal/history, locked hourly ready-marker file-drop ingestion with run persistence and metrics, and read-time CORE freshness TTL — verified by the full mfg backend suite on the final-review-hardened HEAD.
+
+**Went well:**
+
+- Resolving the six owner decisions before planning fixed hourly ready-marker file-drop ingestion, 7-day CORE freshness TTL, soft history and single-replica advisory locks up front, so the plan carried exact schema, SQL predicates, config defaults and test-profile values.
+- Running the full mfg backend suite before and after the final-review fix wave verified all unit and integration tests; task reviews plus the final whole-branch review's one fix wave closed a Critical and five Important findings.
+- Keeping fixed-date seed fixtures servable by disabling the scheduler and using a long TTL in the test profile, while a dedicated relative-timestamp IT pinned the 7-day freshness boundary.
+
+**Continue:**
+
+- Resume a tool-budget-exhausted implementation subagent with its recorded plan and a fresh budget instead of re-exploring from scratch.
+- Give a final-review fix wave one fixer with a prepared per-finding plan and resume that same session for verification and commit.
+
+**Stop:**
+
+- Starting implementation subagent tasks without enough budget to reach edits, tests and commit in one turn — most tasks needed a resume.
+- Chaining ingestion with flatMap so a thrown ingestion error skipped reconciliation; the final review caught it and the fix made reconciliation run before propagating the error.
+
 ## 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2
 
 <!-- scanned: #0d2e85 -->
