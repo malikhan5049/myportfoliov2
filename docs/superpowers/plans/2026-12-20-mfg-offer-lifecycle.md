@@ -11,6 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-12-mfg-design.md` § "Deferred architecture backlog — Plan 3a.5 (offer lifecycle)" (lines 421–463), implementing the owner decisions below. The governance ADR created in Task 1 records the rule revisions.
 
 **Owner decisions settled 2026-12-20:**
+
 - **Sources/cadence:** scheduled file-drop CSV, hourly default; real affiliate/partner feeds remain P1.
 - **Archived:** soft history only (`expired_at`, `withdrawn_at`, `last_seen_at` + append-only `offer_status_history`); no offer row is deleted, no separate archive table, no purge.
 - **Freshness SLA:** 7-day TTL for CORE offers (`mfg.lifecycle.freshness-ttl-days=7`, configurable); no-window / open-ended `valid_to` offers are not eternal.
@@ -44,6 +45,7 @@
 ## Review Focus
 
 Five implied input/failure classes that the task tests must pin:
+
 1. **Stale open-ended / no-window CORE offer** — a far-future or absent `valid_to` must not keep an unverified offer visible past the TTL; covered in Task 6 (`OfferFreshnessIT`).
 2. **Re-import of a WITHDRAWN or EXPIRED offer** — reactivates to `ACTIVE`, clears `expired_at`/`withdrawn_at`, records one transition, and adds no duplicate history while already ACTIVE; covered in Task 4.
 3. **Mixed/no windows during reconciliation** — only offers whose every window is bounded and past become `EXPIRED`; offers with a current, future, open-ended or no window stay `ACTIVE`; covered in Task 5.
@@ -55,6 +57,7 @@ Five implied input/failure classes that the task tests must pin:
 ## File Structure
 
 **Create**
+
 - `docs/superpowers/specs/2026-12-20-mfg-offer-lifecycle-adr.md` — governance ADR.
 - `mfg/src/main/resources/config/liquibase/changelog/20261220100000_added_offer_lifecycle_columns.xml` — lifecycle columns + `offer_status_history`.
 - `mfg/src/main/resources/config/liquibase/changelog/20261220100100_added_import_run_tables.xml` — `import_run` + `import_rejected_row`.
@@ -71,6 +74,7 @@ Five implied input/failure classes that the task tests must pin:
 - Tests: `OfferLifecycleSchemaIT`, `LifecycleLockRepositoryIT`, `OfferReconciliationServiceIT`, `OfferFreshnessIT`, `ImportRunRepositoryIT`, `OfferIngestionServiceIT`, `OfferLifecycleMetricsTest`, `OfferLifecycleServiceIT`, `OfferLifecycleServiceTest`, `OfferLifecyclePropertiesTest`.
 
 **Modify**
+
 - `mfg/src/main/resources/config/liquibase/master.xml` — register both changelogs before line 46 needle.
 - `mfg/src/main/java/com/okta/developer/mfg/domain/Offer.java`, `service/dto/OfferDTO.java` — lifecycle fields.
 - `mfg/src/main/java/com/okta/developer/mfg/service/importer/OfferImportService.java` — import advisory lock, per-offer transaction, `last_seen_at`/history/withdrawal changes, new constructor deps.
@@ -88,11 +92,13 @@ Five implied input/failure classes that the task tests must pin:
 ### Task 1: Governance ADR and rule amendments
 
 **Files:**
+
 - Create: `docs/superpowers/specs/2026-12-20-mfg-offer-lifecycle-adr.md`
 - Modify: `docs/superpowers/specs/2026-12-12-mfg-design.md` (D7 lines ~242–248; add "Plan 3a.5 decisions (2026-12-20)" after D7/Plan 2 decisions; update 3a.5 backlog status wording)
 - Modify: `mfg/AGENTS.md` (Data import rules lines ~34–37)
 
 **Interfaces:**
+
 - Produces: the governance rules the later tasks implement; no code interfaces.
 
 - [ ] **Step 1: Write the ADR**
@@ -106,6 +112,7 @@ In D7, replace the "never a schedule" sentence (line 240) with a reference to th
 - [ ] **Step 3: Amend `mfg/AGENTS.md` Data import rules**
 
 Update lines 34, 36, 37 and add a schedule/ADR line:
+
 - line 34: replace "**Never add a schedule**..." with the allowed trigger list — admin endpoint, `--mfg.import.dir` runner, and the DB-locked `OfferLifecycleScheduler`; update runner exit-code sentence to "exits 0 when it imported or withdrew at least one offer and 1 only when it changed nothing or threw";
 - line 36: keep write-time provenance rule and add "CORE serving queries also require `last_verified_at >= now UTC - freshness-ttl-days` (7 days default)";
 - line 37: replace "`EXPIRED` ... is never written to `status`" with "reconciliation writes `EXPIRED`/`expired_at` for offers whose windows are all in the past; read-time `EXPIRY_FILTER` remains the display safety net; withdrawal stamps `withdrawn_at`; `offer_status_history` is append-only; no `offer` row is deleted"; note per-offer upsert + child replacement is one transaction and imports are serialized by an advisory lock.
@@ -125,6 +132,7 @@ git commit -m "docs(mfg): add offer lifecycle governance ADR and amend import ru
 ### Task 2: Lifecycle schema, entity/DTO fields, import-run tables
 
 **Files:**
+
 - Create: `mfg/src/main/resources/config/liquibase/changelog/20261220100000_added_offer_lifecycle_columns.xml`
 - Create: `mfg/src/main/resources/config/liquibase/changelog/20261220100100_added_import_run_tables.xml`
 - Modify: `mfg/src/main/resources/config/liquibase/master.xml` (before line 46 needle)
@@ -134,11 +142,13 @@ git commit -m "docs(mfg): add offer lifecycle governance ADR and amend import ru
 - Test: `mfg/src/test/java/com/okta/developer/mfg/OfferLifecycleSchemaIT.java`
 
 **Interfaces:**
+
 - Produces: columns `offer.expired_at`, `offer.withdrawn_at`, `offer.last_seen_at` (all nullable `timestamp without time zone`); tables `offer_status_history(id, offer_id, from_status, to_status, reason, occurred_at)`, `import_run(id, source_name, status, started_at, finished_at, rows_read, offers_created, offers_updated, offers_withdrawn, rows_rejected, attempts, error_message)`, `import_rejected_row(id, run_id, row_number, offer_key, reasons)`; `Offer`/`OfferDTO` getters/setters `getExpiredAt/setExpiredAt`, `getWithdrawnAt/setWithdrawnAt`, `getLastSeenAt/setLastSeenAt` typed `Instant`.
 
 - [ ] **Step 1: Write the failing schema IT**
 
 Create `OfferLifecycleSchemaIT` (`@IntegrationTest`, autowire `DatabaseClient db`):
+
 - `offer_lifecycle_columns_and_status_history_exist()`: query `information_schema.columns` for `table_name='offer'` and column names `expired_at, withdrawn_at, last_seen_at`; assert exactly those three; query `information_schema.tables` for `offer_status_history`; assert `to_status`/`reason`/`occurred_at` NOT NULL and `fk_offer_status_history__offer_id` exists in `information_schema.table_constraints`.
 - `import_run_tables_exist()`: assert tables `import_run` and `import_rejected_row` exist and FK `fk_import_rejected_row__import_run_id` exists.
 
@@ -176,6 +186,7 @@ git commit -m "feat(mfg): add lifecycle columns and import run tables"
 ### Task 3: Advisory lock repository and whole-offer transaction
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/LifecycleLockRepository.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/OfferImportService.java` (constructor, `importOffers`, `persist`, `replaceChildren`)
 - Test: `mfg/src/test/java/com/okta/developer/mfg/repository/LifecycleLockRepositoryIT.java`
@@ -183,6 +194,7 @@ git commit -m "feat(mfg): add lifecycle columns and import run tables"
 - Modify: `mfg/src/test/java/com/okta/developer/mfg/service/importer/ReferenceKeyIndexTest.java` (new constructor deps)
 
 **Interfaces:**
+
 - Consumes: `DatabaseClient`/`ConnectionFactory` (R2DBC), `TransactionalOperator`.
 - Produces `LifecycleLockRepository`:
   - `public static final long IMPORT_LOCK_KEY = 720261220L;`
@@ -196,6 +208,7 @@ git commit -m "feat(mfg): add lifecycle columns and import run tables"
 - [ ] **Step 1: Write the failing tests**
 
 `LifecycleLockRepositoryIT` (`@IntegrationTest`, autowire `LifecycleLockRepository locks`):
+
 ```java
 @Test
 void tryAcquire_is_exclusive_and_release_frees_the_lock() {
@@ -208,6 +221,7 @@ void tryAcquire_is_exclusive_and_release_frees_the_lock() {
     locks.release(second).block();
 }
 ```
+
 In `OfferImportServiceIT` add `failed_child_replacement_rolls_back_a_new_offer_upsert`: import a new key with a valid row and a 300-char `eligibility_text_en` (reuse the existing oversized-value pattern from `failed_child_replacement_keeps_the_offers_previous_window_and_rule`); assert the import throws and `SELECT count(*) FROM offer WHERE offer_key = :key` is `0` (before this task the offer row remains because only `replaceChildren` was transactional).
 
 - [ ] **Step 2: Run both to verify RED**
@@ -220,6 +234,7 @@ Expected: lock IT fails (class missing / compile), new-rollback test fails with 
 Implement `LifecycleLockRepository` with `ConnectionFactory` (constructor injection), using `connectionFactory.create()` once per acquire; bind `:key` as `long`; on failed `tryAcquire`, close the connection and return `Mono.empty()`; `release` must unlock then always close in `doFinally`/error path. Annotate `@Repository`.
 
 In `OfferImportService`:
+
 - add constructor deps `LifecycleLockRepository locks` (and later Task 4 adds `OfferLifecycleRepository lifecycle`; update `ReferenceKeyIndexTest` mocks accordingly);
 - wrap the body of `importOffers(SourceAdapter)` in the import lock and release on complete/error/cancel (e.g. `Mono.usingWhen(locks.acquire(IMPORT_LOCK_KEY), ...)`); keep `Mono.defer` + `Run` creation inside;
 - in `persist`, change the offer step to `tx.transactional(upsert(draft, merchantId, branchId, verifiedAt, run).flatMap(offer -> replaceChildren(offer, draft, resolved, adapterWarnings, run)))` (merchant/branch upsert stay outside);
@@ -239,6 +254,7 @@ git commit -m "feat(mfg): serialize imports and make per-offer upsert transactio
 ### Task 4: Lifecycle history repository, `last_seen_at`, timestamped withdrawal
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferLifecycleRepository.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/OfferImportService.java` (`persist`, `upsert`, `withdrawMissing`, `withdrawTier`)
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/importer/OfferImportServiceIT.java`
@@ -246,6 +262,7 @@ git commit -m "feat(mfg): serialize imports and make per-offer upsert transactio
 - Modify: `mfg/src/test/java/com/okta/developer/mfg/service/importer/ReferenceKeyIndexTest.java`
 
 **Interfaces:**
+
 - Produces `OfferLifecycleRepository` (`@Repository`, constructor takes `DatabaseClient`; converts `Instant` binds via `LocalDateTime.ofInstant(instant, ZoneOffset.UTC)`):
   - `public static final String REASON_IMPORT = "IMPORT";`
   - `public static final String REASON_WITHDRAWN_MISSING = "WITHDRAWN_MISSING";`
@@ -259,6 +276,7 @@ git commit -m "feat(mfg): serialize imports and make per-offer upsert transactio
 - [ ] **Step 1: Write failing tests**
 
 Add to `OfferImportServiceIT`:
+
 ```java
 @Test
 void import_sets_last_seen_at_and_records_initial_history() throws Exception {
@@ -267,6 +285,7 @@ void import_sets_last_seen_at_and_records_initial_history() throws Exception {
     assertThat(countByKey("SELECT count(*) FROM offer_status_history h JOIN offer o ON o.id = h.offer_id WHERE o.offer_key = :key AND h.from_status IS NULL AND h.to_status = 'ACTIVE' AND h.reason = 'IMPORT'", "lifecycle-history-probe")).isEqualTo(1);
 }
 ```
+
 Add `reimport_of_an_active_offer_does_not_duplicate_history` (import same key twice; history count remains 1, `last_seen_at` not null) and `withdrawn_offer_reimport_records_reactivation_and_clears_timestamps` (import, withdraw by re-importing a different key for same tier, re-import original; assert status ACTIVE, `withdrawn_at IS NULL`, `expired_at IS NULL`, history has `ACTIVE→WITHDRAWN` and `WITHDRAWN→ACTIVE` rows). Add to `WithdrawalScopeIT`: `withdrawal_stamps_withdrawn_at_and_records_history` (status WITHDRAWN, `withdrawn_at IS NOT NULL`, one history row `ACTIVE→WITHDRAWN` reason `WITHDRAWN_MISSING`).
 
 - [ ] **Step 2: Run to verify RED**
@@ -292,12 +311,14 @@ git commit -m "feat(mfg): record offer status history and lifecycle timestamps"
 ### Task 5: Reconciliation service — materialize expiry and stamp withdrawals
 
 **Files:**
+
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferLifecycleRepository.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/lifecycle/ReconciliationReport.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/lifecycle/OfferReconciliationService.java`
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/lifecycle/OfferReconciliationServiceIT.java`
 
 **Interfaces:**
+
 - Extends `OfferLifecycleRepository`:
   - `public Flux<Long> expireOffersWithAllWindowsPast(Instant now)`:
     ```sql
@@ -320,13 +341,14 @@ git commit -m "feat(mfg): record offer status history and lifecycle timestamps"
 - [ ] **Step 1: Write the failing IT**
 
 `OfferReconciliationServiceIT` (`@IntegrationTest`, autowire `OfferReconciliationService reconciliation`, `DatabaseClient db`, `TestDataCleaner cleaner`; `@BeforeEach` purge, `@AfterEach` purge). Use `Fixtures.insertMerchant/insertOffer/insertWindow` with `Instant now = Instant.parse("2026-12-20T12:00:00Z")` and `LocalDateTime at = LocalDateTime.ofInstant(now, ZoneOffset.UTC)`. Insert:
+
 - `recon-expired` ACTIVE with window `[null, at.minusDays(1)]`;
 - `recon-current` ACTIVE with window `[at.minusHours(1), at.plusHours(1)]`;
 - `recon-future` ACTIVE with window `[at.plusDays(1), at.plusDays(2)]`;
 - `recon-open` ACTIVE with window `[at.minusDays(1), null]`;
 - `recon-none` ACTIVE with no window;
 - `recon-withdrawn` status WITHDRAWN with `withdrawn_at` null.
-Test asserts `report.expired() == 1`, `report.withdrawnStamped() == 1`, statuses (`ACTIVE` for current/future/open/none; `EXPIRED` for expired), `expired_at` not null on expired, history row `ACTIVE→EXPIRED` reason `WINDOWS_EXPIRED`, `withdrawn_at` set on withdrawn, then a second `reconcile(now)` returns `(0,0)` and history count stays 1.
+  Test asserts `report.expired() == 1`, `report.withdrawnStamped() == 1`, statuses (`ACTIVE` for current/future/open/none; `EXPIRED` for expired), `expired_at` not null on expired, history row `ACTIVE→EXPIRED` reason `WINDOWS_EXPIRED`, `withdrawn_at` set on withdrawn, then a second `reconcile(now)` returns `(0,0)` and history count stays 1.
 
 - [ ] **Step 2: Run to verify RED**
 
@@ -351,6 +373,7 @@ git commit -m "feat(mfg): reconcile expired offers and stamp withdrawals"
 ### Task 6: Lifecycle properties and read-time freshness TTL
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/config/OfferLifecycleProperties.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/MfgApp.java` (line 24 `@EnableConfigurationProperties`)
 - Modify: `mfg/src/main/resources/config/application.yml` (`mfg:` block L226–233) and `mfg/src/test/resources/config/application.yml`
@@ -359,6 +382,7 @@ git commit -m "feat(mfg): reconcile expired offers and stamp withdrawals"
 - Test: `mfg/src/test/java/com/okta/developer/mfg/config/OfferLifecyclePropertiesTest.java`, `mfg/src/test/java/com/okta/developer/mfg/OfferFreshnessIT.java`, update `BranchSpatialRepositoryIT.java`, `OfferDetailResourceIT.java` if call sites change
 
 **Interfaces:**
+
 - `OfferLifecycleProperties` record in `com.okta.developer.mfg.config`, `@ConfigurationProperties(prefix = "mfg.lifecycle")`, registered in `MfgApp`:
   ```java
   public record OfferLifecycleProperties(
@@ -374,8 +398,8 @@ git commit -m "feat(mfg): reconcile expired offers and stamp withdrawals"
   ```yaml
   lifecycle:
     enabled: true
-    cron: "0 0 * * * *"
-    drop-directory: ""
+    cron: '0 0 * * * *'
+    drop-directory: ''
     freshness-ttl-days: 7
     max-attempts: 3
     retry-backoff: PT30S
@@ -384,7 +408,7 @@ git commit -m "feat(mfg): reconcile expired offers and stamp withdrawals"
 - `BranchSpatialRepository` adds package-private `static final String FRESHNESS_FILTER = "AND o.last_verified_at >= (now() AT TIME ZONE 'UTC') - make_interval(days => CAST(:freshness_ttl_days AS integer))"`; method signatures become:
   - `public Flux<OfferSummary> findNearby(NearbyQuery query, int freshnessTtlDays)`
   - `public Flux<OfferSummary> findOnline(NearbyQuery query, int freshnessTtlDays)`
-  and bind `freshness_ttl_days` on both queries.
+    and bind `freshness_ttl_days` on both queries.
 - `OfferDetailRepository`:
   - `public Mono<OfferDetail> findServableById(Long id, int freshnessTtlDays)`; add `%s` freshness placeholder using `BranchSpatialRepository.FRESHNESS_FILTER` and bind `freshness_ttl_days`.
 - `OfferSearchService` ctor `(BranchSpatialRepository spatial, OfferLifecycleProperties properties)` calls `spatial.findNearby(query, properties.freshnessTtlDays())` / `findOnline(...)`.
@@ -395,6 +419,7 @@ git commit -m "feat(mfg): reconcile expired offers and stamp withdrawals"
 `OfferLifecyclePropertiesTest` (plain JUnit): constructs record with defaults/valid values; asserts validation throws `IllegalArgumentException` for `freshnessTtlDays=0`, `maxAttempts=0`, `retryBackoff=Duration.ZERO`, and blank/null dropDirectory normalized to `""`.
 
 `OfferFreshnessIT` (`@IntegrationTest`, `@TestPropertySource(properties = "mfg.lifecycle.freshness-ttl-days=7")`, autowire `WebTestClient` with `@AutoConfigureWebTestClient`, `OfferSearchService`/`OfferDetailRepository` or use `BranchSpatialRepository`, `DatabaseClient`, `TestDataCleaner`; relative times `LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC)`):
+
 - Insert one merchant/branch and probe CORE offers: fresh (`last_verified_at = now.minusDays(1)`, window `valid_to = now.plusDays(30)`), stale (`last_verified_at = now.minusDays(8)`, same far-future `valid_to`), fresh-open-ended (`last_verified_at = now.minusDays(1)`, window `valid_to = null`), stale-no-window (`last_verified_at = now.minusDays(8)`, no window).
 - Assert detail endpoint `GET /api/public/offers/{id}` returns 200 for fresh and fresh-open-ended, 404 for stale and stale-no-window; assert `BranchSpatialRepository.findNearby(query, 7)`/`findOnline(query, 7)` include only fresh ones (and `findNearby(..., 3650)` would include stale if needed to prove TTL drives it).
 - Update `BranchSpatialRepositoryIT` helper call sites to pass a constant `TTL_DAYS = 3650` (so fixed-date seed/probe tests stay stable) and `OfferDetailResourceIT`/other callers compile; add/confirm existing expiry tests still pass.
@@ -422,6 +447,7 @@ git commit -m "feat(mfg): enforce read-time CORE offer freshness TTL"
 ### Task 7: Import run persistence, ingestion retries/backoff, and lifecycle metrics
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/domain/enumeration/ImportRunStatus.java` (`RUNNING, SUCCEEDED, FAILED`)
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/ImportRunRepository.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/lifecycle/ImportRunOutcome.java`
@@ -432,6 +458,7 @@ git commit -m "feat(mfg): enforce read-time CORE offer freshness TTL"
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/lifecycle/OfferLifecycleMetricsTest.java`
 
 **Interfaces:**
+
 - `ImportRunRepository` (`@Repository`, constructor `DatabaseClient`):
   - `public Mono<Long> startRun(String sourceName, Instant startedAt)` — INSERT `import_run (source_name, status, started_at)` values `(name, 'RUNNING', startedAt)` RETURNING id.
   - `public Mono<Void> finishRun(long runId, ImportRunStatus status, Instant finishedAt, int rowsRead, int offersCreated, int offersUpdated, int offersWithdrawn, int rowsRejected, int attempts, String errorMessage)` — UPDATE row.
@@ -449,6 +476,7 @@ git commit -m "feat(mfg): enforce read-time CORE offer freshness TTL"
 `ImportRunRepositoryIT` (`@IntegrationTest`, autowire `ImportRunRepository runs`, `DatabaseClient db`, `TestDataCleaner cleaner`): start run, finish `SUCCEEDED` with sample counts, insert rejected row with reasons `List.of("missing city", "bad url")`; assert `import_run` columns/values and `import_rejected_row` has `reasons = "missing city | bad url"`. Test `FAILED` finish stores `error_message`.
 
 `OfferIngestionServiceIT` (`@IntegrationTest`, `@TestPropertySource(properties = {"mfg.lifecycle.max-attempts=3", "mfg.lifecycle.retry-backoff=PT0.01S"})`, autowire `OfferIngestionService ingestion`, `DatabaseClient db`, `TestDataCleaner cleaner`; use `ListSourceAdapter`/`SourceRow.Valid` + `Drafts.of` or a tiny custom `SourceAdapter` returning `Flux.defer` and counting subscriptions):
+
 - success run persists one `SUCCEEDED` run row with counts and one rejected row per `ImportReport.rejections()`;
 - transient adapter fails first attempt then succeeds -> outcome attempts 2, one `SUCCEEDED` run, adapter subscribed twice;
 - always-failing adapter -> outcome `FAILED`, attempts 3, one `FAILED` row with non-null truncated `error_message`, no rejections.
@@ -477,6 +505,7 @@ git commit -m "feat(mfg): persist ingestion runs, retries and lifecycle metrics"
 ### Task 8: Locked lifecycle service and hourly scheduler
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/lifecycle/LifecycleRunSummary.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/lifecycle/OfferLifecycleService.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/lifecycle/OfferLifecycleScheduler.java`
@@ -484,6 +513,7 @@ git commit -m "feat(mfg): persist ingestion runs, retries and lifecycle metrics"
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/lifecycle/OfferLifecycleServiceTest.java`
 
 **Interfaces:**
+
 - `LifecycleRunSummary` record: `(boolean acquiredLock, boolean ingestionRan, ImportRunOutcome ingestion, ReconciliationReport reconciliation)`.
 - `OfferLifecycleService` (`@Service`, constructor `(OfferLifecycleProperties properties, LifecycleLockRepository locks, OfferIngestionService ingestion, OfferReconciliationService reconciliation, OfferLifecycleMetrics metrics)`):
   - `public Mono<LifecycleRunSummary> runOnce(Instant now)`:
@@ -497,6 +527,7 @@ git commit -m "feat(mfg): persist ingestion runs, retries and lifecycle metrics"
 - [ ] **Step 1: Write failing tests**
 
 `OfferLifecycleServiceIT` (`@IntegrationTest`, `@TestPropertySource(properties = "mfg.lifecycle.enabled=false")` or default test config disables scheduler; autowire `OfferLifecycleService lifecycle`, `LifecycleLockRepository locks`, `DatabaseClient`, `TestDataCleaner`; test config `drop-directory` blank):
+
 - `run_without_a_source_still_reconciles_and_releases_the_lock`: insert an active offer with all-past window via `Fixtures`, call `lifecycle.runOnce(fixedNow).block()`, assert `acquiredLock=true`, `ingestionRan=false`, `reconciliation.expired()==1`, status EXPIRED; then call a second time and assert it also acquires the lock (lock released).
 - `run_is_skipped_while_the_scheduler_lock_is_held`: `LockHandle held = locks.tryAcquire(SCHEDULER_LOCK_KEY).block();` call `runOnce`, assert `acquiredLock=false` and the offer was not reconciled; release and assert next run acquires.
 
@@ -525,16 +556,19 @@ git commit -m "feat(mfg): schedule locked hourly lifecycle ingestion and reconci
 ### Task 9: Withdrawal-only runner exit code
 
 **Files:**
+
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/OfferImportRunner.java` (line ~90)
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/importer/OfferImportRunnerTest.java`
 
 **Interfaces:**
+
 - Consumes: `ImportReport` (unchanged record).
 - Produces: runner exit code `0` when `report.created() + report.updated() > 0` **or** any value in `report.withdrawnByTier()` is non-null and `> 0`; otherwise `1` on report with nothing changed; exceptions/null report still `1`.
 
 - [ ] **Step 1: Write the failing test**
 
 Add to `OfferImportRunnerTest` (existing `RecordingRunner` pattern):
+
 ```java
 @Test
 void withdrawalOnlyRunExitsZero() {
@@ -542,6 +576,7 @@ void withdrawalOnlyRunExitsZero() {
     // stub offerImportService.importOffers / branchRegistryImportService to return report, start runner, assert exitCodes contains 0
 }
 ```
+
 Keep/confirm `nothingImportedExitsOne` still expects `1` when `created=0, updated=0, withdrawnByTier={}`.
 
 - [ ] **Step 2: Run to verify RED**
@@ -552,11 +587,13 @@ Expected: new test fails (exit code 1).
 - [ ] **Step 3: Implement the exit condition**
 
 In `OfferImportRunner.run` replace line 90 with a `changed` boolean including `withdrawals > 0`:
+
 ```java
 boolean changed = report.created() + report.updated() > 0
     || report.withdrawnByTier().values().stream().anyMatch(count -> count != null && count > 0);
 terminate(changed ? 0 : 1);
 ```
+
 Update any runner log summary if needed; do not change retry/error paths.
 
 - [ ] **Step 4: Run to verify GREEN and commit**
@@ -573,7 +610,7 @@ git commit -m "fix(mfg): exit zero after a withdrawal-only offer import"
 ## Final branch verification (before hand-off)
 
 - [ ] Run the whole mfg backend suite from the repo worktree root:
-  `npm run backend:unit:test --workspace mfg` — Expected: `BUILD SUCCESSFUL`, all unit + integration tests green.
+      `npm run backend:unit:test --workspace mfg` — Expected: `BUILD SUCCESSFUL`, all unit + integration tests green.
 - [ ] Run `npm run backend:nohttp:test --workspace mfg` — Expected: checkstyle/spotless/nohttp clean for touched Java.
 - [ ] Run `npx prettier --check mfg/AGENTS.md docs/superpowers/archive/mfg-timeline.md docs/superpowers/specs/2026-12-20-mfg-offer-lifecycle-adr.md` — Expected: no new formatting warnings (root `AGENTS.md`/`retrospectives.md` baseline warnings pre-existing).
 - [ ] Run the runtime checks from the design spec: confirm a fresh CORE offer serves without auth through gateway (PR #32 coverage remains), a stale/no-window offer is hidden by freshness TTL, an all-past offer becomes `EXPIRED` with history, and a withdrawal-only runner exits 0.
