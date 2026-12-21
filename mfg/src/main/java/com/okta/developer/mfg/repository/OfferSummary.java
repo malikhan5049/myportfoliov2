@@ -12,7 +12,8 @@ import java.time.LocalDate;
 /**
  * One row of a nearby or online search result. A branch-specific or merchant-wide offer carries the branch it
  * resolved through and its distance; an online-only entry carries null for {@code branchId},
- * {@code branchAddressEn}, {@code branchCity} and {@code distanceMetres}, because it has no place to be near.
+ * {@code branchAddressEn}, {@code branchCity}, {@code distanceMetres}, {@code branchLatitude} and
+ * {@code branchLongitude}, because it has no place to be near.
  *
  * <p>The primary eligibility rule (CARD before PROGRAMME before NONE, lowest id) is flattened onto the row so a
  * browse card can show its unlock kind and text without a second query. {@code validFrom}/{@code validTo} are the
@@ -48,5 +49,7 @@ public record OfferSummary(
     String eligibilityTextEn,
     String eligibilityTextAr,
     LocalDate validFrom,
-    LocalDate validTo
+    LocalDate validTo,
+    Double branchLatitude,
+    Double branchLongitude
 ) {}

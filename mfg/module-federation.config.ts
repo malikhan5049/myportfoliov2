@@ -30,7 +30,7 @@ export default {
   filename: 'remoteEntry.js',
   shareScope: 'default',
   shared: {
-    ...shareDependencies(),
+    ...shareDependencies({ skipList: ['maplibre-gl'] }),
     ...shareMappings(
       'app/config/constants',
       'app/config/store',

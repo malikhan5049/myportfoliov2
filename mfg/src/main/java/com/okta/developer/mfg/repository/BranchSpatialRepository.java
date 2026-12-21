@@ -155,6 +155,8 @@ public class BranchSpatialRepository {
                    b.merchant_id,
                    b.address_en,
                    b.city,
+                   b.latitude,
+                   b.longitude,
                    ST_Distance(
                        ST_SetSRID(ST_MakePoint(b.longitude, b.latitude), 4326)::geography,
                        ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography
@@ -177,6 +179,7 @@ public class BranchSpatialRepository {
                    m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                    nb.branch_id, nb.address_en AS branch_address_en, nb.city AS branch_city,
                    nb.distance_m,
+                   nb.latitude AS branch_latitude, nb.longitude AS branch_longitude,
                    pe.kind AS eligibility_kind, pe.text_en AS eligibility_text_en, pe.text_ar AS eligibility_text_ar,
                    wr.valid_from, wr.valid_to
             FROM near_branch nb
@@ -207,6 +210,7 @@ public class BranchSpatialRepository {
                m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                NULL::bigint AS branch_id, NULL::text AS branch_address_en, NULL::text AS branch_city,
                NULL::double precision AS distance_m,
+               NULL::double precision AS branch_latitude, NULL::double precision AS branch_longitude,
                pe.kind AS eligibility_kind, pe.text_en AS eligibility_text_en, pe.text_ar AS eligibility_text_ar,
                wr.valid_from, wr.valid_to
         FROM offer o
@@ -343,7 +347,9 @@ public class BranchSpatialRepository {
             row.get("eligibility_text_en", String.class),
             row.get("eligibility_text_ar", String.class),
             row.get("valid_from", LocalDate.class),
-            row.get("valid_to", LocalDate.class)
+            row.get("valid_to", LocalDate.class),
+            row.get("branch_latitude", Double.class),
+            row.get("branch_longitude", Double.class)
         );
     }
 }

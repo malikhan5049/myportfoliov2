@@ -8,6 +8,8 @@ interface OfferSummary {
   merchantNameAr?: string | null;
   category: string;
   channel: string;
+  branchLatitude?: number | null;
+  branchLongitude?: number | null;
   eligibilityKind?: string | null;
   eligibilityTextEn?: string | null;
   sourceUrl: string;
@@ -64,6 +66,32 @@ const visitBrowse = (preset?: (win: Window) => void) => {
 const queryParam = (url: string, key: string): string | null => new URL(url).searchParams.get(key);
 
 const renderedTitles = ($elements: JQuery<HTMLElement>): string[] => [...$elements].map(element => (element.textContent ?? '').trim());
+
+const transparentPngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const transparentPng = () => Cypress.Buffer.from(transparentPngBase64, 'base64');
+
+const stubMapNetwork = () => {
+  cy.intercept('GET', /https?:\/\/api\.maptiler\.com\//i, req => {
+    if (req.url.includes('style.json')) {
+      req.reply({
+        statusCode: 200,
+        headers: { 'content-type': 'application/json' },
+        body: { version: 8, sources: {}, layers: [] },
+      });
+    } else {
+      req.reply({
+        statusCode: 200,
+        headers: { 'content-type': 'image/png' },
+        body: transparentPng(),
+      });
+    }
+  });
+  cy.intercept('GET', /https?:\/\/tile\.openstreetmap\.org\//i, {
+    statusCode: 200,
+    headers: { 'content-type': 'image/png' },
+    body: transparentPng(),
+  });
+};
 
 describe('public browse e2e', () => {
   beforeEach(() => {
@@ -315,6 +343,118 @@ describe('public browse e2e', () => {
         }
       });
       cy.get('[data-cy="results-empty"]').should('not.exist');
+    });
+  });
+
+  it('toggles cards and map, pins nearby offers only, opens detail from a popup and persists the view', () => {
+    stubMapNetwork();
+    visitBrowse();
+
+    let nearbyOffers: OfferSummary[] = [];
+    let onlineOffer: OfferSummary | undefined;
+
+    cy.wait('@nearby').then(({ response }) => {
+      const body = response?.body as NearbySearchResponse;
+      expect(body.nearby.length).to.be.at.least(2);
+      expect(body.online.length).to.be.at.least(1);
+
+      nearbyOffers = body.nearby.slice(0, 2).map((offer, index) => ({
+        ...offer,
+        channel: offer.channel === 'ONLINE' ? 'IN_STORE' : offer.channel,
+        branchLatitude: 24.690727 + index * 0.01,
+        branchLongitude: 46.682072 + index * 0.01,
+      }));
+      onlineOffer = {
+        ...body.online[0],
+        channel: 'ONLINE',
+        branchLatitude: null,
+        branchLongitude: null,
+      };
+
+      cy.intercept('GET', '**/services/mfg/api/offers/nearby*', {
+        statusCode: 200,
+        body: { nearby: nearbyOffers, online: [onlineOffer] },
+      }).as('nearbyMap');
+
+      visitBrowse();
+    });
+
+    cy.wait('@nearbyMap');
+
+    cy.then(() => {
+      const pinnedOffer = nearbyOffers[0];
+      expect(pinnedOffer, 'a nearby offer fixture must exist').to.not.equal(undefined);
+      expect(onlineOffer, 'an online-only offer fixture must exist').to.not.equal(undefined);
+      const onlineOfferId = onlineOffer!.id;
+
+      cy.get('[data-cy="results-nearby"]').should('be.visible');
+      cy.get('[data-cy="results-nearby"] [data-cy="result-card"]').should('have.length', 2);
+      cy.get('[data-cy="offer-map"]').should('not.exist');
+
+      cy.get('[data-cy="offer-view-map"]').click();
+      cy.get('[data-cy="offer-map"]').should('be.visible');
+      cy.window().then(win => {
+        expect(win.localStorage.getItem('mfg.browse.view')).to.equal('map');
+      });
+
+      // WebGL may be unavailable in headless test browsers; wait for either map content or the fallback status.
+      cy.get('[data-cy="offer-map-pin"], [data-cy="offer-map-unavailable"]', { timeout: 20000 }).should('have.length.at.least', 1);
+
+      cy.get('body').then($body => {
+        if ($body.find('[data-cy="offer-map-unavailable"]').length > 0) {
+          cy.get('[data-cy="offer-map-unavailable"]')
+            .should('be.visible')
+            .invoke('text')
+            .then(text => {
+              expect(text.trim().length, 'the unavailable status must render translated text').to.be.greaterThan(0);
+              expect(text).to.not.match(/mfgBrowse\./);
+            });
+        } else {
+          cy.get('[data-cy="offer-map-pin"]', { timeout: 20000 }).should('have.length', 2);
+          cy.get(`[data-cy="offer-map-pin"][data-offer-id="${onlineOfferId}"]`).should('not.exist');
+
+          cy.get(`[data-cy="offer-map-pin"][data-offer-id="${pinnedOffer.id}"]`).click({ force: true });
+          cy.get('[data-cy="offer-map-popup"]').should('be.visible');
+          cy.get('[data-cy="offer-map-popup"] [data-cy="offer-title"]')
+            .invoke('text')
+            .then(text => {
+              expect(text.trim()).to.equal(pinnedOffer.titleEn.trim());
+            });
+
+          cy.get('[data-cy="offer-map-popup"] [data-cy="result-card"]').click();
+          cy.wait('@offerDetail').then(({ request, response }) => {
+            expect(request.url).to.contain(`/api/public/offers/${pinnedOffer.id}`);
+            expect(response?.statusCode).to.equal(200);
+          });
+          cy.location('pathname').should('match', new RegExp(`/offers/${pinnedOffer.id}$`));
+          cy.get('[data-cy="offer-detail"]').should('be.visible');
+        }
+      });
+
+      visitBrowse();
+      cy.wait('@nearbyMap');
+      cy.get('[data-cy="offer-map"]').should('be.visible');
+      cy.get('[data-cy="offer-map-pin"], [data-cy="offer-map-unavailable"]', { timeout: 20000 }).should('have.length.at.least', 1);
+      cy.window().then(win => {
+        expect(win.localStorage.getItem('mfg.browse.view')).to.equal('map');
+      });
+
+      cy.get('body').then($body => {
+        if ($body.find('[data-cy="offer-map-unavailable"]').length > 0) {
+          cy.get('[data-cy="offer-map-unavailable"]').should('be.visible');
+          cy.get('[data-cy="offer-map-pin"]').should('not.exist');
+        } else {
+          cy.get('[data-cy="offer-map-pin"]', { timeout: 20000 }).should('have.length', 2);
+          cy.get(`[data-cy="offer-map-pin"][data-offer-id="${onlineOfferId}"]`).should('not.exist');
+        }
+      });
+
+      cy.get('[data-cy="offer-view-cards"]').click();
+      cy.get('[data-cy="results-nearby"]').should('be.visible');
+      cy.get('[data-cy="offer-map"]').should('not.exist');
+      cy.window().then(win => {
+        expect(win.localStorage.getItem('mfg.browse.view')).to.equal('cards');
+      });
     });
   });
 });

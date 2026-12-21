@@ -16,6 +16,18 @@ import browseReducer from '../store/browse-slice';
 import BrowseResults from './BrowseResults';
 import ResultCard from './ResultCard';
 
+vi.mock('./OfferMap', async () => {
+  const ReactModule = await import('react');
+  const OfferMapMock = ({ offers, centre }: { offers: unknown[]; centre: { lat: number; lon: number } }) =>
+    ReactModule.createElement('div', {
+      'data-cy': 'offer-map-mock',
+      'data-offers': offers.length,
+      'data-lat': centre.lat,
+      'data-lon': centre.lon,
+    });
+  return { default: OfferMapMock };
+});
+
 const makeOffer = (overrides: Partial<OfferSummary> = {}): OfferSummary => ({
   id: 1,
   offerKey: 'offer-1',
@@ -86,6 +98,8 @@ const renderResults = () => {
   );
 };
 
+const originalLocalStorageDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+
 beforeEach(() => {
   localStorage.clear();
   TranslatorContext.registerTranslations('en', enBrowse);
@@ -96,6 +110,11 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  if (originalLocalStorageDescriptor) {
+    Object.defineProperty(window, 'localStorage', originalLocalStorageDescriptor);
+  } else {
+    Reflect.deleteProperty(window, 'localStorage');
+  }
   localStorage.clear();
   TranslatorContext.setLocale('en');
 });
@@ -387,6 +406,98 @@ describe('BrowseResults', () => {
     fireEvent.click(fullCardElement);
     expect(onOpen).toHaveBeenCalledWith(7);
     expect(cardsCount(container)).toBe(4);
+  });
+
+  it('defaults_to_cards_view_with_map_hidden', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 81 })] }) } as never);
+
+    renderResults();
+
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeNull();
+    expect(document.querySelector('[data-cy="results-map"]')).toBeNull();
+  });
+
+  it('defaults to cards and toggles without crashing when accessing window.localStorage throws', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 89 })] }) } as never);
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('storage blocked');
+      },
+    });
+
+    renderResults();
+
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(byCy('offer-view-map'));
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+
+    fireEvent.click(byCy('offer-view-cards'));
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+  });
+
+  it('toggles_map_view_with_nearby_offers_and_city_centre_while_keeping_online', async () => {
+    const nearbyOffers = [
+      makeOffer({ id: 91, titleEn: 'Nearby coffee', channel: 'IN_STORE' }),
+      makeOffer({ id: 92, titleEn: 'Nearby brunch', channel: 'IN_STORE' }),
+    ];
+    const onlineOffer = makeOffer({ id: 93, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: null });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: nearbyOffers, online: [onlineOffer] }) } as never);
+
+    renderResults();
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+
+    fireEvent.click(byCy('offer-view-map'));
+
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    expect(localStorage.getItem('mfg.browse.view')).toBe('map');
+    expect(byCy('results-map')).toBeTruthy();
+    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
+    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('2');
+    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
+    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('results-online').textContent).toContain('Online flight');
+
+    fireEvent.click(byCy('offer-view-cards'));
+
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+    expect(localStorage.getItem('mfg.browse.view')).toBe('cards');
+    expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeNull();
+    expect(document.querySelector('[data-cy="results-map"]')).toBeNull();
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('results-online')).toBeTruthy();
+  });
+
+  it('renders_the_map_initially_when_the_remembered_view_is_map', async () => {
+    localStorage.setItem('mfg.browse.view', 'map');
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 94 })] }) } as never);
+
+    renderResults();
+
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('1');
+    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
+    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
+    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
+  });
+
+  it('centres_the_map_on_geolocation_coordinates_when_available', async () => {
+    localStorage.setItem('mfg.browse.view', 'map');
+    installGeolocation(success => success({ coords: { latitude: 24.69, longitude: 46.72 } }));
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 95 })] }) } as never);
+
+    renderResults();
+
+    await waitFor(() => expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.69'));
+    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.72');
+    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('1');
   });
 
   it('loading_empty_and_error_states', async () => {

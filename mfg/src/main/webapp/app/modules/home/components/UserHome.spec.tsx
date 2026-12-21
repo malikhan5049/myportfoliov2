@@ -17,6 +17,18 @@ import enHome from '../../../../i18n/en/home.json';
 import type { NearbySearchResponse, OfferSummary } from '../../browse/api/types';
 import { UserHome } from './UserHome';
 
+vi.mock('../../browse/components/OfferMap', async () => {
+  const ReactModule = await import('react');
+  const OfferMapMock = ({ offers, centre }: { offers: unknown[]; centre: { lat: number; lon: number } }) =>
+    ReactModule.createElement('div', {
+      'data-cy': 'offer-map-mock',
+      'data-offers': offers.length,
+      'data-lat': centre.lat,
+      'data-lon': centre.lon,
+    });
+  return { default: OfferMapMock };
+});
+
 const makeOffer = (overrides: Partial<OfferSummary> = {}): OfferSummary => ({
   id: 1,
   offerKey: 'offer-1',
@@ -123,6 +135,8 @@ const USER_HOME_KEYS = [
   'home.user.cityNote',
 ];
 
+const originalLocalStorageDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+
 beforeEach(() => {
   localStorage.clear();
   TranslatorContext.registerTranslations('en', enHome);
@@ -135,6 +149,11 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  if (originalLocalStorageDescriptor) {
+    Object.defineProperty(window, 'localStorage', originalLocalStorageDescriptor);
+  } else {
+    Reflect.deleteProperty(window, 'localStorage');
+  }
   localStorage.clear();
   TranslatorContext.setLocale('en');
 });
@@ -265,6 +284,82 @@ describe('UserHome', () => {
 
     await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
     expect(nearbyParams(getSpy).length).toBe(2);
+  });
+
+  it('defaults to the cards view with the map hidden', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 51 })] }) } as never);
+
+    renderUserHome();
+
+    await waitFor(() => expect(byCy('landing-offers')).toBeTruthy());
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeNull();
+  });
+
+  it('toggles to map with nearby offers and the city centre, persists the choice, and keeps online offers', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({
+      data: makeResponse({
+        nearby: [makeOffer({ id: 61, titleEn: 'Nearby coffee' }), makeOffer({ id: 62, titleEn: 'Nearby brunch' })],
+        online: [makeOffer({ id: 63, titleEn: 'Online deal', channel: 'ONLINE' })],
+      }),
+    } as never);
+
+    renderUserHome();
+    await waitFor(() => expect(byCy('landing-offers')).toBeTruthy());
+
+    fireEvent.click(byCy('offer-view-map'));
+
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    expect(localStorage.getItem('mfg.browse.view')).toBe('map');
+    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('2');
+    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
+    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
+    expect(document.querySelector('[data-cy="landing-offers"]')).toBeNull();
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('landing-offers-online').textContent).toContain('Online deal');
+
+    fireEvent.click(byCy('offer-view-cards'));
+
+    await waitFor(() => expect(byCy('landing-offers')).toBeTruthy());
+    expect(localStorage.getItem('mfg.browse.view')).toBe('cards');
+    expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeNull();
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('renders the map initially when the remembered view is map', async () => {
+    localStorage.setItem('mfg.browse.view', 'map');
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 71 })] }) } as never);
+
+    renderUserHome();
+
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('1');
+    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
+    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
+    expect(document.querySelector('[data-cy="landing-offers"]')).toBeNull();
+  });
+
+  it('defaults to cards and toggles without crashing when accessing window.localStorage throws', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 88 })] }) } as never);
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('storage blocked');
+      },
+    });
+
+    renderUserHome();
+
+    await waitFor(() => expect(byCy('landing-offers')).toBeTruthy());
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(byCy('offer-view-map'));
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+
+    fireEvent.click(byCy('offer-view-cards'));
+    await waitFor(() => expect(byCy('landing-offers')).toBeTruthy());
   });
 
   it('resolves every home.user key in both en and ar-ly locales', () => {

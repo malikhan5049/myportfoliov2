@@ -59,6 +59,11 @@ const config = defineConfig({
             { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/, priority: 40 },
             { name: 'vendor-redux', test: /node_modules[\\/](@reduxjs[\\/]toolkit|react-redux|redux|immer|reselect)[\\/]/, priority: 30 },
             { name: 'vendor-bootstrap', test: /node_modules[\\/](react-bootstrap|@restart|bootstrap)[\\/]/, priority: 20 },
+            {
+              name: 'vendor-maplibre',
+              test: /node_modules[\\/](maplibre-gl|@maplibre|@mapbox|bidi-js|earcut|gl-matrix|kdbush|murmurhash-js|pbf|potpack|tinyqueue|zustand)[\\/]/,
+              priority: 15,
+            },
             { name: 'vendor-fontawesome', test: /node_modules[\\/]@fortawesome[\\/]/, priority: 10 },
             { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
           ],
@@ -77,6 +82,8 @@ const config = defineConfig({
     // If you use an API server, in `prod` mode, you will need to enable CORS
     // (see the `jhipster.cors` common JHipster property in the `application-*.yml` configurations)
     SERVER_API_URL: '""',
+    // Optional MapTiler key; when absent the offer map falls back to plain OSM raster tiles.
+    MAPTILER_KEY: JSON.stringify(process.env.MAPTILER_KEY || ''),
     // react-jhipster requires LOG_LEVEL config.
     'process.env.LOG_LEVEL': JSON.stringify(development ? 'info' : 'error'),
   },

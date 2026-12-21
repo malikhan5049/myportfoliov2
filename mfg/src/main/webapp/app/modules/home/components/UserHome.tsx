@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowRight,
@@ -20,9 +20,20 @@ import { fetchNearby } from '../../browse/api/browse-api';
 import type { CityKey, OfferSummary } from '../../browse/api/types';
 import IntentPanel from '../../browse/components/IntentPanel';
 import LocationPicker from '../../browse/components/LocationPicker';
+import { LazyOfferMap } from '../../browse/components/OfferMapLoader';
+import OfferViewToggle from '../../browse/components/OfferViewToggle';
 import ResultCard from '../../browse/components/ResultCard';
 import { categoriesForChips, type IntentChip } from '../../browse/intent';
-import { CITY_CENTRES, DEFAULT_RADIUS_M, readLastCity, writeLastCity } from '../../browse/location';
+import {
+  CITY_CENTRES,
+  DEFAULT_RADIUS_M,
+  getLocalStorage,
+  readLastCity,
+  readLastView,
+  writeLastCity,
+  writeLastView,
+  type OfferView,
+} from '../../browse/location';
 
 import '../home.scss';
 
@@ -68,7 +79,8 @@ export const UserHome = () => {
   const account = useAppSelector(state => state.authentication?.account);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
 
-  const [city, setCity] = useState<CityKey>(() => readLastCity(localStorage));
+  const [city, setCity] = useState<CityKey>(() => readLastCity(getLocalStorage()));
+  const [view, setView] = useState<OfferView>(() => readLastView(getLocalStorage()));
   const [intentOpen, setIntentOpen] = useState(false);
   const [selectedChips, setSelectedChips] = useState<IntentChip[]>([]);
   const [queryText, setQueryText] = useState('');
@@ -114,7 +126,12 @@ export const UserHome = () => {
 
   const handleCity = useCallback((next: CityKey) => {
     setCity(next);
-    writeLastCity(localStorage, next);
+    writeLastCity(getLocalStorage(), next);
+  }, []);
+
+  const handleViewChange = useCallback((next: OfferView) => {
+    setView(next);
+    writeLastView(getLocalStorage(), next);
   }, []);
 
   const handleToggleChip = useCallback((chip: IntentChip) => {
@@ -182,10 +199,13 @@ export const UserHome = () => {
       <section className="mfg-user-home__offers" aria-labelledby="mfg-user-nearby-heading">
         <div className="mfg-user-home__section-head">
           <h2 id="mfg-user-nearby-heading">{translate('home.user.nearbyOffers')}</h2>
-          <Link to="browse" className="mfg-user-home__link" data-cy="landing-browse-all">
-            {translate('home.user.browseAll')}
-            <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
-          </Link>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <OfferViewToggle view={view} onChange={handleViewChange} />
+            <Link to="browse" className="mfg-user-home__link" data-cy="landing-browse-all">
+              {translate('home.user.browseAll')}
+              <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
 
         {loading ? (
@@ -212,11 +232,25 @@ export const UserHome = () => {
         ) : (
           <>
             {nearbyOffers.length > 0 ? (
-              <div className="mfg-user-home__offers-grid" data-cy="landing-offers">
-                {nearbyOffers.map(offer => (
-                  <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
-                ))}
-              </div>
+              view === 'map' ? (
+                <div className="mfg-user-home__offers-map" data-cy="landing-map">
+                  <Suspense
+                    fallback={
+                      <p className="mfg-user-home__state" data-cy="landing-map-loading">
+                        {translate('mfgBrowse.map.loading')}
+                      </p>
+                    }
+                  >
+                    <LazyOfferMap offers={nearbyOffers} centre={CITY_CENTRES[city]} locale={locale} onOpen={handleOpenOffer} />
+                  </Suspense>
+                </div>
+              ) : (
+                <div className="mfg-user-home__offers-grid" data-cy="landing-offers">
+                  {nearbyOffers.map(offer => (
+                    <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
+                  ))}
+                </div>
+              )
             ) : null}
             {onlineOffers.length > 0 ? (
               <div className="mfg-user-home__offers-online" data-cy="landing-offers-online">

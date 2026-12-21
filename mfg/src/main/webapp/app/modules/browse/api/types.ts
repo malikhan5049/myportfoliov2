@@ -40,6 +40,8 @@ export interface OfferSummary {
   branchId?: number | null;
   branchAddressEn?: string | null;
   branchCity?: string | null;
+  branchLatitude?: number | null;
+  branchLongitude?: number | null;
   distanceMetres?: number | null;
   sourceUrl: string;
   lastVerifiedAt: string;

@@ -29,6 +29,19 @@
       "error": "تعذّر تحميل العروض",
       "retry": "إعادة المحاولة"
     },
+    "view": {
+      "label": "طريقة العرض",
+      "cards": "بطاقات",
+      "map": "خريطة"
+    },
+    "map": {
+      "loading": "جارٍ تحميل الخريطة…",
+      "unavailable": "الخريطة غير متاحة",
+      "recenter": "إعادة تمركز الخريطة",
+      "vehicle": "موقعك",
+      "offerPin": "عرض: {{title}}",
+      "close": "إغلاق"
+    },
     "offer": {
       "distanceMetres": "{{distance}} م",
       "distanceKm": "{{distance}} كم",
