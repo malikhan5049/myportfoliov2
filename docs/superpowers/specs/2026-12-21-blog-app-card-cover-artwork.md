@@ -1,8 +1,8 @@
 # Blog App Card Cover Artwork — Design
 
-Date: 2026-12-21  
-Status: Draft for approval  
-Scope: Replace the seeded Blog app card cover artwork with a blog-journal themed decorative SVG at the existing asset path.  
+Date: 2026-12-21
+Status: Draft for approval
+Scope: Replace the seeded Blog app card cover artwork with a blog-journal themed decorative SVG at the existing asset path.
 Related: [Issue #46](https://github.com/malikhan5049/myportfoliov2/issues/46), [App Card Cover Image Upload — Design](2026-11-30-app-card-cover-upload-design.md), [ADR-0002](../adr/0002-blog-app-card-cover-in-place-svg.md), [Plan](../plans/2026-12-21-blog-app-card-cover-artwork.md), [gateway/AGENTS.md](../../../gateway/AGENTS.md)
 
 ## Intent
