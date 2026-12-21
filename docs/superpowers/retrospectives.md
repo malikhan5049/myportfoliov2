@@ -39,6 +39,14 @@
 - **Target:** `gateway/AGENTS.md` — Liquibase gotchas
 - **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
+### resume-exhausted-subagent-with-plan
+
+- **Statement:** When an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
+- **Count:** 2 / threshold 2
+- **Status:** ready
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (open) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (open)
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle · links: 3 open, 0 materialized
 
 ### evaluate-historical-requirements-at-pre-change-snapshot
 
@@ -168,6 +176,50 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-21 · Plan 19 · docs-agentic-sdlc-module-4
+
+<!-- scanned: #9c229e -->
+
+**Headline:** Added the minimal PR CI gate, secret and dependency security scan, changed-file format check with immutable retro-log exclusion, and eval seed index — verified by six new Node tests, the validator suite, Prettier and secret scan.
+
+**Went well:**
+
+- Splitting CI into scope, validate and affected-app matrix jobs so docs-only PRs skip expensive app suites.
+- Excluding immutable retrospective logs from the changed-file format gate instead of reformatting historical entries.
+- Testing path classification, format filtering and secret patterns before committing workflow helpers.
+
+**Continue:**
+
+- Keep workflow YAML a thin caller of root scripts and standard npm/Gradle commands.
+- Run the same security, format and validator scripts locally and in CI.
+
+**Stop:**
+
+- Adding Sonar, CodeQL, e2e-in-PR, scheduled jobs, SBOM or Dependabot before owner approval; keep active-development CI minimal.
+- Fixing pre-existing root Prettier debt or reformatting retrospective history to make a format gate pass.
+
+## 2026-12-21 · Plan 18 · docs-agentic-sdlc-module-3
+
+<!-- scanned: #272c53 -->
+
+**Headline:** Delivered the Module 3 Development foundation — development skill and handoff template, PR template, tool/action policy, implementer/reviewer tiering with independent reviewer skill, and manual cost ledger baseline — verified by Prettier and repo path checks.
+
+**Went well:**
+
+- Extending the existing phase skills and PR template with guardrail checklists instead of creating another process store.
+- Giving the implementer and independent reviewer separate fresh-session roles and tier defaults while keeping every design/read-only gate explicit.
+- Starting the manual cost ledger with honest N/A usage/cost cells and the interim stop rule rather than inventing measurements.
+
+**Continue:**
+
+- Keep write scope limited to the current feature worktree; read-only triage, design and review skills return drafts instead of editing.
+- Resolve reviewer findings test-first and verify the whole branch before opening the PR.
+
+**Stop:**
+
+- Filling ledger or evidence cells with guessed numbers when harness usage export is unavailable.
+- Allowing a skill to self-approve or bypass recorded owner gates.
+
 ## 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle
 
 <!-- scanned: #364956 -->
@@ -189,75 +241,5 @@
 
 - Starting implementation subagent tasks without enough budget to reach edits, tests and commit in one turn — most tasks needed a resume.
 - Chaining ingestion with flatMap so a thrown ingestion error skipped reconciliation; the final review caught it and the fix made reconciliation run before propagating the error.
-
-## 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects
-## 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2
-
-<!-- scanned: #0d2e85 -->
-
-**Headline:** Delivered the Module 2 Design phase foundation — extended the ADR/design gate with review and change-type checklists, a read-only design skill, and seeded design evals with rubric and validator — verified by 10 design-eval tests, Prettier, and a passing five-case design smoke.
-
-**Went well:**
-
-- Extending the existing ADR convention and folding threat/compliance checks into one design-review checklist instead of creating duplicate templates or a second store.
-- Keeping the design skill read-only and gated on recorded DoR sign-off, label, owner questions and security decisions; all five design eval reports had no hard fails.
-- Running historical design evals at true pre-change commits with only six process files overlaid, then scoring all five cases without a hard fail.
-
-**Continue:**
-
-- Keep phase skills read-only until owner sign-off; return drafts and explicit owner questions instead of editing code or self-approving.
-- Apply spec/ADR thresholds per risk flag and cite existing accepted ADRs/specs/checklists before proposing new ones.
-- Verify eval seed metadata structurally (source paths and base commits) so cases cannot silently drift to contaminated snapshots.
-
-**Stop:**
-
-- Creating a parallel design checklist or second ADR store when existing conventions can be extended; duplicate guidance drifts.
-- Treating an approved Issue as automatically ready for design exit when genuine state, authority or scope questions remain unresolved.
-
-## 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1
-
-<!-- scanned: #ee4059 -->
-
-**Headline:** Delivered the Module 1 planning foundation — feature Issue Form + DoR flow, read-only triage skill, and seeded triage eval set with rubric and deterministic validators — verified by 17 script tests, both validators and targeted Prettier, with the eight-case triage smoke passing after snapshot and verdict-schema corrections.
-
-**Went well:**
-
-- Writing validators test-first caught a missing schema check and validator message mismatch before they reached the seed data.
-- Rebuilding historical eval snapshots at true pre-feature commits after the first smoke exposed answer leakage, then widening acceptable verdicts when the skill correctly escalated security-flagged cases.
-- Keeping the triage skill read-only with explicit untrusted-input, owner-only label and stop/escalate rules; all eight smoke reports recorded no hard fails.
-
-**Continue:**
-
-- Evaluate historical requirements at a pre-change snapshot with only current process overlays, never against today's tree.
-- Keep issue-form/eval validators as single-source scripts invoked by package scripts; declare direct dependencies when a script imports them.
-- Calibrate eval rubric verdicts after observing real skill behavior; accept owner-decision escalation where security flags require it.
-
-**Stop:**
-
-- Running a historical agent evaluation against the current tree or a post-feature snapshot; answer leakage produces false contradictions and wasted reruns.
-- Forcing a single `not ready` verdict when a security-sensitive flag requires owner escalation; accept `blocked` where the skill's stop conditions apply.
-
-## 2026-12-20 · Plan 15 · docs-agentic-sdlc-module-0
-
-<!-- scanned: #8c12f7 -->
-
-**Headline:** Delivered the Module 0 agentic SDLC foundations — architecture spec, baseline report, ADR store plus ADR-0001, and approval matrix — verified by targeted Prettier checks and independent review, then encoded the owner's minimal-CI, security-scan, no-duplication and deferred-Dependabot constraints.
-
-**Went well:**
-
-- Verifying baseline inventory and counts with commands before publishing, then fixing the independent review's findings against the files.
-- Recording the owner's mid-review constraints — minimal CI, no duplicated automation, security scan retained, Dependabot deferred — in the spec, ADR and baseline in the same branch.
-- Tracing a historical spec/plan exposed that PR linkage and Issue/ADR records were not verifiable from the repo, naming the traceability gaps to close in M1 and M2.
-
-**Continue:**
-
-- Make CI a thin caller of existing repo scripts and delete any duplicate command definition before adding new automation.
-- Keep active-development CI minimal: retain the minimal security scan while Sonar, CodeQL, e2e in PRs, scheduled jobs, SBOM/provenance and Dependabot remain deferred until the owner decides.
-- Update the governing spec, ADR and baseline together when an owner constraint changes instead of leaving it in chat.
-
-**Stop:**
-
-- Letting non-essential CI gates or dependency-update bots creep into the active-development gate by default.
-- Assuming a skill's normal behaviour proves a historical change has a PR or Issue link; verify the link from repository evidence.
 
 
