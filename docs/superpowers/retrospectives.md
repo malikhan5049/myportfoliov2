@@ -176,6 +176,28 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-21 · Plan 22 · docs-agentic-sdlc-module-7
+
+<!-- scanned: #3a2dd8 -->
+
+**Headline:** Added the Module 7 operating manual, maturity rubric and capstone/audit walkthrough checklist, consolidating roles, gates, policies, runbooks and open gaps — verified by Prettier and link checks; capstone execution and owner-recorded maturity scoring remain open.
+
+**Went well:**
+
+- Consolidating roles, gates, policies, runbooks, eval/cost status and RACI in one linked operating manual instead of duplicating rules.
+- Scoring every phase and layer provisionally while separating existing evidence from next-level gaps.
+- Keeping the capstone checklist explicit so unexecuted deploy, rollback and Kubernetes validation are not claimed complete.
+
+**Continue:**
+
+- Use the maturity rubric to pick the lowest-scoring area and create owner-approved Issues for missing evidence.
+- Run one real capstone Issue through every gate before claiming operational L3.
+
+**Stop:**
+
+- Marking the project L4/self-improving when eval/cost telemetry, capstone and rollback drill are not yet measured.
+- Closing owner gates or claiming release/K8s deployment without recorded target evidence.
+
 ## 2026-12-21 · Plan 21 · docs-agentic-sdlc-module-6
 
 <!-- scanned: #ae82de -->
@@ -219,27 +241,5 @@
 
 - Claiming release/deploy or Kubernetes validation from static file changes without running the commands with the target tooling.
 - Publishing tags/images or deploying automatically without recorded owner approval.
-
-## 2026-12-21 · Plan 19 · docs-agentic-sdlc-module-4
-
-<!-- scanned: #9c229e -->
-
-**Headline:** Added the minimal PR CI gate, secret and dependency security scan, changed-file format check with immutable retro-log exclusion, and eval seed index — verified by six new Node tests, the validator suite, Prettier and secret scan.
-
-**Went well:**
-
-- Splitting CI into scope, validate and affected-app matrix jobs so docs-only PRs skip expensive app suites.
-- Excluding immutable retrospective logs from the changed-file format gate instead of reformatting historical entries.
-- Testing path classification, format filtering and secret patterns before committing workflow helpers.
-
-**Continue:**
-
-- Keep workflow YAML a thin caller of root scripts and standard npm/Gradle commands.
-- Run the same security, format and validator scripts locally and in CI.
-
-**Stop:**
-
-- Adding Sonar, CodeQL, e2e-in-PR, scheduled jobs, SBOM or Dependabot before owner approval; keep active-development CI minimal.
-- Fixing pre-existing root Prettier debt or reformatting retrospective history to make a format gate pass.
 
 
