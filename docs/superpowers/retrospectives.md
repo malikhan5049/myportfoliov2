@@ -35,10 +35,10 @@
 
 - **Statement:** When evaluating an agent against a historical requirement, run it from a pre-change snapshot with only current process inputs overlaid, never against the current tree.
 - **Count:** 2 / threshold 2
-- **Status:** ready
+- **Status:** deferred
 - **Target:** `AGENTS.md` (repo root) — agent-evaluation rule
 - **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2 · links: 3 open, 0 materialized
+- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2; deferred 2026-12-21 · owner decision at the PR #44 retro batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
 ### update-seeded-row-preserve-lists-with-each-seed
 
@@ -168,6 +168,25 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-21 · Plan 24 · chore-retro-defer-evaluate-historical
+
+<!-- scanned: #cbff2a -->
+
+**Headline:** Applied the owner decision to defer `evaluate-historical-requirements-at-pre-change-snapshot` and verified the newly configured GitHub gates via read-only API checks — flagged an extra required-check entry and the environment branch-policy gap for owner correction.
+
+**Went well:**
+
+- Recorded the deferral without changing the lesson count, target or open source links.
+- Verified the `protect-main` ruleset, protected `release` environment and `ready-for-agents` label with read-only `gh api` checks instead of assuming the UI steps matched.
+
+**Continue:**
+
+- Re-list `evaluate-historical-requirements-at-pre-change-snapshot` as deferred in the next branch-end batch.
+
+**Stop:**
+
+- Treating a "Protected branches only" environment policy as branch protection when `main` is protected by a ruleset only.
+
 ## 2026-12-21 · Plan 23 · chore-retro-close-materialized-standing
 
 <!-- scanned: #815f0b -->
@@ -208,25 +227,3 @@
 
 - Marking the project L4/self-improving when eval/cost telemetry, capstone and rollback drill are not yet measured.
 - Closing owner gates or claiming release/K8s deployment without recorded target evidence.
-
-## 2026-12-21 · Plan 21 · docs-agentic-sdlc-module-6
-
-<!-- scanned: #ae82de -->
-
-**Headline:** Added the Module 6 maintenance and incident playbook, observability and cost policy with initial caps/kill switch, Dependabot stay-disabled decision and ledger linkage — verified by Prettier and repo path checks.
-
-**Went well:**
-
-- Keeping maintenance and incident actions read-only or owner-gated while defining severity, rollback and post-incident review.
-- Recording explicit initial cost caps/kill switch and honest N/A ledger metrics instead of inventing usage export.
-- Documenting the Dependabot stay-disabled decision without touching its config or enabling bot PRs.
-
-**Continue:**
-
-- Track metrics from existing PR/CI/ledger/retro artifacts and review monthly before changing thresholds.
-- Turn production failures into regression tests or local eval seeds before closing incidents.
-
-**Stop:**
-
-- Enabling Dependabot or extra telemetry/automation without recorded owner approval.
-- Treating guessed token/cost figures or static docs as measured observability.
