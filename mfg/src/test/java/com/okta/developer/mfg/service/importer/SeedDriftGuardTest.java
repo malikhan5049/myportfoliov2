@@ -25,6 +25,18 @@ class SeedDriftGuardTest {
     }
 
     @Test
+    void cities_csv_is_present_and_non_empty() throws Exception {
+        Path curated = CURATED.resolve("cities.csv");
+        Path shipped = SHIPPED.resolve("cities.csv");
+        assertThat(curated).exists();
+        assertThat(shipped).exists();
+        assertThat(Files.size(curated)).isPositive();
+        assertThat(Files.size(shipped)).isPositive();
+        assertThat(CsvTable.read(curated).rows()).hasSize(23);
+        assertThat(CsvTable.read(shipped).rows()).hasSize(23);
+    }
+
+    @Test
     void the_offer_file_keeps_the_historical_rows_and_parses_as_a_table() throws Exception {
         Path offers = SHIPPED.resolve("offers.csv");
         assertThat(CsvTable.read(offers).rows()).hasSizeGreaterThanOrEqualTo(56);

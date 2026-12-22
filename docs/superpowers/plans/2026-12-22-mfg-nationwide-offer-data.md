@@ -93,18 +93,18 @@
   - `List<City> cities()` (CSV order), `Optional<City> byKey(String key)`, `Optional<City> byNameEn(String nameEn)` (trimmed exact match), `boolean isValidNameEn(String nameEn)`.
   - Columns: `city_key,name_en,name_ar,latitude,longitude,region`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `CityRegistryTest`: load `SeedPaths.DIR.resolve("cities.csv")`; assert 23 entries; derived keys exactly the 23 approved keys in spec order; unique keys and unique `nameEn`; non-empty `nameEn`, `nameAr`, `region`; latitude in `[16, 33]`, longitude in `[34, 56]`; `byKey("MECCA")` returns `Mecca` with coordinates `21.3891, 39.8579`; `byNameEn("Khobar")` and `byNameEn("  Khobar  ")` resolve; `isValidNameEn("Atlantis")` and `isValidNameEn("riyadh")` are false; a temp CSV with a duplicate `city_key` throws `IllegalArgumentException` naming the duplicate.
 
 In `SeedDriftGuardTest` add `cities_csv_is_present_and_non_empty`: both `CURATED.resolve("cities.csv")` and `SHIPPED.resolve("cities.csv")` exist, are non-empty, and `CsvTable.read` returns 23 rows.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run from `mfg/`: `.\gradlew.bat test --tests '*CityRegistryTest*' --tests '*SeedDriftGuardTest*'`
 Expected: FAIL (missing `CityRegistry`, missing `cities.csv`).
 
-- [ ] **Step 3: Add `cities.csv` to both seed directories and implement `CityRegistry`**
+- [x] **Step 3: Add `cities.csv` to both seed directories and implement `CityRegistry`**
 
 Write the same bytes to both directories:
 
@@ -137,11 +137,11 @@ ARAR,Arar,عرعر,30.9754,41.0381,Northern Borders
 
 Implement `CityRegistry` reading through `CsvTable`; fail loudly (IllegalStateException) when the classpath resource is missing and `IllegalArgumentException` on missing required columns, blank required cells, non-numeric/out-of-range coordinates, duplicate keys or duplicate English names. Use `LinkedHashMap` to preserve order.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run the same gradle command. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-12-13-mfg-seed/cities.csv mfg/src/main/resources/seed/cities.csv mfg/src/main/java/com/okta/developer/mfg/service/importer/CityRegistry.java mfg/src/test/java/com/okta/developer/mfg/service/importer/CityRegistryTest.java mfg/src/test/java/com/okta/developer/mfg/service/importer/SeedDriftGuardTest.java
