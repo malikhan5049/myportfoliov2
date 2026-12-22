@@ -196,4 +196,32 @@ class BranchRegistryImportServiceIT {
         assertThat(report.rejected()).isEqualTo(1);
         assertThat(report.rejections().getFirst().reasons()).containsExactly("branch has no coordinates");
     }
+
+    @Test
+    void rejects_a_branch_row_with_an_unknown_city(@TempDir Path dir) throws Exception {
+        String header = "merchant_slug,merchant_name_en,merchant_name_ar,category,branch_key,city,address_en,"
+            + "address_ar,latitude,longitude,phone,place_id,hours,source_url\n";
+        Files.writeString(
+            dir.resolve("branches.csv"),
+            header +
+            "atlantis-merchant,Merchant A,,DINING,atlantis-merchant-atlantis-1,Atlantis,Nowhere,,-30.0,20.0,,,,https://example.test/branches\n",
+            StandardCharsets.UTF_8
+        );
+        Files.writeString(
+            dir.resolve("card-products.csv"),
+            "card_key,issuer,name_en,name_ar,network,type,tier,image_url,source_url,notes\n",
+            StandardCharsets.UTF_8
+        );
+        Files.writeString(
+            dir.resolve("membership-programmes.csv"),
+            "programme_key,name_en,name_ar,annual_price_sar,affiliate_url,source_url,notes\n",
+            StandardCharsets.UTF_8
+        );
+
+        RegistryReport report = service.importRegistry(dir).block();
+        assertThat(report.rejected()).isEqualTo(1);
+        assertThat(report.rejections().getFirst().reasons()).containsExactly(
+            "UNKNOWN_CITY: city 'Atlantis' is not in cities.csv"
+        );
+    }
 }

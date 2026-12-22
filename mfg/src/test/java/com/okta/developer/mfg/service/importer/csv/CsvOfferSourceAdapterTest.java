@@ -292,6 +292,52 @@ class CsvOfferSourceAdapterTest {
     }
 
     @Test
+    void accepts_a_registry_city_with_coordinates() throws Exception {
+        String row = goodRow()
+            .with("city", "Mecca")
+            .with("latitude", "21.3891")
+            .with("longitude", "39.8579")
+            .toCsv();
+        SourceRow.Valid valid = (SourceRow.Valid) rowsOf(row).getFirst();
+        assertThat(valid.draft().city()).isEqualTo("Mecca");
+    }
+
+    @Test
+    void rejects_an_unknown_non_empty_city_with_or_without_coordinates() throws Exception {
+        String withCoordinates = goodRow()
+            .with("city", "Meccah")
+            .with("latitude", "21.3891")
+            .with("longitude", "39.8579")
+            .toCsv();
+        assertThat(((SourceRow.Rejected) rowsOf(withCoordinates).getFirst()).reasons()).containsExactly(
+            "UNKNOWN_CITY: city 'Meccah' is not in cities.csv"
+        );
+
+        String withoutCoordinates = goodRow().with("city", "Meccah").toCsv();
+        assertThat(((SourceRow.Rejected) rowsOf(withoutCoordinates).getFirst()).reasons()).containsExactly(
+            "UNKNOWN_CITY: city 'Meccah' is not in cities.csv"
+        );
+
+        String wrongCase = goodRow().with("city", "riyadh").toCsv();
+        assertThat(((SourceRow.Rejected) rowsOf(wrongCase).getFirst()).reasons()).containsExactly(
+            "UNKNOWN_CITY: city 'riyadh' is not in cities.csv"
+        );
+    }
+
+    @Test
+    void blank_city_stays_valid_for_merchant_wide_and_missing_city_for_coordinates() throws Exception {
+        String merchantWide = goodRow().with("city", "").with("latitude", "").with("longitude", "").toCsv();
+        SourceRow valid = rowsOf(merchantWide).getFirst();
+        assertThat(valid).isInstanceOf(SourceRow.Valid.class);
+        assertThat(((SourceRow.Valid) valid).draft().city()).isNull();
+
+        String coordinates = goodRow().with("city", "").with("latitude", "21.227739").with("longitude", "40.421364").toCsv();
+        assertThat(((SourceRow.Rejected) rowsOf(coordinates).getFirst()).reasons()).containsExactly(
+            "MISSING_CITY: city required when latitude/longitude are present"
+        );
+    }
+
+    @Test
     void core_row_with_an_index_source_url_is_rejected_but_background_imports_with_a_warning() throws Exception {
         String core = goodRow().with("dataset_tier", "CORE").with("source_url", "https://bank.example/offers/").toCsv();
         SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOf(core).getFirst();

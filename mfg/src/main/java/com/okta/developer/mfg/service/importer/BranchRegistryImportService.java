@@ -29,9 +29,11 @@ public class BranchRegistryImportService {
     private static final String ANNUAL = "ANNUAL";
 
     private final BranchRegistryService registry;
+    private final CityRegistry cities;
 
-    public BranchRegistryImportService(BranchRegistryService registry) {
+    public BranchRegistryImportService(BranchRegistryService registry, CityRegistry cities) {
         this.registry = registry;
+        this.cities = cities;
     }
 
     public Mono<RegistryReport> importRegistry(Path directory) {
@@ -72,6 +74,9 @@ public class BranchRegistryImportService {
         }
         if (latitude == null || longitude == null || city == null) {
             reasons.add("branch has no coordinates");
+        }
+        if (city != null && !cities.isValidNameEn(city)) {
+            reasons.add("UNKNOWN_CITY: city '" + city + "' is not in cities.csv");
         }
         if (!reasons.isEmpty()) {
             tally.rejected(row.rowNumber(), branchKey, reasons);

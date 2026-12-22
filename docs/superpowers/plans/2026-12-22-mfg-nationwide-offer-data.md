@@ -197,7 +197,7 @@ git commit -m "docs(mfg): widen seed contract to nationwide city registry"
 
 **Files:**
 
-- Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/CsvOfferSourceAdapter.java`
+- Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/csv/CsvOfferSourceAdapter.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/BranchRegistryImportService.java`
 - Modify: `mfg/src/test/java/com/okta/developer/mfg/service/importer/csv/CsvOfferSourceAdapterTest.java`
 - Modify: `mfg/src/test/java/com/okta/developer/mfg/service/importer/BranchRegistryImportServiceIT.java`
@@ -207,7 +207,7 @@ git commit -m "docs(mfg): widen seed contract to nationwide city registry"
 - Consumes: Task 1 `CityRegistry` (`isValidNameEn(String)`, no-arg constructor/bean).
 - Produces: `CsvOfferSourceAdapter(Path offersCsv)` delegating to `CsvOfferSourceAdapter(Path offersCsv, CityRegistry cities)`; `BranchRegistryImportService(BranchRegistryService registry, CityRegistry cities)`; rejection reason `UNKNOWN_CITY: city '<value>' is not in cities.csv`.
 
-- [ ] **Step 1: Write failing importer tests**
+- [x] **Step 1: Write failing importer tests**
 
 In `CsvOfferSourceAdapterTest` add:
 
@@ -217,26 +217,26 @@ In `CsvOfferSourceAdapterTest` add:
 
 In `BranchRegistryImportServiceIT` add `rejects_a_branch_row_with_an_unknown_city`: temp directory with a branch row city `Atlantis`, valid merchant fields and coordinates → `report.rejected() == 1` and first rejection reasons contain exactly `UNKNOWN_CITY: city 'Atlantis' is not in cities.csv`; existing `rejects_a_branch_row_without_coordinates` still expects exactly `branch has no coordinates`.
 
-- [ ] **Step 2: Run targeted tests to verify they fail**
+- [x] **Step 2: Run targeted tests to verify they fail**
 
 Run from `mfg/`: `.\gradlew.bat test --tests '*CsvOfferSourceAdapterTest*'`
 Expected: FAIL (unknown city row currently parses valid). The branch IT is run after implementation because it needs Docker/Testcontainers.
 
-- [ ] **Step 3: Implement `CityRegistry` validation in both importers**
+- [x] **Step 3: Implement `CityRegistry` validation in both importers**
 
 In `CsvOfferSourceAdapter` add a `CityRegistry` field; keep `CsvOfferSourceAdapter(Path)` calling `this(offersCsv, CityRegistry.load())`. After computing `city = text(row, "city")`, keep the existing latitude/longitude pairing check and `MISSING_CITY` check, then add: when `city != null && !cities.isValidNameEn(city)`, append `UNKNOWN_CITY: city '<city>' is not in cities.csv` to `reasons`. Do not reject blank city on coordinate-less rows.
 
 In `BranchRegistryImportService` add `CityRegistry` constructor parameter; after the existing null-coordinate/city check, when `city != null && !cities.isValidNameEn(city)` add the same exact `UNKNOWN_CITY` reason before the rejection tally. Keep the existing `branch has no coordinates` reason for coordinate-less rows.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `.\gradlew.bat test --tests '*CsvOfferSourceAdapterTest*'` and `.\gradlew.bat integrationTest --tests '*BranchRegistryImportServiceIT*'` (Docker required).
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
-git add mfg/src/main/java/com/okta/developer/mfg/service/importer/CsvOfferSourceAdapter.java mfg/src/main/java/com/okta/developer/mfg/service/importer/BranchRegistryImportService.java mfg/src/test/java/com/okta/developer/mfg/service/importer/csv/CsvOfferSourceAdapterTest.java mfg/src/test/java/com/okta/developer/mfg/service/importer/BranchRegistryImportServiceIT.java
+git add mfg/src/main/java/com/okta/developer/mfg/service/importer/csv/CsvOfferSourceAdapter.java mfg/src/main/java/com/okta/developer/mfg/service/importer/BranchRegistryImportService.java mfg/src/test/java/com/okta/developer/mfg/service/importer/csv/CsvOfferSourceAdapterTest.java mfg/src/test/java/com/okta/developer/mfg/service/importer/BranchRegistryImportServiceIT.java
 git commit -m "feat(mfg): validate seed city values against city registry"
 ```
 
