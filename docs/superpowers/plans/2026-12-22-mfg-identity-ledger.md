@@ -436,7 +436,7 @@ git commit -m "feat(mfg): expose k-thresholded offer social proof"
   - Module federation exposes `'./plan': './app/modules/plan/plan'`; gateway adds lazy `MfgPlan = loadRemote<any>('mfg/plan')` and a public (not `PrivateRoute`) `<Route path="mfg/plan/*" element={<MfgPlan />} />` before the catch-all, plus `declare module 'mfg/plan'` in `typings.d.ts`.
   - `mfgLanding.menu.plan` link in `menu-links.tsx`: `{ id: 'plan', labelKey: 'mfgLanding.menu.plan', to: '/mfg/plan' }`; savings spine card in `UserHome.tsx` wraps its article with `<Link to="plan" data-cy="spine-savings-link">` and `UserHome.spec.tsx` expects that one link (other spine cards remain link-free).
 
-- [ ] **Step 1: Write failing frontend tests**
+- [x] **Step 1: Write failing frontend tests**
 
 `plan-core.spec.ts`: `ensureAnonymousIdentity` posts to identity endpoint and stores `mfg.identity.anonId`; `loadPlanData` calls merge then ledger/commitments for signed-in and skips ledger for anonymous; `confirmItem` posts exact body and reloads ledger; i18n parity test asserts every key above exists non-empty in `en/mfgPlan.json` and `ar-ly/mfgPlan.json` and `mfgLanding.menu.plan` in both `landing.json` files.
 `PlanPage.spec.tsx`: authenticated render with mocked axios shows known ledger total (e.g. `245.50`) in `data-cy="ledger-total"` and event rows; clicking `confirm-used-<id>` posts `{ outcome: 'USED', amount }` and updates total after refetch; anonymous render shows sign-in prompt and commitments without calling ledger; failed load shows translated error/retry.
@@ -444,19 +444,19 @@ git commit -m "feat(mfg): expose k-thresholded offer social proof"
 `UserHome.spec.tsx`: update spine assertion to allow only `data-cy="spine-savings-link"` and assert it points to `plan`.
 Gateway `microfrontend-wiring.spec.ts`: assert `mfg/plan` expose is loaded and `path="mfg/plan/*"` route exists.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run targeted `npx vitest run` for the new specs from `mfg/`. Expected: FAIL (missing module/route/buttons).
 
-- [ ] **Step 3: Implement plan module, offer action, routes and i18n**
+- [x] **Step 3: Implement plan module, offer action, routes and i18n**
 
 Mirror `browse` module structure (`plan.tsx` injects reducer with `useStore() as InjectableStore`, awaits `registerTranslations()`). Use `useAppSelector`/`useAppDispatch`; keep all copy in JSON keys; `axios.post` returns response data. In `OfferDetail`, read `offer.price` from the existing `OfferDetail` type (it is optional) and pass `plannedAmount: offer.price ?? null`. Add `en`/`ar-ly` JSON files (auto-merged by `en.js`/`ar-ly.js`). Add gateway route/typing and remote expose. Update `UserHome` link and its test; run `npm run prettier:format` only after edits and verify only intended files changed.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npm run webapp:test --workspace mfg` and `npm run webapp:test --workspace gateway`. Expected: all pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit the mfg frontend plus gateway route wiring:
 
