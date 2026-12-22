@@ -380,23 +380,23 @@ git commit -m "feat(mfg): confirm commitments idempotently and expose savings le
   - `SecurityConfiguration.PUBLIC_GET_PATTERNS` includes `"/api/public/offers/{id}/social-proof"`; `isPublicGet` therefore rate-limits it.
   - `distinctSavers` is `COUNT(DISTINCT se.user_key)` for events with `se.offer_id = :offerId` and `se.occurred_at >= (now() AT TIME ZONE 'UTC') - make_interval(days => :windowDays)`; when count `< threshold`, return `visible = false` and `distinctSavers = null`; `demoData` = offer `source_tier` is `SEED`; unknown offer → 404.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `SocialProofResourceIT`: offer with 9 distinct users → 200, `visible=false`, `distinctSavers=null`, `threshold=10`; 10 distinct users → `visible=true`, `distinctSavers=10`; two events from the same user count once; events older than 7 days excluded; missing offer → 404; SEED offer `demoData=true` and non-SEED fixture `demoData=false`; anonymous GET allowed. Update `ApiAccessControlMatrixIT` (`PUBLIC_GET_PATTERNS` exact list, `CUSTOM_RESOURCES`, public GET allows the path, anonymous non-GET still 401) and `PublicRateLimitFilterIT` (rate-limit bucket applies to the social-proof GET).
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run targeted `SocialProofResourceIT`. Expected: FAIL.
 
-- [ ] **Step 3: Implement service/resource and allowlist**
+- [x] **Step 3: Implement service/resource and allowlist**
 
 Add the pattern to `PUBLIC_GET_PATTERNS` (the gateway already permits `GET /services/mfg/api/public/**`). Use parameterized `DatabaseClient` SQL for offer lookup and count; return 404 when no offer row; never expose counts below threshold.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run targeted tests and `ApiAccessControlMatrixIT`. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/service/search mfg/src/main/java/com/okta/developer/mfg/web/rest/SocialProofResource.java mfg/src/main/java/com/okta/developer/mfg/config/SecurityConfiguration.java mfg/src/test/java/com/okta/developer/mfg/web/rest/SocialProofResourceIT.java mfg/src/test/java/com/okta/developer/mfg/web/rest/ApiAccessControlMatrixIT.java mfg/src/test/java/com/okta/developer/mfg/web/filter/PublicRateLimitFilterIT.java
