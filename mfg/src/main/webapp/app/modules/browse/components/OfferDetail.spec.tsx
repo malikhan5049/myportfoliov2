@@ -6,13 +6,15 @@ import axios from 'axios';
 import { Provider } from 'react-redux';
 import { TranslatorContext, translate } from 'react-jhipster';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import localeReducer, { updateLocale } from 'app/shared/reducers/locale';
 
 import arBrowse from '../../../../i18n/ar-ly/mfgBrowse.json';
+import arPlan from '../../../../i18n/ar-ly/mfgPlan.json';
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
+import enPlan from '../../../../i18n/en/mfgPlan.json';
 import type { OfferDetail as OfferDetailModel } from '../api/types';
 import browseReducer from '../store/browse-slice';
 import OfferDetail from './OfferDetail';
@@ -110,10 +112,36 @@ const renderDetail = (offerId: number, locale = 'en') => {
   );
 };
 
+const renderDetailForPlan = (isAuthenticated: boolean, offerId = 42) => {
+  const store = configureStore({
+    reducer: {
+      browse: browseReducer,
+      locale: localeReducer,
+      authentication: (state: { isAuthenticated: boolean } = { isAuthenticated }) => state,
+    },
+  });
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[`/mfg/browse/offers/${offerId}`]}>
+        <Routes>
+          <Route path="/mfg">
+            <Route path="browse">
+              <Route path="offers/:id" element={<OfferDetail offerId={offerId} />} />
+            </Route>
+            <Route path="plan" element={<div data-cy="plan-page-stub">Plan page</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </Provider>,
+  );
+};
+
 beforeEach(() => {
   localStorage.clear();
   TranslatorContext.registerTranslations('en', enBrowse);
   TranslatorContext.registerTranslations('ar-ly', arBrowse);
+  TranslatorContext.registerTranslations('en', enPlan);
+  TranslatorContext.registerTranslations('ar-ly', arPlan);
   TranslatorContext.setLocale('en');
 });
 
@@ -420,5 +448,80 @@ describe('OfferDetail', () => {
       /['"](Address|Website|Phone|Eligibility|Validity windows|Offer not found|Could not load this offer|Back|Source|Flyer|Loading)/;
     expect(detailSource).not.toMatch(forbidden);
     expect(ruleSource).not.toMatch(forbidden);
+  });
+
+  it('anonymous plan action creates identity then commitment and navigates to the plan page', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation(async (url: string) => {
+      if (url === '/services/mfg/api/identity/anonymous') {
+        return { data: { userKey: 'anon-key-1' } } as never;
+      }
+      if (url === '/services/mfg/api/me/commitments') {
+        return {
+          data: {
+            id: 1,
+            kind: 'PLAN',
+            status: 'DRAFT',
+            city: null,
+            budgetAmount: null,
+            startsAt: null,
+            deadline: null,
+            items: [],
+          },
+        } as never;
+      }
+      throw new Error(`unexpected POST ${url}`);
+    });
+
+    renderDetailForPlan(false);
+
+    await waitFor(() => expect(byCy('offer-plan-button')).toBeTruthy());
+    expect(byCy('offer-plan-button').textContent).toBe(translate('mfgPlan.offer.planButton'));
+    fireEvent.click(byCy('offer-plan-button'));
+
+    await waitFor(() => expect(byCy('plan-page-stub')).toBeTruthy());
+    expect(postSpy.mock.calls.map(call => call[0])).toEqual(['/services/mfg/api/identity/anonymous', '/services/mfg/api/me/commitments']);
+    expect(postSpy).toHaveBeenCalledWith('/services/mfg/api/me/commitments', {
+      kind: 'PLAN',
+      offerId: 42,
+      plannedAmount: 25,
+    });
+    expect(localStorage.getItem('mfg.identity.anonId')).toBe('anon-key-1');
+  });
+
+  it('authenticated plan action skips anonymous identity and creates the commitment', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({
+      data: { id: 1, kind: 'PLAN', status: 'DRAFT', city: null, budgetAmount: null, startsAt: null, deadline: null, items: [] },
+    } as never);
+
+    renderDetailForPlan(true);
+
+    await waitFor(() => expect(byCy('offer-plan-button')).toBeTruthy());
+    fireEvent.click(byCy('offer-plan-button'));
+
+    await waitFor(() => expect(byCy('plan-page-stub')).toBeTruthy());
+    expect(postSpy.mock.calls.map(call => call[0])).toEqual(['/services/mfg/api/me/commitments']);
+    expect(postSpy).toHaveBeenCalledWith('/services/mfg/api/me/commitments', {
+      kind: 'PLAN',
+      offerId: 42,
+      plannedAmount: 25,
+    });
+  });
+
+  it('plan action failure shows the translated plan error and keeps the offer detail visible', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+    vi.spyOn(axios, 'post').mockRejectedValue(new Error('network down'));
+
+    renderDetailForPlan(false);
+
+    await waitFor(() => expect(byCy('offer-plan-button')).toBeTruthy());
+    fireEvent.click(byCy('offer-plan-button'));
+
+    await waitFor(() => expect(byCy('plan-error')).toBeTruthy());
+    expect(byCy('plan-error').textContent).toContain(translate('mfgPlan.offer.planError'));
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+    expect(byCy('offer-plan-button').hasAttribute('disabled')).toBe(false);
+    expect(document.querySelector('[data-cy="plan-page-stub"]')).toBeNull();
   });
 });

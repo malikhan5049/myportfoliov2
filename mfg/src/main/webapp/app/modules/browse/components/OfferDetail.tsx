@@ -1,8 +1,9 @@
 import React, { RefObject, useEffect, useRef, useState } from 'react';
 import { translate } from 'react-jhipster';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { createCommitment, ensureAnonymousIdentity } from 'app/modules/plan/api/plan-api';
 
 import type { OfferDetail as OfferDetailModel } from '../api/types';
 import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
@@ -211,6 +212,25 @@ const OfferDetailContent = ({ offer, locale, headingRef }: SectionProps & { head
   const flyerUrl = clean(offer.flyerUrl);
   const sourceUrl = clean(offer.sourceUrl);
   const [now] = useState(() => new Date());
+  const navigate = useNavigate();
+  const isAuthenticated = useAppSelector(state => state.authentication?.isAuthenticated);
+  const [planning, setPlanning] = useState(false);
+  const [planError, setPlanError] = useState(false);
+
+  const handlePlan = async () => {
+    setPlanning(true);
+    setPlanError(false);
+    try {
+      if (!isAuthenticated) {
+        await ensureAnonymousIdentity();
+      }
+      await createCommitment({ kind: 'PLAN', offerId: offer.id, plannedAmount: offer.price ?? null });
+      navigate('../../plan');
+    } catch {
+      setPlanError(true);
+      setPlanning(false);
+    }
+  };
 
   return (
     <>
@@ -272,6 +292,17 @@ const OfferDetailContent = ({ offer, locale, headingRef }: SectionProps & { head
           </ul>
         </section>
       ) : null}
+
+      <section className="browse-offer-detail__plan mb-4" data-cy="offer-plan-section">
+        <button type="button" className="btn btn-primary" data-cy="offer-plan-button" disabled={planning} onClick={handlePlan}>
+          {planning ? translate('mfgPlan.offer.planning') : translate('mfgPlan.offer.planButton')}
+        </button>
+        {planError ? (
+          <div className="alert alert-danger mt-3" role="alert" aria-live="assertive" data-cy="plan-error">
+            {translate('mfgPlan.offer.planError')}
+          </div>
+        ) : null}
+      </section>
     </>
   );
 };

@@ -189,7 +189,11 @@ describe('UserHome', () => {
     expect(screen.getAllByText('Coming soon')).toHaveLength(3);
 
     const spineSection = byCy('spine-cards').closest('section') as HTMLElement;
-    expect(spineSection.querySelectorAll('a, button')).toHaveLength(0);
+    const spineLinks = spineSection.querySelectorAll('a, button');
+    expect(spineLinks).toHaveLength(1);
+    expect(spineLinks[0].getAttribute('data-cy')).toBe('spine-savings-link');
+    expect(spineLinks[0].getAttribute('href')).toBe('/mfg/plan');
+    expect(byCy('spine-savings').textContent).toContain('Savings ledger');
   });
 
   it('renders online offers when the nearby list is empty and does not show the empty state', async () => {
