@@ -56,7 +56,8 @@ class ApiAccessControlMatrixIT {
         "IdentityResource",
         "MeCardResource",
         "MePreferenceResource",
-        "MeEnvelopeResource"
+        "MeEnvelopeResource",
+        "MeCommitmentResource"
     );
 
     /** Custom POST endpoints explicitly permitted without authentication. */
@@ -66,7 +67,8 @@ class ApiAccessControlMatrixIT {
     private static final List<String> ME_PROFILE_PATHS = List.of(
         "/api/me/cards",
         "/api/me/preferences",
-        "/api/me/envelopes"
+        "/api/me/envelopes",
+        "/api/me/commitments"
     );
 
     private static final String ADMIN_IMPORT_URI = "/api/admin/offers/import";
