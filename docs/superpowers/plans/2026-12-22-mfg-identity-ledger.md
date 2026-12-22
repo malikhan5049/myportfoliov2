@@ -279,23 +279,23 @@ git commit -m "feat(mfg): add anonymous cards, preferences and signed-in envelop
   - `CommitmentItemView(Long id, Long offerId, BigDecimal plannedAmount, String outcome, Instant resolvedAt)`.
   - New commitment `status = "ACTIVE"`, `starts_at = now UTC`; when `offerId` is present insert one item with that offer and `planned_amount`; unknown offer → 404; anonymous and signed-in both allowed with active identity; missing identity → 401.
 
-- [ ] **Step 1: Write the failing integration test**
+- [x] **Step 1: Write the failing integration test**
 
 `MeCommitmentResourceIT`: anonymous cookie POST creates commitment+item under `anon:`; signed-in POST uses `sub`; missing identity 401; unknown offer 404; invalid kind 400; GET returns only current identity's rows with items nested; GET for another anon key returns empty; no `savings_event` row exists after creating/listing.
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run targeted `MeCommitmentResourceIT`. Expected: FAIL.
 
-- [ ] **Step 3: Implement creation and listing**
+- [x] **Step 3: Implement creation and listing**
 
 Use `DatabaseClient` with `RETURNING`; if `offerId` is given, verify `SELECT 1 FROM offer WHERE id = :offerId`; create commitment then item in one transaction (`TransactionalOperator`) so a partial item failure cannot leave an orphan commitment. Validate `kind != null`; reject negative budget/plannedAmount with 400.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run targeted test. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/repository/MeCommitmentRepository.java mfg/src/main/java/com/okta/developer/mfg/service/ledger mfg/src/main/java/com/okta/developer/mfg/web/rest/MeCommitmentResource.java mfg/src/test/java/com/okta/developer/mfg/web/rest/MeCommitmentResourceIT.java
