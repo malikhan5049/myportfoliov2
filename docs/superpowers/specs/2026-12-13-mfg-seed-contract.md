@@ -175,31 +175,29 @@ A registry city that live-source curation cannot bring to its per-city floor sta
 
 - Every registry city below either floor (total `< 3` or physical `< 1`) must appear in the table below with its `city_key`, current verified CORE count (the same servable count the floor uses, including national `ONLINE` rows) and a city-specific source plan.
 - An unrecorded gap fails the contract test; a recorded gap whose count no longer matches the computed count, or whose city now meets both floors, fails as stale. Keep the test's `KNOWN_GAPS` map and this table in step; curation removes entries as cities meet the floor, updating contract prose and test together.
-- The initial gap list below covers the 21 cities other than `RIYADH` and `KHOBAR` with verified count `9` (online only) and a city-specific source plan until curation fills them.
+- The initial gap list below covered the 21 cities other than `RIYADH` and `KHOBAR` with verified count `9` (online only). Curation on 2026-12-23 added verified Tamimi Markets Jeddah (S502) and Medina (S501) branches from the official store locator, so `JEDDAH` and `MEDINA` now meet the floor through the three merchant-wide Tamimi CORE flyers and were removed from this table. The remaining gaps keep verified count `9` and a city-specific source plan until curation fills them.
 
-| `city_key`       | Verified CORE count | Source plan                                                                                                                           |
-| ---------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `JEDDAH`         | 9                   | Store locators and OSM Overpass for Jeddah merchants; published Jeddah offer pages for branch-specific CORE rows.                     |
-| `MECCA`          | 9                   | Brand store locators and OSM Overpass within 10 km of Mecca centre; published Mecca offer pages for branch-specific CORE rows.        |
-| `MEDINA`         | 9                   | Brand store locators and OSM Overpass within 10 km of Medina centre; published Medina offer pages for branch-specific CORE rows.      |
-| `TAIF`           | 9                   | Brand store locators and OSM Overpass for Taif; published Taif offer pages for branch-specific CORE rows.                             |
-| `DAMMAM`         | 9                   | Store locators and OSM Overpass for Dammam; published Dammam offer pages for branch-specific CORE rows.                               |
-| `DHAHRAN`        | 9                   | Dhahran-only branches from store locators/OSM Overpass (no Khobar rows); published Dhahran offer pages for branch-specific CORE rows. |
-| `AL_AHSA`        | 9                   | Al Ahsa branches from store locators/OSM Overpass; published Al Ahsa offer pages for branch-specific CORE rows.                       |
-| `JUBAIL`         | 9                   | Jubail branches from store locators/OSM Overpass; published Jubail offer pages for branch-specific CORE rows.                         |
-| `QATIF`          | 9                   | Qatif branches from store locators/OSM Overpass; published Qatif offer pages for branch-specific CORE rows.                           |
-| `YANBU`          | 9                   | Yanbu branches from store locators/OSM Overpass; published Yanbu offer pages for branch-specific CORE rows.                           |
-| `ALULA`          | 9                   | AlUla branches from store locators/OSM Overpass; published AlUla offer pages for branch-specific CORE rows.                           |
-| `TABUK`          | 9                   | Tabuk branches from store locators/OSM Overpass; published Tabuk offer pages for branch-specific CORE rows.                           |
-| `BURAYDAH`       | 9                   | Buraydah branches from store locators/OSM Overpass; published Buraydah offer pages for branch-specific CORE rows.                     |
-| `HAIL`           | 9                   | Hail branches from store locators/OSM Overpass; published Hail offer pages for branch-specific CORE rows.                             |
-| `ABHA`           | 9                   | Abha branches from store locators/OSM Overpass; published Abha offer pages for branch-specific CORE rows.                             |
-| `KHAMIS_MUSHAIT` | 9                   | Khamis Mushait branches from store locators/OSM Overpass; published Khamis Mushait offer pages for branch-specific CORE rows.         |
-| `JAZAN`          | 9                   | Jazan branches from store locators/OSM Overpass; published Jazan offer pages for branch-specific CORE rows.                           |
-| `NAJRAN`         | 9                   | Najran branches from store locators/OSM Overpass; published Najran offer pages for branch-specific CORE rows.                         |
-| `AL_BAHAH`       | 9                   | Al Bahah branches from store locators/OSM Overpass; published Al Bahah offer pages for branch-specific CORE rows.                     |
-| `SAKAKA`         | 9                   | Sakaka branches from store locators/OSM Overpass; published Sakaka offer pages for branch-specific CORE rows.                         |
-| `ARAR`           | 9                   | Arar branches from store locators/OSM Overpass; published Arar offer pages for branch-specific CORE rows.                             |
+| `city_key`       | Verified CORE count | Source plan                                                                                                                                                                                                |
+| ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MECCA`          | 9                   | Tamimi Markets official locator checked 2026-12-23 (no store within 10 km); brand store locators and OSM Overpass within 10 km of Mecca centre; published Mecca offer pages for branch-specific CORE rows. |
+| `TAIF`           | 9                   | Tamimi Markets official locator checked 2026-12-23 (nearest BAE E236 is 22.7 km away); brand store locators and OSM Overpass for Taif; published Taif offer pages for branch-specific CORE rows.           |
+| `DAMMAM`         | 9                   | Store locators and OSM Overpass for Dammam; published Dammam offer pages for branch-specific CORE rows.                                                                                                    |
+| `DHAHRAN`        | 9                   | Dhahran-only branches from store locators/OSM Overpass (no Khobar rows); published Dhahran offer pages for branch-specific CORE rows.                                                                      |
+| `AL_AHSA`        | 9                   | Al Ahsa branches from store locators/OSM Overpass; published Al Ahsa offer pages for branch-specific CORE rows.                                                                                            |
+| `JUBAIL`         | 9                   | Jubail branches from store locators/OSM Overpass; published Jubail offer pages for branch-specific CORE rows.                                                                                              |
+| `QATIF`          | 9                   | Qatif branches from store locators/OSM Overpass; published Qatif offer pages for branch-specific CORE rows.                                                                                                |
+| `YANBU`          | 9                   | Tamimi Markets official locator checked 2026-12-23 (no store); brand store locators and OSM Overpass for Yanbu; published Yanbu offer pages for branch-specific CORE rows.                                 |
+| `ALULA`          | 9                   | Tamimi Markets official locator checked 2026-12-23 (no store); brand store locators and OSM Overpass for AlUla; published AlUla offer pages for branch-specific CORE rows.                                 |
+| `TABUK`          | 9                   | Tabuk branches from store locators/OSM Overpass; published Tabuk offer pages for branch-specific CORE rows.                                                                                                |
+| `BURAYDAH`       | 9                   | Buraydah branches from store locators/OSM Overpass; published Buraydah offer pages for branch-specific CORE rows.                                                                                          |
+| `HAIL`           | 9                   | Hail branches from store locators/OSM Overpass; published Hail offer pages for branch-specific CORE rows.                                                                                                  |
+| `ABHA`           | 9                   | Abha branches from store locators/OSM Overpass; published Abha offer pages for branch-specific CORE rows.                                                                                                  |
+| `KHAMIS_MUSHAIT` | 9                   | Khamis Mushait branches from store locators/OSM Overpass; published Khamis Mushait offer pages for branch-specific CORE rows.                                                                              |
+| `JAZAN`          | 9                   | Jazan branches from store locators/OSM Overpass; published Jazan offer pages for branch-specific CORE rows.                                                                                                |
+| `NAJRAN`         | 9                   | Najran branches from store locators/OSM Overpass; published Najran offer pages for branch-specific CORE rows.                                                                                              |
+| `AL_BAHAH`       | 9                   | Al Bahah branches from store locators/OSM Overpass; published Al Bahah offer pages for branch-specific CORE rows.                                                                                          |
+| `SAKAKA`         | 9                   | Sakaka branches from store locators/OSM Overpass; published Sakaka offer pages for branch-specific CORE rows.                                                                                              |
+| `ARAR`           | 9                   | Arar branches from store locators/OSM Overpass; published Arar offer pages for branch-specific CORE rows.                                                                                                  |
 
 ### Freshness
 
