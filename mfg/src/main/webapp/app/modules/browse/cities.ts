@@ -52,3 +52,10 @@ export const CITY_REGISTRY: readonly CityEntry[] = Object.freeze(
 const CITY_KEYS: ReadonlySet<string> = new Set(CITIES.map(city => city.key));
 
 export const isCityKey = (value: string): value is CityKey => CITY_KEYS.has(value);
+
+const CITY_BY_NAME_EN: ReadonlyMap<string, CityEntry> = new Map(CITY_REGISTRY.map(city => [city.nameEn.trim().toLowerCase(), city]));
+
+export const cityLabelKeyByNameEn = (nameEn?: string | null): string | undefined => {
+  const normalized = nameEn?.trim().toLowerCase();
+  return normalized ? CITY_BY_NAME_EN.get(normalized)?.labelKey : undefined;
+};
