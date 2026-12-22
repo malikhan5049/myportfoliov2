@@ -133,6 +133,8 @@ public class SecurityConfiguration {
                     ).permitAll()
                     .pathMatchers("/api/authenticate").permitAll()
                     .pathMatchers("/api/auth-info").permitAll()
+                    .pathMatchers(HttpMethod.POST, "/api/identity/anonymous").permitAll()
+                    .pathMatchers("/api/me/**").permitAll()
                     .pathMatchers(HttpMethod.GET, PUBLIC_GET_PATTERNS).permitAll()
                     .pathMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers(GENERATED_ENTITY_PATTERNS.toArray(String[]::new)).hasAuthority(AuthoritiesConstants.ADMIN)

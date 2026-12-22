@@ -52,8 +52,12 @@ class ApiAccessControlMatrixIT {
         "AdminOfferImportResource",
         "OfferDetailResource",
         "CardProductCatalogueResource",
-        "SaleSeasonPublicResource"
+        "SaleSeasonPublicResource",
+        "IdentityResource"
     );
+
+    /** Custom POST endpoints explicitly permitted without authentication. */
+    private static final Set<String> ALLOWED_ANONYMOUS_POST_PATHS = Set.of("/api/identity/anonymous");
 
     private static final String ADMIN_IMPORT_URI = "/api/admin/offers/import";
 
@@ -125,6 +129,27 @@ class ApiAccessControlMatrixIT {
                     );
             }
         }
+
+        webTestClient
+            .post()
+            .uri("/api/identity/anonymous")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous POST /api/identity/anonymous must not be rejected")
+                    .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+            );
+        webTestClient
+            .post()
+            .uri("/api/identity/merge")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous POST /api/identity/merge must be 401")
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+            );
 
         for (String path : ADMIN_ONLY_GET_PATHS) {
             webTestClient
@@ -308,7 +333,9 @@ class ApiAccessControlMatrixIT {
         for (Class<?> resource : customResources()) {
             for (Probe probe : controllerProbes(resource)) {
                 boolean allowlistedGet = HttpMethod.GET.equals(probe.method()) && concretePublicPaths.contains(probe.path());
-                if (!allowlistedGet) {
+                boolean allowedAnonymousPost =
+                    HttpMethod.POST.equals(probe.method()) && ALLOWED_ANONYMOUS_POST_PATHS.contains(probe.path());
+                if (!allowlistedGet && !allowedAnonymousPost) {
                     probes.add(probe);
                 }
             }
