@@ -467,7 +467,7 @@ git commit -m "data(mfg): re-verify core seed rows and promote verified offers"
 - Consumes: `CityRegistry` city names/centres; contract strict rules; existing OSM Overpass/published-page curation method; `SeedPlacement`.
 - Produces: floor coverage or updated documented gaps for `JEDDAH`, `MECCA`, `MEDINA`, `TAIF`, `YANBU`, `ALULA`.
 
-- [ ] **Step 1: Curate each city from real public sources**
+- [x] **Step 1: Curate each city from real public sources**
 
 For each city in this batch, find real verified branches and offers:
 
@@ -476,16 +476,16 @@ For each city in this batch, find real verified branches and offers:
 
 Prioritise `MECCA`, `MEDINA`, `TAIF` so Task 11's integration tests have physical CORE offers at their centres. Each city must reach total floor `>= 3` (national ONLINE rows count) and physical floor `>= 1`.
 
-- [ ] **Step 2: Record any unfillable city as an explicit gap, never fabricate**
+- [x] **Step 2: Record any unfillable city as an explicit gap, never fabricate**
 
 If a city cannot meet the floor from real pages, do not invent rows or relax the floor. Keep its `KNOWN_GAPS` entry with the computed verified CORE count and a specific source plan, and keep the same entry in the contract markdown table. If it meets the floor, remove it from `KNOWN_GAPS` and the contract table.
 
-- [ ] **Step 3: Copy CSVs to shipped resources and run the contract gate**
+- [x] **Step 3: Copy CSVs to shipped resources and run the contract gate**
 
 Copy curated `branches.csv` and `offers.csv` byte-identically to `mfg/src/main/resources/seed/`. Update `BranchRegistryImportServiceIT.imports_the_registry_once...` expectations for curated merchant/branch counts (derive the expected merchant set and branch row count from the CSV, or update the exact curated values; card products/programmes remain 12 and 2 unless changed). Run from `mfg/`: `.\gradlew.bat test --tests '*CoreSeedContractTest*' --tests '*SeedDriftGuardTest*' --tests '*CsvOfferSourceAdapterTest*'`
 Expected: PASS (documented gaps accurate; new rows parse, fresh, strict-rule valid).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-12-13-mfg-seed/branches.csv docs/superpowers/specs/2026-12-13-mfg-seed/offers.csv mfg/src/main/resources/seed/branches.csv mfg/src/main/resources/seed/offers.csv mfg/src/test/java/com/okta/developer/mfg/service/importer/CoreSeedContractTest.java mfg/src/test/java/com/okta/developer/mfg/service/importer/BranchRegistryImportServiceIT.java docs/superpowers/specs/2026-12-13-mfg-seed-contract.md
