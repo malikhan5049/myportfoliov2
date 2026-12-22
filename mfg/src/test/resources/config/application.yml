@@ -95,6 +95,10 @@ jhipster:
 
 # application:
 mfg:
+  rate-limit:
+    # Keep unrelated integration tests off the shared in-memory token bucket;
+    # PublicRateLimitFilterIT enables the limiter explicitly with its own capacity.
+    enabled: false
   lifecycle:
     enabled: false
     freshness-ttl-days: 3650
