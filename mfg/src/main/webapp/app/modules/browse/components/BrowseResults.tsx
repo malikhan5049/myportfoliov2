@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 
 import type { CityKey, Coordinates, OfferSummary } from '../api/types';
 import type { IntentChip } from '../intent';
+import { cityLabelKey } from '../cities';
 import { CITY_CENTRES, getLocalStorage, locationLabelKey, readLastCity, readLastView, writeLastView, type OfferView } from '../location';
 import { clearIntent, loadNearby, setCity, setGeolocationCoords, setQueryText, toggleChip } from '../store/browse-slice';
 import IntentPanel from './IntentPanel';
@@ -14,11 +15,6 @@ import LocationPicker from './LocationPicker';
 import { LazyOfferMap } from './OfferMapLoader';
 import OfferViewToggle from './OfferViewToggle';
 import ResultCard from './ResultCard';
-
-const CITY_LABEL_KEYS: Record<CityKey, string> = {
-  RIYADH: 'mfgBrowse.city.riyadh',
-  KHOBAR: 'mfgBrowse.city.khobar',
-};
 
 const GEOLOCATION_OPTIONS: PositionOptions = {
   timeout: 5000,
@@ -92,7 +88,7 @@ export const BrowseResults = () => {
   }, []);
 
   const labelKey = locationLabelKey(city, locationSource);
-  const locationLabel = translate(labelKey, { city: translate(CITY_LABEL_KEYS[city]) }) as string;
+  const locationLabel = translate(labelKey, { city: translate(cityLabelKey(city)) }) as string;
 
   const handleSelectCity = (nextCity: CityKey) => {
     geolocationGenerationRef.current += 1;

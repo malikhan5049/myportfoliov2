@@ -18,6 +18,7 @@ import { registerTranslations } from 'app/shared/reducers/locale';
 
 import { fetchNearby } from '../../browse/api/browse-api';
 import type { CityKey, OfferSummary } from '../../browse/api/types';
+import { cityLabelKey } from '../../browse/cities';
 import IntentPanel from '../../browse/components/IntentPanel';
 import LocationPicker from '../../browse/components/LocationPicker';
 import { LazyOfferMap } from '../../browse/components/OfferMapLoader';
@@ -154,7 +155,7 @@ export const UserHome = () => {
   const greeting = displayName
     ? (translate('home.user.greeting', { name: displayName }) as string)
     : (translate('home.user.greetingPlain') as string);
-  const cityLabel = translate(city === 'KHOBAR' ? 'mfgBrowse.city.khobar' : 'mfgBrowse.city.riyadh') as string;
+  const cityLabel = translate(cityLabelKey(city)) as string;
 
   return (
     <div className="mfg-home mfg-user-home" data-testid="user-home">

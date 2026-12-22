@@ -500,6 +500,58 @@ describe('BrowseResults', () => {
     expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('1');
   });
 
+  it('selects_a_new_registry_city_and_requests_its_centre', async () => {
+    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
+
+    renderResults();
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
+
+    fireEvent.change(byCy('city-search'), { target: { value: 'mecca' } });
+    fireEvent.click(byCy('city-option-mecca'));
+
+    await waitFor(() => {
+      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 21.3891, lon: 39.8579, radius: 10000 }));
+    });
+    expect(localStorage.getItem('mfg.browse.city')).toBe('MECCA');
+    expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.mecca'));
+  });
+
+  it('gap_city_shows_honest_empty_state_without_hiding_city', async () => {
+    const emptySpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
+
+    const emptyView = renderResults();
+    await waitFor(() => expect(byCy('results-empty')).toBeTruthy());
+
+    fireEvent.change(byCy('city-search'), { target: { value: 'arar' } });
+    fireEvent.click(byCy('city-option-arar'));
+
+    await waitFor(() => {
+      expect(lastNearbyParams(emptySpy)).toEqual(expect.objectContaining({ lat: 30.9754, lon: 41.0381, radius: 10000 }));
+    });
+    expect(byCy('results-empty').textContent).toBe(translate('mfgBrowse.results.empty'));
+    expect(byCy('city-option-arar').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.arar'));
+    emptyView.unmount();
+    vi.restoreAllMocks();
+
+    vi.spyOn(axios, 'get').mockResolvedValue({
+      data: makeResponse({
+        online: [makeOffer({ id: 55, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: null })],
+      }),
+    } as never);
+
+    renderResults();
+    await waitFor(() => expect(byCy('results-online')).toBeTruthy());
+
+    fireEvent.change(byCy('city-search'), { target: { value: 'arar' } });
+    fireEvent.click(byCy('city-option-arar'));
+
+    await waitFor(() => expect(byCy('results-online').textContent).toContain('Online flight'));
+    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
+    expect(document.querySelector('[data-cy="results-empty"]')).toBeNull();
+    expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.arar'));
+  });
+
   it('loading_empty_and_error_states', async () => {
     const pending = new Promise(() => undefined);
     const loadingSpy = vi.spyOn(axios, 'get').mockImplementation(() => pending as never);
