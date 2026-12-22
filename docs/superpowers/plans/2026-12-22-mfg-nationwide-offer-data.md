@@ -532,16 +532,16 @@ git commit -m "data(mfg): curate verified branches and offers for eastern cities
 - Consumes: Task 8 curation rules; `SeedPlacement`; registry centres for `TABUK`, `BURAYDAH`, `HAIL`, `ABHA`, `KHAMIS_MUSHAIT`, `JAZAN`, `NAJRAN`, `AL_BAHAH`, `SAKAKA`, `ARAR`.
 - Produces: floor coverage or documented gaps for these 10 cities; final curated seed dataset.
 
-- [ ] **Step 1: Curate the Northern/Southern batch**
+- [x] **Step 1: Curate the Northern/Southern batch**
 
 Repeat Task 8's branch/offer curation for each city using exact registry `name_en` values. Keep `last_verified_at` current. Never invent rows; record any city that cannot reach the floor from real public sources as a `KNOWN_GAPS` entry with its actual servable count and a specific source plan.
 
-- [ ] **Step 2: Update gaps, contract prose and shipped copies**
+- [x] **Step 2: Update gaps, contract prose and shipped copies**
 
 Update `KNOWN_GAPS` and contract table for the batch; copy curated `branches.csv`/`offers.csv` byte-identically to shipped resources and update `BranchRegistryImportServiceIT` curated counts. Update contract "Known data issues" counts only where the curated files changed them. Run: `.\gradlew.bat test --tests '*CoreSeedContractTest*' --tests '*SeedDriftGuardTest*' --tests '*CsvOfferSourceAdapterTest*'`
 Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-12-13-mfg-seed/branches.csv docs/superpowers/specs/2026-12-13-mfg-seed/offers.csv mfg/src/main/resources/seed/branches.csv mfg/src/main/resources/seed/offers.csv mfg/src/test/java/com/okta/developer/mfg/service/importer/CoreSeedContractTest.java mfg/src/test/java/com/okta/developer/mfg/service/importer/BranchRegistryImportServiceIT.java docs/superpowers/specs/2026-12-13-mfg-seed-contract.md
