@@ -1,0 +1,37 @@
+{
+  "mfgPlan": {
+    "title": "خطتك",
+    "loading": "جارٍ تحميل خطتك…",
+    "error": "تعذر تحميل خطتك",
+    "retry": "إعادة المحاولة",
+    "signInPrompt": "سجّل الدخول لتتبع سجل مدخراتك.",
+    "ledger": {
+      "title": "سجل المدخرات",
+      "total": "إجمالي المدخرات: {{amount}}",
+      "events": "أحداث المدخرات",
+      "empty": "لا توجد مدخرات مسجلة بعد",
+      "credits": "الاعتمادات",
+      "mapCredits": "اعتمادات جلسات الخريطة: {{credits}}",
+      "routeCredits": "اعتمادات بحث المسار: {{credits}}"
+    },
+    "commitments": {
+      "title": "الالتزامات",
+      "empty": "لا توجد التزامات بعد"
+    },
+    "item": {
+      "amountLabel": "المبلغ",
+      "unavailable": "سجّل الدخول للتأكيد",
+      "confirmUsed": "تم الاستخدام",
+      "confirmNotUsed": "لم يُستخدم",
+      "confirmLapsed": "منتهي الصلاحية",
+      "confirmedUsed": "تم التأكيد: مستخدم",
+      "confirmedNotUsed": "تم التأكيد: غير مستخدم",
+      "confirmedLapsed": "تم التأكيد: منتهي"
+    },
+    "offer": {
+      "planButton": "خطّط لهذا العرض",
+      "planning": "جارٍ التخطيط…",
+      "planError": "تعذر بدء التخطيط لهذا العرض"
+    }
+  }
+}
