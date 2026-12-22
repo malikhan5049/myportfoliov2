@@ -2,7 +2,7 @@ import axios from 'axios';
 
 import { DEFAULT_RADIUS_M } from '../location';
 
-import type { CardProductView, NearbyQueryParams, NearbySearchResponse, OfferDetail } from './types';
+import type { CardProductView, NearbyQueryParams, NearbySearchResponse, OfferDetail, SocialProof } from './types';
 
 export const API_BASE = '/services/mfg/api';
 
@@ -47,5 +47,10 @@ export const fetchOfferDetail = async (id: number): Promise<OfferDetail> => {
 
 export const fetchCardProducts = async (): Promise<CardProductView[]> => {
   const response = await axios.get<CardProductView[]>(`${API_BASE}/public/card-products`);
+  return response.data;
+};
+
+export const fetchSocialProof = async (id: number): Promise<SocialProof> => {
+  const response = await axios.get<SocialProof>(`${API_BASE}/public/offers/${id}/social-proof`);
   return response.data;
 };

@@ -5,9 +5,9 @@ import { Link, useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { createCommitment, ensureAnonymousIdentity } from 'app/modules/plan/api/plan-api';
 
-import type { OfferDetail as OfferDetailModel } from '../api/types';
+import type { OfferDetail as OfferDetailModel, SocialProof } from '../api/types';
 import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
-import { loadOfferDetail, selectDetailNotFound } from '../store/browse-slice';
+import { loadOfferDetail, loadSocialProof, selectDetailNotFound } from '../store/browse-slice';
 import EligibilityRuleLine from './EligibilityRuleLine';
 
 export interface OfferDetailProps {
@@ -206,7 +206,12 @@ const ContactSection = ({ offer }: { offer: OfferDetailModel }) => {
   );
 };
 
-const OfferDetailContent = ({ offer, locale, headingRef }: SectionProps & { headingRef: RefObject<HTMLHeadingElement | null> }) => {
+const OfferDetailContent = ({
+  offer,
+  locale,
+  headingRef,
+  socialProof,
+}: SectionProps & { headingRef: RefObject<HTMLHeadingElement | null>; socialProof?: SocialProof | null }) => {
   const eligibility = Array.isArray(offer.eligibility) ? offer.eligibility : [];
   const windows = Array.isArray(offer.windows) ? offer.windows : [];
   const flyerUrl = clean(offer.flyerUrl);
@@ -235,6 +240,19 @@ const OfferDetailContent = ({ offer, locale, headingRef }: SectionProps & { head
   return (
     <>
       <OfferHeader offer={offer} locale={locale} headingRef={headingRef} />
+
+      {socialProof?.visible ? (
+        <div className="browse-offer-detail__social-proof d-flex flex-wrap align-items-center gap-2 mb-3">
+          <span className="badge text-bg-success" data-cy="offer-social-proof">
+            {translate('mfgBrowse.detail.socialProof', { count: socialProof.distinctSavers })}
+          </span>
+          {socialProof.demoData ? (
+            <span className="badge text-bg-info" data-cy="offer-demo-badge">
+              {translate('mfgBrowse.detail.demoBadge')}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       {flyerUrl || offer.flyerPages != null ? (
         <section className="browse-offer-detail__flyer mb-3" data-cy="offer-flyer">
@@ -313,6 +331,7 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
   const loading = useAppSelector(state => state.browse.loading);
   const error = useAppSelector(state => state.browse.error);
   const detailNotFound = useAppSelector(selectDetailNotFound);
+  const socialProof = useAppSelector(state => state.browse.socialProof);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -321,6 +340,7 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
   useEffect(() => {
     if (Number.isFinite(offerId) && offerId > 0) {
       dispatch(loadOfferDetail(offerId));
+      dispatch(loadSocialProof(offerId));
     }
   }, [dispatch, offerId]);
 
@@ -363,7 +383,9 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
         </div>
       ) : null}
 
-      {showDetail && detail ? <OfferDetailContent offer={detail} locale={locale} headingRef={headingRef} /> : null}
+      {showDetail && detail ? (
+        <OfferDetailContent offer={detail} locale={locale} headingRef={headingRef} socialProof={socialProof} />
+      ) : null}
     </section>
   );
 };

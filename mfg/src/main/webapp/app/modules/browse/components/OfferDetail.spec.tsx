@@ -15,7 +15,7 @@ import arBrowse from '../../../../i18n/ar-ly/mfgBrowse.json';
 import arPlan from '../../../../i18n/ar-ly/mfgPlan.json';
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
 import enPlan from '../../../../i18n/en/mfgPlan.json';
-import type { OfferDetail as OfferDetailModel } from '../api/types';
+import type { OfferDetail as OfferDetailModel, SocialProof } from '../api/types';
 import browseReducer from '../store/browse-slice';
 import OfferDetail from './OfferDetail';
 
@@ -385,6 +385,66 @@ describe('OfferDetail', () => {
     expect(eligibilityText).toContain(`Platinum${or}Gold`);
     expect(eligibilityText).not.toContain('|');
     expect(byCy('offer-detail').textContent ?? '').not.toContain('|');
+  });
+
+  it('renders_visible_social_proof_count_and_demo_badge', async () => {
+    const detail = makeDetail();
+    const socialProof: SocialProof = { offerId: 42, distinctSavers: 50, threshold: 10, visible: true, demoData: true };
+    const getSpy = vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === '/services/mfg/api/public/offers/42/social-proof') {
+        return { data: socialProof } as never;
+      }
+      if (url === '/services/mfg/api/public/offers/42') {
+        return { data: detail } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-social-proof')).toBeTruthy());
+    expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/public/offers/42/social-proof');
+    expect(byCy('offer-social-proof').textContent).toContain(translate('mfgBrowse.detail.socialProof', { count: 50 }));
+    expect(byCy('offer-demo-badge').textContent).toContain(translate('mfgBrowse.detail.demoBadge'));
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+  });
+
+  it('renders_neither_social_proof_nor_demo_badge_when_not_visible', async () => {
+    const detail = makeDetail();
+    const socialProof: SocialProof = { offerId: 42, distinctSavers: null, threshold: 10, visible: false, demoData: false };
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === '/services/mfg/api/public/offers/42/social-proof') {
+        return { data: socialProof } as never;
+      }
+      return { data: detail } as never;
+    });
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(document.querySelector('[data-cy="offer-social-proof"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-demo-badge"]')).toBeNull();
+  });
+
+  it('still_renders_offer_detail_when_social_proof_request_fails', async () => {
+    const detail = makeDetail();
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === '/services/mfg/api/public/offers/42/social-proof') {
+        throw new Error('social proof unavailable');
+      }
+      return { data: detail } as never;
+    });
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+    expect(document.querySelector('[data-cy="offer-error"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-social-proof"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-demo-badge"]')).toBeNull();
   });
 
   it('never_claims_full_bilingual_support', async () => {

@@ -1,7 +1,7 @@
 import { PayloadAction, createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
-import { fetchNearby, fetchOfferDetail } from '../api/browse-api';
-import type { CityKey, Coordinates, NearbySearchResponse, OfferCategory, OfferDetail, OfferSummary } from '../api/types';
+import { fetchNearby, fetchOfferDetail, fetchSocialProof } from '../api/browse-api';
+import type { CityKey, Coordinates, NearbySearchResponse, OfferCategory, OfferDetail, OfferSummary, SocialProof } from '../api/types';
 import { categoriesForChips, type IntentChip } from '../intent';
 import { CITY_CENTRES, DEFAULT_CITY, DEFAULT_RADIUS_M, readLastCity, writeLastCity, type LocationSource } from '../location';
 
@@ -18,6 +18,7 @@ export interface BrowseState {
   error: string | null;
   detail: OfferDetail | null;
   detailNotFound: boolean;
+  socialProof?: SocialProof | null;
 }
 
 export interface OfferDetailRejection {
@@ -74,6 +75,7 @@ const initialState: BrowseState = {
   error: null,
   detail: null,
   detailNotFound: false,
+  socialProof: null,
 };
 
 export const loadNearby = createAsyncThunk<NearbySearchResponse, LoadNearbyOverrides | undefined, { state: BrowseRootState }>(
@@ -112,6 +114,14 @@ export const loadOfferDetail = createAsyncThunk<OfferDetail, number, { state: Br
     }
   },
 );
+
+export const loadSocialProof = createAsyncThunk<SocialProof | null, number>('browse/loadSocialProof', async (id: number) => {
+  try {
+    return await fetchSocialProof(id);
+  } catch {
+    return null;
+  }
+});
 
 const browseSlice = createSlice({
   name: 'browse',
@@ -169,6 +179,7 @@ const browseSlice = createSlice({
         state.error = null;
         state.detail = null;
         state.detailNotFound = false;
+        state.socialProof = null;
       })
       .addCase(loadOfferDetail.fulfilled, (state, action) => {
         state.loading = false;
@@ -181,6 +192,16 @@ const browseSlice = createSlice({
         state.detail = null;
         state.error = action.payload?.message ?? action.error.message ?? 'Request failed';
         state.detailNotFound = action.payload?.status === 404;
+        state.socialProof = null;
+      })
+      .addCase(loadSocialProof.pending, state => {
+        state.socialProof = null;
+      })
+      .addCase(loadSocialProof.fulfilled, (state, action) => {
+        state.socialProof = action.payload;
+      })
+      .addCase(loadSocialProof.rejected, state => {
+        state.socialProof = null;
       });
   },
 });
