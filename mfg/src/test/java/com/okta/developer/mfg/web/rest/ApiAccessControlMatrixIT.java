@@ -57,7 +57,9 @@ class ApiAccessControlMatrixIT {
         "MeCardResource",
         "MePreferenceResource",
         "MeEnvelopeResource",
-        "MeCommitmentResource"
+        "MeCommitmentResource",
+        "MeCommitmentItemResource",
+        "MeLedgerResource"
     );
 
     /** Custom POST endpoints explicitly permitted without authentication. */
@@ -186,6 +188,27 @@ class ApiAccessControlMatrixIT {
                 );
         }
 
+        webTestClient
+            .get()
+            .uri("/api/me/ledger")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous GET /api/me/ledger without identity must be 401 from the controller")
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+            );
+        webTestClient
+            .post()
+            .uri("/api/me/commitment-items/1/confirm")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous POST /api/me/commitment-items/1/confirm without identity must be 401 from the controller")
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+            );
+
         for (String path : ADMIN_ONLY_GET_PATHS) {
             webTestClient
                 .get()
@@ -244,6 +267,27 @@ class ApiAccessControlMatrixIT {
                         .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
                 );
         }
+
+        userClient
+            .get()
+            .uri("/api/me/ledger")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("ROLE_USER GET /api/me/ledger must be permitted (any non-401/403 outcome is fine)")
+                    .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+            );
+        userClient
+            .post()
+            .uri("/api/me/commitment-items/1/confirm")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("ROLE_USER POST /api/me/commitment-items/1/confirm must reach the controller (any non-401/403 outcome is fine)")
+                    .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+            );
 
         List<Probe> customProbes = customProbes(concretePublicPaths);
         assertThat(customProbes).as("non-public custom controller endpoints discovered by scanning").isNotEmpty();
