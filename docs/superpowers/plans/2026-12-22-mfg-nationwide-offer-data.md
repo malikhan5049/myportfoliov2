@@ -426,24 +426,24 @@ git commit -m "feat(mfg): make location picker searchable across all registry ci
 - Consumes: contract strict rules, `SourceUrlPolicy`, `CityRegistry`, `SeedPlacement`; live source pages.
 - Produces: re-verified CORE rows dated at verification time; promoted CORE rows only when they pass strict rules and placement; byte-identical shipped copy.
 
-- [ ] **Step 1: Re-verify and re-date existing CORE rows**
+- [x] **Step 1: Re-verify and re-date existing CORE rows**
 
 For each of the 15 CORE rows in the curated `offers.csv`, fetch its live `source_url`, confirm the offer/discount/price/flyer and eligibility text still match the page (do not invent Arabic where the page is English-only), and set `last_verified_at` to the verification date (ISO `YYYY-MM-DD`). If a row no longer matches its page or is expired/withdrawn, do not silently keep it as CORE: either demote it to `BACKGROUND` (keeping historical calibration) or remove the row from the curated file if its source is gone, and update affected tests.
 
-- [ ] **Step 2: Review BACKGROUND rows for promotion**
+- [x] **Step 2: Review BACKGROUND rows for promotion**
 
 Re-fetch each of the 48 BACKGROUND rows' `source_url` and check strict CORE eligibility: specific publishing offer page (`SourceUrlPolicy.isSpecificOfferPage`), stated discount/price/flyer, registry-valid non-empty city for coordinate rows, resolved card/programme references, no placeholder/invented Arabic. Promote only rows that pass to `dataset_tier=CORE` with current `last_verified_at`; leave the rest `BACKGROUND`. Prefer promotions that add physical `IN_STORE`/`BOTH` floor coverage (e.g. city-specific rows) and avoid promoting rows (national `ONLINE` or merchant-wide physical) that would change exact Riyadh/Khobar nearby lists unless those tests are updated in this task. If any promotion changes branches/merchants counts, update `BranchRegistryImportServiceIT` in the same task.
 
-- [ ] **Step 3: Copy curated offers to shipped resources and update derived test expectations**
+- [x] **Step 3: Copy curated offers to shipped resources and update derived test expectations**
 
 Copy `docs/superpowers/specs/2026-12-13-mfg-seed/offers.csv` byte-identically to `mfg/src/main/resources/seed/offers.csv`. Update `CsvOfferSourceAdapterTest.reads_the_shipped_file...` to derive counts from `CsvTable.read(SeedPaths.DIR.resolve("offers.csv"))`: total parsed rows equals CSV row count; valid + rejected equals total; rejected remains only the retained missing-city row with its `MISSING_CITY` reason; CORE valid count equals CSV rows with `dataset_tier=CORE`; BACKGROUND count equals the rest; keep warning assertion. Update `CoreSeedContractTest` `KNOWN_GAPS` counts and contract table for any city whose floor changed by promotions.
 
-- [ ] **Step 4: Run contract and adapter tests**
+- [x] **Step 4: Run contract and adapter tests**
 
 From `mfg/`: `.\gradlew.bat test --tests '*CoreSeedContractTest*' --tests '*CsvOfferSourceAdapterTest*' --tests '*SeedDriftGuardTest*'`
 Expected: PASS (every CORE row fresh within 7 days, specific URL, floor/gap gate holds).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-12-13-mfg-seed/offers.csv mfg/src/main/resources/seed/offers.csv mfg/src/test/java/com/okta/developer/mfg/service/importer/csv/CsvOfferSourceAdapterTest.java mfg/src/test/java/com/okta/developer/mfg/service/importer/CoreSeedContractTest.java docs/superpowers/specs/2026-12-13-mfg-seed-contract.md
