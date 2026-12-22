@@ -65,6 +65,13 @@ describe('offer view preference', () => {
     expect(() => writeLastCity(undefined, 'KHOBAR')).not.toThrow();
   });
 
+  it('round-trips a city key such as TAIF through localStorage', () => {
+    const storage = memoryStorage();
+    writeLastCity(storage, 'TAIF');
+    expect(storage.getItem('mfg.browse.city')).toBe('TAIF');
+    expect(readLastCity(storage)).toBe('TAIF');
+  });
+
   it('returns the global localStorage when available', () => {
     expect(getLocalStorage()).toBe(localStorage);
   });

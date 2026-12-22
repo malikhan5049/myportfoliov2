@@ -1,4 +1,6 @@
-export type CityKey = 'RIYADH' | 'KHOBAR';
+import type { CityKey } from '../cities';
+
+export type { CityKey };
 
 export type OfferCategory = 'DINING' | 'GROCERY' | 'ENTERTAINMENT' | 'SHOPPING';
 

@@ -143,17 +143,25 @@ describe('location helpers', () => {
   it('pins city centres, default city and radius bounds', () => {
     expect(CITY_CENTRES.RIYADH).toEqual({ lat: 24.7136, lon: 46.6753 });
     expect(CITY_CENTRES.KHOBAR).toEqual({ lat: 26.2172, lon: 50.1971 });
+    expect(CITY_CENTRES.MECCA).toEqual({ lat: 21.3891, lon: 39.8579 });
+    expect(Object.keys(CITY_CENTRES)).toHaveLength(23);
     expect(DEFAULT_CITY).toBe('RIYADH');
     expect(DEFAULT_RADIUS_M).toBe(10000);
     expect(MAX_RADIUS_M).toBe(50000);
   });
 
-  it('defaults to Riyadh when no city is stored or the stored value is unknown', () => {
+  it('defaults to Riyadh when no city is stored or the stored value is unknown, and normalises stored city keys', () => {
     const storage = memoryStorage();
     expect(readLastCity(storage)).toBe('RIYADH');
 
     storage.setItem('mfg.browse.city', 'UNKNOWN');
     expect(readLastCity(storage)).toBe('RIYADH');
+
+    storage.setItem('mfg.browse.city', 'LEGACY_CITY');
+    expect(readLastCity(storage)).toBe('RIYADH');
+
+    storage.setItem('mfg.browse.city', 'mecca');
+    expect(readLastCity(storage)).toBe('MECCA');
 
     storage.setItem('mfg.browse.city', 'khobar');
     expect(readLastCity(storage)).toBe('KHOBAR');
@@ -174,6 +182,7 @@ describe('location helpers', () => {
     expect(locationLabelKey('KHOBAR', 'default')).toBe('mfgBrowse.nearCitySetLocation');
     expect(locationLabelKey('RIYADH', 'manual')).toBe('mfgBrowse.city.riyadh');
     expect(locationLabelKey('KHOBAR', 'manual')).toBe('mfgBrowse.city.khobar');
+    expect(locationLabelKey('MECCA', 'manual')).toBe('mfgBrowse.city.mecca');
     expect(locationLabelKey('KHOBAR', 'geolocation')).toBe('mfgBrowse.city.khobar');
   });
 });
@@ -416,6 +425,9 @@ describe('mfgBrowse i18n bundles', () => {
     'mfgBrowse.intent.clear',
     'mfgBrowse.location.setLocation',
     'mfgBrowse.location.useMyLocation',
+    'mfgBrowse.location.searchCitiesLabel',
+    'mfgBrowse.location.searchCitiesPlaceholder',
+    'mfgBrowse.location.noCitiesMatch',
     'mfgBrowse.city.riyadh',
     'mfgBrowse.city.khobar',
     'mfgBrowse.results.nearby',
