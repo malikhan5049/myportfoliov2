@@ -56,16 +56,14 @@ class CoreSeedContractTest {
         gaps.put("QATIF", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no Qatif store; nearest listed store is in Dammam at 8.5 km and cannot count for Qatif); brand store locators and OSM Overpass for Qatif; published Qatif offer pages for branch-specific CORE rows."));
         gaps.put("YANBU", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store); brand store locators and OSM Overpass for Yanbu; published Yanbu offer pages for branch-specific CORE rows."));
         gaps.put("ALULA", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store); brand store locators and OSM Overpass for AlUla; published AlUla offer pages for branch-specific CORE rows."));
-        gaps.put("TABUK", new GapException(9, "Tabuk branches from store locators/OSM Overpass; published Tabuk offer pages for branch-specific CORE rows."));
-        gaps.put("BURAYDAH", new GapException(9, "Buraydah branches from store locators/OSM Overpass; published Buraydah offer pages for branch-specific CORE rows."));
-        gaps.put("HAIL", new GapException(9, "Hail branches from store locators/OSM Overpass; published Hail offer pages for branch-specific CORE rows."));
-        gaps.put("ABHA", new GapException(9, "Abha branches from store locators/OSM Overpass; published Abha offer pages for branch-specific CORE rows."));
-        gaps.put("KHAMIS_MUSHAIT", new GapException(9, "Khamis Mushait branches from store locators/OSM Overpass; published Khamis Mushait offer pages for branch-specific CORE rows."));
-        gaps.put("JAZAN", new GapException(9, "Jazan branches from store locators/OSM Overpass; published Jazan offer pages for branch-specific CORE rows."));
-        gaps.put("NAJRAN", new GapException(9, "Najran branches from store locators/OSM Overpass; published Najran offer pages for branch-specific CORE rows."));
-        gaps.put("AL_BAHAH", new GapException(9, "Al Bahah branches from store locators/OSM Overpass; published Al Bahah offer pages for branch-specific CORE rows."));
-        gaps.put("SAKAKA", new GapException(9, "Sakaka branches from store locators/OSM Overpass; published Sakaka offer pages for branch-specific CORE rows."));
-        gaps.put("ARAR", new GapException(9, "Arar branches from store locators/OSM Overpass; published Arar offer pages for branch-specific CORE rows."));
+        gaps.put("HAIL", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store within 10 km; nearest listed store is Buraydah s192 at 254.8 km); brand store locators and OSM Overpass for Hail; published Hail offer pages for branch-specific CORE rows."));
+        gaps.put("ABHA", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store within 10 km; nearest listed store is Aramco E273 at 96.6 km); brand store locators and OSM Overpass for Abha; published Abha offer pages for branch-specific CORE rows."));
+        gaps.put("KHAMIS_MUSHAIT", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store within 10 km; nearest listed store is Aramco E273 at 113.1 km); brand store locators and OSM Overpass for Khamis Mushait; published Khamis Mushait offer pages for branch-specific CORE rows."));
+        gaps.put("JAZAN", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (Jezan optgroup lists only Aramco E273 at 57.7 km from Jazan centre, so no store within 10 km); brand store locators and OSM Overpass for Jazan; published Jazan offer pages for branch-specific CORE rows."));
+        gaps.put("NAJRAN", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store within 10 km; nearest listed store is Aramco E273 at 191.5 km); brand store locators and OSM Overpass for Najran; published Najran offer pages for branch-specific CORE rows."));
+        gaps.put("AL_BAHAH", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store within 10 km; nearest listed store is BAE E236 at 189.9 km); brand store locators and OSM Overpass for Al Bahah; published Al Bahah offer pages for branch-specific CORE rows."));
+        gaps.put("SAKAKA", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store within 10 km; nearest listed store is BAE E239 at 387.0 km); brand store locators and OSM Overpass for Sakaka; published Sakaka offer pages for branch-specific CORE rows."));
+        gaps.put("ARAR", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store within 10 km; nearest listed store is BAE E239 at 510.9 km); brand store locators and OSM Overpass for Arar; published Arar offer pages for branch-specific CORE rows."));
         return gaps;
     }
 
