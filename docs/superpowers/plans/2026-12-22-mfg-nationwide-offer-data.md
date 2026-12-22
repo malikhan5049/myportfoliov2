@@ -324,29 +324,29 @@ git commit -m "test(mfg): enforce nationwide per-city CORE floor with documented
 - Produces in `cities.ts`: `export const CITIES` (ordered `as const` entries with `key`, `nameEn`, `nameAr`, `latitude`, `longitude`, `region`), `export type CityKey = (typeof CITIES)[number]['key']`, `export interface CityEntry` adding `labelKey: string`, `export const CITY_REGISTRY: readonly CityEntry[]` (or frozen readonly list), `export const cityLabelKey = (city: CityKey): string => \`mfgBrowse.city.\${city.toLowerCase()}\``, `export const isCityKey = (value: string): value is CityKey`.
 - `api/types.ts` imports/re-exports `CityKey` from `../cities`; `location.ts` derives `CITY_CENTRES` from `CITY_REGISTRY`, re-exports `CityKey` and `isCityKey`, and `locationLabelKey` returns `'mfgBrowse.nearCitySetLocation'` for default or `cityLabelKey(city)` otherwise.
 
-- [ ] **Step 1: Write the failing drift and location tests**
+- [x] **Step 1: Write the failing drift and location tests**
 
 `cities.spec.ts`: read shipped `cities.csv` via `node:fs` (same candidate-path pattern as existing i18n tests: `src/main/resources/seed/cities.csv`, `mfg/src/main/resources/seed/cities.csv`), parse header and rows; assert 23 rows and exact ordered deep equality on `key`, `nameEn`, `nameAr`, numeric latitude/longitude and `region` against `CITY_REGISTRY`. Read `i18n/en/mfgBrowse.json` and `i18n/ar-ly/mfgBrowse.json`; assert for every city entry that `mfgBrowse.city.<key lowercased>` exists, is non-blank, `en` equals `nameEn`, `ar-ly` equals `nameAr`, and no extra `mfgBrowse.city.*` leaf lacks a registry key. Assert `cityLabelKey('AL_AHSA') === 'mfgBrowse.city.al_ahsa'`, `isCityKey` true for all 23 and false for `UNKNOWN`/`riyadh`/empty.
 
 Update `browse-core.spec.ts` location tests: `CITY_CENTRES.MECCA` equals `{ lat: 21.3891, lon: 39.8579 }`; `CITY_CENTRES` has 23 keys; `readLastCity` normalises stored `mecca` to `MECCA` and unknown/legacy to `RIYADH`; `locationLabelKey('MECCA','manual') === 'mfgBrowse.city.mecca'`; add `searchCitiesLabel`, `searchCitiesPlaceholder`, `noCitiesMatch` to `PINNED_KEYS`. `location.spec.ts`: `writeLastCity(storage,'TAIF')` round-trips.
 
-- [ ] **Step 2: Run frontend tests to verify they fail**
+- [x] **Step 2: Run frontend tests to verify they fail**
 
 Run from repo root: `npm run webapp:test --workspace mfg`
 Expected: FAIL missing `cities.ts` and missing city/i18n keys.
 
-- [ ] **Step 3: Implement `cities.ts`, derived types/location and both i18n bundles**
+- [x] **Step 3: Implement `cities.ts`, derived types/location and both i18n bundles**
 
 Create `CITIES` with all 23 rows and exact spec values/names/Arabic labels in the same order as `cities.csv`; compute `labelKey` from `cityLabelKey(entry.key)` and expose `CITY_REGISTRY`. Remove the hardcoded `CityKey` union from `api/types.ts` and re-export from `cities.ts`. Replace `CITY_CENTRES` literal in `location.ts` with a reduce/fromEntries over `CITY_REGISTRY`; make `isCityKey` membership-based via a `Set` of `CITIES.map(c => c.key)`; `locationLabelKey` uses `cityLabelKey(city)`.
 
 Add to `en/mfgBrowse.json` under `city`: all 23 lowercased keys with `nameEn`; under `location`: `searchCitiesLabel: "Search cities"`, `searchCitiesPlaceholder: "Type a city name"`, `noCitiesMatch: "No cities match"`. Add to `ar-ly/mfgBrowse.json` under `city`: all 23 lowercased keys with exact `name_ar`; under `location`: `searchCitiesLabel: "ابحث عن مدينة"`, `searchCitiesPlaceholder: "اكتب اسم المدينة"`, `noCitiesMatch: "لا توجد مدن مطابقة"`.
 
-- [ ] **Step 4: Run frontend tests to verify they pass**
+- [x] **Step 4: Run frontend tests to verify they pass**
 
 Run: `npm run webapp:test --workspace mfg`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/webapp/app/modules/browse/cities.ts mfg/src/main/webapp/app/modules/browse/cities.spec.ts mfg/src/main/webapp/app/modules/browse/api/types.ts mfg/src/main/webapp/app/modules/browse/location.ts mfg/src/main/webapp/i18n/en/mfgBrowse.json mfg/src/main/webapp/i18n/ar-ly/mfgBrowse.json mfg/src/main/webapp/app/modules/browse/browse-core.spec.ts mfg/src/main/webapp/app/modules/browse/location.spec.ts
