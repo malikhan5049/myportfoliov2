@@ -117,7 +117,7 @@ git commit -m "feat(mfg): add identity key schema and repository"
   - `POST /api/identity/anonymous` returns `AnonymousKeyResponse` and `Set-Cookie`.
   - `SecurityConfiguration`: `POST /api/identity/anonymous` permitAll; `/api/me/**` permitAll at the security layer with identity enforced by `IdentityService` (401); all existing rules unchanged.
 
-- [ ] **Step 1: Write failing unit and integration tests**
+- [x] **Step 1: Write failing unit and integration tests**
 
 `IdentityKeysTest`: token is ≥43 URL-safe characters, 1000 generated tokens are unique, hash is 64 lowercase hex and deterministic, `anonUserKey("abc")` is `"anon:abc"`.
 `IdentityResourceIT` (`@IntegrationTest`, `@AutoConfigureWebTestClient`):
@@ -127,11 +127,11 @@ git commit -m "feat(mfg): add identity key schema and repository"
 - `IdentityService.resolveUserKey` with a mocked JWT whose `sub` is `sub-1` returns `sub-1` even when a valid anon cookie exists; with only an active cookie returns `anon:<token>`; with no identity fails 401; a tombstoned cookie fails 401.
   Update `ApiAccessControlMatrixIT`: add `IdentityResource` to `CUSTOM_RESOURCES`; assert anonymous POST `/api/identity/anonymous` is not 401/403, anonymous POST `/api/identity/merge` is 401, and an anonymous `GET /api/me/ledger` is 401 (controller returns it in Task 6).
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run the targeted `IdentityKeysTest` (`./gradlew.bat test --tests '*IdentityKeysTest*'`) and `IdentityResourceIT` (`./gradlew.bat integrationTest --tests '*IdentityResourceIT*'`) from `mfg/`. Expected: FAIL (missing classes/routes/allowlist).
 
-- [ ] **Step 3: Implement identity pieces**
+- [x] **Step 3: Implement identity pieces**
 
 Add `getCurrentUserSubject()` to `SecurityUtils` without changing `getCurrentUserLogin()`. Register properties with defaults in `application.yml`:
 
@@ -148,11 +148,11 @@ mfg:
 
 Implement token generation with `SecureRandom` + `Base64.getUrlEncoder().withoutPadding()`, cookie writing with `ResponseCookie`, and `IdentityService` active-key validation. When `POST /api/identity/anonymous` receives a valid active cookie, return it unchanged; otherwise issue and persist a new key. Add the security matchers and the `SocialProofResource` pattern in Task 7.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run targeted tests and `ApiAccessControlMatrixIT`. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/security mfg/src/main/java/com/okta/developer/mfg/config mfg/src/main/java/com/okta/developer/mfg/service/identity mfg/src/main/java/com/okta/developer/mfg/web/rest/IdentityResource.java mfg/src/main/resources/config/application.yml mfg/src/test/java/com/okta/developer/mfg/service/identity mfg/src/test/java/com/okta/developer/mfg/web/rest/IdentityResourceIT.java mfg/src/test/java/com/okta/developer/mfg/web/rest/ApiAccessControlMatrixIT.java
