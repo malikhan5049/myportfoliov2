@@ -1,7 +1,7 @@
 # Teaching evaluation rubric (seed set)
 
 Date: 2026-12-22
-Status: Deterministic validation passed; model-scored local eval results and threshold approval are owner-recorded in the Issue/PR trace chain
+Status: Deterministic validation passed; threshold approval and acceptance of deterministic seed/contract validation are owner-recorded in the Issue/PR trace chain, with model-scored local runs pending before relying on the rubric in real sessions
 Skill under evaluation: [`.opencode/skills/harness-teaching/SKILL.md`](../../../.opencode/skills/harness-teaching/SKILL.md)
 Related: [Harness Teaching Mode — Design](../../superpowers/specs/2026-12-22-harness-teaching-mode.md), [ADR-0003](../../adr/0003-harness-teaching-mode.md), [Harness Teaching Mode Plan](../../superpowers/plans/2026-12-22-harness-teaching-mode.md), [`scripts/evals/teaching/cases.json`](../../../scripts/evals/teaching/cases.json)
 
@@ -17,7 +17,7 @@ Recorded on 2026-12-22 for the committed teaching mode contract:
 - `node scripts/security-scan.mjs main HEAD` — `SECRET_SCAN_OK`.
 - Targeted `npx prettier --check` on changed files and `git diff --check` — clean.
 
-No model-scored local eval passes are claimed here. Model-scored local eval results and pass-threshold approval are recorded by the owner in the Issue #47/PR trace chain.
+No model-scored local eval passes are claimed here. Threshold approval and acceptance of deterministic seed/contract validation are recorded by the owner in the Issue #47/PR trace chain; full model-scored local runs remain pending before relying on this rubric in real sessions.
 
 ## Running a case
 
