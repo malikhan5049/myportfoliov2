@@ -53,11 +53,7 @@ class CoreSeedContractTest {
         Map<String, GapException> gaps = new LinkedHashMap<>();
         gaps.put("MECCA", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store within 10 km); brand store locators and OSM Overpass within 10 km of Mecca centre; published Mecca offer pages for branch-specific CORE rows."));
         gaps.put("TAIF", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (nearest BAE E236 is 22.7 km away); brand store locators and OSM Overpass for Taif; published Taif offer pages for branch-specific CORE rows."));
-        gaps.put("DAMMAM", new GapException(9, "Store locators and OSM Overpass for Dammam; published Dammam offer pages for branch-specific CORE rows."));
-        gaps.put("DHAHRAN", new GapException(9, "Dhahran-only branches from store locators/OSM Overpass (no Khobar rows); published Dhahran offer pages for branch-specific CORE rows."));
-        gaps.put("AL_AHSA", new GapException(9, "Al Ahsa branches from store locators/OSM Overpass; published Al Ahsa offer pages for branch-specific CORE rows."));
-        gaps.put("JUBAIL", new GapException(9, "Jubail branches from store locators/OSM Overpass; published Jubail offer pages for branch-specific CORE rows."));
-        gaps.put("QATIF", new GapException(9, "Qatif branches from store locators/OSM Overpass; published Qatif offer pages for branch-specific CORE rows."));
+        gaps.put("QATIF", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no Qatif store; nearest listed store is in Dammam at 8.5 km and cannot count for Qatif); brand store locators and OSM Overpass for Qatif; published Qatif offer pages for branch-specific CORE rows."));
         gaps.put("YANBU", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store); brand store locators and OSM Overpass for Yanbu; published Yanbu offer pages for branch-specific CORE rows."));
         gaps.put("ALULA", new GapException(9, "Tamimi Markets official locator checked 2026-12-23 (no store); brand store locators and OSM Overpass for AlUla; published AlUla offer pages for branch-specific CORE rows."));
         gaps.put("TABUK", new GapException(9, "Tabuk branches from store locators/OSM Overpass; published Tabuk offer pages for branch-specific CORE rows."));

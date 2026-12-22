@@ -156,17 +156,17 @@ class BranchRegistryImportServiceIT {
     @Test
     void imports_the_registry_once_and_updates_it_on_a_second_run() {
         RegistryReport first = service.importRegistry(SeedPaths.DIR).block();
-        // Curated 2026-12-23 registry: 12 merchants, 33 branches (Tamimi Markets Riyadh S131, Khobar, Jeddah S502, Medina S501).
+        // Curated 2026-12-23 registry: 12 merchants, 37 branches (Tamimi Markets Riyadh S131, Khobar, Jeddah S502, Medina S501, Dammam S117, Dhahran S126, Al Ahsa S121, Jubail S119).
         assertThat(first.merchants()).isEqualTo(12);
-        assertThat(first.branches()).isEqualTo(33);
+        assertThat(first.branches()).isEqualTo(37);
         assertThat(first.cardProducts()).isEqualTo(12);
         assertThat(first.programmes()).isEqualTo(2);
         assertThat(first.rejected()).isZero();
 
         RegistryReport second = service.importRegistry(SeedPaths.DIR).block();
-        assertThat(second.branches()).isEqualTo(33);
+        assertThat(second.branches()).isEqualTo(37);
         // Scoped to the CSVs' own identifiers, so a branch another IT plants for the same merchant cannot move these.
-        assertThat(seedBranches()).isEqualTo(33);
+        assertThat(seedBranches()).isEqualTo(37);
         assertThat(seedMerchantsWithABranch()).isEqualTo(12);
         assertThat(seedCardProducts()).isEqualTo(12);
         assertThat(seedProgrammes()).isEqualTo(2);
