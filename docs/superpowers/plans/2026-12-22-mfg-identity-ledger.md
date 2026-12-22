@@ -523,19 +523,19 @@ git commit -m "feat(mfg): show social proof and demo badge on offer detail"
 - Consumes: existing `cy.credentials()` / `cy.login(username, password)` from `support/oauth2.ts` and seed offers from the running stack; existing `data-cy` hooks `offer-plan-button`, `ledger-total`, `confirm-used-*`, `confirm-amount-*`.
 - Produces: one e2e path `open → intent → result → plan → confirm → ledger increments` asserting a known savings number derived from a fixed seed offer price after confirming it once.
 
-- [ ] **Step 1: Write the failing Cypress spec**
+- [x] **Step 1: Write the failing Cypress spec**
 
 Create `plan.cy.ts` following `browse.cy.ts` base URL handling and entity `beforeEach` login pattern: login with credentials, visit `/mfg/browse` (or `/browse` standalone), open a known CORE offer detail, click `offer-plan-button`, land on `/mfg/plan`, enter/keep a positive confirm amount, click `confirm-used-<id>`, and assert `ledger-total` equals the entered amount (and a reload keeps the same total and does not duplicate the event). Assert `ledger-events` contains one row for that item. Also assert the anonymous flow shows sign-in prompt on `/mfg/plan` before login (or directly after plan, before confirm if not authenticated) and that after login the anonymous commitment is present.
 
-- [ ] **Step 2: Run the spec to verify it fails**
+- [x] **Step 2: Run the spec to verify it fails**
 
 Run: `npm run e2e:headless --workspace mfg -- --spec "src/test/javascript/cypress/e2e/plan.cy.ts"` (stack ready via `docker-compose`/dev server as the e2e workflow uses). Expected: FAIL before implementation.
 
-- [ ] **Step 3: Implement any missing data-cy/label support found by the e2e**
+- [x] **Step 3: Implement any missing data-cy/label support found by the e2e**
 
 Keep assertions on `data-cy` attributes and translated copy; do not assert on live map tiles or raw CSS. If the stack is unavailable, report the blocker explicitly rather than skipping.
 
-- [ ] **Step 4: Run the whole verification**
+- [x] **Step 4: Run the whole verification**
 
 Run from repo root:
 
@@ -546,7 +546,7 @@ Run from repo root:
 - `git diff --check` → clean
 - `npm run build --workspace mfg` → succeeds (`remoteEntry.js`/`mf-manifest.json` generated)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/test/javascript/cypress/e2e/plan.cy.ts
