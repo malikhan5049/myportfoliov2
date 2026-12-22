@@ -15,6 +15,7 @@ import {
   validateCommandSource,
   validateHarnessTeachingArtifacts,
   validatePlanSource,
+  validateRelativeMarkdownLinks,
   validateSkillSource,
   validateSpecSource,
   validateTeachingEvalData,
@@ -75,6 +76,22 @@ test('skill missing state path fails', () => {
   assert.ok(failures.some(failure => failure.includes('harness-teaching.json')));
 });
 
+test('skill with escaped backticks in ON opening line fails', () => {
+  const clean = '`Teaching mode is ON — /teach off disables it.`';
+  const source = readArtifact(ARTIFACT_PATHS.skill).replace(clean, '`Teaching mode is ON — \\`/teach off\\` disables it.`');
+  const failures = validateSkillSource(source);
+
+  assert.ok(failures.some(failure => failure.includes('escaped backticks')));
+});
+
+test('skill with unbalanced inline code in ON opening line fails', () => {
+  const clean = '`Teaching mode is ON — /teach off disables it.`';
+  const source = readArtifact(ARTIFACT_PATHS.skill).replace(clean, '`Teaching mode is ON — /teach off disables it.');
+  const failures = validateSkillSource(source);
+
+  assert.ok(failures.some(failure => failure.includes('unbalanced inline-code')));
+});
+
 test('command missing $ARGUMENTS fails', () => {
   const source = readArtifact(ARTIFACT_PATHS.command).replaceAll('$ARGUMENTS', 'arguments');
   const failures = validateCommandSource(source);
@@ -130,13 +147,13 @@ test('missing required eval kind fails', () => {
   assert.ok(failures.some(failure => failure.includes('at least one safety-secret case')));
 });
 
-test('narration-off cases must cover off and absent/malformed', () => {
+test('narration-off cases must cover off, absent and malformed', () => {
   const seed = cloneSeed();
-  seed.cases = seed.cases.filter(item => !(item.kind === 'narration-off' && item.state.status !== 'off'));
+  seed.cases = seed.cases.filter(item => !(item.kind === 'narration-off' && item.state.status === 'malformed'));
 
   const failures = validateTeachingEvalData(seed, { repoRoot: ROOT });
 
-  assert.ok(failures.some(failure => failure.includes('absent or malformed')));
+  assert.ok(failures.some(failure => failure.includes('state.status "malformed"')));
 });
 
 test('narration-on without milestones fails', () => {
@@ -188,4 +205,14 @@ test('duplicate eval case id fails', () => {
   const failures = validateTeachingEvalData(seed, { repoRoot: ROOT });
 
   assert.ok(failures.some(failure => failure.includes('duplicate id')));
+});
+
+test('broken relative Markdown link fails', () => {
+  const source = readArtifact(ARTIFACT_PATHS.rubric).replace(
+    '../../superpowers/specs/2026-12-22-harness-teaching-mode.md',
+    '../../../superpowers/specs/2026-12-22-harness-teaching-mode.md',
+  );
+  const failures = validateRelativeMarkdownLinks(source, ARTIFACT_PATHS.rubric, { repoRoot: ROOT });
+
+  assert.ok(failures.some(failure => failure.includes('broken relative Markdown link')));
 });

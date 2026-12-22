@@ -65,6 +65,61 @@ function validateFrontmatter(source, label, failures, { name } = {}) {
   return frontmatter;
 }
 
+function validateOnOpeningLineContract(source, label, failures) {
+  const onMatch = source.match(/- \*\*ON:\*\*[^\n]*(?:\r?\n {2}[^\n]*)*/);
+  if (!onMatch) {
+    failures.push(`${label}: missing ON opening-line contract bullet`);
+    return;
+  }
+  const block = onMatch[0];
+  if (/\\`/.test(block)) {
+    failures.push(`${label}: ON opening-line contract must not contain escaped backticks`);
+  }
+  const firstLine = block.split(/\r?\n/)[0];
+  if (!firstLine.includes('`Teaching mode is ON — /teach off disables it.`')) {
+    failures.push(`${label}: ON opening-line contract must show a clean single-line inline-code example`);
+  }
+  const tickCount = (block.match(/`/g) ?? []).length;
+  if (tickCount % 2 !== 0) {
+    failures.push(`${label}: ON opening-line contract has unbalanced inline-code backticks`);
+  }
+}
+
+export function validateRelativeMarkdownLinks(source, sourcePath, { repoRoot = ROOT } = {}) {
+  const failures = [];
+  if (!isNonEmptyString(source)) {
+    failures.push(`${sourcePath}: Markdown document must be a non-empty string`);
+    return failures;
+  }
+  const root = resolve(repoRoot);
+  const baseDir = dirname(resolve(root, sourcePath));
+  const linkPattern = /!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+  for (const match of source.matchAll(linkPattern)) {
+    const rawTarget = match[1].trim();
+    if (!rawTarget || rawTarget.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(rawTarget) || rawTarget.startsWith('/')) {
+      continue;
+    }
+    const target = rawTarget.replace(/^<|>$/g, '').split('#')[0];
+    if (!target) {
+      continue;
+    }
+    const full = resolve(baseDir, target);
+    const inside = full === root || full.startsWith(`${root}\\`) || full.startsWith(`${root}/`);
+    let exists = false;
+    if (inside) {
+      try {
+        exists = existsSync(full) && statSync(full).isFile();
+      } catch {
+        exists = false;
+      }
+    }
+    if (!exists) {
+      failures.push(`${sourcePath}: broken relative Markdown link ${JSON.stringify(rawTarget)}`);
+    }
+  }
+  return failures;
+}
+
 function existsAsRepoFile(repoRoot, relativePath) {
   if (!isNonEmptyString(relativePath)) {
     return false;
@@ -139,6 +194,7 @@ export function validateSkillSource(source, label = ARTIFACT_PATHS.skill) {
     ],
     failures,
   );
+  validateOnOpeningLineContract(source, label, failures);
   return failures;
 }
 
@@ -545,8 +601,10 @@ export function validateTeachingEvalData(data, { repoRoot = ROOT } = {}) {
       failures.push(`seed set must include at least one ${kind} case`);
     }
   }
-  if (!narrationOffStatuses.has('off') || !(narrationOffStatuses.has('absent') || narrationOffStatuses.has('malformed'))) {
-    failures.push('narration-off cases must cover explicit off and at least one of absent or malformed state');
+  for (const requiredStatus of ['off', 'absent', 'malformed']) {
+    if (!narrationOffStatuses.has(requiredStatus)) {
+      failures.push(`narration-off cases must cover state.status "${requiredStatus}"`);
+    }
   }
 
   return failures;
@@ -618,9 +676,30 @@ export function validateHarnessTeachingArtifacts({ repoRoot = ROOT } = {}) {
     requireNeedles(
       rubric,
       ARTIFACT_PATHS.rubric,
-      ['# Teaching evaluation rubric', '## Scoring', '## Hard fails', '## Pass threshold', 'SYNTHETIC_'],
+      [
+        '# Teaching evaluation rubric',
+        '## Deterministic validation evidence',
+        '## Scoring',
+        '## Hard fails',
+        '## Pass threshold',
+        'Issue #47/PR trace chain',
+        'SECRET_SCAN_OK',
+        'SYNTHETIC_',
+      ],
       failures,
     );
+  }
+  const markdownDocs = [
+    [ARTIFACT_PATHS.adr, adr],
+    [ARTIFACT_PATHS.adrIndex, adrIndex],
+    [ARTIFACT_PATHS.spec, spec],
+    [ARTIFACT_PATHS.plan, plan],
+    [ARTIFACT_PATHS.rubric, rubric],
+  ];
+  for (const [docPath, docSource] of markdownDocs) {
+    if (docSource !== null) {
+      failures.push(...validateRelativeMarkdownLinks(docSource, docPath, { repoRoot: root }));
+    }
   }
   if (!existsAsRepoFile(root, ARTIFACT_PATHS.evalCases)) {
     failures.push(`${ARTIFACT_PATHS.evalCases}: missing required artifact`);

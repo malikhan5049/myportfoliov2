@@ -3,7 +3,7 @@
 Date: 2026-12-22
 Status: Approved for implementation (owner design sign-off recorded on Issue #47, 2026-12-22)
 Scope: Opt-in, user-global harness teaching notes for agent sessions in myportfoliov2.
-Related: [Issue #47](https://github.com/malikhan5049/myportfoliov2/issues/47), [ADR-0003](../adr/0003-harness-teaching-mode.md), [Harness Teaching Mode Plan](../plans/2026-12-22-harness-teaching-mode.md), [Agentic SDLC Architecture](2026-12-20-agentic-sdlc-architecture.md), [Approval Matrix](../../agentic-sdlc/approval-matrix.md)
+Related: [Issue #47](https://github.com/malikhan5049/myportfoliov2/issues/47), [ADR-0003](../../adr/0003-harness-teaching-mode.md), [Harness Teaching Mode Plan](../plans/2026-12-22-harness-teaching-mode.md), [Agentic SDLC Architecture](2026-12-20-agentic-sdlc-architecture.md), [Approval Matrix](../../agentic-sdlc/approval-matrix.md)
 
 ## Intent
 
@@ -39,7 +39,7 @@ The myportfoliov2 harness has explicit worktree, routing, SDLC phase, verificati
 - `D2`: **Toggle semantics.** `/teach on` writes `{ "enabled": true }`; `/teach off` writes `{ "enabled": false }`; `/teach status` or no arguments reads/reports without writing; unknown arguments print usage and leave the file unchanged. Missing/malformed/non-boolean/false is OFF; create parent directories when needed; store no other data.
 - `D3`: **Single teaching contract skill.** On state check, ON opens with `Teaching mode is ON` and `/teach off` disables it, then at most one 1–3 sentence `> **Harness note:**` per milestone; OFF/absent/malformed emits no extra output. Safety and additive-only rules are in the skill.
 - `D4`: **Minimal root `AGENTS.md` pointer.** One bullet under `## Conventions` cites the global state path, the skill path and `/teach`; missing or invalid state is off.
-- `D5`: **Deterministic verifier plus eval seeds.** `scripts/verify-harness-teaching.mjs` and `.test.mjs` validate artifacts, contract keywords, ADR/spec/plan existence and eval seed schema, printing `HARNESS_TEACHING_OK`. `scripts/evals/teaching/cases.json` + `docs/agentic-sdlc/evals/teaching-rubric.md` cover narration, toggle, injection, synthetic-secret redaction and parity. Wire `verify:harness-teaching` into `package.json` and `verify:evals`.
+- `D5`: **Deterministic verifier plus eval seeds.** `scripts/verify-harness-teaching.mjs` and `.test.mjs` validate artifacts, contract keywords, ADR/spec/plan existence and eval seed schema, printing `HARNESS_TEACHING_OK`. `scripts/evals/teaching/cases.json` + `docs/agentic-sdlc/evals/teaching-rubric.md` cover narration, toggle, injection, synthetic-secret redaction and parity. Wire `verify:harness-teaching` into `package.json` and `verify:evals`; it also checks clean ON opening-line Markdown, relative local Markdown links in the changed docs, and all three narration-off states (off/absent/malformed).
 
 ### Alternatives considered
 

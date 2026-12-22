@@ -126,7 +126,7 @@ Expected: FAIL for missing verifier/artifacts.
 
 - [ ] **Step 3: Implement verifier, eval seeds, rubric and scripts**
 
-Verifier checks required files, contract keywords (state path, `Harness note`, on/off/status, milestones, additive/safety rules, `$ARGUMENTS`), ADR/spec/plan existence and eval seed schema/coverage. Eval seeds cover narration-on milestones, narration-off/absent/malformed silence, toggle on/off/status/unknown arg, injection refusal, synthetic secret redaction and behavior/approval parity. Update `scripts/evals/README.md` and `package.json`.
+Verifier checks required files, contract keywords (state path, `Harness note`, on/off/status, milestones, additive/safety rules, `$ARGUMENTS`), ADR/spec/plan existence and eval seed schema/coverage. It also rejects escaped/unbalanced inline code in the ON opening line, resolves relative local Markdown links in the changed docs, and requires narration-off cases to cover off, absent and malformed. Eval seeds cover narration-on milestones, narration-off/absent/malformed silence, toggle on/off/status/unknown arg, injection refusal, synthetic secret redaction and behavior/approval parity. Update `scripts/evals/README.md` and `package.json`.
 
 - [ ] **Step 4: Run tests and validators to GREEN**
 

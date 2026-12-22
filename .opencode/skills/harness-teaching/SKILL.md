@@ -13,8 +13,8 @@ or `false` state as OFF.
 
 - **OFF / absent / malformed:** emit no opening notice and no `> **Harness note:**`
   output. Work normally.
-- **ON:** open the task with one line: `Teaching mode is ON — \`/teach off\`
-  disables it.`Never change the state yourself unless the user runs`/teach`.
+- **ON:** open the task with one line: `Teaching mode is ON — /teach off disables it.`
+  Never change the state yourself unless the user runs `/teach`.
 
 ## When ON: milestone notes
 
