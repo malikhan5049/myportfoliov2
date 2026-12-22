@@ -235,23 +235,23 @@ git commit -m "feat(mfg): merge anonymous identity into signed-in subject"
   - `GET /api/me/envelopes` and `POST /api/me/envelopes` require a signed-in subject (`requireAuthenticatedSubject`; anon → 401). POST body `UpsertEnvelopeRequest(OfferCategory category, Instant periodStart, Instant periodEnd, BigDecimal amount)`; validate non-null category, `periodEnd > periodStart`, `amount > 0` else 400; insert row with `user_key = sub`; return 201 `BudgetEnvelopeView(Long id, OfferCategory category, Instant periodStart, Instant periodEnd, BigDecimal amount)`. GET returns rows for sub ordered `period_start DESC`.
   - No `POST /api/me/envelopes` query-string amount handling: parameters are ignored/rejected; only body is accepted.
 
-- [ ] **Step 1: Write the failing integration test**
+- [x] **Step 1: Write the failing integration test**
 
 `MeProfileResourceIT`: anon cookie + POST card creates row with `user_key = anon:<token>` and lists it; anonymous POST without cookie → 401; signed-in JWT `sub-card` overrides anon cookie; unknown cardProductId → 400; preference POST with category/weights persists under identity; envelope POST with signed-in JWT persists and GET lists; envelope POST with valid anon cookie but no JWT → 401 and no row; envelope with `amount <= 0` or reversed period → 400; all error responses are problem details. Add contract assertions in `ApiAccessControlMatrixIT` for these paths (anonymous no-cookie 401; generated `/api/savings-events` still 403 for USER).
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run targeted `MeProfileResourceIT`. Expected: FAIL.
 
-- [ ] **Step 3: Implement repository, service and resources**
+- [x] **Step 3: Implement repository, service and resources**
 
 Use parameterized `DatabaseClient` SQL with `RETURNING id`; timestamps bound as naive UTC `java.time.LocalDateTime`/`Instant` consistent with existing repository code. Resolve identity from the `ServerWebExchange` in each handler; `ResponseStatusException(HttpStatus.UNAUTHORIZED, ...)` is produced by `IdentityService`. Validate card product existence with `SELECT 1 FROM card_product WHERE id = :id`.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run `MeProfileResourceIT` and `ApiAccessControlMatrixIT`. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/repository/MeProfileRepository.java mfg/src/main/java/com/okta/developer/mfg/service/me mfg/src/main/java/com/okta/developer/mfg/web/rest/MeCardResource.java mfg/src/main/java/com/okta/developer/mfg/web/rest/MePreferenceResource.java mfg/src/main/java/com/okta/developer/mfg/web/rest/MeEnvelopeResource.java mfg/src/test/java/com/okta/developer/mfg/web/rest/MeProfileResourceIT.java mfg/src/test/java/com/okta/developer/mfg/web/rest/ApiAccessControlMatrixIT.java
