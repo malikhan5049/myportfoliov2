@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261222090000-1" author="mfg">
+        <createTable tableName="anonymous_key">
+            <column name="id" type="bigint" autoIncrement="true" startWith="1500">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="key_hash" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="merged_to_user_key" type="varchar(255)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="created_at" type="${datetimeType}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tombstoned_at" type="${datetimeType}">
+                <constraints nullable="true"/>
+            </column>
+            <column name="last_seen_at" type="${datetimeType}">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint
+            tableName="anonymous_key"
+            columnNames="key_hash"
+            constraintName="ux_anonymous_key__key_hash"/>
+        <addColumn tableName="usage_event">
+            <column name="user_key" type="varchar(255)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <createIndex tableName="commitment" indexName="ix_commitment__user_key">
+            <column name="user_key"/>
+        </createIndex>
+        <createIndex tableName="budget_envelope" indexName="ix_budget_envelope__user_key">
+            <column name="user_key"/>
+        </createIndex>
+        <createIndex tableName="user_card" indexName="ix_user_card__user_key">
+            <column name="user_key"/>
+        </createIndex>
+        <createIndex tableName="preference_signal" indexName="ix_preference_signal__user_key">
+            <column name="user_key"/>
+        </createIndex>
+        <createIndex tableName="usage_event" indexName="ix_usage_event__user_key">
+            <column name="user_key"/>
+        </createIndex>
+        <createIndex tableName="commitment_item" indexName="ix_commitment_item__commitment_id">
+            <column name="commitment_id"/>
+        </createIndex>
+        <createIndex tableName="savings_event" indexName="ix_savings_event__user_key_occurred_at">
+            <column name="user_key"/>
+            <column name="occurred_at"/>
+        </createIndex>
+        <addUniqueConstraint
+            tableName="savings_event"
+            columnNames="commitment_item_id"
+            constraintName="ux_savings_event__commitment_item_id"/>
+        <rollback>
+            <dropUniqueConstraint tableName="savings_event" constraintName="ux_savings_event__commitment_item_id"/>
+            <dropIndex tableName="savings_event" indexName="ix_savings_event__user_key_occurred_at"/>
+            <dropIndex tableName="commitment_item" indexName="ix_commitment_item__commitment_id"/>
+            <dropIndex tableName="usage_event" indexName="ix_usage_event__user_key"/>
+            <dropIndex tableName="preference_signal" indexName="ix_preference_signal__user_key"/>
+            <dropIndex tableName="user_card" indexName="ix_user_card__user_key"/>
+            <dropIndex tableName="budget_envelope" indexName="ix_budget_envelope__user_key"/>
+            <dropIndex tableName="commitment" indexName="ix_commitment__user_key"/>
+            <dropColumn tableName="usage_event" columnName="user_key"/>
+            <dropUniqueConstraint tableName="anonymous_key" constraintName="ux_anonymous_key__key_hash"/>
+            <dropTable tableName="anonymous_key"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
