@@ -22,9 +22,10 @@ This directory is the durable store for architecture and process decisions in my
 
 ## Index
 
-| ADR  | Title                                                                                            | Status   | Date       | Decision owner                    |
-| ---- | ------------------------------------------------------------------------------------------------ | -------- | ---------- | --------------------------------- |
-| 0001 | [Agentic SDLC with gated autonomy and deterministic CI](0001-agentic-sdlc-and-gated-autonomy.md) | Proposed | 2026-12-20 | Repository owner (solo developer) |
+| ADR  | Title                                                                                                  | Status   | Date       | Decision owner                    |
+| ---- | ------------------------------------------------------------------------------------------------------ | -------- | ---------- | --------------------------------- |
+| 0001 | [Agentic SDLC with gated autonomy and deterministic CI](0001-agentic-sdlc-and-gated-autonomy.md)       | Proposed | 2026-12-20 | Repository owner (solo developer) |
+| 0002 | [Keep the seeded Blog cover as an in-place static SVG asset](0002-blog-app-card-cover-in-place-svg.md) | Proposed | 2026-12-21 | Repository owner (solo developer) |
 
 ## Template
 

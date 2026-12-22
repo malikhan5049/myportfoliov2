@@ -2,6 +2,47 @@
 
 ## Archived retro entries
 
+## 2026-12-21 · Plan 23 · chore-retro-close-materialized-standing
+
+<!-- scanned: #815f0b -->
+
+**Headline:** Closed out the materialization bookkeeping by moving the already-materialized `resume-exhausted-subagent-with-plan` lesson out of Standing lessons and restoring count ordering — verified by Prettier, changed-file format, validators and secret scan.
+
+**Went well:**
+
+- Removed the stale standing copy left behind when PR #39 materialized the lesson; the materialized entry and its three closed source links remain under Materialized lessons.
+- Re-sorted the five active slots by descending count, placing evaluate-historical-requirements-at-pre-change-snapshot above the count-1 candidate.
+
+**Continue:**
+
+- resume-exhausted-subagent-with-plan is materialized and lives only in Materialized lessons; the remaining standing list holds three deferred lessons, one ready lesson (evaluate-historical-requirements-at-pre-change-snapshot) and one candidate.
+
+**Stop:**
+
+- Leaving a ready copy in Standing lessons after the same lesson is recorded as materialized.
+
+## 2026-12-21 · Plan 22 · docs-agentic-sdlc-module-7
+
+<!-- scanned: #3a2dd8 -->
+
+**Headline:** Added the Module 7 operating manual, maturity rubric and capstone/audit walkthrough checklist, consolidating roles, gates, policies, runbooks and open gaps — verified by Prettier and link checks; capstone execution and owner-recorded maturity scoring remain open.
+
+**Went well:**
+
+- Consolidating roles, gates, policies, runbooks, eval/cost status and RACI in one linked operating manual instead of duplicating rules.
+- Scoring every phase and layer provisionally while separating existing evidence from next-level gaps.
+- Keeping the capstone checklist explicit so unexecuted deploy, rollback and Kubernetes validation are not claimed complete.
+
+**Continue:**
+
+- Use the maturity rubric to pick the lowest-scoring area and create owner-approved Issues for missing evidence.
+- Run one real capstone Issue through every gate before claiming operational L3.
+
+**Stop:**
+
+- Marking the project L4/self-improving when eval/cost telemetry, capstone and rollback drill are not yet measured.
+- Closing owner gates or claiming release/K8s deployment without recorded target evidence.
+
 ## 2026-12-21 · Plan 21 · docs-agentic-sdlc-module-6
 
 <!-- scanned: #ae82de -->
