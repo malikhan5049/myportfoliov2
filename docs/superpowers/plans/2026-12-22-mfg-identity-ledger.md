@@ -64,24 +64,24 @@
     - `Mono<Boolean> tombstoneIfActive(String keyHash, String subject, Instant now)`
     - `Mono<Void> touch(String keyHash, Instant now)`
 
-- [ ] **Step 1: Write the failing schema/repository test**
+- [x] **Step 1: Write the failing schema/repository test**
 
 In `IdentityRepositoryIT` (`@IntegrationTest`), purge in `@BeforeEach`/`@AfterEach`, then assert: inserting an `anonymous_key` row and reading it returns status `ACTIVE`; a second insert with the same `key_hash` fails; `tombstoneIfActive` returns true once and false the second time; `usage_event` accepts a row with `user_key = 'anon:test'`; `information_schema` shows the named indexes and unique constraint.
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `./gradlew.bat integrationTest --tests '*IdentityRepositoryIT*'` from `mfg/` (or `npm run backend:unit:test --workspace mfg` later).
 Expected: FAIL because the table/column/repository do not exist.
 
-- [ ] **Step 3: Add the Liquibase changelog, register it, and implement `IdentityRepository`**
+- [x] **Step 3: Add the Liquibase changelog, register it, and implement `IdentityRepository`**
 
 Create `20261222090000_identity_ledger_hardening.xml` with `createTable`/`addColumn`/`addUniqueConstraint`/`createIndex` changesets and add it before the `jhipster-needle-liquibase-add-incremental-changelog` needle in `master.xml`. Add `"anonymous_key"` as the first entry of `TestDataCleaner.PURGE_ORDER`. Implement `IdentityRepository` with parameterized `DatabaseClient` SQL; do not modify generated entities/DTOs for `usage_event`; add `user_key` only in schema and raw SQL.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run the same command. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/resources/config/liquibase mfg/src/test/java/com/okta/developer/mfg/TestDataCleaner.java mfg/src/main/java/com/okta/developer/mfg/repository/IdentityRepository.java mfg/src/test/java/com/okta/developer/mfg/repository/IdentityRepositoryIT.java
