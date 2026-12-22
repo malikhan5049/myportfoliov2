@@ -162,7 +162,7 @@ git commit -m "feat(mfg): add 23-city registry seed and loader"
 - Consumes: Task 1's `cities.csv` schema and approved 23-city values; spec D1–D7.
 - Produces: documented `cities.csv` contract, registry city rules, `UNKNOWN_CITY` rule, per-city floor and placement rules, verified-branch definition, `KNOWN_GAPS` exception mechanism, updated design scope prose.
 
-- [ ] **Step 1: Update the seed contract**
+- [x] **Step 1: Update the seed contract**
 
 Edit `2026-12-13-mfg-seed-contract.md` so that:
 
@@ -175,16 +175,16 @@ Edit `2026-12-13-mfg-seed-contract.md` so that:
 - Add the `KNOWN_GAPS` exception section: every city below total or physical floor must appear in a documented table with `city_key`, current verified CORE count and source plan; an unrecorded or stale gap fails the contract test; never fabricate or relax rows. Record the initial 21 non-Riyadh/Khobar cities with verified count `9` (online only) and a city-specific source plan until curation fills them.
 - Add a freshness note: the 7-day `mfg.lifecycle.freshness-ttl-days` gate stays; `last_verified_at` must be re-written on live re-verification before demos/releases; expiry produces honest empty states.
 
-- [ ] **Step 2: Update design-spec scope statements**
+- [x] **Step 2: Update design-spec scope statements**
 
 In `2026-12-12-mfg-design.md`: update the demo-policy paragraph (line ~250), D18 branch-registry priority (~404–410), rollout/demo scope (~529–531), open item 9 (~544), and the demo-core/Khobar note (~556) to describe the 23-city nationwide foundation while leaving the 250–400 production catalogue, live feeds and density expansion as later work. Add one sentence to the freshness/serving rules noting periodic CORE re-verification and honest expiry empty states.
 
-- [ ] **Step 3: Verify docs formatting and scope**
+- [x] **Step 3: Verify docs formatting and scope**
 
 Run from repo root: `npx prettier --check docs/superpowers/specs/2026-12-13-mfg-seed-contract.md docs/superpowers/specs/2026-12-12-mfg-design.md`
 Expected: PASS (run `npx prettier --write` on these two docs only if formatting fails). Confirm `grep` shows no remaining "12–15" CORE rule or four-city `city` enum in the contract.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-12-13-mfg-seed-contract.md docs/superpowers/specs/2026-12-12-mfg-design.md
