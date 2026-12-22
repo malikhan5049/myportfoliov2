@@ -53,11 +53,21 @@ class ApiAccessControlMatrixIT {
         "OfferDetailResource",
         "CardProductCatalogueResource",
         "SaleSeasonPublicResource",
-        "IdentityResource"
+        "IdentityResource",
+        "MeCardResource",
+        "MePreferenceResource",
+        "MeEnvelopeResource"
     );
 
     /** Custom POST endpoints explicitly permitted without authentication. */
     private static final Set<String> ALLOWED_ANONYMOUS_POST_PATHS = Set.of("/api/identity/anonymous");
+
+    /** Signed-in-or-anonymous `/api/me/**` endpoints whose controllers enforce identity themselves. */
+    private static final List<String> ME_PROFILE_PATHS = List.of(
+        "/api/me/cards",
+        "/api/me/preferences",
+        "/api/me/envelopes"
+    );
 
     private static final String ADMIN_IMPORT_URI = "/api/admin/offers/import";
 
@@ -151,6 +161,29 @@ class ApiAccessControlMatrixIT {
                     .isEqualTo(HttpStatus.UNAUTHORIZED.value())
             );
 
+        for (String path : ME_PROFILE_PATHS) {
+            webTestClient
+                .get()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("anonymous GET %s without identity must be 401 from the controller", path)
+                        .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+                );
+            webTestClient
+                .post()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("anonymous POST %s without identity must be 401 from the controller", path)
+                        .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+                );
+        }
+
         for (String path : ADMIN_ONLY_GET_PATHS) {
             webTestClient
                 .get()
@@ -165,7 +198,7 @@ class ApiAccessControlMatrixIT {
         }
 
         WebTestClient userClient = webTestClient.mutateWith(
-            mockJwt().authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
+            mockJwt().jwt(jwt -> jwt.subject("matrix-user")).authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
         );
         userClient
             .get()
@@ -187,6 +220,28 @@ class ApiAccessControlMatrixIT {
                     .as("ROLE_USER GET /api/savings-events must stay 403")
                     .isEqualTo(HttpStatus.FORBIDDEN.value())
             );
+        for (String path : ME_PROFILE_PATHS) {
+            userClient
+                .get()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("ROLE_USER GET %s must be permitted (any non-401/403 outcome is fine)", path)
+                        .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+                );
+            userClient
+                .post()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("ROLE_USER POST %s must reach the controller (any non-401/403 outcome is fine)", path)
+                        .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+                );
+        }
 
         List<Probe> customProbes = customProbes(concretePublicPaths);
         assertThat(customProbes).as("non-public custom controller endpoints discovered by scanning").isNotEmpty();
