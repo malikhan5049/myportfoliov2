@@ -206,6 +206,22 @@ describe('UserHome', () => {
     expect(document.querySelector('[data-cy="landing-offers-empty"]')).toBeNull();
   });
 
+  it('hides the cards/map toggle and shows a no-nearby message when nearby is empty but online offers exist', async () => {
+    localStorage.setItem('mfg.browse.view', 'map');
+    vi.spyOn(axios, 'get').mockResolvedValue({
+      data: makeResponse({ nearby: [], online: [makeOffer({ id: 32, titleEn: 'Online deal', channel: 'ONLINE' })] }),
+    } as never);
+
+    renderUserHome();
+
+    await waitFor(() => expect(screen.getByText('Online deal')).toBeTruthy());
+    expect(document.querySelector('[data-cy="offer-view-toggle"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-view-map"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-view-cards"]')).toBeNull();
+    expect(document.querySelector('[data-cy="landing-map"]')).toBeNull();
+    expect(byCy('landing-nearby-empty').textContent).toBe(translate('mfgBrowse.results.nearbyEmpty') as string);
+  });
+
   it('shows the empty state only when both nearby and online offers are empty', async () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [], online: [] }) } as never);
 

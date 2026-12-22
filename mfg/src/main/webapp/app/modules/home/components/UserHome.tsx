@@ -200,7 +200,7 @@ export const UserHome = () => {
         <div className="mfg-user-home__section-head">
           <h2 id="mfg-user-nearby-heading">{translate('home.user.nearbyOffers')}</h2>
           <div className="d-flex flex-wrap align-items-center gap-2">
-            <OfferViewToggle view={view} onChange={handleViewChange} />
+            {nearbyOffers.length > 0 ? <OfferViewToggle view={view} onChange={handleViewChange} /> : null}
             <Link to="browse" className="mfg-user-home__link" data-cy="landing-browse-all">
               {translate('home.user.browseAll')}
               <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
@@ -251,7 +251,11 @@ export const UserHome = () => {
                   ))}
                 </div>
               )
-            ) : null}
+            ) : (
+              <p className="mfg-user-home__state" data-cy="landing-nearby-empty">
+                {translate('mfgBrowse.results.nearbyEmpty')}
+              </p>
+            )}
             {onlineOffers.length > 0 ? (
               <div className="mfg-user-home__offers-online" data-cy="landing-offers-online">
                 <h3 className="mfg-user-home__offers-online-heading">{translate('mfgBrowse.results.online')}</h3>

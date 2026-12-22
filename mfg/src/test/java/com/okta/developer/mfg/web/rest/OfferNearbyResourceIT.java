@@ -129,6 +129,16 @@ class OfferNearbyResourceIT {
     }
 
     @Test
+    void returns_the_fresh_core_nearby_offers_for_khobar_centre() {
+        String json = getJson("/api/offers/nearby?lat=26.2172&lon=50.1971");
+        assertThat(strings(json, "$.nearby[*].offerKey")).containsExactly(
+            "seed-tamimi-markets-weekly-flyer",
+            "seed-tamimi-markets-sa-weekly-flyer",
+            "seed-tamimi-markets-weekly-offers"
+        );
+    }
+
+    @Test
     void rejects_a_missing_or_impossible_coordinate() {
         webTestClient.get().uri("/api/offers/nearby?lon=46.6753").exchange().expectStatus().isBadRequest();
         webTestClient.get().uri("/api/offers/nearby?lat=24.7136").exchange().expectStatus().isBadRequest();

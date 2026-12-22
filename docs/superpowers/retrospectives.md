@@ -13,14 +13,14 @@
 - **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 3 open, 0 materialized
 
-### restore-exact-destination-and-scope-after-external-redirect
+### trace-no-op-ui-settings-to-compiled-styles
 
-- **Statement:** Restore the exact page, query and service scope a user left before an external sign-in, and test the round trip.
+- **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
 - **Count:** 2 / threshold 2
 - **Status:** deferred
-- **Target:** `gateway/AGENTS.md`
-- **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#6ce873` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; matched at the 2026-12-13 mfg-foundation analysis, where the sign-in redirect was ported from the reference app instead of rediscovered; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 3 open, 0 materialized
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open) · 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Went well · `#36c452` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen); revived at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis where a dead Cards/Map toggle was traced through state, render guard, CSS and Khobar seed data before editing; ready 2026-12-21 · fix/mfg-khobar-nearby-toggle; deferred 2026-12-21 · owner decision at the fix/mfg-khobar-nearby-toggle branch-end batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
 ### write-the-convention-with-the-practice
 
@@ -40,14 +40,14 @@
 - **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2; deferred 2026-12-21 · owner decision at the PR #44 retro batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
-### update-seeded-row-preserve-lists-with-each-seed
+### hide-empty-section-controls
 
-- **Statement:** When a new seeded service or entity is added, update every test cleanup allowlist that preserves seeded rows, or derive the preserved keys from the seed source.
+- **Statement:** Hide or disable a UI control when the section it drives would render nothing, instead of leaving it clickable with no effect.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
-- **Target:** `gateway/AGENTS.md` — Liquibase gotchas
-- **Sources:** 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Continue · `#df5101` (open) · 2026-12-20 · Plan 13 · feat-mfg-consumer-core · Stop · `#e5ff18` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from branch-end verification: the seeded mfg AppCard predates this branch, but AppCardResourceIT's SEEDED_SERVICE_KEYS preserve list still named only blog, store, orders and payments, so its @AfterEach cleanup deleted the mfg seed whenever it ran before AppCardTargetUrlChangelogIT; the permit-mfe-build-assets-and-401-xhr-paths duplicate was dropped from the standing list (already archived) to free the fifth slot · links: 2 open, 0 materialized
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Stop · `#929337` (open)
+- **Meta:** first_seen 2026-12-21 · implementation_ref — · notes new from the mfg Khobar nearby fix: the Cards/Map toggle stayed visible and persisted the chosen view while an empty nearby list rendered nothing, so the control looked active with no effect · links: 1 open, 0 materialized
 
 ## Materialized lessons
 
@@ -189,6 +189,27 @@
 
 - Proposing a database migration or new changeset for purely visual artwork when the seeded path can stay unchanged.
 - Claiming the changed-file format script passed locally on Windows when `npx.cmd` spawn fails; verify formatting directly with Prettier and rely on CI for the wrapper.
+
+## 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle
+
+<!-- scanned: #9b27b3 -->
+
+**Headline:** Fixed the dead cards/map toggle on the mfg home when a city has no nearby offers, and seeded a Khobar branch so the fresh Tamimi CORE flyers resolve nearby there.
+
+**Went well:**
+
+- Traced the dead toggle through state, rendered conditional, CSS and the Khobar seed data before editing, ruling out the map component and lazy loader.
+- Hid the Cards/Map toggle when nearby offers are empty and added a translated empty-nearby state with a red-first frontend test.
+- Added a Khobar branch for an existing merchant-wide CORE merchant rather than a new CORE offer row, keeping the seed contract's 15-row cap and drift guard intact.
+
+**Continue:**
+
+- Check whether a branch's pull request already merged and its remote branch was deleted before finishing; cut the follow-up fix branch from current main.
+- Run the full mfg webapp and backend suites after the fix wave before opening the pull request.
+
+**Stop:**
+
+- Leaving a UI control visible and clickable when its data section renders nothing, so the toggle appears active with no effect.
 
 ## 2026-12-21 · Plan 18 · feat-mfg-offer-map
 
