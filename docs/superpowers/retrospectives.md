@@ -168,6 +168,26 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-23 · Plan 29 · feat-mfg-offer-data-readiness
+
+<!-- scanned: #4dcc3f -->
+
+**Headline:** Added the 23-city registry and honest nationwide seed foundation (verified Tamimi branches, documented KNOWN_GAPS) plus searchable city picker and national nearby IT coverage.
+
+**Went well:**
+
+- Derived the frontend city registry and labels from the shipped `cities.csv` with drift guards, and kept curated/shipped seed copies byte-identical.
+- Verified every added branch against the live official store locator and kept only documented, honest `KNOWN_GAPS` for unfilled cities rather than inventing data.
+
+**Continue:**
+
+- Verify factual claims and source rows with live fetches and command runs before committing branch-end docs.
+- Resume tool-budget-exhausted subagents with their recorded plan and a fresh budget.
+
+**Stop:**
+
+- Leaving a pre-existing two-city label map unnoticed in a shared detail component while adding new cities; localise through the derived registry and add a spec case.
+
 ## 2026-12-22 · Plan 27 · docs-harness-teaching-mode
 
 <!-- scanned: #c7f630 -->
