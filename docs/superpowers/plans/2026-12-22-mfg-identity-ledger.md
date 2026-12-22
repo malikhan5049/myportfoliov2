@@ -180,7 +180,7 @@ git commit -m "feat(mfg): issue anonymous identity keys and resolve user keys"
   - `MergeService.merge(String subject, String anonToken)` → `Mono<MergeResponse>`.
   - `POST /api/identity/merge` (authenticated) reads anon token only from the `mfg_anon` cookie, ignores any request body (accept an optional `Mono<Map<String, Object>>` body only to drain/ignore it), returns `MergeResponse`.
 
-- [ ] **Step 1: Write the failing merge matrix test**
+- [x] **Step 1: Write the failing merge matrix test**
 
 `IdentityMergeIT` (`@IntegrationTest`) with `mockJwt().jwt(jwt -> jwt.subject("sub-a")).authorities(USER)` and helpers to seed rows via `DatabaseClient`:
 
@@ -193,19 +193,19 @@ git commit -m "feat(mfg): issue anonymous identity keys and resolve user keys"
 7. `no_cookie_returns_no_anonymous_key` — returns `NO_ANONYMOUS_KEY`, nothing re-keyed.
 8. `anonymous_merge_is_unauthorized` — POST without JWT returns 401.
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run targeted `IdentityMergeIT`. Expected: FAIL (route/service missing).
 
-- [ ] **Step 3: Implement merge transactionally**
+- [x] **Step 3: Implement merge transactionally**
 
 In `MergeService`, inject `TransactionalOperator` and `IdentityRepository`/`MergeRepository`. Resolve subject with `requireAuthenticatedSubject`; read token from cookie; return `NO_ANONYMOUS_KEY` if absent/unknown; inside `transactionalOperator.transactional(...)` call `tombstoneIfActive(keyHash, subject, now)`. If false, read `findByHash`: tombstoned → `ALREADY_MERGED`, absent → `NO_ANONYMOUS_KEY`. If true, run the five `rekey*` updates from `IdentityKeys.anonUserKey(token)` to `subject` and return `MERGED`. Re-keying `commitment` is sufficient for `commitment_item` (join by `commitment_id`). Never call any savings update.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run targeted `IdentityMergeIT`. Expected: all 8 cases PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/repository/MergeRepository.java mfg/src/main/java/com/okta/developer/mfg/service/identity mfg/src/main/java/com/okta/developer/mfg/web/rest/IdentityResource.java mfg/src/test/java/com/okta/developer/mfg/web/rest/IdentityMergeIT.java
