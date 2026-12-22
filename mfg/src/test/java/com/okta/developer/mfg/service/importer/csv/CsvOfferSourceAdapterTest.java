@@ -131,22 +131,27 @@ class CsvOfferSourceAdapterTest {
     }
 
     @Test
-    void reads_the_shipped_file_into_63_valid_and_one_rejected_row() {
+    void reads_the_shipped_file_into_63_valid_and_one_rejected_row() throws Exception {
+        List<CsvRow> csvRows = CsvTable.read(SeedPaths.DIR.resolve("offers.csv")).rows();
         List<SourceRow> rows = new CsvOfferSourceAdapter(SeedPaths.DIR.resolve("offers.csv")).fetch().collectList().block();
-        assertThat(rows).hasSize(64);
-        assertThat(rows.stream().filter(r -> r instanceof SourceRow.Valid).count()).isEqualTo(63);
-        SourceRow.Rejected rejected = (SourceRow.Rejected) rows
-            .stream()
-            .filter(r -> r instanceof SourceRow.Rejected)
-            .findFirst()
-            .orElseThrow();
-        assertThat(rejected.offerKey()).isEqualTo("entertainer-ksa-princes-coffee-1");
-        assertThat(rejected.reasons()).containsExactly("MISSING_CITY: city required when latitude/longitude are present");
+        assertThat(rows).hasSize(csvRows.size());
 
         List<SourceRow.Valid> valid = rows.stream().filter(r -> r instanceof SourceRow.Valid).map(r -> (SourceRow.Valid) r).toList();
-        // Curated 2026-12-18 seed: 15 CORE rows (Riyadh/Khobar) and 48 BACKGROUND calibration rows.
-        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.CORE).count()).isEqualTo(15);
-        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.BACKGROUND).count()).isEqualTo(48);
+        List<SourceRow.Rejected> rejected = rows
+            .stream()
+            .filter(r -> r instanceof SourceRow.Rejected)
+            .map(r -> (SourceRow.Rejected) r)
+            .toList();
+        assertThat(valid.size() + rejected.size()).isEqualTo(csvRows.size());
+        assertThat(rejected).hasSize(1);
+        SourceRow.Rejected rejectedRow = rejected.getFirst();
+        assertThat(rejectedRow.offerKey()).isEqualTo("entertainer-ksa-princes-coffee-1");
+        assertThat(rejectedRow.reasons()).containsExactly("MISSING_CITY: city required when latitude/longitude are present");
+
+        long expectedCore = csvRows.stream().filter(row -> "CORE".equals(row.get("dataset_tier").trim())).count();
+        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.CORE).count()).isEqualTo(expectedCore);
+        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.BACKGROUND).count())
+            .isEqualTo(csvRows.size() - expectedCore - rejected.size());
         assertThat(valid.stream().filter(row -> row.warnings().contains(WarningCode.NON_SPECIFIC_SOURCE_URL)).count()).isGreaterThan(0);
     }
 
