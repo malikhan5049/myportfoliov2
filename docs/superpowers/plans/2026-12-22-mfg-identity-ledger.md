@@ -487,23 +487,23 @@ git commit -m "feat(mfg): add plan and ledger flow to mfg webapp and gateway"
   - `OfferDetail.tsx`: when `socialProof.visible` render `data-cy="offer-social-proof"` with `translate('mfgBrowse.detail.socialProof', { count: socialProof.distinctSavers })`; when `demoData` render `data-cy="offer-demo-badge"` with `translate('mfgBrowse.detail.demoBadge')`; when not visible render neither.
   - i18n keys `mfgBrowse.detail.socialProof` and `mfgBrowse.detail.demoBadge` in both `en`/`ar-ly`.
 
-- [ ] **Step 1: Write failing Vitest tests**
+- [x] **Step 1: Write failing Vitest tests**
 
 `OfferDetail.spec.tsx`: valid detail with visible social proof renders count text and demo badge when `demoData=true`; `visible=false`/`distinctSavers=null` renders neither element; social-proof request failure still renders offer detail. `browse-core.spec.ts`: `fetchSocialProof(7)` calls exact URL and maps response; i18n missing-key test includes the two new keys in both locales.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run targeted Vitest specs. Expected: FAIL.
 
-- [ ] **Step 3: Implement the badge and API**
+- [x] **Step 3: Implement the badge and API**
 
 Fetch social proof alongside detail (separate thunk/call so detail does not depend on it); do not show a spinner blocking detail; add translations to both JSON files.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run `npm run webapp:test --workspace mfg`. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/webapp/app/modules/browse mfg/src/main/webapp/i18n/en/mfgBrowse.json mfg/src/main/webapp/i18n/ar-ly/mfgBrowse.json
