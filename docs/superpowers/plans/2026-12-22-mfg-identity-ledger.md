@@ -327,7 +327,7 @@ git commit -m "feat(mfg): create and list user commitments"
   - `CreditPolicy.summarize(List<SavingsEventView> events, Instant now)` → `CreditSummary` (UTC month containing `now`; verified count all; self-reported counted up to 2; `mapSessionCredits = min(counting * 5, 240)`, `routeSearchCredits = min(counting * 2, 40)`).
   - Outcome set `USED`, `NOT_USED`, `LAPSED`; confirmation sets `outcome` and `resolved_at` via conditional update: `UPDATE commitment_item ci SET outcome=:outcome, resolved_at=:now FROM commitment c WHERE c.id=ci.commitment_id AND ci.id=:id AND c.user_key=:sub AND ci.outcome IS NULL RETURNING ...`. If update count is zero, read the item joined to the commitment: other user's/missing item → 404; already resolved → return the existing result and existing `SavingsEvent` if any (idempotent; same id/amount); no new event. If outcome is `USED`, insert one `savings_event(user_key=sub, amount=amount, grade='SELF_REPORTED', occurred_at=now, commitment_item_id=id, offer_id=item.offerId)` in the same transaction; unique index guarantees at most one. `amount` is required and must be > 0 for `USED`, ignored/rejected for other outcomes; invalid outcome → 400.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `CreditPolicyTest`: zero events → zero credits; one self-reported event → counting 1, 5/2; three self-reported → counting 2, 10/4; two verified + three self-reported → counting 4; 100 verified events → caps 240/40; event outside the UTC month excluded.
 `ConfirmLedgerResourceIT`:
@@ -339,19 +339,19 @@ git commit -m "feat(mfg): create and list user commitments"
 - concurrent `Mono.zip` confirms produce one `SavingsEvent` and identical event id;
 - `/api/me/ledger` returns total equal to sum of event amounts, events newest-first, and credits matching `CreditPolicy`; anonymous ledger 401.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run `CreditPolicyTest` and `ConfirmLedgerResourceIT`. Expected: FAIL.
 
-- [ ] **Step 3: Implement confirm service, credit policy and ledger query**
+- [x] **Step 3: Implement confirm service, credit policy and ledger query**
 
 Use `TransactionalOperator` for the conditional update + event insert. Query ledger: `SELECT id, commitment_item_id, offer_id, amount, grade, occurred_at FROM savings_event WHERE user_key = :sub ORDER BY occurred_at DESC, id DESC`. Compute total in Java using `BigDecimal` scale 2. Use clock injection (`java.time.Clock`) or `Instant.now()` with UTC; tests use fixed instants for `CreditPolicy`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run targeted tests. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/repository/LedgerRepository.java mfg/src/main/java/com/okta/developer/mfg/service/ledger mfg/src/main/java/com/okta/developer/mfg/web/rest/MeCommitmentItemResource.java mfg/src/main/java/com/okta/developer/mfg/web/rest/MeLedgerResource.java mfg/src/test/java/com/okta/developer/mfg/service/ledger mfg/src/test/java/com/okta/developer/mfg/web/rest/ConfirmLedgerResourceIT.java
