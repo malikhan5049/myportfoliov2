@@ -121,6 +121,7 @@ describe('PlanPage', () => {
   it('authenticated render shows the ledger total, events and credits, and confirms an item', async () => {
     let confirmed = false;
     const postSpy = vi.spyOn(axios, 'post').mockImplementation(async (url: string, body?: unknown) => {
+      await Promise.resolve();
       if (url === `${API_BASE}/identity/merge`) {
         return { data: mergeResponse } as never;
       }
@@ -132,6 +133,7 @@ describe('PlanPage', () => {
       throw new Error(`unexpected POST ${url}`);
     });
     const getSpy = vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
       if (url === `${API_BASE}/me/commitments`) {
         return { data: confirmed ? confirmedCommitments : openCommitments } as never;
       }
@@ -171,6 +173,7 @@ describe('PlanPage', () => {
   it('disables the used button when the amount is not positive', async () => {
     vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
     vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
       if (url === `${API_BASE}/me/commitments`) {
         return { data: openCommitments } as never;
       }
@@ -197,6 +200,7 @@ describe('PlanPage', () => {
   it('anonymous render shows the sign-in prompt and commitments without calling the ledger', async () => {
     const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: {} } as never);
     const getSpy = vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
       if (url === `${API_BASE}/me/commitments`) {
         return { data: anonymousCommitments } as never;
       }
@@ -218,7 +222,7 @@ describe('PlanPage', () => {
     const getSpy = vi
       .spyOn(axios, 'get')
       .mockRejectedValueOnce(new Error('network down'))
-      .mockImplementationOnce(async () => ({ data: anonymousCommitments }) as never);
+      .mockImplementationOnce(() => Promise.resolve({ data: anonymousCommitments } as never));
 
     renderPlanPage(false);
 

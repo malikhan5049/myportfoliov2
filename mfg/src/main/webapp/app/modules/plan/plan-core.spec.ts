@@ -83,6 +83,7 @@ const makeConfirmResponse = (outcome: 'USED' | 'NOT_USED' | 'LAPSED'): ConfirmRe
 
 const mockPlanGet = (commitments: CommitmentView[], ledger: LedgerResponse | null) =>
   vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+    await Promise.resolve();
     if (url === `${API_BASE}/me/commitments`) {
       return { data: commitments } as never;
     }

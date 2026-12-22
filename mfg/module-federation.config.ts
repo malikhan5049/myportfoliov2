@@ -25,6 +25,7 @@ export default {
     './landing-menu-links': './app/landing/menu-links',
     './landing': './app/modules/home/home',
     './browse': './app/modules/browse/browse',
+    './plan': './app/modules/plan/plan',
     // jhipster-needle-expose
   },
   filename: 'remoteEntry.js',

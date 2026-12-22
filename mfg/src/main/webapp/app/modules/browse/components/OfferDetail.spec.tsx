@@ -453,6 +453,7 @@ describe('OfferDetail', () => {
   it('anonymous plan action creates identity then commitment and navigates to the plan page', async () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
     const postSpy = vi.spyOn(axios, 'post').mockImplementation(async (url: string) => {
+      await Promise.resolve();
       if (url === '/services/mfg/api/identity/anonymous') {
         return { data: { userKey: 'anon-key-1' } } as never;
       }
