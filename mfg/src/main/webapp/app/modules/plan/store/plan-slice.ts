@@ -5,6 +5,7 @@ import {
   type CommitmentView,
   type LedgerResponse,
   confirmCommitmentItem,
+  ensureAnonymousIdentity,
   fetchLedger,
   listCommitments,
   mergeAnonymous,
@@ -55,6 +56,8 @@ export const loadPlanData = createAsyncThunk<PlanDataResult, void, { state: Plan
       const [commitments, ledger] = await Promise.all([listCommitments(), fetchLedger()]);
       return { commitments, ledger, authenticated };
     }
+    // A direct anonymous load may have no mfg_anon cookie yet; issue or reuse the identity before listing.
+    await ensureAnonymousIdentity();
     const commitments = await listCommitments();
     return { commitments, ledger: null, authenticated };
   },

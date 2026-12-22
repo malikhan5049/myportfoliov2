@@ -221,15 +221,18 @@ describe('plan slice', () => {
     expect(selectPlanLedger(store.getState() as TestState)).toEqual(ledger);
   });
 
-  it('loadPlanData skips merge and ledger when anonymous', async () => {
+  it('loadPlanData issues an anonymous identity then loads commitments when anonymous', async () => {
     const commitments = [makeCommitment()];
-    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
+    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:existing' } } as never);
     const getSpy = mockPlanGet(commitments, null);
     const store = makeStore(false);
 
     await store.dispatch(loadPlanData());
 
-    expect(postSpy).not.toHaveBeenCalled();
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(postSpy).toHaveBeenCalledWith('/services/mfg/api/identity/anonymous');
+    expect(postSpy).not.toHaveBeenCalledWith('/services/mfg/api/identity/merge', {});
+    expect(postSpy.mock.invocationCallOrder[0]).toBeLessThan(getSpy.mock.invocationCallOrder[0]);
     expect(getSpy.mock.calls.map(call => call[0])).toEqual(['/services/mfg/api/me/commitments']);
     const state = store.getState().plan;
     expect(state.loading).toBe(false);
@@ -238,7 +241,28 @@ describe('plan slice', () => {
     expect(state.ledger).toBeNull();
   });
 
+  it('loadPlanData issues an anonymous identity on a direct load with no existing identity', async () => {
+    localStorage.clear();
+    const commitments = [makeCommitment()];
+    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:new' } } as never);
+    const getSpy = mockPlanGet(commitments, null);
+    const store = makeStore(false);
+
+    await store.dispatch(loadPlanData());
+
+    expect(postSpy).toHaveBeenCalledWith('/services/mfg/api/identity/anonymous');
+    expect(postSpy.mock.invocationCallOrder[0]).toBeLessThan(getSpy.mock.invocationCallOrder[0]);
+    expect(getSpy.mock.calls.map(call => call[0])).toEqual(['/services/mfg/api/me/commitments']);
+    expect(localStorage.getItem(ANON_ID_STORAGE_KEY)).toBe('anon:new');
+    const state = store.getState().plan;
+    expect(state.loading).toBe(false);
+    expect(state.error).toBeNull();
+    expect(state.commitments).toEqual(commitments);
+    expect(state.ledger).toBeNull();
+  });
+
   it('loadPlanData records an error and clears loading on failure', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:test' } } as never);
     vi.spyOn(axios, 'get').mockRejectedValueOnce(new Error('network down'));
     const store = makeStore(false);
 

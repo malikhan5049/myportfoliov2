@@ -66,6 +66,12 @@ public class SecurityConfiguration {
         .map(PathPatternParser.defaultInstance::parse)
         .toList();
 
+    /**
+     * The one unauthenticated write on the public allowlist: anonymous identity issuance. It is rate limited with the
+     * same per-IP public bucket as the public GET surface because each call may insert an {@code anonymous_key} row.
+     */
+    public static final String ANONYMOUS_IDENTITY_PATH = "/api/identity/anonymous";
+
     public static final List<String> GENERATED_ENTITY_PATTERNS = List.of(
         "/api/branches/**",
         "/api/budget-envelopes/**",
@@ -103,6 +109,16 @@ public class SecurityConfiguration {
         }
         PathContainer path = exchange.getRequest().getPath().pathWithinApplication();
         return PUBLIC_GET_PATH_PATTERNS.stream().anyMatch(pattern -> pattern.matches(path));
+    }
+
+    /**
+     * Whether the request is {@code POST /api/identity/anonymous}, the public anonymous identity issuance endpoint.
+     */
+    public static boolean isAnonymousIdentityIssuance(ServerWebExchange exchange) {
+        return (
+            HttpMethod.POST.equals(exchange.getRequest().getMethod()) &&
+            ANONYMOUS_IDENTITY_PATH.equals(exchange.getRequest().getPath().pathWithinApplication().value())
+        );
     }
 
     @Bean

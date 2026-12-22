@@ -198,7 +198,13 @@ describe('PlanPage', () => {
   });
 
   it('anonymous render shows the sign-in prompt and commitments without calling the ledger', async () => {
-    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: {} } as never);
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/identity/anonymous`) {
+        return { data: { userKey: 'anon:existing' } } as never;
+      }
+      throw new Error(`unexpected POST ${url}`);
+    });
     const getSpy = vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
       await Promise.resolve();
       if (url === `${API_BASE}/me/commitments`) {
@@ -215,10 +221,40 @@ describe('PlanPage', () => {
     expect(document.querySelector('[data-cy="ledger-total"]')).toBeNull();
     expect(document.querySelector('[data-cy="confirm-used-51"]')).toBeNull();
     expect(getSpy.mock.calls.map(call => call[0])).toEqual([`${API_BASE}/me/commitments`]);
-    expect(postSpy).not.toHaveBeenCalled();
+    expect(postSpy).toHaveBeenCalledWith(`${API_BASE}/identity/anonymous`);
+    expect(postSpy).not.toHaveBeenCalledWith(`${API_BASE}/identity/merge`, {});
+  });
+
+  it('direct anonymous load with no existing identity issues an identity and renders without an error', async () => {
+    localStorage.clear();
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/identity/anonymous`) {
+        return { data: { userKey: 'anon:new' } } as never;
+      }
+      throw new Error(`unexpected POST ${url}`);
+    });
+    const getSpy = vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/me/commitments`) {
+        return { data: anonymousCommitments } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+
+    renderPlanPage(false);
+
+    await waitFor(() => expect(byCy('commitment-5')).toBeTruthy());
+    expect(document.querySelector('[data-cy="plan-error"]')).toBeNull();
+    expect(screen.queryByText(translate('mfgPlan.error'))).toBeNull();
+    expect(screen.getByText(translate('mfgPlan.signInPrompt'))).toBeTruthy();
+    expect(postSpy).toHaveBeenCalledWith(`${API_BASE}/identity/anonymous`);
+    expect(postSpy.mock.invocationCallOrder[0]).toBeLessThan(getSpy.mock.invocationCallOrder[0]);
+    expect(getSpy.mock.calls.map(call => call[0])).toEqual([`${API_BASE}/me/commitments`]);
   });
 
   it('failed load shows the translated error and a retry button that reloads', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:test' } } as never);
     const getSpy = vi
       .spyOn(axios, 'get')
       .mockRejectedValueOnce(new Error('network down'))

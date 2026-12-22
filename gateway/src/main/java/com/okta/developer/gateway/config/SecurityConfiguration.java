@@ -140,6 +140,10 @@ public class SecurityConfiguration {
                     // mfg's anonymous consumer browse surface: GET only, mirroring mfg SecurityConfiguration.PUBLIC_GET_PATTERNS.
                     // Non-GET requests to these paths still fall through to the authenticated /services/** catch-all.
                     .pathMatchers(HttpMethod.GET, "/services/mfg/api/offers/nearby", "/services/mfg/api/public/**").permitAll()
+                    // mfg's anonymous identity issuance and identity-enforcing /api/me/** routes: mfg resources enforce
+                    // the anonymous cookie or JWT themselves (signed-in-only endpoints still answer 401 at mfg).
+                    .pathMatchers(HttpMethod.POST, "/services/mfg/api/identity/anonymous").permitAll()
+                    .pathMatchers("/services/mfg/api/me/**").permitAll()
                     .pathMatchers("/services/*/v3/api-docs").hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers("/services/**").authenticated()
                     .pathMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
