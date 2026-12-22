@@ -70,6 +70,14 @@ class PublicRateLimitFilterIT {
         assertThat(Integer.parseInt(retryAfter)).isPositive();
         assertThat(throttled.getResponseBody()).contains("\"status\":429").contains("\"title\"");
 
+        // The social-proof GET is on the same public allowlist and is throttled by the same exhausted bucket.
+        webTestClient
+            .get()
+            .uri("/api/public/offers/1/social-proof")
+            .exchange()
+            .expectStatus()
+            .isEqualTo(429);
+
         // A spoofed X-Forwarded-For from an untrusted peer does not create a new bucket.
         webTestClient
             .get()

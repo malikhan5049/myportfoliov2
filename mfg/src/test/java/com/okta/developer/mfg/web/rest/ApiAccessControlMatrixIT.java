@@ -59,7 +59,8 @@ class ApiAccessControlMatrixIT {
         "MeEnvelopeResource",
         "MeCommitmentResource",
         "MeCommitmentItemResource",
-        "MeLedgerResource"
+        "MeLedgerResource",
+        "SocialProofResource"
     );
 
     /** Custom POST endpoints explicitly permitted without authentication. */
@@ -106,6 +107,7 @@ class ApiAccessControlMatrixIT {
             .containsExactly(
                 "/api/offers/nearby",
                 "/api/public/offers/{id}",
+                "/api/public/offers/{id}/social-proof",
                 "/api/public/card-products",
                 "/api/public/card-products/{id}",
                 "/api/public/sale-seasons",
