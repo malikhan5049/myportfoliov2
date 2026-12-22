@@ -2,6 +2,27 @@
 
 ## Archived retro entries
 
+## 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle
+
+<!-- scanned: #9b27b3 -->
+
+**Headline:** Fixed the dead cards/map toggle on the mfg home when a city has no nearby offers, and seeded a Khobar branch so the fresh Tamimi CORE flyers resolve nearby there.
+
+**Went well:**
+
+- Traced the dead toggle through state, rendered conditional, CSS and the Khobar seed data before editing, ruling out the map component and lazy loader.
+- Hid the Cards/Map toggle when nearby offers are empty and added a translated empty-nearby state with a red-first frontend test.
+- Added a Khobar branch for an existing merchant-wide CORE merchant rather than a new CORE offer row, keeping the seed contract's 15-row cap and drift guard intact.
+
+**Continue:**
+
+- Check whether a branch's pull request already merged and its remote branch was deleted before finishing; cut the follow-up fix branch from current main.
+- Run the full mfg webapp and backend suites after the fix wave before opening the pull request.
+
+**Stop:**
+
+- Leaving a UI control visible and clickable when its data section renders nothing, so the toggle appears active with no effect.
+
 ## 2026-12-21 · Plan 24 · chore-retro-defer-evaluate-historical
 
 <!-- scanned: #cbff2a -->
@@ -969,3 +990,12 @@
 - **Target:** `gateway/AGENTS.md`
 - **Sources:** 2026-12-12 · Plan 10 · site-footer · Went well · `#c76890` (open) · 2026-12-12 · Plan 10 · site-footer · Continue · `#b62057` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#6ce873` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the site-footer round-trip fixes: five separate commits repaired path, query and service-scope restoration across sign-out/sign-in, so the rule is recorded before it recurs; matched at the 2026-12-13 mfg-foundation analysis, where the sign-in redirect was ported from the reference app instead of rediscovered; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end; evicted at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis under the five-active-slot cap (count 2 tie, earliest first_seen, lexicographic slug) · links: 3 open, 0 materialized
+
+### hide-empty-section-controls
+
+- **Statement:** Hide or disable a UI control when the section it drives would render nothing, instead of leaving it clickable with no effect.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Stop · `#929337` (open)
+- **Meta:** first_seen 2026-12-21 · implementation_ref — · notes new from the mfg Khobar nearby fix: the Cards/Map toggle stayed visible and persisted the chosen view while an empty nearby list rendered nothing, so the control looked active with no effect; evicted at the 2026-12-22 docs-harness-teaching-mode analysis under the five-active-slot cap (lowest-count candidate, count 1) · links: 1 open, 0 materialized

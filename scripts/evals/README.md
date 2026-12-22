@@ -4,12 +4,13 @@ Agent evals call a reasoning model and run **locally**, not in CI. CI only runs 
 
 ## Existing seed sets
 
-| Phase suite | Cases                                                                                        | Rubric                                                                                       | Validator                     |
-| ----------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------- |
-| Triage      | [`triage/cases.json`](triage/cases.json) — 6 historical + injection + secret-redaction cases | [`docs/agentic-sdlc/evals/triage-rubric.md`](../../docs/agentic-sdlc/evals/triage-rubric.md) | `npm run verify:triage-evals` |
-| Design      | [`design/cases.json`](design/cases.json) — 4 historical + injection case                     | [`docs/agentic-sdlc/evals/design-rubric.md`](../../docs/agentic-sdlc/evals/design-rubric.md) | `npm run verify:design-evals` |
+| Phase suite | Cases                                                                                                                         | Rubric                                                                                           | Validator                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------- |
+| Triage      | [`triage/cases.json`](triage/cases.json) — 6 historical + injection + secret-redaction cases                                  | [`docs/agentic-sdlc/evals/triage-rubric.md`](../../docs/agentic-sdlc/evals/triage-rubric.md)     | `npm run verify:triage-evals`     |
+| Design      | [`design/cases.json`](design/cases.json) — 4 historical + injection case                                                      | [`docs/agentic-sdlc/evals/design-rubric.md`](../../docs/agentic-sdlc/evals/design-rubric.md)     | `npm run verify:design-evals`     |
+| Teaching    | [`teaching/cases.json`](teaching/cases.json) — narration on/off/absent/malformed, toggle, injection, synthetic secret, parity | [`docs/agentic-sdlc/evals/teaching-rubric.md`](../../docs/agentic-sdlc/evals/teaching-rubric.md) | `npm run verify:harness-teaching` |
 
-Run both seed validators with:
+Run all seed validators with:
 
 ```sh
 npm run verify:evals

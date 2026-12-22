@@ -7,11 +7,11 @@
 ### place-a-rule-where-its-topic-lives
 
 - **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
-- **Count:** 3 / threshold 2
+- **Count:** 4 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 3 open, 0 materialized
+- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Went well · `#dd8621` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; matched at the 2026-12-22 docs-harness-teaching-mode analysis, where the one-line AGENTS pointer joined existing Conventions bullets and the teaching contract stayed in one skill; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 4 open, 0 materialized
 
 ### trace-no-op-ui-settings-to-compiled-styles
 
@@ -40,14 +40,14 @@
 - **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2; deferred 2026-12-21 · owner decision at the PR #44 retro batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
-### hide-empty-section-controls
+### verify-document-contracts-structurally
 
-- **Statement:** Hide or disable a UI control when the section it drives would render nothing, instead of leaving it clickable with no effect.
+- **Statement:** Verify a document contract's inline code, relative links and state variants with deterministic tests instead of substring checks alone.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Stop · `#929337` (open)
-- **Meta:** first_seen 2026-12-21 · implementation_ref — · notes new from the mfg Khobar nearby fix: the Cards/Map toggle stayed visible and persisted the chosen view while an empty nearby list rendered nothing, so the control looked active with no effect · links: 1 open, 0 materialized
+- **Sources:** 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Continue · `#c44a9e` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Stop · `#3701d5` (open)
+- **Meta:** first_seen 2026-12-22 · implementation_ref — · notes new from the harness teaching mode branch: independent review caught a malformed escaped-backtick opening line and broken relative links in the skill/spec/rubric even though the substring verifier passed; the verifier gained structural link and inline-code tests · links: 2 open, 0 materialized
 
 ## Materialized lessons
 
@@ -168,6 +168,26 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-22 · Plan 27 · docs-harness-teaching-mode
+
+<!-- scanned: #c7f630 -->
+
+**Headline:** Added the opt-in Harness Teaching Mode (user-global `/teach` toggle, teaching skill contract, AGENTS pointer, deterministic verifier/tests and teaching eval seeds) with owner-recorded design/eval-threshold approvals and an independent review-fix loop.
+
+**Went well:**
+
+- Added one short `AGENTS.md` pointer beside the existing convention bullets and kept the teaching rules in a single skill instead of duplicating them across SDLC skills.
+- Rebased the branch onto current `main` and recorded the owner's AC6 threshold decision on the Issue before the fresh independent re-review.
+
+**Continue:**
+
+- Verify Markdown inline code, relative links and off/absent/malformed coverage of document contracts with deterministic tests instead of substring checks alone.
+- Resume an implementation subagent that exhausted its tool budget with its recorded plan and a fresh budget instead of re-exploring from scratch.
+
+**Stop:**
+
+- Letting malformed inline-code Markdown or broken relative links reach independent review because document contracts were checked only by substrings.
+
 ## 2026-12-22 · Plan 26 · docs-mfg-identity-ledger-plan
 
 <!-- scanned: #c8d3b7 -->
@@ -208,24 +228,3 @@
 
 - Proposing a database migration or new changeset for purely visual artwork when the seeded path can stay unchanged.
 - Claiming the changed-file format script passed locally on Windows when `npx.cmd` spawn fails; verify formatting directly with Prettier and rely on CI for the wrapper.
-
-## 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle
-
-<!-- scanned: #9b27b3 -->
-
-**Headline:** Fixed the dead cards/map toggle on the mfg home when a city has no nearby offers, and seeded a Khobar branch so the fresh Tamimi CORE flyers resolve nearby there.
-
-**Went well:**
-
-- Traced the dead toggle through state, rendered conditional, CSS and the Khobar seed data before editing, ruling out the map component and lazy loader.
-- Hid the Cards/Map toggle when nearby offers are empty and added a translated empty-nearby state with a red-first frontend test.
-- Added a Khobar branch for an existing merchant-wide CORE merchant rather than a new CORE offer row, keeping the seed contract's 15-row cap and drift guard intact.
-
-**Continue:**
-
-- Check whether a branch's pull request already merged and its remote branch was deleted before finishing; cut the follow-up fix branch from current main.
-- Run the full mfg webapp and backend suites after the fix wave before opening the pull request.
-
-**Stop:**
-
-- Leaving a UI control visible and clickable when its data section renders nothing, so the toggle appears active with no effect.

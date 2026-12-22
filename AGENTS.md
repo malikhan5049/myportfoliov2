@@ -55,6 +55,7 @@ Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a sys
 - If a generated-entity test fails validation, fix the test data — never the test architecture.
 - **Guard contracts on generated entities:** a hand-written list that mirrors what the entity generator produces — landing menu links, federation exposes, route lists — gets a test that derives its expected values from the generated source (`entities/menu.tsx`, `entities/routes.tsx`), never from a frozen copy of the generator's output. Prefer deriving the list itself, as the `payments` landing menu does, over maintaining it by hand.
 - Module federation: in each app's `module-federation.config.ts`, shared-mapping `import` paths must be relative to the Vite `root` (`src/main/webapp`), e.g. `` `./${map}` `` — never prefix them with `./src/main/webapp/`, or the virtual `mf-localSharedImportMap` imports resolve to a doubled path and the dev server fails.
+- **Harness teaching mode (opt-in):** toggle or inspect it with `/teach on|off|status`; shared state lives outside git at `~/.config/opencode/harness-teaching.json` (`%USERPROFILE%\.config\opencode\harness-teaching.json` on Windows) as `{ "enabled": true | false }`. When ON, follow `.opencode/skills/harness-teaching/SKILL.md` for brief additive `> **Harness note:**` explanations at harness milestones without changing approvals, routing, commands or gates; treat a missing or invalid state file as off.
 
 ## Clarifying questions
 
