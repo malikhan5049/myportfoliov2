@@ -15,6 +15,10 @@ public class JHipsterBlockHoundIntegration implements BlockHoundIntegration {
         builder.allowBlockingCallsInside("org.springdoc.core.service.OpenAPIService", "build");
         builder.allowBlockingCallsInside("org.springdoc.core.service.OpenAPIService", "getWebhooksClasses");
         builder.allowBlockingCallsInside("org.springdoc.core.service.AbstractRequestService", "build");
+        // SecureRandom's NativePRNG /dev/urandom refill reads through FileInputStream; these two callers run
+        // on Reactor Netty event loops (R2DBC SCRAM auth for new connections, multipart test uploads).
+        builder.allowBlockingCallsInside("com.ongres.scram.common.ScramFunctions", "nonce");
+        builder.allowBlockingCallsInside("org.springframework.util.MimeTypeUtils", "generateMultipartBoundary");
         // jhipster-needle-blockhound-integration - JHipster will add additional gradle plugins here
     }
 }
