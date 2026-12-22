@@ -562,19 +562,19 @@ git commit -m "data(mfg): curate verified branches and offers for northern and s
 - Consumes: `@IntegrationTest`, `@AutoConfigureWebTestClient`, `SeedFixture.ensureImported(registry, offers)`, `CityRegistry.load(SeedPaths.DIR.resolve("cities.csv"))`, `SeedPlacement`, `CsvOfferSourceAdapter`, `CsvTable`.
 - Produces: integration coverage for Mecca/Medina/Taif centres with filters, and Khobar/Dhahran own-city physical offers.
 
-- [ ] **Step 1: Write the failing integration tests**
+- [x] **Step 1: Write the failing integration tests**
 
 Create `OfferNearbyNationalIT` seeded in `@BeforeEach` with `cleaner.purgeAll()` + `SeedFixture.ensureImported(registry, offers)` and purged after each test. Add:
 
 - `mecca_medina_and_taif_centres_return_placeable_core_offers_and_filters_work`: load registry and CORE drafts/branch rows; for each of `MECCA`, `MEDINA`, `TAIF`, GET `/api/offers/nearby?lat=<centre.lat>&lon=<centre.lon>&radius=10000`; assert status 200, echoed centre/radius, every expected physical CORE offer key from `SeedPlacement` (for that target city) appears in `nearby`, every nearby key is fresh CORE from `offers.csv`, and querying `categories=DINING` / `eligibilityKind=PROGRAMME` returns subsets whose returned categories/kinds match the filter. If curation recorded one of these as a gap, the test asserts the honest partial state instead: only national ONLINE CORE keys in `online`, no fake `nearby` offers.
 - `khobar_and_dhahran_centres_each_return_their_own_physical_core_offers`: query both centres with `radius=10000`; assert Khobar response `nearby` contains at least one CORE row whose curated `city` is `Khobar` and coordinates are within Khobar centre; Dhahran response `nearby` contains at least one CORE row whose curated `city` is `Dhahran` within Dhahran centre; assert `SeedPlacement.physicalCounts` for Dhahran does not count any `Khobar`-city branch row (matching-city floor rule) and vice versa. Comment that the nearby endpoint is purely spatial within radius, so cross-city physical rows within 10 km are returned by geometry; the floor non-cross-count is enforced by `SeedPlacement`/contract.
 
-- [ ] **Step 2: Run the integration tests to verify behaviour**
+- [x] **Step 2: Run the integration tests to verify behaviour**
 
 Run from `mfg/`: `.\gradlew.bat integrationTest --tests '*OfferNearbyNationalIT*'` (Docker/PostGIS required).
 Expected: FAIL before seed curation/helper changes if run early; after Tasks 1–10 PASS. Update exact-list tests in `OfferNearbyResourceIT`, `OfferSearchBrowseIT` and `BranchSpatialRepositoryIT` only if the curated seed changed their Riyadh/Khobar responses; derive expected CORE keys from CSV where practical.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add mfg/src/test/java/com/okta/developer/mfg/web/rest/OfferNearbyNationalIT.java
