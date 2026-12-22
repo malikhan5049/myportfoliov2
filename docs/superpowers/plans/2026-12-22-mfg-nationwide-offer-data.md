@@ -594,14 +594,14 @@ git commit -m "test(mfg): verify nearby search across representative registry ci
 - Consumes: every prior task's deliverables.
 - Produces: green full suites, clean prepush hygiene, final gap/contract/data consistency.
 
-- [ ] **Step 1: Run full backend and frontend suites**
+- [x] **Step 1: Run full backend and frontend suites**
 
 Run from repo root:
 `npm run backend:unit:test --workspace mfg`
 `npm run webapp:test --workspace mfg`
 Expected: both PASS (Docker/PostGIS required for backend ITs).
 
-- [ ] **Step 2: Run formatting and whitespace checks**
+- [x] **Step 2: Run formatting and whitespace checks**
 
 Run from repo root:
 `npx prettier --check "mfg/src/main/webapp/app/modules/browse/**/*.{ts,tsx}" "mfg/src/main/webapp/app/modules/home/**/*.{ts,tsx}" "mfg/src/main/webapp/i18n/**/*.json" "mfg/src/test/javascript/cypress/e2e/browse.cy.ts" "docs/superpowers/specs/2026-12-13-mfg-seed-contract.md" "docs/superpowers/specs/2026-12-12-mfg-design.md" "docs/superpowers/plans/2026-12-22-mfg-nationwide-offer-data.md"`
@@ -609,7 +609,7 @@ Expected: PASS; if formatting fails, run `npx prettier --write` on the named cha
 `git diff --check`
 Expected: no output.
 
-- [ ] **Step 3: Audit final docs and gap records**
+- [x] **Step 3: Audit final docs and gap records**
 
 Confirm: `SeedDriftGuardTest` byte-identity holds including `cities.csv`; `CoreSeedContractTest` passes with `KNOWN_GAPS` matching the contract markdown table and all remaining gap cities have accurate counts and source plans; no remaining `RIYADH | KHOBAR` hardcoding in city types, `location.ts`, `LocationPicker`, `BrowseResults` or `UserHome`; every new UI string exists in both `en` and `ar-ly`; no generated entity or schema files are modified by this branch. Fix any drift inline and commit with `chore(mfg): finalize nationwide offer data verification` if files changed.
 
