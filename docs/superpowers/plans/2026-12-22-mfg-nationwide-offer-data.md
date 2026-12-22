@@ -265,7 +265,7 @@ git commit -m "feat(mfg): validate seed city values against city registry"
   - `static Map<String, Integer> physicalCounts(CityRegistry registry, List<OfferDraft> core, List<CsvRow> branchRows);`
   - `CoreSeedContractTest` also exposes package-private `static List<String> floorViolations(List<CityRegistry.City> cities, Map<String, Integer> servable, Map<String, Integer> physical, Map<String, GapException> gaps)` and `record GapException(int verifiedCoreCount, String sourcePlan)`.
 
-- [ ] **Step 1: Write the failing contract-test restructuring**
+- [x] **Step 1: Write the failing contract-test restructuring**
 
 Rewrite `CoreSeedContractTest` to load `CityRegistry.load(SeedPaths.DIR.resolve("cities.csv"))` and add `KNOWN_GAPS` with 21 entries (all cities except `RIYADH` and `KHOBAR`, each `new GapException(9, "<city-specific source plan>")`). Add/replace tests:
 
@@ -282,21 +282,21 @@ Rewrite `CoreSeedContractTest` to load `CityRegistry.load(SeedPaths.DIR.resolve(
 - Keep `at_least_five_dining_or_entertainment...`, `at_least_five_core_rows_have_a_price...`, `at_least_three_grocery...`, `eligibility_mix...` and `arabic_coverage...` unchanged.
 - Update contract gap table to list the same 21 cities/counts/source plans.
 
-- [ ] **Step 2: Run contract test to verify it fails**
+- [x] **Step 2: Run contract test to verify it fails**
 
 Run from `mfg/`: `.\gradlew.bat test --tests '*CoreSeedContractTest*'`
 Expected: FAIL before `SeedPlacement`/new assertions exist (or against initial code). Alternatively write the test first and observe the missing-engine failure, then implement.
 
-- [ ] **Step 3: Implement `SeedPlacement` and finalise contract-test helpers**
+- [x] **Step 3: Implement `SeedPlacement` and finalise contract-test helpers**
 
 Implement `SeedPlacement` with Haversine (`earthRadius = 6_371_000d`), `isVerifiedBranch` requiring registry-valid `city == target.nameEn()`, parseable coordinates within `MAX_DISTANCE_M` of target centre, and non-blank `source_url`. `physicalCountsForCity`: coordinates present → `target.nameEn().equals(rowCity == null ? null : rowCity.trim())` and distance `<= MAX_DISTANCE_M`; no coordinates → any branch matching merchant slug where `isVerifiedBranch`. `countsForCity` returns true for `ONLINE`, else `physicalCountsForCity`; `isPlaceableIn` returns true for physical rows that count for target (and false for `ONLINE`); `placeableCity` returns the first registry city where `isPlaceableIn` is true; counts iterate the 23 cities using the rules. `floorViolations`: for each city, if total `< 3` or physical `< 1`, fail unless gap exists with matching count; if city meets both and gap exists, fail as stale; format messages with city key, counts and requirements.
 
-- [ ] **Step 4: Run contract test to verify it passes**
+- [x] **Step 4: Run contract test to verify it passes**
 
 Run: `.\gradlew.bat test --tests '*CoreSeedContractTest*'`
 Expected: PASS (Riyadh and Khobar meet floor; other 21 documented gaps with count 9 pass).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/test/java/com/okta/developer/mfg/service/importer/SeedPlacement.java mfg/src/test/java/com/okta/developer/mfg/service/importer/CoreSeedContractTest.java docs/superpowers/specs/2026-12-13-mfg-seed-contract.md
