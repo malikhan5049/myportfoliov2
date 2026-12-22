@@ -372,7 +372,7 @@ git commit -m "feat(mfg): derive frontend city registry and labels from cities.c
 - Consumes: `CITY_REGISTRY`, `cityLabelKey`, `locationLabelKey`, existing `LocationPickerProps { city, onSelectCity, onUseMyLocation }`, `data-cy` hooks from Builder calls.
 - Produces: searchable list component; `BrowseResults` and `UserHome` label lookup through `cityLabelKey` with no `RIYADH | KHOBAR` label maps.
 
-- [ ] **Step 1: Write failing component tests**
+- [x] **Step 1: Write failing component tests**
 
 `LocationPicker.spec.tsx`:
 
@@ -385,12 +385,12 @@ Update `BrowseResults.spec.tsx`: existing two-city tests still work with option 
 
 Cypress `browse.cy.ts`: keep `[data-cy="location-picker"]`; update/add city selection to use `[data-cy="city-search"]` and `[data-cy="city-option-<key>"]`; keep existing stored-city tests unchanged.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npm run webapp:test --workspace mfg`
 Expected: FAIL (old two-button picker, missing new behaviour).
 
-- [ ] **Step 3: Implement searchable picker and derive labels**
+- [x] **Step 3: Implement searchable picker and derive labels**
 
 `LocationPicker`: local `useState` query; filter `CITY_REGISTRY` by trimmed lowercase query matching `nameEn` lowercase, `key` lowercase, and Arabic `nameAr` containing the trimmed query; empty query shows all. Render labelled `<input type="search" ...>` (or `Form.Control`) with `aria-label`, placeholder and `data-cy="city-search"`. Render options as buttons inside a scrollable list (`maxHeight: '12rem'`, `overflowY: 'auto'`) with localized `translate(entry.labelKey)`, `aria-pressed={city === entry.key}`, `data-cy={\`city-option-\${entry.key.toLowerCase()}\`}`, calling `onSelectCity(entry.key)`. Render no-match message when list empty. Keep the existing Use my location button unchanged (`data-cy="use-my-location"`).
 
@@ -398,12 +398,12 @@ Expected: FAIL (old two-button picker, missing new behaviour).
 
 `UserHome.tsx`: delete two-city ternary; derive `cityLabel = translate(cityLabelKey(city))`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npm run webapp:test --workspace mfg`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/webapp/app/modules/browse/components/LocationPicker.tsx mfg/src/main/webapp/app/modules/browse/components/BrowseResults.tsx mfg/src/main/webapp/app/modules/home/components/UserHome.tsx mfg/src/main/webapp/app/modules/browse/components/LocationPicker.spec.tsx mfg/src/main/webapp/app/modules/browse/components/BrowseResults.spec.tsx mfg/src/main/webapp/app/modules/home/components/UserHome.spec.tsx mfg/src/test/javascript/cypress/e2e/browse.cy.ts
