@@ -503,16 +503,16 @@ git commit -m "data(mfg): curate verified branches and offers for western and ce
 - Consumes: Task 8 curation rules; `SeedPlacement` matching-city placement; registry centres for `DAMMAM`, `DHAHRAN`, `AL_AHSA`, `JUBAIL`, `QATIF` (`KHOBAR` already covered).
 - Produces: floor coverage or documented gaps for those 5 cities; Khobar rows never count for Dhahran and vice versa.
 
-- [ ] **Step 1: Curate the Eastern batch**
+- [x] **Step 1: Curate the Eastern batch**
 
 Repeat Task 8's branch/offer curation for `DAMMAM`, `DHAHRAN`, `AL_AHSA`, `JUBAIL`, `QATIF`, using `city` equal to each registry `name_en`. For `DHAHRAN`, every physical offer counting toward its floor must be either a branch-specific row whose `city` is `Dhahran` with coordinates within 10 km of Dhahran centre or a merchant-wide physical row whose merchant has a verified branch with `city` `Dhahran` within 10 km and a `source_url`; a Khobar-city row at Khobar centre must not be used for Dhahran. Do not add new Riyadh/Khobar physical rows unless updating the exact-list tests in this task.
 
-- [ ] **Step 2: Update gaps, copy shipped CSVs and run the gate**
+- [x] **Step 2: Update gaps, copy shipped CSVs and run the gate**
 
 Update `KNOWN_GAPS` and the contract table for each city that meets or remains below the floor (actual verified count and source plan). Copy curated CSVs byte-identically to `mfg/src/main/resources/seed/` and update `BranchRegistryImportServiceIT` curated counts. Run: `.\gradlew.bat test --tests '*CoreSeedContractTest*' --tests '*SeedDriftGuardTest*' --tests '*CsvOfferSourceAdapterTest*'`
 Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-12-13-mfg-seed/branches.csv docs/superpowers/specs/2026-12-13-mfg-seed/offers.csv mfg/src/main/resources/seed/branches.csv mfg/src/main/resources/seed/offers.csv mfg/src/test/java/com/okta/developer/mfg/service/importer/CoreSeedContractTest.java mfg/src/test/java/com/okta/developer/mfg/service/importer/BranchRegistryImportServiceIT.java docs/superpowers/specs/2026-12-13-mfg-seed-contract.md
