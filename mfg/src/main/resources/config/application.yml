@@ -233,8 +233,8 @@ mfg:
     idle-expiry: PT10M
   lifecycle:
     enabled: true
-    cron: "0 0 * * * *"
-    drop-directory: ""
+    cron: '0 0 * * * *'
+    drop-directory: ''
     freshness-ttl-days: 7
     max-attempts: 3
     retry-backoff: PT30S
