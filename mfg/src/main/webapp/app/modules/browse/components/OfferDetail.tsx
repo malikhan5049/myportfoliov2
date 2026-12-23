@@ -5,9 +5,8 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { createCommitment, ensureAnonymousIdentity } from 'app/modules/plan/api/plan-api';
 
-import type { OfferDetail as OfferDetailModel } from '../api/types';
-import { cityLabelKeyByNameEn } from '../cities';
 import type { OfferDetail as OfferDetailModel, SocialProof } from '../api/types';
+import { cityLabelKeyByNameEn } from '../cities';
 import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
 import { loadOfferDetail, loadSocialProof, selectDetailNotFound } from '../store/browse-slice';
 import EligibilityRuleLine from './EligibilityRuleLine';
