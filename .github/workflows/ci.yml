@@ -43,6 +43,8 @@ jobs:
           npm audit --omit=dev --audit-level=critical
       - name: Repository validator tests
         run: node --test scripts/verify-issue-templates.test.mjs scripts/verify-triage-evals.test.mjs scripts/verify-design-evals.test.mjs scripts/ci/scripts.test.mjs
+      - name: Test SDLC intake script
+        run: npm run test:sdlc
       - name: Validate agent eval seed sets
         run: npm run verify:evals
 
