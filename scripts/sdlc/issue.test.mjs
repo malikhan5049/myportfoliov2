@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { matchTaskIssue, parseArgs, resolveCreateOutcome } from './issue.mjs';
+import { matchTaskIssue, parseArgs, planTaskProjectSync, resolveCreateOutcome } from './issue.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -44,6 +44,21 @@ test('matchTaskIssue matches only marked task sub-issues', () => {
   const manual = { number: 51, body: 'Manually filed task' };
   assert.equal(matchTaskIssue([manual, marked], key), marked);
   assert.equal(matchTaskIssue([manual], key), null);
+});
+
+test('planTaskProjectSync adds missing project items and preserves existing status unless --status is explicit', () => {
+  assert.deepEqual(planTaskProjectSync({ hasItem: false, explicitStatus: false, status: 'Backlog' }), {
+    addItem: true,
+    fields: { Status: 'Backlog' },
+  });
+  assert.deepEqual(planTaskProjectSync({ hasItem: true, explicitStatus: false, status: 'Backlog' }), {
+    addItem: false,
+    fields: {},
+  });
+  assert.deepEqual(planTaskProjectSync({ hasItem: true, explicitStatus: true, status: 'In Progress' }), {
+    addItem: false,
+    fields: { Status: 'In Progress' },
+  });
 });
 
 test('create --dry-run works without gh auth and reports key, marker, targets and skipped scopes', () => {

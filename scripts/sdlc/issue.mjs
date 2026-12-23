@@ -192,6 +192,16 @@ export function matchTaskIssue(subIssues, key) {
   return null;
 }
 
+export function planTaskProjectSync({ hasItem, explicitStatus, status }) {
+  if (!hasItem) {
+    return { addItem: true, fields: { Status: status } };
+  }
+  if (explicitStatus) {
+    return { addItem: false, fields: { Status: status } };
+  }
+  return { addItem: false, fields: {} };
+}
+
 function parsePositiveInt(value, flag) {
   const number = Number(value);
   if (!Number.isInteger(number) || number <= 0) {
@@ -295,10 +305,7 @@ async function loadProject(client, owner, target) {
   if (!node) {
     throw new Error(`GitHub project ${target.number} not found for owner ${owner}`);
   }
-  const validated = validateProject(
-    { id: node.id, title: node.title, fields: node.fields?.nodes ?? [] },
-    { expectedTitle: target.title },
-  );
+  const validated = validateProject({ id: node.id, title: node.title, fields: node.fields?.nodes ?? [] }, { expectedTitle: target.title });
   return { ...validated, scope: target.scope, number: target.number };
 }
 
@@ -358,9 +365,11 @@ async function listAllIssues(client, repo) {
 function appendLinkToBody(body, line) {
   const item = `- ${line}`;
   const trimmedItem = item.trim();
-  if (String(body)
-    .split(/\r?\n/)
-    .some(existing => existing.trim() === trimmedItem)) {
+  if (
+    String(body)
+      .split(/\r?\n/)
+      .some(existing => existing.trim() === trimmedItem)
+  ) {
     return body;
   }
   const markerMatch = /<!-- sdlc-sync:v1 [^>]*-->/.exec(body);
@@ -588,6 +597,7 @@ async function runUpdate(options) {
 
 async function runPlanTasks(options) {
   const sliceNumber = parsePositiveInt(options.slice, '--slice');
+  const explicitStatus = options.status !== undefined;
   const status = validateOptionValue('Status', options.status ?? 'Backlog');
   const planPath = options.plan;
   const dryRun = Boolean(options.dryRun);
@@ -614,10 +624,8 @@ async function runPlanTasks(options) {
   const subIssues = sliceIssue.subIssues?.nodes ?? [];
 
   const validatedProjects = [];
-  if (!dryRun) {
-    for (const target of targets) {
-      validatedProjects.push(await loadProject(client, config.owner, target));
-    }
+  for (const target of targets) {
+    validatedProjects.push(await loadProject(client, config.owner, target));
   }
 
   const tasks = [];
@@ -626,11 +634,11 @@ async function runPlanTasks(options) {
   for (const planTask of planTasks) {
     const key = planTaskKey(planPath, planTask.n);
     const title = `Task ${planTask.n}: ${planTask.title}`;
-    const body = appendMarker(
-      renderPlanTaskBody({ planPath, planTask, sliceNumber }),
-      syncMarker({ key, scopes }),
-    );
+    const body = appendMarker(renderPlanTaskBody({ planPath, planTask, sliceNumber }), syncMarker({ key, scopes }));
     const existing = matchTaskIssue(subIssues, key);
+
+    let issueNumber = null;
+    let nodeId = null;
 
     if (!existing) {
       const entry = { number: null, key, title, action: 'create', url: null };
@@ -642,26 +650,48 @@ async function runPlanTasks(options) {
           issueId: sliceIssue.id,
           subIssueId: created.node_id,
         });
-        for (const project of validatedProjects) {
-          const itemId = await addProjectItem(client, project, created.node_id);
-          await setProjectFields(client, project, itemId, { Status: status });
-        }
         entry.number = created.number;
         entry.url = created.html_url ?? null;
+        issueNumber = created.number;
+        nodeId = created.node_id;
         actions.push({ action: 'link-sub-issue', parent: sliceNumber, subIssue: created.number });
       }
-      continue;
+    } else {
+      issueNumber = existing.number;
+      nodeId = existing.id ?? null;
+      const changed = (existing.title ?? '') !== title || (existing.body ?? '') !== body;
+      if (changed) {
+        tasks.push({ number: existing.number, key, title, action: 'update', url: null });
+        actions.push({ action: 'update-task-issue', number: existing.number, key, title });
+        if (!dryRun) {
+          await client.rest('PATCH', `/repos/${repo}/issues/${existing.number}`, { title, body });
+        }
+      } else {
+        tasks.push({ number: existing.number, key, title, action: 'unchanged', url: null });
+      }
     }
 
-    const changed = (existing.title ?? '') !== title || (existing.body ?? '') !== body;
-    if (changed) {
-      tasks.push({ number: existing.number, key, title, action: 'update', url: null });
-      actions.push({ action: 'update-task-issue', number: existing.number, key, title });
-      if (!dryRun) {
-        await client.rest('PATCH', `/repos/${repo}/issues/${existing.number}`, { title, body });
+    for (const project of validatedProjects) {
+      let itemId = null;
+      if (existing && issueNumber !== null) {
+        itemId = await findProjectItemId(client, config.owner, project.number, issueNumber);
       }
-    } else {
-      tasks.push({ number: existing.number, key, title, action: 'unchanged', url: null });
+      const plan = planTaskProjectSync({ hasItem: itemId !== null, explicitStatus, status });
+      if (plan.addItem) {
+        actions.push({ action: 'add-task-project-item', project: project.number, key, number: issueNumber });
+        if (!dryRun) {
+          if (!nodeId) {
+            throw new Error(`Task issue #${issueNumber} is missing a node id; cannot add it to project ${project.number}`);
+          }
+          itemId = await addProjectItem(client, project, nodeId);
+        }
+      }
+      for (const [field, value] of Object.entries(plan.fields)) {
+        actions.push({ action: 'set-field', project: project.number, key, number: issueNumber, field, value });
+      }
+      if (!dryRun && itemId && Object.keys(plan.fields).length > 0) {
+        await setProjectFields(client, project, itemId, plan.fields);
+      }
     }
   }
 
