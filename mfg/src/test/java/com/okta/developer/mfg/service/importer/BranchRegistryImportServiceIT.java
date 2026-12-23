@@ -156,17 +156,17 @@ class BranchRegistryImportServiceIT {
     @Test
     void imports_the_registry_once_and_updates_it_on_a_second_run() {
         RegistryReport first = service.importRegistry(SeedPaths.DIR).block();
-        // Curated 2026-12-21 registry: 12 merchants, 31 branches (Tamimi Markets Riyadh S131 and Khobar).
+        // Curated 2026-12-23 registry: 12 merchants, 39 branches (Tamimi Markets Riyadh S131, Khobar, Jeddah S502, Medina S501, Dammam S117, Dhahran S126, Al Ahsa S121, Jubail S119, Tabuk S503, Buraydah S192).
         assertThat(first.merchants()).isEqualTo(12);
-        assertThat(first.branches()).isEqualTo(31);
+        assertThat(first.branches()).isEqualTo(39);
         assertThat(first.cardProducts()).isEqualTo(12);
         assertThat(first.programmes()).isEqualTo(2);
         assertThat(first.rejected()).isZero();
 
         RegistryReport second = service.importRegistry(SeedPaths.DIR).block();
-        assertThat(second.branches()).isEqualTo(31);
+        assertThat(second.branches()).isEqualTo(39);
         // Scoped to the CSVs' own identifiers, so a branch another IT plants for the same merchant cannot move these.
-        assertThat(seedBranches()).isEqualTo(31);
+        assertThat(seedBranches()).isEqualTo(39);
         assertThat(seedMerchantsWithABranch()).isEqualTo(12);
         assertThat(seedCardProducts()).isEqualTo(12);
         assertThat(seedProgrammes()).isEqualTo(2);
@@ -195,5 +195,33 @@ class BranchRegistryImportServiceIT {
         RegistryReport report = service.importRegistry(dir).block();
         assertThat(report.rejected()).isEqualTo(1);
         assertThat(report.rejections().getFirst().reasons()).containsExactly("branch has no coordinates");
+    }
+
+    @Test
+    void rejects_a_branch_row_with_an_unknown_city(@TempDir Path dir) throws Exception {
+        String header = "merchant_slug,merchant_name_en,merchant_name_ar,category,branch_key,city,address_en,"
+            + "address_ar,latitude,longitude,phone,place_id,hours,source_url\n";
+        Files.writeString(
+            dir.resolve("branches.csv"),
+            header +
+            "atlantis-merchant,Merchant A,,DINING,atlantis-merchant-atlantis-1,Atlantis,Nowhere,,-30.0,20.0,,,,https://example.test/branches\n",
+            StandardCharsets.UTF_8
+        );
+        Files.writeString(
+            dir.resolve("card-products.csv"),
+            "card_key,issuer,name_en,name_ar,network,type,tier,image_url,source_url,notes\n",
+            StandardCharsets.UTF_8
+        );
+        Files.writeString(
+            dir.resolve("membership-programmes.csv"),
+            "programme_key,name_en,name_ar,annual_price_sar,affiliate_url,source_url,notes\n",
+            StandardCharsets.UTF_8
+        );
+
+        RegistryReport report = service.importRegistry(dir).block();
+        assertThat(report.rejected()).isEqualTo(1);
+        assertThat(report.rejections().getFirst().reasons()).containsExactly(
+            "UNKNOWN_CITY: city 'Atlantis' is not in cities.csv"
+        );
     }
 }

@@ -244,13 +244,30 @@ describe('UserHome', () => {
     await waitFor(() => expect(nearbyParams(getSpy).length).toBeGreaterThanOrEqual(1));
     expect(nearbyParams(getSpy)[0]).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971 }));
 
-    fireEvent.click(byCy('city-riyadh'));
+    fireEvent.click(byCy('city-option-riyadh'));
 
     await waitFor(() => {
       expect(nearbyParams(getSpy).length).toBeGreaterThanOrEqual(2);
       expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 24.7136, lon: 46.6753 }));
     });
     expect(localStorage.getItem('mfg.browse.city')).toBe('RIYADH');
+  });
+
+  it('updates the city note with the translated label for a registry city', async () => {
+    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
+
+    renderUserHome();
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBeGreaterThanOrEqual(1));
+
+    fireEvent.change(byCy('city-search'), { target: { value: 'taif' } });
+    fireEvent.click(byCy('city-option-taif'));
+
+    await waitFor(() => {
+      expect(byCy('landing-city-note').textContent).toContain(
+        translate('home.user.cityNote', { city: translate('mfgBrowse.city.taif') }) as string,
+      );
+    });
+    expect(localStorage.getItem('mfg.browse.city')).toBe('TAIF');
   });
 
   it('opens the intent panel and narrows offers by chips and free text, then clear restores the query', async () => {

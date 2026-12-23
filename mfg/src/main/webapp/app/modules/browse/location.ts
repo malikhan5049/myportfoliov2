@@ -1,13 +1,18 @@
-import type { CityKey } from './api/types';
+import { CITY_REGISTRY, cityLabelKey, isCityKey } from './cities';
+import type { CityKey } from './cities';
 
 export type { CityKey };
+export { isCityKey };
 
 export type LocationSource = 'default' | 'manual' | 'geolocation';
 
-export const CITY_CENTRES: Record<CityKey, { lat: number; lon: number }> = {
-  RIYADH: { lat: 24.7136, lon: 46.6753 },
-  KHOBAR: { lat: 26.2172, lon: 50.1971 },
-};
+export const CITY_CENTRES = CITY_REGISTRY.reduce(
+  (centres, city) => {
+    centres[city.key] = { lat: city.latitude, lon: city.longitude };
+    return centres;
+  },
+  {} as Record<CityKey, { lat: number; lon: number }>,
+);
 
 export const DEFAULT_CITY: CityKey = 'RIYADH';
 export const DEFAULT_RADIUS_M = 10000;
@@ -50,8 +55,6 @@ export const writeLastView = (storage: Storage | null | undefined, view: OfferVi
   }
 };
 
-const isCityKey = (value: string): value is CityKey => value === 'RIYADH' || value === 'KHOBAR';
-
 export const readLastCity = (storage: Storage | null | undefined): CityKey => {
   if (!storage) {
     return DEFAULT_CITY;
@@ -85,5 +88,5 @@ export const locationLabelKey = (city: CityKey, source: LocationSource): string 
   if (source === 'default') {
     return 'mfgBrowse.nearCitySetLocation';
   }
-  return city === 'KHOBAR' ? 'mfgBrowse.city.khobar' : 'mfgBrowse.city.riyadh';
+  return cityLabelKey(city);
 };

@@ -6,6 +6,7 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { createCommitment, ensureAnonymousIdentity } from 'app/modules/plan/api/plan-api';
 
 import type { OfferDetail as OfferDetailModel, SocialProof } from '../api/types';
+import { cityLabelKeyByNameEn } from '../cities';
 import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
 import { loadOfferDetail, loadSocialProof, selectDetailNotFound } from '../store/browse-slice';
 import EligibilityRuleLine from './EligibilityRuleLine';
@@ -19,11 +20,6 @@ const CONDITION_KEYS: Record<string, string> = {
   REFURBISHED: 'mfgBrowse.offer.condition.REFURBISHED',
   USED: 'mfgBrowse.offer.condition.USED',
   SERVICE: 'mfgBrowse.offer.condition.SERVICE',
-};
-
-const CITY_LABEL_KEYS: Record<string, string> = {
-  RIYADH: 'mfgBrowse.city.riyadh',
-  KHOBAR: 'mfgBrowse.city.khobar',
 };
 
 const clean = (value?: string | null): string => (typeof value === 'string' ? value.trim() : '');
@@ -110,7 +106,7 @@ const BranchSection = ({ offer, locale }: SectionProps) => {
   const mapHref = hasCoords
     ? `https://www.openstreetmap.org/?mlat=${offer.branchLatitude}&mlon=${offer.branchLongitude}#map=16/${offer.branchLatitude}/${offer.branchLongitude}`
     : null;
-  const cityLabelKey = offer.branchCity ? CITY_LABEL_KEYS[offer.branchCity.toUpperCase()] : undefined;
+  const cityLabelKey = cityLabelKeyByNameEn(offer.branchCity);
   const cityText = cityLabelKey ? t(cityLabelKey) : clean(offer.branchCity);
   const hasBranch = offer.branchId != null || Boolean(address.text) || Boolean(cityText) || Boolean(clean(offer.branchHours)) || hasCoords;
 

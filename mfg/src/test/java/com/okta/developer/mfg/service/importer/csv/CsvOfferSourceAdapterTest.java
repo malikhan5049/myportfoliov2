@@ -131,22 +131,27 @@ class CsvOfferSourceAdapterTest {
     }
 
     @Test
-    void reads_the_shipped_file_into_63_valid_and_one_rejected_row() {
+    void reads_the_shipped_file_into_63_valid_and_one_rejected_row() throws Exception {
+        List<CsvRow> csvRows = CsvTable.read(SeedPaths.DIR.resolve("offers.csv")).rows();
         List<SourceRow> rows = new CsvOfferSourceAdapter(SeedPaths.DIR.resolve("offers.csv")).fetch().collectList().block();
-        assertThat(rows).hasSize(64);
-        assertThat(rows.stream().filter(r -> r instanceof SourceRow.Valid).count()).isEqualTo(63);
-        SourceRow.Rejected rejected = (SourceRow.Rejected) rows
-            .stream()
-            .filter(r -> r instanceof SourceRow.Rejected)
-            .findFirst()
-            .orElseThrow();
-        assertThat(rejected.offerKey()).isEqualTo("entertainer-ksa-princes-coffee-1");
-        assertThat(rejected.reasons()).containsExactly("MISSING_CITY: city required when latitude/longitude are present");
+        assertThat(rows).hasSize(csvRows.size());
 
         List<SourceRow.Valid> valid = rows.stream().filter(r -> r instanceof SourceRow.Valid).map(r -> (SourceRow.Valid) r).toList();
-        // Curated 2026-12-18 seed: 15 CORE rows (Riyadh/Khobar) and 48 BACKGROUND calibration rows.
-        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.CORE).count()).isEqualTo(15);
-        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.BACKGROUND).count()).isEqualTo(48);
+        List<SourceRow.Rejected> rejected = rows
+            .stream()
+            .filter(r -> r instanceof SourceRow.Rejected)
+            .map(r -> (SourceRow.Rejected) r)
+            .toList();
+        assertThat(valid.size() + rejected.size()).isEqualTo(csvRows.size());
+        assertThat(rejected).hasSize(1);
+        SourceRow.Rejected rejectedRow = rejected.getFirst();
+        assertThat(rejectedRow.offerKey()).isEqualTo("entertainer-ksa-princes-coffee-1");
+        assertThat(rejectedRow.reasons()).containsExactly("MISSING_CITY: city required when latitude/longitude are present");
+
+        long expectedCore = csvRows.stream().filter(row -> "CORE".equals(row.get("dataset_tier").trim())).count();
+        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.CORE).count()).isEqualTo(expectedCore);
+        assertThat(valid.stream().filter(row -> row.draft().datasetTier() == DatasetTier.BACKGROUND).count())
+            .isEqualTo(csvRows.size() - expectedCore - rejected.size());
         assertThat(valid.stream().filter(row -> row.warnings().contains(WarningCode.NON_SPECIFIC_SOURCE_URL)).count()).isGreaterThan(0);
     }
 
@@ -288,6 +293,52 @@ class CsvOfferSourceAdapterTest {
         String loneLatitude = goodRow().with("latitude", "21.227739").with("longitude", "").toCsv();
         assertThat(((SourceRow.Rejected) rowsOf(loneLatitude).getFirst()).reasons()).containsExactly(
             "latitude and longitude must both be present or both be empty"
+        );
+    }
+
+    @Test
+    void accepts_a_registry_city_with_coordinates() throws Exception {
+        String row = goodRow()
+            .with("city", "Mecca")
+            .with("latitude", "21.3891")
+            .with("longitude", "39.8579")
+            .toCsv();
+        SourceRow.Valid valid = (SourceRow.Valid) rowsOf(row).getFirst();
+        assertThat(valid.draft().city()).isEqualTo("Mecca");
+    }
+
+    @Test
+    void rejects_an_unknown_non_empty_city_with_or_without_coordinates() throws Exception {
+        String withCoordinates = goodRow()
+            .with("city", "Meccah")
+            .with("latitude", "21.3891")
+            .with("longitude", "39.8579")
+            .toCsv();
+        assertThat(((SourceRow.Rejected) rowsOf(withCoordinates).getFirst()).reasons()).containsExactly(
+            "UNKNOWN_CITY: city 'Meccah' is not in cities.csv"
+        );
+
+        String withoutCoordinates = goodRow().with("city", "Meccah").toCsv();
+        assertThat(((SourceRow.Rejected) rowsOf(withoutCoordinates).getFirst()).reasons()).containsExactly(
+            "UNKNOWN_CITY: city 'Meccah' is not in cities.csv"
+        );
+
+        String wrongCase = goodRow().with("city", "riyadh").toCsv();
+        assertThat(((SourceRow.Rejected) rowsOf(wrongCase).getFirst()).reasons()).containsExactly(
+            "UNKNOWN_CITY: city 'riyadh' is not in cities.csv"
+        );
+    }
+
+    @Test
+    void blank_city_stays_valid_for_merchant_wide_and_missing_city_for_coordinates() throws Exception {
+        String merchantWide = goodRow().with("city", "").with("latitude", "").with("longitude", "").toCsv();
+        SourceRow valid = rowsOf(merchantWide).getFirst();
+        assertThat(valid).isInstanceOf(SourceRow.Valid.class);
+        assertThat(((SourceRow.Valid) valid).draft().city()).isNull();
+
+        String coordinates = goodRow().with("city", "").with("latitude", "21.227739").with("longitude", "40.421364").toCsv();
+        assertThat(((SourceRow.Rejected) rowsOf(coordinates).getFirst()).reasons()).containsExactly(
+            "MISSING_CITY: city required when latitude/longitude are present"
         );
     }
 

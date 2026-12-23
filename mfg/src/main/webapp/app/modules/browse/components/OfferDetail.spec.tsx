@@ -487,6 +487,17 @@ describe('OfferDetail', () => {
     expect(text).not.toContain('Flyer');
   });
 
+  it('localises_registry_city_names_in_the_branch_section', async () => {
+    const detail = makeDetail({ branchCity: 'Al Ahsa' });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42, 'ar-ly');
+
+    await waitFor(() => expect(byCy('branch-info')).toBeTruthy());
+    expect(byCy('branch-info').textContent).toContain(translate('mfgBrowse.city.al_ahsa'));
+    expect(byCy('branch-info').textContent).not.toContain('Al Ahsa');
+  });
+
   it('contains_no_hardcoded_english_chrome_literals_in_source', () => {
     const candidateBases = [
       'src/main/webapp/app/modules/browse/components',

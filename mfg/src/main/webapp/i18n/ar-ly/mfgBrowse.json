@@ -15,11 +15,35 @@
     },
     "location": {
       "setLocation": "تحديد الموقع",
-      "useMyLocation": "استخدم موقعي"
+      "useMyLocation": "استخدم موقعي",
+      "searchCitiesLabel": "ابحث عن مدينة",
+      "searchCitiesPlaceholder": "اكتب اسم المدينة",
+      "noCitiesMatch": "لا توجد مدن مطابقة"
     },
     "city": {
       "riyadh": "الرياض",
-      "khobar": "الخبر"
+      "jeddah": "جدة",
+      "mecca": "مكة",
+      "medina": "المدينة",
+      "taif": "الطائف",
+      "dammam": "الدمام",
+      "khobar": "الخبر",
+      "dhahran": "الظهران",
+      "al_ahsa": "الأحساء",
+      "jubail": "الجبيل",
+      "qatif": "القطيف",
+      "yanbu": "ينبع",
+      "alula": "العلا",
+      "tabuk": "تبوك",
+      "buraydah": "بريدة",
+      "hail": "حائل",
+      "abha": "أبها",
+      "khamis_mushait": "خميس مشيط",
+      "jazan": "جازان",
+      "najran": "نجران",
+      "al_bahah": "الباحة",
+      "sakaka": "سكاكا",
+      "arar": "عرعر"
     },
     "results": {
       "nearby": "عروض قريبة",

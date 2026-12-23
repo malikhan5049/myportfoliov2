@@ -7,6 +7,7 @@ import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
 import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
+import com.okta.developer.mfg.service.importer.CityRegistry;
 import com.okta.developer.mfg.service.importer.OfferDraft;
 import com.okta.developer.mfg.service.importer.SourceAdapter;
 import com.okta.developer.mfg.service.importer.SourceRow;
@@ -60,9 +61,15 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
         .toList();
 
     private final Path offersCsv;
+    private final CityRegistry cities;
 
     public CsvOfferSourceAdapter(Path offersCsv) {
+        this(offersCsv, CityRegistry.load());
+    }
+
+    public CsvOfferSourceAdapter(Path offersCsv, CityRegistry cities) {
         this.offersCsv = offersCsv;
+        this.cities = cities;
     }
 
     @Override
@@ -114,7 +121,7 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
         return column.toString();
     }
 
-    private static SourceRow readRow(CsvRow row) {
+    private SourceRow readRow(CsvRow row) {
         List<String> reasons = new ArrayList<>();
         List<WarningCode> warnings = new ArrayList<>();
 
@@ -177,6 +184,9 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             reasons.add("latitude and longitude must both be present or both be empty");
         } else if (latitude != null && city == null) {
             reasons.add("MISSING_CITY: city required when latitude/longitude are present");
+        }
+        if (city != null && !cities.isValidNameEn(city)) {
+            reasons.add("UNKNOWN_CITY: city '" + city + "' is not in cities.csv");
         }
 
         EligibilityKind eligibilityKind = enumValue(EligibilityKind.class, row, "eligibility_kind", false, reasons);

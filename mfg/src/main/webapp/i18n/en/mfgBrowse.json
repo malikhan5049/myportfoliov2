@@ -15,11 +15,35 @@
     },
     "location": {
       "setLocation": "Set location",
-      "useMyLocation": "Use my location"
+      "useMyLocation": "Use my location",
+      "searchCitiesLabel": "Search cities",
+      "searchCitiesPlaceholder": "Type a city name",
+      "noCitiesMatch": "No cities match"
     },
     "city": {
       "riyadh": "Riyadh",
-      "khobar": "Khobar"
+      "jeddah": "Jeddah",
+      "mecca": "Mecca",
+      "medina": "Medina",
+      "taif": "Taif",
+      "dammam": "Dammam",
+      "khobar": "Khobar",
+      "dhahran": "Dhahran",
+      "al_ahsa": "Al Ahsa",
+      "jubail": "Jubail",
+      "qatif": "Qatif",
+      "yanbu": "Yanbu",
+      "alula": "AlUla",
+      "tabuk": "Tabuk",
+      "buraydah": "Buraydah",
+      "hail": "Hail",
+      "abha": "Abha",
+      "khamis_mushait": "Khamis Mushait",
+      "jazan": "Jazan",
+      "najran": "Najran",
+      "al_bahah": "Al Bahah",
+      "sakaka": "Sakaka",
+      "arar": "Arar"
     },
     "results": {
       "nearby": "Nearby offers",

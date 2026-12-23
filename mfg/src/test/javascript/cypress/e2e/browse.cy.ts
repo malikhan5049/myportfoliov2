@@ -457,4 +457,24 @@ describe('public browse e2e', () => {
       });
     });
   });
+
+  it('selects a registry city through the searchable location picker', () => {
+    visitBrowse();
+
+    cy.wait('@nearby');
+    cy.get('[data-cy="location-picker"]').should('be.visible');
+    cy.get('[data-cy="city-search"]').type('mecca');
+    cy.get('[data-cy="city-option-mecca"]').click();
+
+    cy.wait('@nearby').then(({ request }) => {
+      expect(Number(queryParam(request.url, 'lat'))).to.be.closeTo(21.3891, 0.001);
+      expect(Number(queryParam(request.url, 'lon'))).to.be.closeTo(39.8579, 0.001);
+    });
+
+    cy.get('[data-cy="location-label"]').invoke('text').should('match', /Mecca/);
+    cy.get('[data-cy="city-option-mecca"]').should('have.attr', 'aria-pressed', 'true');
+    cy.window().then(win => {
+      expect(win.localStorage.getItem('mfg.browse.city')).to.equal('MECCA');
+    });
+  });
 });
