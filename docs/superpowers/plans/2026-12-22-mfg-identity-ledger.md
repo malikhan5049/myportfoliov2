@@ -64,24 +64,24 @@
     - `Mono<Boolean> tombstoneIfActive(String keyHash, String subject, Instant now)`
     - `Mono<Void> touch(String keyHash, Instant now)`
 
-- [ ] **Step 1: Write the failing schema/repository test**
+- [x] **Step 1: Write the failing schema/repository test**
 
 In `IdentityRepositoryIT` (`@IntegrationTest`), purge in `@BeforeEach`/`@AfterEach`, then assert: inserting an `anonymous_key` row and reading it returns status `ACTIVE`; a second insert with the same `key_hash` fails; `tombstoneIfActive` returns true once and false the second time; `usage_event` accepts a row with `user_key = 'anon:test'`; `information_schema` shows the named indexes and unique constraint.
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `./gradlew.bat integrationTest --tests '*IdentityRepositoryIT*'` from `mfg/` (or `npm run backend:unit:test --workspace mfg` later).
 Expected: FAIL because the table/column/repository do not exist.
 
-- [ ] **Step 3: Add the Liquibase changelog, register it, and implement `IdentityRepository`**
+- [x] **Step 3: Add the Liquibase changelog, register it, and implement `IdentityRepository`**
 
 Create `20261222090000_identity_ledger_hardening.xml` with `createTable`/`addColumn`/`addUniqueConstraint`/`createIndex` changesets and add it before the `jhipster-needle-liquibase-add-incremental-changelog` needle in `master.xml`. Add `"anonymous_key"` as the first entry of `TestDataCleaner.PURGE_ORDER`. Implement `IdentityRepository` with parameterized `DatabaseClient` SQL; do not modify generated entities/DTOs for `usage_event`; add `user_key` only in schema and raw SQL.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run the same command. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/resources/config/liquibase mfg/src/test/java/com/okta/developer/mfg/TestDataCleaner.java mfg/src/main/java/com/okta/developer/mfg/repository/IdentityRepository.java mfg/src/test/java/com/okta/developer/mfg/repository/IdentityRepositoryIT.java
@@ -117,7 +117,7 @@ git commit -m "feat(mfg): add identity key schema and repository"
   - `POST /api/identity/anonymous` returns `AnonymousKeyResponse` and `Set-Cookie`.
   - `SecurityConfiguration`: `POST /api/identity/anonymous` permitAll; `/api/me/**` permitAll at the security layer with identity enforced by `IdentityService` (401); all existing rules unchanged.
 
-- [ ] **Step 1: Write failing unit and integration tests**
+- [x] **Step 1: Write failing unit and integration tests**
 
 `IdentityKeysTest`: token is ≥43 URL-safe characters, 1000 generated tokens are unique, hash is 64 lowercase hex and deterministic, `anonUserKey("abc")` is `"anon:abc"`.
 `IdentityResourceIT` (`@IntegrationTest`, `@AutoConfigureWebTestClient`):
@@ -127,11 +127,11 @@ git commit -m "feat(mfg): add identity key schema and repository"
 - `IdentityService.resolveUserKey` with a mocked JWT whose `sub` is `sub-1` returns `sub-1` even when a valid anon cookie exists; with only an active cookie returns `anon:<token>`; with no identity fails 401; a tombstoned cookie fails 401.
   Update `ApiAccessControlMatrixIT`: add `IdentityResource` to `CUSTOM_RESOURCES`; assert anonymous POST `/api/identity/anonymous` is not 401/403, anonymous POST `/api/identity/merge` is 401, and an anonymous `GET /api/me/ledger` is 401 (controller returns it in Task 6).
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run the targeted `IdentityKeysTest` (`./gradlew.bat test --tests '*IdentityKeysTest*'`) and `IdentityResourceIT` (`./gradlew.bat integrationTest --tests '*IdentityResourceIT*'`) from `mfg/`. Expected: FAIL (missing classes/routes/allowlist).
 
-- [ ] **Step 3: Implement identity pieces**
+- [x] **Step 3: Implement identity pieces**
 
 Add `getCurrentUserSubject()` to `SecurityUtils` without changing `getCurrentUserLogin()`. Register properties with defaults in `application.yml`:
 
@@ -148,11 +148,11 @@ mfg:
 
 Implement token generation with `SecureRandom` + `Base64.getUrlEncoder().withoutPadding()`, cookie writing with `ResponseCookie`, and `IdentityService` active-key validation. When `POST /api/identity/anonymous` receives a valid active cookie, return it unchanged; otherwise issue and persist a new key. Add the security matchers and the `SocialProofResource` pattern in Task 7.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run targeted tests and `ApiAccessControlMatrixIT`. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/security mfg/src/main/java/com/okta/developer/mfg/config mfg/src/main/java/com/okta/developer/mfg/service/identity mfg/src/main/java/com/okta/developer/mfg/web/rest/IdentityResource.java mfg/src/main/resources/config/application.yml mfg/src/test/java/com/okta/developer/mfg/service/identity mfg/src/test/java/com/okta/developer/mfg/web/rest/IdentityResourceIT.java mfg/src/test/java/com/okta/developer/mfg/web/rest/ApiAccessControlMatrixIT.java
@@ -180,7 +180,7 @@ git commit -m "feat(mfg): issue anonymous identity keys and resolve user keys"
   - `MergeService.merge(String subject, String anonToken)` → `Mono<MergeResponse>`.
   - `POST /api/identity/merge` (authenticated) reads anon token only from the `mfg_anon` cookie, ignores any request body (accept an optional `Mono<Map<String, Object>>` body only to drain/ignore it), returns `MergeResponse`.
 
-- [ ] **Step 1: Write the failing merge matrix test**
+- [x] **Step 1: Write the failing merge matrix test**
 
 `IdentityMergeIT` (`@IntegrationTest`) with `mockJwt().jwt(jwt -> jwt.subject("sub-a")).authorities(USER)` and helpers to seed rows via `DatabaseClient`:
 
@@ -193,19 +193,19 @@ git commit -m "feat(mfg): issue anonymous identity keys and resolve user keys"
 7. `no_cookie_returns_no_anonymous_key` — returns `NO_ANONYMOUS_KEY`, nothing re-keyed.
 8. `anonymous_merge_is_unauthorized` — POST without JWT returns 401.
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run targeted `IdentityMergeIT`. Expected: FAIL (route/service missing).
 
-- [ ] **Step 3: Implement merge transactionally**
+- [x] **Step 3: Implement merge transactionally**
 
 In `MergeService`, inject `TransactionalOperator` and `IdentityRepository`/`MergeRepository`. Resolve subject with `requireAuthenticatedSubject`; read token from cookie; return `NO_ANONYMOUS_KEY` if absent/unknown; inside `transactionalOperator.transactional(...)` call `tombstoneIfActive(keyHash, subject, now)`. If false, read `findByHash`: tombstoned → `ALREADY_MERGED`, absent → `NO_ANONYMOUS_KEY`. If true, run the five `rekey*` updates from `IdentityKeys.anonUserKey(token)` to `subject` and return `MERGED`. Re-keying `commitment` is sufficient for `commitment_item` (join by `commitment_id`). Never call any savings update.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run targeted `IdentityMergeIT`. Expected: all 8 cases PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/repository/MergeRepository.java mfg/src/main/java/com/okta/developer/mfg/service/identity mfg/src/main/java/com/okta/developer/mfg/web/rest/IdentityResource.java mfg/src/test/java/com/okta/developer/mfg/web/rest/IdentityMergeIT.java
@@ -235,23 +235,23 @@ git commit -m "feat(mfg): merge anonymous identity into signed-in subject"
   - `GET /api/me/envelopes` and `POST /api/me/envelopes` require a signed-in subject (`requireAuthenticatedSubject`; anon → 401). POST body `UpsertEnvelopeRequest(OfferCategory category, Instant periodStart, Instant periodEnd, BigDecimal amount)`; validate non-null category, `periodEnd > periodStart`, `amount > 0` else 400; insert row with `user_key = sub`; return 201 `BudgetEnvelopeView(Long id, OfferCategory category, Instant periodStart, Instant periodEnd, BigDecimal amount)`. GET returns rows for sub ordered `period_start DESC`.
   - No `POST /api/me/envelopes` query-string amount handling: parameters are ignored/rejected; only body is accepted.
 
-- [ ] **Step 1: Write the failing integration test**
+- [x] **Step 1: Write the failing integration test**
 
 `MeProfileResourceIT`: anon cookie + POST card creates row with `user_key = anon:<token>` and lists it; anonymous POST without cookie → 401; signed-in JWT `sub-card` overrides anon cookie; unknown cardProductId → 400; preference POST with category/weights persists under identity; envelope POST with signed-in JWT persists and GET lists; envelope POST with valid anon cookie but no JWT → 401 and no row; envelope with `amount <= 0` or reversed period → 400; all error responses are problem details. Add contract assertions in `ApiAccessControlMatrixIT` for these paths (anonymous no-cookie 401; generated `/api/savings-events` still 403 for USER).
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run targeted `MeProfileResourceIT`. Expected: FAIL.
 
-- [ ] **Step 3: Implement repository, service and resources**
+- [x] **Step 3: Implement repository, service and resources**
 
 Use parameterized `DatabaseClient` SQL with `RETURNING id`; timestamps bound as naive UTC `java.time.LocalDateTime`/`Instant` consistent with existing repository code. Resolve identity from the `ServerWebExchange` in each handler; `ResponseStatusException(HttpStatus.UNAUTHORIZED, ...)` is produced by `IdentityService`. Validate card product existence with `SELECT 1 FROM card_product WHERE id = :id`.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run `MeProfileResourceIT` and `ApiAccessControlMatrixIT`. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/repository/MeProfileRepository.java mfg/src/main/java/com/okta/developer/mfg/service/me mfg/src/main/java/com/okta/developer/mfg/web/rest/MeCardResource.java mfg/src/main/java/com/okta/developer/mfg/web/rest/MePreferenceResource.java mfg/src/main/java/com/okta/developer/mfg/web/rest/MeEnvelopeResource.java mfg/src/test/java/com/okta/developer/mfg/web/rest/MeProfileResourceIT.java mfg/src/test/java/com/okta/developer/mfg/web/rest/ApiAccessControlMatrixIT.java
@@ -279,23 +279,23 @@ git commit -m "feat(mfg): add anonymous cards, preferences and signed-in envelop
   - `CommitmentItemView(Long id, Long offerId, BigDecimal plannedAmount, String outcome, Instant resolvedAt)`.
   - New commitment `status = "ACTIVE"`, `starts_at = now UTC`; when `offerId` is present insert one item with that offer and `planned_amount`; unknown offer → 404; anonymous and signed-in both allowed with active identity; missing identity → 401.
 
-- [ ] **Step 1: Write the failing integration test**
+- [x] **Step 1: Write the failing integration test**
 
 `MeCommitmentResourceIT`: anonymous cookie POST creates commitment+item under `anon:`; signed-in POST uses `sub`; missing identity 401; unknown offer 404; invalid kind 400; GET returns only current identity's rows with items nested; GET for another anon key returns empty; no `savings_event` row exists after creating/listing.
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run targeted `MeCommitmentResourceIT`. Expected: FAIL.
 
-- [ ] **Step 3: Implement creation and listing**
+- [x] **Step 3: Implement creation and listing**
 
 Use `DatabaseClient` with `RETURNING`; if `offerId` is given, verify `SELECT 1 FROM offer WHERE id = :offerId`; create commitment then item in one transaction (`TransactionalOperator`) so a partial item failure cannot leave an orphan commitment. Validate `kind != null`; reject negative budget/plannedAmount with 400.
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run targeted test. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/repository/MeCommitmentRepository.java mfg/src/main/java/com/okta/developer/mfg/service/ledger mfg/src/main/java/com/okta/developer/mfg/web/rest/MeCommitmentResource.java mfg/src/test/java/com/okta/developer/mfg/web/rest/MeCommitmentResourceIT.java
@@ -327,7 +327,7 @@ git commit -m "feat(mfg): create and list user commitments"
   - `CreditPolicy.summarize(List<SavingsEventView> events, Instant now)` → `CreditSummary` (UTC month containing `now`; verified count all; self-reported counted up to 2; `mapSessionCredits = min(counting * 5, 240)`, `routeSearchCredits = min(counting * 2, 40)`).
   - Outcome set `USED`, `NOT_USED`, `LAPSED`; confirmation sets `outcome` and `resolved_at` via conditional update: `UPDATE commitment_item ci SET outcome=:outcome, resolved_at=:now FROM commitment c WHERE c.id=ci.commitment_id AND ci.id=:id AND c.user_key=:sub AND ci.outcome IS NULL RETURNING ...`. If update count is zero, read the item joined to the commitment: other user's/missing item → 404; already resolved → return the existing result and existing `SavingsEvent` if any (idempotent; same id/amount); no new event. If outcome is `USED`, insert one `savings_event(user_key=sub, amount=amount, grade='SELF_REPORTED', occurred_at=now, commitment_item_id=id, offer_id=item.offerId)` in the same transaction; unique index guarantees at most one. `amount` is required and must be > 0 for `USED`, ignored/rejected for other outcomes; invalid outcome → 400.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `CreditPolicyTest`: zero events → zero credits; one self-reported event → counting 1, 5/2; three self-reported → counting 2, 10/4; two verified + three self-reported → counting 4; 100 verified events → caps 240/40; event outside the UTC month excluded.
 `ConfirmLedgerResourceIT`:
@@ -339,19 +339,19 @@ git commit -m "feat(mfg): create and list user commitments"
 - concurrent `Mono.zip` confirms produce one `SavingsEvent` and identical event id;
 - `/api/me/ledger` returns total equal to sum of event amounts, events newest-first, and credits matching `CreditPolicy`; anonymous ledger 401.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run `CreditPolicyTest` and `ConfirmLedgerResourceIT`. Expected: FAIL.
 
-- [ ] **Step 3: Implement confirm service, credit policy and ledger query**
+- [x] **Step 3: Implement confirm service, credit policy and ledger query**
 
 Use `TransactionalOperator` for the conditional update + event insert. Query ledger: `SELECT id, commitment_item_id, offer_id, amount, grade, occurred_at FROM savings_event WHERE user_key = :sub ORDER BY occurred_at DESC, id DESC`. Compute total in Java using `BigDecimal` scale 2. Use clock injection (`java.time.Clock`) or `Instant.now()` with UTC; tests use fixed instants for `CreditPolicy`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run targeted tests. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/repository/LedgerRepository.java mfg/src/main/java/com/okta/developer/mfg/service/ledger mfg/src/main/java/com/okta/developer/mfg/web/rest/MeCommitmentItemResource.java mfg/src/main/java/com/okta/developer/mfg/web/rest/MeLedgerResource.java mfg/src/test/java/com/okta/developer/mfg/service/ledger mfg/src/test/java/com/okta/developer/mfg/web/rest/ConfirmLedgerResourceIT.java
@@ -380,23 +380,23 @@ git commit -m "feat(mfg): confirm commitments idempotently and expose savings le
   - `SecurityConfiguration.PUBLIC_GET_PATTERNS` includes `"/api/public/offers/{id}/social-proof"`; `isPublicGet` therefore rate-limits it.
   - `distinctSavers` is `COUNT(DISTINCT se.user_key)` for events with `se.offer_id = :offerId` and `se.occurred_at >= (now() AT TIME ZONE 'UTC') - make_interval(days => :windowDays)`; when count `< threshold`, return `visible = false` and `distinctSavers = null`; `demoData` = offer `source_tier` is `SEED`; unknown offer → 404.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `SocialProofResourceIT`: offer with 9 distinct users → 200, `visible=false`, `distinctSavers=null`, `threshold=10`; 10 distinct users → `visible=true`, `distinctSavers=10`; two events from the same user count once; events older than 7 days excluded; missing offer → 404; SEED offer `demoData=true` and non-SEED fixture `demoData=false`; anonymous GET allowed. Update `ApiAccessControlMatrixIT` (`PUBLIC_GET_PATTERNS` exact list, `CUSTOM_RESOURCES`, public GET allows the path, anonymous non-GET still 401) and `PublicRateLimitFilterIT` (rate-limit bucket applies to the social-proof GET).
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run targeted `SocialProofResourceIT`. Expected: FAIL.
 
-- [ ] **Step 3: Implement service/resource and allowlist**
+- [x] **Step 3: Implement service/resource and allowlist**
 
 Add the pattern to `PUBLIC_GET_PATTERNS` (the gateway already permits `GET /services/mfg/api/public/**`). Use parameterized `DatabaseClient` SQL for offer lookup and count; return 404 when no offer row; never expose counts below threshold.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run targeted tests and `ApiAccessControlMatrixIT`. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/java/com/okta/developer/mfg/service/search mfg/src/main/java/com/okta/developer/mfg/web/rest/SocialProofResource.java mfg/src/main/java/com/okta/developer/mfg/config/SecurityConfiguration.java mfg/src/test/java/com/okta/developer/mfg/web/rest/SocialProofResourceIT.java mfg/src/test/java/com/okta/developer/mfg/web/rest/ApiAccessControlMatrixIT.java mfg/src/test/java/com/okta/developer/mfg/web/filter/PublicRateLimitFilterIT.java
@@ -436,7 +436,7 @@ git commit -m "feat(mfg): expose k-thresholded offer social proof"
   - Module federation exposes `'./plan': './app/modules/plan/plan'`; gateway adds lazy `MfgPlan = loadRemote<any>('mfg/plan')` and a public (not `PrivateRoute`) `<Route path="mfg/plan/*" element={<MfgPlan />} />` before the catch-all, plus `declare module 'mfg/plan'` in `typings.d.ts`.
   - `mfgLanding.menu.plan` link in `menu-links.tsx`: `{ id: 'plan', labelKey: 'mfgLanding.menu.plan', to: '/mfg/plan' }`; savings spine card in `UserHome.tsx` wraps its article with `<Link to="plan" data-cy="spine-savings-link">` and `UserHome.spec.tsx` expects that one link (other spine cards remain link-free).
 
-- [ ] **Step 1: Write failing frontend tests**
+- [x] **Step 1: Write failing frontend tests**
 
 `plan-core.spec.ts`: `ensureAnonymousIdentity` posts to identity endpoint and stores `mfg.identity.anonId`; `loadPlanData` calls merge then ledger/commitments for signed-in and skips ledger for anonymous; `confirmItem` posts exact body and reloads ledger; i18n parity test asserts every key above exists non-empty in `en/mfgPlan.json` and `ar-ly/mfgPlan.json` and `mfgLanding.menu.plan` in both `landing.json` files.
 `PlanPage.spec.tsx`: authenticated render with mocked axios shows known ledger total (e.g. `245.50`) in `data-cy="ledger-total"` and event rows; clicking `confirm-used-<id>` posts `{ outcome: 'USED', amount }` and updates total after refetch; anonymous render shows sign-in prompt and commitments without calling ledger; failed load shows translated error/retry.
@@ -444,19 +444,19 @@ git commit -m "feat(mfg): expose k-thresholded offer social proof"
 `UserHome.spec.tsx`: update spine assertion to allow only `data-cy="spine-savings-link"` and assert it points to `plan`.
 Gateway `microfrontend-wiring.spec.ts`: assert `mfg/plan` expose is loaded and `path="mfg/plan/*"` route exists.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run targeted `npx vitest run` for the new specs from `mfg/`. Expected: FAIL (missing module/route/buttons).
 
-- [ ] **Step 3: Implement plan module, offer action, routes and i18n**
+- [x] **Step 3: Implement plan module, offer action, routes and i18n**
 
 Mirror `browse` module structure (`plan.tsx` injects reducer with `useStore() as InjectableStore`, awaits `registerTranslations()`). Use `useAppSelector`/`useAppDispatch`; keep all copy in JSON keys; `axios.post` returns response data. In `OfferDetail`, read `offer.price` from the existing `OfferDetail` type (it is optional) and pass `plannedAmount: offer.price ?? null`. Add `en`/`ar-ly` JSON files (auto-merged by `en.js`/`ar-ly.js`). Add gateway route/typing and remote expose. Update `UserHome` link and its test; run `npm run prettier:format` only after edits and verify only intended files changed.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npm run webapp:test --workspace mfg` and `npm run webapp:test --workspace gateway`. Expected: all pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit the mfg frontend plus gateway route wiring:
 
@@ -487,23 +487,23 @@ git commit -m "feat(mfg): add plan and ledger flow to mfg webapp and gateway"
   - `OfferDetail.tsx`: when `socialProof.visible` render `data-cy="offer-social-proof"` with `translate('mfgBrowse.detail.socialProof', { count: socialProof.distinctSavers })`; when `demoData` render `data-cy="offer-demo-badge"` with `translate('mfgBrowse.detail.demoBadge')`; when not visible render neither.
   - i18n keys `mfgBrowse.detail.socialProof` and `mfgBrowse.detail.demoBadge` in both `en`/`ar-ly`.
 
-- [ ] **Step 1: Write failing Vitest tests**
+- [x] **Step 1: Write failing Vitest tests**
 
 `OfferDetail.spec.tsx`: valid detail with visible social proof renders count text and demo badge when `demoData=true`; `visible=false`/`distinctSavers=null` renders neither element; social-proof request failure still renders offer detail. `browse-core.spec.ts`: `fetchSocialProof(7)` calls exact URL and maps response; i18n missing-key test includes the two new keys in both locales.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run targeted Vitest specs. Expected: FAIL.
 
-- [ ] **Step 3: Implement the badge and API**
+- [x] **Step 3: Implement the badge and API**
 
 Fetch social proof alongside detail (separate thunk/call so detail does not depend on it); do not show a spinner blocking detail; add translations to both JSON files.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run `npm run webapp:test --workspace mfg`. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/main/webapp/app/modules/browse mfg/src/main/webapp/i18n/en/mfgBrowse.json mfg/src/main/webapp/i18n/ar-ly/mfgBrowse.json
@@ -523,19 +523,19 @@ git commit -m "feat(mfg): show social proof and demo badge on offer detail"
 - Consumes: existing `cy.credentials()` / `cy.login(username, password)` from `support/oauth2.ts` and seed offers from the running stack; existing `data-cy` hooks `offer-plan-button`, `ledger-total`, `confirm-used-*`, `confirm-amount-*`.
 - Produces: one e2e path `open → intent → result → plan → confirm → ledger increments` asserting a known savings number derived from a fixed seed offer price after confirming it once.
 
-- [ ] **Step 1: Write the failing Cypress spec**
+- [x] **Step 1: Write the failing Cypress spec**
 
 Create `plan.cy.ts` following `browse.cy.ts` base URL handling and entity `beforeEach` login pattern: login with credentials, visit `/mfg/browse` (or `/browse` standalone), open a known CORE offer detail, click `offer-plan-button`, land on `/mfg/plan`, enter/keep a positive confirm amount, click `confirm-used-<id>`, and assert `ledger-total` equals the entered amount (and a reload keeps the same total and does not duplicate the event). Assert `ledger-events` contains one row for that item. Also assert the anonymous flow shows sign-in prompt on `/mfg/plan` before login (or directly after plan, before confirm if not authenticated) and that after login the anonymous commitment is present.
 
-- [ ] **Step 2: Run the spec to verify it fails**
+- [x] **Step 2: Run the spec to verify it fails**
 
 Run: `npm run e2e:headless --workspace mfg -- --spec "src/test/javascript/cypress/e2e/plan.cy.ts"` (stack ready via `docker-compose`/dev server as the e2e workflow uses). Expected: FAIL before implementation.
 
-- [ ] **Step 3: Implement any missing data-cy/label support found by the e2e**
+- [x] **Step 3: Implement any missing data-cy/label support found by the e2e**
 
 Keep assertions on `data-cy` attributes and translated copy; do not assert on live map tiles or raw CSS. If the stack is unavailable, report the blocker explicitly rather than skipping.
 
-- [ ] **Step 4: Run the whole verification**
+- [x] **Step 4: Run the whole verification**
 
 Run from repo root:
 
@@ -546,7 +546,7 @@ Run from repo root:
 - `git diff --check` → clean
 - `npm run build --workspace mfg` → succeeds (`remoteEntry.js`/`mf-manifest.json` generated)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mfg/src/test/javascript/cypress/e2e/plan.cy.ts

@@ -98,7 +98,9 @@
         "programme": "البرنامج: {{programme}}"
       },
       "eligibilityOr": " أو ",
-      "separator": " · "
+      "separator": " · ",
+      "socialProof": "استخدم هذا العرض {{count}} موفّر",
+      "demoBadge": "بيانات تجريبية"
     }
   }
 }

@@ -6,14 +6,16 @@ import axios from 'axios';
 import { Provider } from 'react-redux';
 import { TranslatorContext, translate } from 'react-jhipster';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import localeReducer, { updateLocale } from 'app/shared/reducers/locale';
 
 import arBrowse from '../../../../i18n/ar-ly/mfgBrowse.json';
+import arPlan from '../../../../i18n/ar-ly/mfgPlan.json';
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
-import type { OfferDetail as OfferDetailModel } from '../api/types';
+import enPlan from '../../../../i18n/en/mfgPlan.json';
+import type { OfferDetail as OfferDetailModel, SocialProof } from '../api/types';
 import browseReducer from '../store/browse-slice';
 import OfferDetail from './OfferDetail';
 
@@ -110,10 +112,36 @@ const renderDetail = (offerId: number, locale = 'en') => {
   );
 };
 
+const renderDetailForPlan = (isAuthenticated: boolean, offerId = 42) => {
+  const store = configureStore({
+    reducer: {
+      browse: browseReducer,
+      locale: localeReducer,
+      authentication: (state: { isAuthenticated: boolean } = { isAuthenticated }) => state,
+    },
+  });
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[`/mfg/browse/offers/${offerId}`]}>
+        <Routes>
+          <Route path="/mfg">
+            <Route path="browse">
+              <Route path="offers/:id" element={<OfferDetail offerId={offerId} />} />
+            </Route>
+            <Route path="plan" element={<div data-cy="plan-page-stub">Plan page</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </Provider>,
+  );
+};
+
 beforeEach(() => {
   localStorage.clear();
   TranslatorContext.registerTranslations('en', enBrowse);
   TranslatorContext.registerTranslations('ar-ly', arBrowse);
+  TranslatorContext.registerTranslations('en', enPlan);
+  TranslatorContext.registerTranslations('ar-ly', arPlan);
   TranslatorContext.setLocale('en');
 });
 
@@ -359,6 +387,66 @@ describe('OfferDetail', () => {
     expect(byCy('offer-detail').textContent ?? '').not.toContain('|');
   });
 
+  it('renders_visible_social_proof_count_and_demo_badge', async () => {
+    const detail = makeDetail();
+    const socialProof: SocialProof = { offerId: 42, distinctSavers: 50, threshold: 10, visible: true, demoData: true };
+    const getSpy = vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === '/services/mfg/api/public/offers/42/social-proof') {
+        return { data: socialProof } as never;
+      }
+      if (url === '/services/mfg/api/public/offers/42') {
+        return { data: detail } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-social-proof')).toBeTruthy());
+    expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/public/offers/42/social-proof');
+    expect(byCy('offer-social-proof').textContent).toContain(translate('mfgBrowse.detail.socialProof', { count: 50 }));
+    expect(byCy('offer-demo-badge').textContent).toContain(translate('mfgBrowse.detail.demoBadge'));
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+  });
+
+  it('renders_neither_social_proof_nor_demo_badge_when_not_visible', async () => {
+    const detail = makeDetail();
+    const socialProof: SocialProof = { offerId: 42, distinctSavers: null, threshold: 10, visible: false, demoData: false };
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === '/services/mfg/api/public/offers/42/social-proof') {
+        return { data: socialProof } as never;
+      }
+      return { data: detail } as never;
+    });
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(document.querySelector('[data-cy="offer-social-proof"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-demo-badge"]')).toBeNull();
+  });
+
+  it('still_renders_offer_detail_when_social_proof_request_fails', async () => {
+    const detail = makeDetail();
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === '/services/mfg/api/public/offers/42/social-proof') {
+        throw new Error('social proof unavailable');
+      }
+      return { data: detail } as never;
+    });
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+    expect(document.querySelector('[data-cy="offer-error"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-social-proof"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-demo-badge"]')).toBeNull();
+  });
+
   it('never_claims_full_bilingual_support', async () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
 
@@ -420,5 +508,81 @@ describe('OfferDetail', () => {
       /['"](Address|Website|Phone|Eligibility|Validity windows|Offer not found|Could not load this offer|Back|Source|Flyer|Loading)/;
     expect(detailSource).not.toMatch(forbidden);
     expect(ruleSource).not.toMatch(forbidden);
+  });
+
+  it('anonymous plan action creates identity then commitment and navigates to the plan page', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === '/services/mfg/api/identity/anonymous') {
+        return { data: { userKey: 'anon-key-1' } } as never;
+      }
+      if (url === '/services/mfg/api/me/commitments') {
+        return {
+          data: {
+            id: 1,
+            kind: 'PLAN',
+            status: 'DRAFT',
+            city: null,
+            budgetAmount: null,
+            startsAt: null,
+            deadline: null,
+            items: [],
+          },
+        } as never;
+      }
+      throw new Error(`unexpected POST ${url}`);
+    });
+
+    renderDetailForPlan(false);
+
+    await waitFor(() => expect(byCy('offer-plan-button')).toBeTruthy());
+    expect(byCy('offer-plan-button').textContent).toBe(translate('mfgPlan.offer.planButton'));
+    fireEvent.click(byCy('offer-plan-button'));
+
+    await waitFor(() => expect(byCy('plan-page-stub')).toBeTruthy());
+    expect(postSpy.mock.calls.map(call => call[0])).toEqual(['/services/mfg/api/identity/anonymous', '/services/mfg/api/me/commitments']);
+    expect(postSpy).toHaveBeenCalledWith('/services/mfg/api/me/commitments', {
+      kind: 'PLAN',
+      offerId: 42,
+      plannedAmount: 25,
+    });
+    expect(localStorage.getItem('mfg.identity.anonId')).toBe('anon-key-1');
+  });
+
+  it('authenticated plan action skips anonymous identity and creates the commitment', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({
+      data: { id: 1, kind: 'PLAN', status: 'DRAFT', city: null, budgetAmount: null, startsAt: null, deadline: null, items: [] },
+    } as never);
+
+    renderDetailForPlan(true);
+
+    await waitFor(() => expect(byCy('offer-plan-button')).toBeTruthy());
+    fireEvent.click(byCy('offer-plan-button'));
+
+    await waitFor(() => expect(byCy('plan-page-stub')).toBeTruthy());
+    expect(postSpy.mock.calls.map(call => call[0])).toEqual(['/services/mfg/api/me/commitments']);
+    expect(postSpy).toHaveBeenCalledWith('/services/mfg/api/me/commitments', {
+      kind: 'PLAN',
+      offerId: 42,
+      plannedAmount: 25,
+    });
+  });
+
+  it('plan action failure shows the translated plan error and keeps the offer detail visible', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+    vi.spyOn(axios, 'post').mockRejectedValue(new Error('network down'));
+
+    renderDetailForPlan(false);
+
+    await waitFor(() => expect(byCy('offer-plan-button')).toBeTruthy());
+    fireEvent.click(byCy('offer-plan-button'));
+
+    await waitFor(() => expect(byCy('plan-error')).toBeTruthy());
+    expect(byCy('plan-error').textContent).toContain(translate('mfgPlan.offer.planError'));
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+    expect(byCy('offer-plan-button').hasAttribute('disabled')).toBe(false);
+    expect(document.querySelector('[data-cy="plan-page-stub"]')).toBeNull();
   });
 });

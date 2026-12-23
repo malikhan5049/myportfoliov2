@@ -23,26 +23,28 @@ const resolveLabel = (translations: unknown, labelKey: string): unknown =>
   labelKey.split('.').reduce<unknown>((node, segment) => (node as Record<string, unknown> | undefined)?.[segment], translations);
 
 describe('mfg landing menu links', () => {
-  it('starts with the browse link, without an authority restriction', async () => {
+  it('starts with the public browse and plan links, without an authority restriction', async () => {
     const links = await menuLinks();
 
     expect(links[0]).toEqual({ id: 'browse', labelKey: 'mfgLanding.menu.browse', to: '/mfg/browse' });
     expect(links[0].authorities).toBeUndefined();
+    expect(links[1]).toEqual({ id: 'plan', labelKey: 'mfgLanding.menu.plan', to: '/mfg/plan' });
+    expect(links[1].authorities).toBeUndefined();
   });
 
-  it('exposes every generated mfg entity route after the browse link, in entity menu order', async () => {
+  it('exposes every generated mfg entity route after the public links, in entity menu order', async () => {
     const entityPaths = readEntityMenuPaths();
     expect(entityPaths.length).toBeGreaterThan(0);
 
     const links = await menuLinks();
-    expect(links.slice(1).map(link => link.to)).toEqual(entityPaths);
+    expect(links.slice(2).map(link => link.to)).toEqual(entityPaths);
   });
 
   it('restricts every entity link to admins', async () => {
     const links = await menuLinks();
 
-    expect(links.length).toBeGreaterThan(1);
-    for (const link of links.slice(1)) {
+    expect(links.length).toBeGreaterThan(2);
+    for (const link of links.slice(2)) {
       expect(link.authorities).toEqual(['ROLE_ADMIN']);
     }
   });

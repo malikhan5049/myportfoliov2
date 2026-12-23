@@ -124,6 +124,14 @@ export interface OfferDetail {
   windows: OfferWindowView[];
 }
 
+export interface SocialProof {
+  offerId: number;
+  distinctSavers: number | null;
+  threshold: number;
+  visible: boolean;
+  demoData: boolean;
+}
+
 export interface CardProductView {
   id: number;
   issuer: string;

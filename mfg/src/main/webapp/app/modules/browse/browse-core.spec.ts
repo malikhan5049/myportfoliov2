@@ -5,14 +5,15 @@ import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { API_BASE, fetchCardProducts, fetchNearby, fetchOfferDetail, serializeNearbyParams } from './api/browse-api';
-import type { CardProductView, NearbyQueryParams, NearbySearchResponse, OfferDetail, OfferSummary } from './api/types';
+import { API_BASE, fetchCardProducts, fetchNearby, fetchOfferDetail, fetchSocialProof, serializeNearbyParams } from './api/browse-api';
+import type { CardProductView, NearbyQueryParams, NearbySearchResponse, OfferDetail, OfferSummary, SocialProof } from './api/types';
 import { INTENT_CHIPS, categoriesForChips } from './intent';
 import { CITY_CENTRES, DEFAULT_CITY, DEFAULT_RADIUS_M, MAX_RADIUS_M, locationLabelKey, readLastCity, writeLastCity } from './location';
 import browseReducer, {
   clearIntent,
   loadNearby,
   loadOfferDetail,
+  loadSocialProof,
   selectNearby,
   selectOnline,
   selectShowSetLocationLabel,
@@ -127,6 +128,16 @@ describe('browse API client', () => {
       expect(result).toEqual(payload);
     });
 
+    it('fetches social proof from /services/mfg/api/public/offers/{id}/social-proof', async () => {
+      const payload: SocialProof = { offerId: 7, distinctSavers: 12, threshold: 10, visible: true, demoData: false };
+      const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: payload } as never);
+
+      const result = await fetchSocialProof(7);
+
+      expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/public/offers/7/social-proof');
+      expect(result).toEqual(payload);
+    });
+
     it('fetches the card product catalogue from /services/mfg/api/public/card-products', async () => {
       const payload = [{ id: 1 }] as unknown as CardProductView[];
       const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: payload } as never);
@@ -217,6 +228,7 @@ describe('browse slice', () => {
       error: null,
       detail: null,
       detailNotFound: false,
+      socialProof: null,
     });
     expect(selectNearby(store.getState() as TestState)).toEqual([]);
     expect(selectOnline(store.getState() as TestState)).toEqual([]);
@@ -371,6 +383,29 @@ describe('browse slice', () => {
     expect(store.getState().browse.error).toBeTruthy();
     expect(store.getState().browse.loading).toBe(false);
   });
+
+  it('loadSocialProof stores the proof, and a failed social-proof request leaves detail usable without an error', async () => {
+    const detail = { id: 7 } as unknown as OfferDetail;
+    const proof: SocialProof = { offerId: 7, distinctSavers: 12, threshold: 10, visible: true, demoData: false };
+    const getSpy = vi.spyOn(axios, 'get').mockResolvedValueOnce({ data: detail } as never);
+    const store = makeStore();
+
+    await store.dispatch(loadOfferDetail(7));
+    getSpy.mockResolvedValueOnce({ data: proof } as never);
+    await store.dispatch(loadSocialProof(7));
+
+    expect(getSpy).toHaveBeenLastCalledWith('/services/mfg/api/public/offers/7/social-proof');
+    expect(store.getState().browse.detail).toEqual(detail);
+    expect(store.getState().browse.socialProof).toEqual(proof);
+    expect(store.getState().browse.error).toBeNull();
+
+    getSpy.mockRejectedValueOnce(new Error('social proof down'));
+    await store.dispatch(loadSocialProof(7));
+
+    expect(store.getState().browse.detail).toEqual(detail);
+    expect(store.getState().browse.socialProof).toBeNull();
+    expect(store.getState().browse.error).toBeNull();
+  });
 });
 
 describe('mfgBrowse i18n bundles', () => {
@@ -452,6 +487,8 @@ describe('mfgBrowse i18n bundles', () => {
     'mfgBrowse.detail.back',
     'mfgBrowse.detail.notFound',
     'mfgBrowse.detail.loadError',
+    'mfgBrowse.detail.socialProof',
+    'mfgBrowse.detail.demoBadge',
   ];
 
   const en = flatten(readLocale('en'));

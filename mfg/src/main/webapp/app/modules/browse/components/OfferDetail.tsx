@@ -1,12 +1,13 @@
 import React, { RefObject, useEffect, useRef, useState } from 'react';
 import { translate } from 'react-jhipster';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { createCommitment, ensureAnonymousIdentity } from 'app/modules/plan/api/plan-api';
 
-import type { OfferDetail as OfferDetailModel } from '../api/types';
+import type { OfferDetail as OfferDetailModel, SocialProof } from '../api/types';
 import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
-import { loadOfferDetail, selectDetailNotFound } from '../store/browse-slice';
+import { loadOfferDetail, loadSocialProof, selectDetailNotFound } from '../store/browse-slice';
 import EligibilityRuleLine from './EligibilityRuleLine';
 
 export interface OfferDetailProps {
@@ -205,16 +206,54 @@ const ContactSection = ({ offer }: { offer: OfferDetailModel }) => {
   );
 };
 
-const OfferDetailContent = ({ offer, locale, headingRef }: SectionProps & { headingRef: RefObject<HTMLHeadingElement | null> }) => {
+const OfferDetailContent = ({
+  offer,
+  locale,
+  headingRef,
+  socialProof,
+}: SectionProps & { headingRef: RefObject<HTMLHeadingElement | null>; socialProof?: SocialProof | null }) => {
   const eligibility = Array.isArray(offer.eligibility) ? offer.eligibility : [];
   const windows = Array.isArray(offer.windows) ? offer.windows : [];
   const flyerUrl = clean(offer.flyerUrl);
   const sourceUrl = clean(offer.sourceUrl);
   const [now] = useState(() => new Date());
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthenticated = useAppSelector(state => state.authentication?.isAuthenticated);
+  const [planning, setPlanning] = useState(false);
+  const [planError, setPlanError] = useState(false);
+
+  const handlePlan = async () => {
+    setPlanning(true);
+    setPlanError(false);
+    try {
+      if (!isAuthenticated) {
+        await ensureAnonymousIdentity();
+      }
+      await createCommitment({ kind: 'PLAN', offerId: offer.id, plannedAmount: offer.price ?? null });
+      navigate(/^\/mfg(?:\/|$)/.test(location.pathname) ? '/mfg/plan' : '/plan');
+    } catch {
+      setPlanError(true);
+      setPlanning(false);
+    }
+  };
 
   return (
     <>
       <OfferHeader offer={offer} locale={locale} headingRef={headingRef} />
+
+      {socialProof?.visible ? (
+        <div className="browse-offer-detail__social-proof d-flex flex-wrap align-items-center gap-2 mb-3">
+          <span className="badge text-bg-success" data-cy="offer-social-proof">
+            {translate('mfgBrowse.detail.socialProof', { count: socialProof.distinctSavers })}
+          </span>
+          {socialProof.demoData ? (
+            <span className="badge text-bg-info" data-cy="offer-demo-badge">
+              {translate('mfgBrowse.detail.demoBadge')}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       {flyerUrl || offer.flyerPages != null ? (
         <section className="browse-offer-detail__flyer mb-3" data-cy="offer-flyer">
@@ -272,6 +311,17 @@ const OfferDetailContent = ({ offer, locale, headingRef }: SectionProps & { head
           </ul>
         </section>
       ) : null}
+
+      <section className="browse-offer-detail__plan mb-4" data-cy="offer-plan-section">
+        <button type="button" className="btn btn-primary" data-cy="offer-plan-button" disabled={planning} onClick={handlePlan}>
+          {planning ? translate('mfgPlan.offer.planning') : translate('mfgPlan.offer.planButton')}
+        </button>
+        {planError ? (
+          <div className="alert alert-danger mt-3" role="alert" aria-live="assertive" data-cy="plan-error">
+            {translate('mfgPlan.offer.planError')}
+          </div>
+        ) : null}
+      </section>
     </>
   );
 };
@@ -282,6 +332,7 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
   const loading = useAppSelector(state => state.browse.loading);
   const error = useAppSelector(state => state.browse.error);
   const detailNotFound = useAppSelector(selectDetailNotFound);
+  const socialProof = useAppSelector(state => state.browse.socialProof);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -290,6 +341,7 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
   useEffect(() => {
     if (Number.isFinite(offerId) && offerId > 0) {
       dispatch(loadOfferDetail(offerId));
+      dispatch(loadSocialProof(offerId));
     }
   }, [dispatch, offerId]);
 
@@ -332,7 +384,9 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
         </div>
       ) : null}
 
-      {showDetail && detail ? <OfferDetailContent offer={detail} locale={locale} headingRef={headingRef} /> : null}
+      {showDetail && detail ? (
+        <OfferDetailContent offer={detail} locale={locale} headingRef={headingRef} socialProof={socialProof} />
+      ) : null}
     </section>
   );
 };

@@ -71,4 +71,55 @@ class MfgPublicBrowseSecurityIT {
             .expectStatus()
             .isUnauthorized();
     }
+
+    @Test
+    @WithAnonymousUser
+    void anonymousPostIdentityAnonymousIsAllowed() {
+        webTestClient
+            .mutateWith(csrf())
+            .post()
+            .uri("/services/mfg/api/identity/anonymous")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isNotFound();
+    }
+
+    @Test
+    @WithAnonymousUser
+    void anonymousPostIdentityMergeIsUnauthorized() {
+        webTestClient
+            .mutateWith(csrf())
+            .post()
+            .uri("/services/mfg/api/identity/merge")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{}")
+            .exchange()
+            .expectStatus()
+            .isUnauthorized();
+    }
+
+    @Test
+    @WithAnonymousUser
+    void anonymousGetMeCommitmentsIsAllowed() {
+        webTestClient
+            .get()
+            .uri("/services/mfg/api/me/commitments")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isNotFound();
+    }
+
+    @Test
+    @WithAnonymousUser
+    void anonymousGetMeLedgerIsAllowed() {
+        webTestClient
+            .get()
+            .uri("/services/mfg/api/me/ledger")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isNotFound();
+    }
 }

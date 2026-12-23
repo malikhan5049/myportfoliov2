@@ -1,0 +1,37 @@
+{
+  "mfgPlan": {
+    "title": "Your plan",
+    "loading": "Loading your plan…",
+    "error": "Could not load your plan",
+    "retry": "Retry",
+    "signInPrompt": "Sign in to track your savings ledger.",
+    "ledger": {
+      "title": "Savings ledger",
+      "total": "Total saved: {{amount}}",
+      "events": "Savings events",
+      "empty": "No savings recorded yet",
+      "credits": "Credits",
+      "mapCredits": "Map session credits: {{credits}}",
+      "routeCredits": "Route search credits: {{credits}}"
+    },
+    "commitments": {
+      "title": "Commitments",
+      "empty": "No commitments yet"
+    },
+    "item": {
+      "amountLabel": "Amount",
+      "unavailable": "Sign in to confirm",
+      "confirmUsed": "Used",
+      "confirmNotUsed": "Not used",
+      "confirmLapsed": "Lapsed",
+      "confirmedUsed": "Confirmed used",
+      "confirmedNotUsed": "Confirmed not used",
+      "confirmedLapsed": "Confirmed lapsed"
+    },
+    "offer": {
+      "planButton": "Plan this offer",
+      "planning": "Planning…",
+      "planError": "Could not start planning this offer"
+    }
+  }
+}
