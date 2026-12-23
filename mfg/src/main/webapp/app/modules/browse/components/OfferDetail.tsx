@@ -1,6 +1,6 @@
 import React, { RefObject, useEffect, useRef, useState } from 'react';
 import { translate } from 'react-jhipster';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { createCommitment, ensureAnonymousIdentity } from 'app/modules/plan/api/plan-api';
@@ -218,6 +218,7 @@ const OfferDetailContent = ({
   const sourceUrl = clean(offer.sourceUrl);
   const [now] = useState(() => new Date());
   const navigate = useNavigate();
+  const location = useLocation();
   const isAuthenticated = useAppSelector(state => state.authentication?.isAuthenticated);
   const [planning, setPlanning] = useState(false);
   const [planError, setPlanError] = useState(false);
@@ -230,7 +231,7 @@ const OfferDetailContent = ({
         await ensureAnonymousIdentity();
       }
       await createCommitment({ kind: 'PLAN', offerId: offer.id, plannedAmount: offer.price ?? null });
-      navigate('../../plan');
+      navigate(/^\/mfg(?:\/|$)/.test(location.pathname) ? '/mfg/plan' : '/plan');
     } catch {
       setPlanError(true);
       setPlanning(false);

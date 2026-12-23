@@ -56,7 +56,7 @@ const openFirstOfferAndPlan = () => {
 
 const waitForPlan = () => {
   cy.location('pathname').should('match', new RegExp(`${planPath.replace(/\//g, '\\/')}(?:/|$)`));
-  cy.get('[data-cy="plan-page"]').should('be.visible');
+  cy.get('[data-testid="plan-page"]').should('be.visible');
   cy.get('[data-cy="plan-loading"]').should('not.exist');
 };
 
@@ -88,6 +88,7 @@ describe('plan to ledger e2e', () => {
   it('opens an offer, plans it, confirms it used and increments the savings ledger once', () => {
     openFirstOfferAndPlan();
     waitForPlan();
+    cy.get('[data-cy="ledger-total"]').should('be.visible');
 
     ledgerSnapshot().then(before => {
       cy.intercept('POST', '**/services/mfg/api/me/commitment-items/*/confirm').as('confirm');
