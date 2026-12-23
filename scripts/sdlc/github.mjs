@@ -93,11 +93,7 @@ function isValidIsoDate(value) {
   if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 export function fieldValue(field, value) {
@@ -179,9 +175,7 @@ export function createGitHubClient({ token, fetchImpl = globalThis.fetch } = {})
 }
 
 export function readGhAuth({ execImpl = execFileSync } = {}) {
-  const token = String(
-    execImpl('gh', ['auth', 'token'], { encoding: 'utf8' }) ?? '',
-  ).trim();
+  const token = String(execImpl('gh', ['auth', 'token'], { encoding: 'utf8' }) ?? '').trim();
   const repo = String(
     execImpl('gh', ['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'], {
       encoding: 'utf8',
