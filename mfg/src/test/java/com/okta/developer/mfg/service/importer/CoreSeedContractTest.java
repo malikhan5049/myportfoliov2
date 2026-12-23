@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -149,7 +150,9 @@ class CoreSeedContractTest {
 
     @Test
     void every_core_row_is_fresh_within_the_seven_day_gate() {
-        LocalDate today = LocalDate.now();
+        // Curation is dated in the market's local calendar (Asia/Riyadh), while CI runs in UTC: on a
+        // Riyadh morning (UTC still the previous day) a row dated today would otherwise read as "future".
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Riyadh"));
         LocalDate oldestAllowed = today.minusDays(7);
         for (OfferDraft row : core) {
             LocalDate verified = row.lastVerifiedAt();
