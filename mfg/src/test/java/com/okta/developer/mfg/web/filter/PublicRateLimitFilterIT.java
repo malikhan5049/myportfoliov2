@@ -70,6 +70,14 @@ class PublicRateLimitFilterIT {
         assertThat(Integer.parseInt(retryAfter)).isPositive();
         assertThat(throttled.getResponseBody()).contains("\"status\":429").contains("\"title\"");
 
+        // The social-proof GET is on the same public allowlist and is throttled by the same exhausted bucket.
+        webTestClient
+            .get()
+            .uri("/api/public/offers/1/social-proof")
+            .exchange()
+            .expectStatus()
+            .isEqualTo(429);
+
         // A spoofed X-Forwarded-For from an untrusted peer does not create a new bucket.
         webTestClient
             .get()
@@ -115,6 +123,50 @@ class PublicRateLimitFilterIT {
         assertThat(status(filter, chain, "10.1.1.1", "203.0.113.11")).isEqualTo(200);
         // The first client is exhausted.
         assertThat(status(filter, chain, "10.1.1.1", "203.0.113.10")).isEqualTo(429);
+    }
+
+    @Test
+    void throttlesAnonymousIdentityIssuancePostsAndLeavesOtherPostsUntouched() {
+        PublicRateLimitProperties properties = new PublicRateLimitProperties(
+            true,
+            2,
+            0.001,
+            List.of(),
+            10000,
+            Duration.ofMinutes(10)
+        );
+        PublicRateLimitFilter filter = new PublicRateLimitFilter(
+            properties,
+            new ClientIpResolver(properties.trustedProxies()),
+            Clock.fixed(Instant.parse("2026-12-18T00:00:00Z"), ZoneOffset.UTC)
+        );
+
+        WebFilterChain chain = exchange -> {
+            exchange.getResponse().setStatusCode(HttpStatus.OK);
+            return exchange.getResponse().setComplete();
+        };
+
+        assertThat(statusOf(filter, chain, post("/api/identity/anonymous"))).isEqualTo(200);
+        assertThat(statusOf(filter, chain, post("/api/identity/anonymous"))).isEqualTo(200);
+        assertThat(statusOf(filter, chain, post("/api/identity/anonymous"))).isEqualTo(429);
+
+        // Other POSTs are not on the public bucket and pass through untouched.
+        assertThat(statusOf(filter, chain, post("/api/offers/nearby"))).isEqualTo(200);
+        assertThat(statusOf(filter, chain, post("/api/identity/merge"))).isEqualTo(200);
+    }
+
+    private static MockServerHttpRequest post(String uri) {
+        return MockServerHttpRequest
+            .post(uri)
+            .remoteAddress(new InetSocketAddress(InetAddress.getLoopbackAddress(), 5555))
+            .build();
+    }
+
+    private static int statusOf(PublicRateLimitFilter filter, WebFilterChain chain, MockServerHttpRequest request) {
+        MockServerWebExchange exchange = MockServerWebExchange.from(request);
+        filter.filter(exchange, chain).block(Duration.ofSeconds(5));
+        HttpStatusCode code = exchange.getResponse().getStatusCode();
+        return code != null ? code.value() : 200;
     }
 
     private static int status(PublicRateLimitFilter filter, WebFilterChain chain, String remote, String forwardedFor) throws Exception {

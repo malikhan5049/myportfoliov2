@@ -21,9 +21,10 @@ import reactor.core.publisher.Mono;
 
 /**
  * Hard per-IP token-bucket rate limiting for the allowlisted public GET surface
- * ({@link SecurityConfiguration#isPublicGet(ServerWebExchange)}). Non-public requests pass through without touching a
- * bucket, so security 401/403 still wins there. This runs after Spring Security ({@code -100}) and before controller
- * dispatch.
+ * ({@link SecurityConfiguration#isPublicGet(ServerWebExchange)}) plus anonymous identity issuance
+ * ({@link SecurityConfiguration#isAnonymousIdentityIssuance(ServerWebExchange)}). Other requests pass through without
+ * touching a bucket, so security 401/403 still wins there. This runs after Spring Security ({@code -100}) and before
+ * controller dispatch.
  */
 @Component
 public class PublicRateLimitFilter implements WebFilter, Ordered {
@@ -64,7 +65,10 @@ public class PublicRateLimitFilter implements WebFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
-        if (!properties.enabled() || !SecurityConfiguration.isPublicGet(exchange)) {
+        if (
+            !properties.enabled() ||
+            !(SecurityConfiguration.isPublicGet(exchange) || SecurityConfiguration.isAnonymousIdentityIssuance(exchange))
+        ) {
             return chain.filter(exchange);
         }
 

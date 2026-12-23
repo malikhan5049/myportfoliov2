@@ -276,21 +276,30 @@ export const UserHome = () => {
           <h2 id="mfg-user-finance-heading">{translate('home.user.financeTitle')}</h2>
         </div>
         <div className="mfg-user-home__spine-grid">
-          {SPINE_TILES.map(tile => (
-            <article key={tile.id} className="mfg-user-home__spine-card" data-cy={`spine-${tile.id}`}>
-              <span className="mfg-user-home__spine-icon" aria-hidden="true">
-                <FontAwesomeIcon icon={tile.icon} aria-hidden="true" />
-              </span>
-              <div className="mfg-user-home__spine-body">
-                <div className="mfg-user-home__spine-top">
-                  <h3>{translate(tile.titleKey)}</h3>
-                  <span className="mfg-user-home__soon">{translate('home.user.comingSoon')}</span>
+          {SPINE_TILES.map(tile => {
+            const card = (
+              <article className="mfg-user-home__spine-card" data-cy={`spine-${tile.id}`}>
+                <span className="mfg-user-home__spine-icon" aria-hidden="true">
+                  <FontAwesomeIcon icon={tile.icon} aria-hidden="true" />
+                </span>
+                <div className="mfg-user-home__spine-body">
+                  <div className="mfg-user-home__spine-top">
+                    <h3>{translate(tile.titleKey)}</h3>
+                    <span className="mfg-user-home__soon">{translate('home.user.comingSoon')}</span>
+                  </div>
+                  <p className="mfg-user-home__spine-empty">{translate(tile.emptyKey)}</p>
+                  <p className="mfg-user-home__spine-why">{translate(tile.whyKey)}</p>
                 </div>
-                <p className="mfg-user-home__spine-empty">{translate(tile.emptyKey)}</p>
-                <p className="mfg-user-home__spine-why">{translate(tile.whyKey)}</p>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+            return tile.id === 'savings' ? (
+              <Link key={tile.id} to="plan" className="mfg-user-home__spine-link" data-cy="spine-savings-link">
+                {card}
+              </Link>
+            ) : (
+              <React.Fragment key={tile.id}>{card}</React.Fragment>
+            );
+          })}
         </div>
       </section>
 

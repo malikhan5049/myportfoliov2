@@ -35,6 +35,28 @@ public final class SecurityUtils {
             .flatMap(authentication -> Mono.justOrEmpty(extractPrincipal(authentication)));
     }
 
+    /**
+     * Get the subject ({@code sub} claim for a JWT, {@code getId()} for an OIDC user) of the current user.
+     *
+     * @return the subject of the current user, or an empty {@link Mono} when anonymous.
+     */
+    public static Mono<String> getCurrentUserSubject() {
+        return ReactiveSecurityContextHolder.getContext()
+            .map(SecurityContext::getAuthentication)
+            .flatMap(authentication -> Mono.justOrEmpty(extractSubject(authentication)));
+    }
+
+    private static String extractSubject(Authentication authentication) {
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
+            return null;
+        } else if (authentication instanceof JwtAuthenticationToken jwtToken) {
+            return jwtToken.getToken().getSubject();
+        } else if (authentication.getPrincipal() instanceof DefaultOidcUser oidcUser) {
+            return oidcUser.getIdToken().getSubject();
+        }
+        return null;
+    }
+
     private static String extractPrincipal(Authentication authentication) {
         // AnonymousAuthenticationToken has a String principal that would fall through below
         if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {

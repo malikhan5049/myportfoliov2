@@ -122,7 +122,9 @@
         "programme": "Programme: {{programme}}"
       },
       "eligibilityOr": " or ",
-      "separator": " · "
+      "separator": " · ",
+      "socialProof": "{{count}} savers used this offer",
+      "demoBadge": "Demo data"
     }
   }
 }

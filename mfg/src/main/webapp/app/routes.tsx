@@ -6,6 +6,7 @@ import BrowsePage from 'app/modules/browse/browse';
 import Home from 'app/modules/home/home';
 import LoginRedirect from 'app/modules/login/login-redirect';
 import Logout from 'app/modules/login/logout';
+import PlanPage from 'app/modules/plan/plan';
 import PrivateRoute from 'app/shared/auth/private-route';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
 import { Authority } from 'app/shared/jhipster/constants';
@@ -21,6 +22,7 @@ const AppRoutes = () => {
           <Route index element={<Home />} />
           <Route path="logout" element={<Logout />} />
           <Route path="browse/*" element={<BrowsePage />} />
+          <Route path="plan/*" element={<PlanPage />} />
           <Route
             path="admin/*"
             element={

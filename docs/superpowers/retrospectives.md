@@ -187,6 +187,25 @@
 **Stop:**
 
 - Leaving a pre-existing two-city label map unnoticed in a shared detail component while adding new cities; localise through the derived registry and add a spec case.
+## 2026-12-23 · Plan 28 · feat-mfg-identity-ledger
+
+<!-- scanned: #9b34ee -->
+
+**Headline:** Delivered Plan 3b identity and ledger end to end (anonymous merge, `/api/me/**` profile/commitment/confirm/ledger APIs, social proof badge, plan/ledger frontend and gateway wiring) with an independent review-fix pass.
+
+**Went well:**
+
+- Ran the plan task by task with TDD, a running ledger, whole-branch backend/webapp suites, and a review-fix pass before opening the pull request.
+- Fixed the gateway edge allowlist and direct anonymous plan-load defect found by independent review with failing-then-passing tests.
+
+**Continue:**
+
+- Resume tool-budget-exhausted subagents with their recorded plan and a fresh budget instead of re-exploring from scratch.
+- Run the full backend suite for each touched app after security or routing changes, not only targeted classes.
+
+**Stop:**
+
+- Treating a branch as done while the Cypress e2e path is unexecuted because the local stack is unhealthy; report the blocker explicitly and keep it in the PR.
 
 ## 2026-12-22 · Plan 27 · docs-harness-teaching-mode
 

@@ -34,6 +34,7 @@ class TechnicalStructureTest {
         .ignoreDependency(alwaysTrue(), belongToAnyOf(
             com.okta.developer.mfg.config.Constants.class,
             com.okta.developer.mfg.config.ApplicationProperties.class,
+            com.okta.developer.mfg.config.IdentityProperties.class,
             com.okta.developer.mfg.config.OfferLifecycleProperties.class,
             com.okta.developer.mfg.config.PublicRateLimitProperties.class,
             com.okta.developer.mfg.config.SecurityConfiguration.class

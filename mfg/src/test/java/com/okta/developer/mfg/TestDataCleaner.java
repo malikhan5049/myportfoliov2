@@ -41,6 +41,7 @@ public class TestDataCleaner {
 
     /** Children first. Every entry precedes the tables it references - see the class comment for the edges. */
     private static final List<String> PURGE_ORDER = List.of(
+        "anonymous_key",
         "savings_event",
         "commitment_item",
         "commitment",

@@ -52,7 +52,26 @@ class ApiAccessControlMatrixIT {
         "AdminOfferImportResource",
         "OfferDetailResource",
         "CardProductCatalogueResource",
-        "SaleSeasonPublicResource"
+        "SaleSeasonPublicResource",
+        "IdentityResource",
+        "MeCardResource",
+        "MePreferenceResource",
+        "MeEnvelopeResource",
+        "MeCommitmentResource",
+        "MeCommitmentItemResource",
+        "MeLedgerResource",
+        "SocialProofResource"
+    );
+
+    /** Custom POST endpoints explicitly permitted without authentication. */
+    private static final Set<String> ALLOWED_ANONYMOUS_POST_PATHS = Set.of("/api/identity/anonymous");
+
+    /** Signed-in-or-anonymous `/api/me/**` endpoints whose controllers enforce identity themselves. */
+    private static final List<String> ME_PROFILE_PATHS = List.of(
+        "/api/me/cards",
+        "/api/me/preferences",
+        "/api/me/envelopes",
+        "/api/me/commitments"
     );
 
     private static final String ADMIN_IMPORT_URI = "/api/admin/offers/import";
@@ -88,6 +107,7 @@ class ApiAccessControlMatrixIT {
             .containsExactly(
                 "/api/offers/nearby",
                 "/api/public/offers/{id}",
+                "/api/public/offers/{id}/social-proof",
                 "/api/public/card-products",
                 "/api/public/card-products/{id}",
                 "/api/public/sale-seasons",
@@ -126,6 +146,71 @@ class ApiAccessControlMatrixIT {
             }
         }
 
+        webTestClient
+            .post()
+            .uri("/api/identity/anonymous")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous POST /api/identity/anonymous must not be rejected")
+                    .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+            );
+        webTestClient
+            .post()
+            .uri("/api/identity/merge")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous POST /api/identity/merge must be 401")
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+            );
+
+        for (String path : ME_PROFILE_PATHS) {
+            webTestClient
+                .get()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("anonymous GET %s without identity must be 401 from the controller", path)
+                        .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+                );
+            webTestClient
+                .post()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("anonymous POST %s without identity must be 401 from the controller", path)
+                        .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+                );
+        }
+
+        webTestClient
+            .get()
+            .uri("/api/me/ledger")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous GET /api/me/ledger without identity must be 401 from the controller")
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+            );
+        webTestClient
+            .post()
+            .uri("/api/me/commitment-items/1/confirm")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous POST /api/me/commitment-items/1/confirm without identity must be 401 from the controller")
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+            );
+
         for (String path : ADMIN_ONLY_GET_PATHS) {
             webTestClient
                 .get()
@@ -140,7 +225,7 @@ class ApiAccessControlMatrixIT {
         }
 
         WebTestClient userClient = webTestClient.mutateWith(
-            mockJwt().authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
+            mockJwt().jwt(jwt -> jwt.subject("matrix-user")).authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
         );
         userClient
             .get()
@@ -161,6 +246,49 @@ class ApiAccessControlMatrixIT {
                 assertThat(status)
                     .as("ROLE_USER GET /api/savings-events must stay 403")
                     .isEqualTo(HttpStatus.FORBIDDEN.value())
+            );
+        for (String path : ME_PROFILE_PATHS) {
+            userClient
+                .get()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("ROLE_USER GET %s must be permitted (any non-401/403 outcome is fine)", path)
+                        .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+                );
+            userClient
+                .post()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .value(status ->
+                    assertThat(status)
+                        .as("ROLE_USER POST %s must reach the controller (any non-401/403 outcome is fine)", path)
+                        .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+                );
+        }
+
+        userClient
+            .get()
+            .uri("/api/me/ledger")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("ROLE_USER GET /api/me/ledger must be permitted (any non-401/403 outcome is fine)")
+                    .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
+            );
+        userClient
+            .post()
+            .uri("/api/me/commitment-items/1/confirm")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("ROLE_USER POST /api/me/commitment-items/1/confirm must reach the controller (any non-401/403 outcome is fine)")
+                    .isNotIn(HttpStatus.UNAUTHORIZED.value(), HttpStatus.FORBIDDEN.value())
             );
 
         List<Probe> customProbes = customProbes(concretePublicPaths);
@@ -308,7 +436,9 @@ class ApiAccessControlMatrixIT {
         for (Class<?> resource : customResources()) {
             for (Probe probe : controllerProbes(resource)) {
                 boolean allowlistedGet = HttpMethod.GET.equals(probe.method()) && concretePublicPaths.contains(probe.path());
-                if (!allowlistedGet) {
+                boolean allowedAnonymousPost =
+                    HttpMethod.POST.equals(probe.method()) && ALLOWED_ANONYMOUS_POST_PATHS.contains(probe.path());
+                if (!allowlistedGet && !allowedAnonymousPost) {
                     probes.add(probe);
                 }
             }

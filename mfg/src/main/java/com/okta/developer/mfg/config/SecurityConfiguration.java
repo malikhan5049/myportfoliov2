@@ -55,6 +55,7 @@ public class SecurityConfiguration {
     public static final String[] PUBLIC_GET_PATTERNS = {
         "/api/offers/nearby",
         "/api/public/offers/{id}",
+        "/api/public/offers/{id}/social-proof",
         "/api/public/card-products",
         "/api/public/card-products/{id}",
         "/api/public/sale-seasons",
@@ -64,6 +65,12 @@ public class SecurityConfiguration {
     private static final List<PathPattern> PUBLIC_GET_PATH_PATTERNS = Arrays.stream(PUBLIC_GET_PATTERNS)
         .map(PathPatternParser.defaultInstance::parse)
         .toList();
+
+    /**
+     * The one unauthenticated write on the public allowlist: anonymous identity issuance. It is rate limited with the
+     * same per-IP public bucket as the public GET surface because each call may insert an {@code anonymous_key} row.
+     */
+    public static final String ANONYMOUS_IDENTITY_PATH = "/api/identity/anonymous";
 
     public static final List<String> GENERATED_ENTITY_PATTERNS = List.of(
         "/api/branches/**",
@@ -104,6 +111,16 @@ public class SecurityConfiguration {
         return PUBLIC_GET_PATH_PATTERNS.stream().anyMatch(pattern -> pattern.matches(path));
     }
 
+    /**
+     * Whether the request is {@code POST /api/identity/anonymous}, the public anonymous identity issuance endpoint.
+     */
+    public static boolean isAnonymousIdentityIssuance(ServerWebExchange exchange) {
+        return (
+            HttpMethod.POST.equals(exchange.getRequest().getMethod()) &&
+            ANONYMOUS_IDENTITY_PATH.equals(exchange.getRequest().getPath().pathWithinApplication().value())
+        );
+    }
+
     @Bean
     public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
         http.csrf(csrf -> csrf.disable())
@@ -133,6 +150,8 @@ public class SecurityConfiguration {
                     ).permitAll()
                     .pathMatchers("/api/authenticate").permitAll()
                     .pathMatchers("/api/auth-info").permitAll()
+                    .pathMatchers(HttpMethod.POST, "/api/identity/anonymous").permitAll()
+                    .pathMatchers("/api/me/**").permitAll()
                     .pathMatchers(HttpMethod.GET, PUBLIC_GET_PATTERNS).permitAll()
                     .pathMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .pathMatchers(GENERATED_ENTITY_PATTERNS.toArray(String[]::new)).hasAuthority(AuthoritiesConstants.ADMIN)

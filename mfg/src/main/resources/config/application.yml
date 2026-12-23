@@ -233,10 +233,17 @@ mfg:
     idle-expiry: PT10M
   lifecycle:
     enabled: true
-    cron: "0 0 * * * *"
-    drop-directory: ""
+    cron: '0 0 * * * *'
+    drop-directory: ''
     freshness-ttl-days: 7
     max-attempts: 3
     retry-backoff: PT30S
+  identity:
+    anon-cookie-name: mfg_anon
+    anon-cookie-secure: false
+    anon-cookie-max-age: 30d
+    anon-key-bytes: 32
+    social-proof-threshold: 10
+    social-proof-window-days: 7
 
 # application:
