@@ -35,6 +35,15 @@ export function appendMarker(body, marker) {
   return `${trimmed}\n\n${marker}`;
 }
 
+const ANY_SYNC_MARKER_RE = /<!--\s*sdlc-sync[^>]*-->/g;
+
+export function stripSyncMarkers(body) {
+  return String(body)
+    .replace(ANY_SYNC_MARKER_RE, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\s+$/, '');
+}
+
 export function formatScopeForTemplate(scope) {
   return scope === 'cross-cutting' ? 'cross-cutting / docs / infra' : scope;
 }

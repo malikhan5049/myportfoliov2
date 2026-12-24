@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
-import { CONFIG_PATH, loadProjectsConfig, parseScopes, resolveTargets, validateProjectsConfig } from './config.mjs';
+import { CONFIG_PATH, loadProjectsConfig, parseScopes, resolveTargets, resolveTaskTargets, validateProjectsConfig } from './config.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const validConfig = () => parse(readFileSync(join(ROOT, CONFIG_PATH), 'utf8'));
@@ -54,4 +54,37 @@ test('parseScopes accepts apps + cross-cutting and rejects unknown or empty', ()
   assert.deepEqual(parseScopes('cross-cutting'), ['cross-cutting']);
   assert.throws(() => parseScopes(''), /scope/i);
   assert.throws(() => parseScopes('unknown'), /unknown/i);
+});
+
+test('task sub-issues exclude the umbrella for app-only scopes even when umbrella is enabled', () => {
+  const config = {
+    ...validConfig(),
+    umbrella: { title: 'myportfoliov2 - Portfolio', project_number: 9, enabled: true },
+  };
+  const targets = resolveTaskTargets(config, ['mfg']);
+  assert.deepEqual(targets.projects, [{ scope: 'mfg', title: "@malikhan5049's My Finance Guy", number: 3 }]);
+  assert.deepEqual(targets.skipped, []);
+});
+
+test('task sub-issues target the umbrella for cross-cutting scopes and keep pending/disabled skips', () => {
+  const enabledUmbrella = {
+    ...validConfig(),
+    umbrella: { title: 'myportfoliov2 - Portfolio', project_number: 9, enabled: true },
+  };
+  const cross = resolveTaskTargets(enabledUmbrella, ['cross-cutting']);
+  assert.deepEqual(cross.projects, [{ scope: 'umbrella', title: 'myportfoliov2 - Portfolio', number: 9 }]);
+  assert.deepEqual(cross.skipped, []);
+
+  const pendingUmbrella = validConfig();
+  const appOnly = resolveTaskTargets(pendingUmbrella, ['mfg']);
+  assert.deepEqual(appOnly.projects, [{ scope: 'mfg', title: "@malikhan5049's My Finance Guy", number: 3 }]);
+  assert.deepEqual(appOnly.skipped, []);
+
+  const crossPending = resolveTaskTargets(pendingUmbrella, ['cross-cutting']);
+  assert.deepEqual(crossPending.projects, []);
+  assert.deepEqual(crossPending.skipped, [{ scope: 'umbrella', reason: 'pending' }]);
+
+  const appWithDisabled = resolveTaskTargets(pendingUmbrella, ['mfg', 'gateway']);
+  assert.deepEqual(appWithDisabled.projects, [{ scope: 'mfg', title: "@malikhan5049's My Finance Guy", number: 3 }]);
+  assert.deepEqual(appWithDisabled.skipped, [{ scope: 'gateway', reason: 'disabled' }]);
 });

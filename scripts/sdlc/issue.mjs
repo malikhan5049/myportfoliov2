@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseDocument } from 'yaml';
-import { APP_KEYS, loadProjectsConfig, parseScopes, resolveTargets, validateProjectsConfig } from './config.mjs';
+import { APP_KEYS, loadProjectsConfig, parseScopes, resolveTargets, resolveTaskTargets, validateProjectsConfig } from './config.mjs';
 import {
   createGitHubClient,
   fieldValue,
@@ -13,7 +13,7 @@ import {
   validateProject,
 } from './github.mjs';
 import { parsePlanTasks, planTaskKey } from './plan.mjs';
-import { appendMarker, deriveKey, parseMarker, renderPlanTaskBody, syncMarker } from './templates.mjs';
+import { appendMarker, deriveKey, parseMarker, renderPlanTaskBody, stripSyncMarkers, syncMarker } from './templates.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -362,7 +362,7 @@ async function listAllIssues(client, repo) {
   return issues;
 }
 
-function appendLinkToBody(body, line) {
+export function appendLinkToBody(body, line) {
   const item = `- ${line}`;
   const trimmedItem = item.trim();
   if (
@@ -372,14 +372,22 @@ function appendLinkToBody(body, line) {
   ) {
     return body;
   }
-  const markerMatch = /<!-- sdlc-sync:v1 [^>]*-->/.exec(body);
+  const markerMatch = /<!--\s*sdlc-sync[^>]*-->/.exec(body);
   if (markerMatch) {
     const before = body.slice(0, markerMatch.index).replace(/\s+$/, '');
     const marker = markerMatch[0];
-    return before ? `${before}\n\n${item}\n\n${marker}` : `${item}\n\n${marker}`;
+    const after = body.slice(markerMatch.index + marker.length).trim();
+    const head = before ? `${before}\n\n${item}\n\n${marker}` : `${item}\n\n${marker}`;
+    return after ? `${head}\n\n${after}` : head;
   }
   const trimmed = String(body).replace(/\s+$/, '');
   return trimmed ? `${trimmed}\n${item}` : item;
+}
+
+export function resolveBodyFileUpdate(body, existingMarker) {
+  const stripped = stripSyncMarkers(body);
+  if (!existingMarker) return stripped;
+  return appendMarker(stripped, syncMarker({ key: existingMarker.key, scopes: existingMarker.scopes }));
 }
 
 function projectSummary(projects) {
@@ -518,10 +526,7 @@ async function runUpdate(options) {
   let body = issue.body ?? '';
 
   if (options.bodyFile) {
-    body = readBodyFile(options.bodyFile);
-    if (existingMarker && !parseMarker(body)) {
-      body = appendMarker(body, syncMarker({ key: existingMarker.key, scopes: existingMarker.scopes }));
-    }
+    body = resolveBodyFileUpdate(readBodyFile(options.bodyFile), existingMarker);
   }
   for (const line of appendLinks) {
     body = appendLinkToBody(body, line);
@@ -620,7 +625,7 @@ async function runPlanTasks(options) {
   }
 
   const scopes = sliceMarker.scopes;
-  const { projects: targets, skipped } = resolveTargets(config, scopes);
+  const { projects: targets, skipped } = resolveTaskTargets(config, scopes);
   const subIssues = sliceIssue.subIssues?.nodes ?? [];
 
   const validatedProjects = [];

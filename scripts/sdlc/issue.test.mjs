@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { matchTaskIssue, parseArgs, planTaskProjectSync, resolveCreateOutcome } from './issue.mjs';
+import { appendLinkToBody, matchTaskIssue, parseArgs, planTaskProjectSync, resolveBodyFileUpdate, resolveCreateOutcome } from './issue.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -91,4 +91,23 @@ test('create --dry-run works without gh auth and reports key, marker, targets an
     { scope: 'gateway', reason: 'disabled' },
     { scope: 'umbrella', reason: 'pending' },
   ]);
+});
+
+test('appendLinkToBody inserts the link before the marker and preserves content after it', () => {
+  const body = '## Notes\n\nSlice body.\n\n<!-- sdlc-sync:v1 scope=mfg id=mfg:slice -->\n\nOwner notes after marker.';
+  assert.equal(
+    appendLinkToBody(body, 'PR #77'),
+    '## Notes\n\nSlice body.\n\n- PR #77\n\n<!-- sdlc-sync:v1 scope=mfg id=mfg:slice -->\n\nOwner notes after marker.',
+  );
+});
+
+test('body-file update strips supplied markers and appends the authoritative issue marker', () => {
+  const existingMarker = { key: 'mfg:slice', scopes: ['gateway', 'mfg'] };
+  const supplied = 'Updated body\n\n<!-- sdlc-sync:v1 scope=mfg id=stale-key -->\n\n<!-- sdlc-sync:v1 scope=mfg id=mfg:slice -->\n';
+  assert.equal(resolveBodyFileUpdate(supplied, existingMarker), 'Updated body\n\n<!-- sdlc-sync:v1 scope=gateway,mfg id=mfg:slice -->');
+});
+
+test('body-file update strips supplied markers from unmanaged issues without fabricating one', () => {
+  const supplied = 'Owner edited body\n\n<!-- sdlc-sync:v1 scope=mfg id=foreign -->';
+  assert.equal(resolveBodyFileUpdate(supplied, null), 'Owner edited body');
 });

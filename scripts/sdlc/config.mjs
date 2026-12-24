@@ -121,6 +121,30 @@ export function resolveTargets(config, scopes) {
   return { scopes: requested, projects, skipped };
 }
 
+export function resolveTaskTargets(config, scopes) {
+  const requested = [...scopes];
+  if (requested.length === 0) {
+    throw new Error('at least one scope is required');
+  }
+  const projects = [];
+  const skipped = [];
+  const apps = isMapping(config.apps) ? config.apps : {};
+
+  for (const scope of requested) {
+    if (scope === 'cross-cutting' || scope === 'umbrella') continue;
+    if (!APP_KEYS.includes(scope)) {
+      throw new Error(`unknown scope: ${scope}`);
+    }
+    addTarget(scope, apps[scope], projects, skipped);
+  }
+
+  if (requested.includes('cross-cutting')) {
+    addTarget('umbrella', config.umbrella, projects, skipped);
+  }
+
+  return { scopes: requested, projects, skipped };
+}
+
 export function loadProjectsConfig(repoRoot = ROOT) {
   const file = resolve(repoRoot, CONFIG_PATH);
   const doc = parseDocument(readFileSync(file, 'utf8'));
