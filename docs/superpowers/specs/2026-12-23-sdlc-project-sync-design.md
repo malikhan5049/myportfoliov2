@@ -70,13 +70,13 @@ This design fixes both with **one lean, issue-first flow** built into the existi
 
 ## Structure: projects and scopes
 
-| Concept | GitHub | Config scope |
-| --- | --- | --- |
-| Umbrella (portfolio) | One user-level Project, e.g. `myportfoliov2 — Portfolio` (owner creates/names) | `umbrella` in config; receives every enabled scope's **slice** issues + all `cross-cutting` slices + standalone items |
-| Shell | Project for `gateway` (the microfrontend shell) — optional, disabled initially | app `gateway` |
-| Service | One Project per microservice (`mfg` now; `blog`, `store`, `orders`, `payments` later) | app key matching the feature-template affected-app vocabulary |
-| Cross-cutting | No own project | implicit `cross-cutting`; synced to the umbrella only |
-| Work item | Slice issue (parent) + optional task sub-issues | GitHub issues |
+| Concept              | GitHub                                                                                | Config scope                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Umbrella (portfolio) | One user-level Project, e.g. `myportfoliov2 — Portfolio` (owner creates/names)        | `umbrella` in config; receives every enabled scope's **slice** issues + all `cross-cutting` slices + standalone items |
+| Shell                | Project for `gateway` (the microfrontend shell) — optional, disabled initially        | app `gateway`                                                                                                         |
+| Service              | One Project per microservice (`mfg` now; `blog`, `store`, `orders`, `payments` later) | app key matching the feature-template affected-app vocabulary                                                         |
+| Cross-cutting        | No own project                                                                        | implicit `cross-cutting`; synced to the umbrella only                                                                 |
+| Work item            | Slice issue (parent) + optional task sub-issues                                       | GitHub issues                                                                                                         |
 
 Rules:
 
@@ -98,15 +98,15 @@ Single small file; no tokens. Owner is the GitHub user that owns the projects.
 schema: 1
 owner: malikhan5049
 umbrella:
-  title: myportfoliov2 — Portfolio   # suggested; owner may rename
-  project_number: null               # owner sets after creating the project
+  title: myportfoliov2 — Portfolio # suggested; owner may rename
+  project_number: null # owner sets after creating the project
   enabled: true
 apps:
   mfg:
     title: "@malikhan5049's My Finance Guy"
     project_number: 3
     enabled: true
-  gateway:                           # shell
+  gateway: # shell
     title: myportfoliov2 — Shell
     project_number: null
     enabled: false

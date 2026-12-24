@@ -35,11 +35,13 @@
 ### Task 1: Project config and scope routing
 
 **Files:**
+
 - Create: `docs/agentic-sdlc/projects.yml`
 - Create: `scripts/sdlc/config.mjs`
 - Create: `scripts/sdlc/config.test.mjs`
 
 **Interfaces:**
+
 - Consumes: existing `yaml` (`parseDocument`) dependency.
 - Produces:
   - `APP_KEYS: readonly string[]` (`gateway, blog, store, orders, payments, mfg`)
@@ -147,6 +149,7 @@ Expected: FAIL — cannot find module `./config.mjs`.
 - [ ] **Step 4: Implement `scripts/sdlc/config.mjs`**
 
 Implement the exported signatures above:
+
 - Read YAML with `parseDocument`; treat parse errors as failures.
 - Validate: `schema === 1`; non-empty string `owner`; `umbrella` mapping with boolean `enabled`, non-empty `title` when enabled, `project_number` null/absent or positive integer; `apps` mapping whose keys are all in `APP_KEYS`; each app mapping with boolean/absent `enabled`, non-empty `title` when enabled, project number rule same.
 - `resolveTargets` adds app project targets in input scope order (only enabled + numbered), adds skipped entries for every disabled/pending scope in order, and appends umbrella target/skip once (after app entries) whenever at least one scope was provided. For `cross-cutting`, only umbrella is considered.
@@ -169,12 +172,14 @@ git commit -m "feat(sdlc): add project config and scope routing"
 ### Task 2: Markers, keys, and plan task parsing
 
 **Files:**
+
 - Create: `scripts/sdlc/templates.mjs`
 - Create: `scripts/sdlc/plan.mjs`
 - Create: `scripts/sdlc/templates.test.mjs`
 - Create: `scripts/sdlc/plan.test.mjs`
 
 **Interfaces:**
+
 - Consumes: nothing from Task 1 (pure string helpers).
 - Produces:
   - `slugify(text: string) -> string` — lowercase, non-alphanumeric runs → `-`, trim `-`, max 60 chars.
@@ -183,7 +188,7 @@ git commit -m "feat(sdlc): add project config and scope routing"
   - `parseMarker(body: string) -> { key: string, scopes: string[] } | null`.
   - `appendMarker(body: string, marker: string) -> string`.
   - `formatScopeForTemplate(scope: string) -> string` — `cross-cutting` → `cross-cutting / docs / infra`, otherwise unchanged.
-  - `renderPlanTaskBody({ planPath: string, planTask: { n: number, title: string, anchor: string }, sliceNumber: number }) -> string` — includes `Parent slice: #<n>`, `Plan: \`<planPath>\` — Task <n>` linking `#<anchor>`, and a short note that the plan is the source of truth.
+  - `renderPlanTaskBody({ planPath: string, planTask: { n: number, title: string, anchor: string }, sliceNumber: number }) -> string` — includes `Parent slice: #<n>`, `Plan: \`<planPath>\` — Task <n>`linking`#<anchor>`, and a short note that the plan is the source of truth.
   - `parsePlanTasks(markdown: string) -> Array<{ n: number, title: string, heading: string, anchor: string }>` — only `### Task N: Title` headings outside fenced code blocks; throws on duplicate task numbers.
   - `githubHeadingAnchor(rawHeading: string) -> string` — strips leading `#`, lowercases, removes punctuation except spaces/hyphens, turns spaces into `-` (e.g. `Task 1: Schema hardening and anonymous-key persistence` → `task-1-schema-hardening-and-anonymous-key-persistence`).
   - `planSlug(planPath: string) -> string` — basename without `.md`.
@@ -235,7 +240,7 @@ test('plan task body links parent slice, plan and anchor', () => {
 
 Create `scripts/sdlc/plan.test.mjs`:
 
-```js
+````js
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { githubHeadingAnchor, parsePlanTasks, planSlug, planTaskKey, planTaskLink } from './plan.mjs';
@@ -276,7 +281,7 @@ test('anchors, plan slugs, keys and links', () => {
   assert.equal(planTaskLink(planPath, { anchor: 'task-3-verify' }), `${planPath}#task-3-verify`);
   assert.throws(() => parsePlanTasks('### Task 1: A\n### Task 1: B'), /duplicate/i);
 });
-```
+````
 
 - [ ] **Step 3: Run tests to verify they fail**
 
@@ -304,10 +309,12 @@ git commit -m "feat(sdlc): add issue markers, keys and plan task parsing"
 ### Task 3: GitHub client, project validation and marker lookup
 
 **Files:**
+
 - Create: `scripts/sdlc/github.mjs`
 - Create: `scripts/sdlc/github.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `parseMarker` from `templates.mjs` (Task 2).
 - Produces:
   - `REQUIRED_PROJECT_FIELDS: { Status: { kind: 'singleSelect', options: ['Backlog','Ready','In progress','In review','Done'] }, Priority: { kind: 'singleSelect', options: ['P0','P1','P2'] }, Size: { kind: 'singleSelect', options: ['XS','S','M','L','XL'] }, Estimate: { kind: 'number' }, 'Start date': { kind: 'date' }, 'Target date': { kind: 'date' } }`
@@ -325,16 +332,15 @@ Create `scripts/sdlc/github.test.mjs`:
 ```js
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  fieldValue,
-  findIssueByMarker,
-  parseIssueNode,
-  REQUIRED_PROJECT_FIELDS,
-  validateProject,
-} from './github.mjs';
+import { fieldValue, findIssueByMarker, parseIssueNode, REQUIRED_PROJECT_FIELDS, validateProject } from './github.mjs';
 
 const projectFields = [
-  { id: 'f-status', name: 'Status', dataType: 'SINGLE_SELECT', options: ['Backlog', 'Ready', 'In progress', 'In review', 'Done'].map((name, i) => ({ id: `s${i}`, name })) },
+  {
+    id: 'f-status',
+    name: 'Status',
+    dataType: 'SINGLE_SELECT',
+    options: ['Backlog', 'Ready', 'In progress', 'In review', 'Done'].map((name, i) => ({ id: `s${i}`, name })),
+  },
   { id: 'f-priority', name: 'Priority', dataType: 'SINGLE_SELECT', options: ['P0', 'P1', 'P2'].map((name, i) => ({ id: `p${i}`, name })) },
   { id: 'f-size', name: 'Size', dataType: 'SINGLE_SELECT', options: ['XS', 'S', 'M', 'L', 'XL'].map((name, i) => ({ id: `z${i}`, name })) },
   { id: 'f-estimate', name: 'Estimate', dataType: 'NUMBER' },
@@ -411,12 +417,14 @@ git commit -m "feat(sdlc): add GitHub client and project field checks"
 ### Task 4: CLI `issue.mjs` with create, update and plan-tasks
 
 **Files:**
+
 - Create: `scripts/sdlc/issue.mjs`
 - Create: `scripts/sdlc/issue.test.mjs`
 - Modify: `package.json` (add `test:sdlc` script, alphabetical)
 - Modify: `.github/workflows/ci.yml` (add `npm run test:sdlc` step in `validate` job)
 
 **Interfaces:**
+
 - Consumes: `loadProjectsConfig`, `parseScopes`, `resolveTargets` (Task 1); `appendMarker`, `parseMarker`, `deriveKey`, `syncMarker`, `renderPlanTaskBody` (Task 2); `createGitHubClient`, `readGhAuth`, `validateProject`, `fieldValue`, `findIssueByMarker`, `parseIssueNode` (Task 3); `parsePlanTasks`, `planTaskKey`, `planTaskLink` (Task 2).
 - Produces:
   - CLI `node scripts/sdlc/issue.mjs create|update|plan-tasks ...` with global flags `--config <path>`, `--dry-run`, `--json`.
@@ -528,9 +536,10 @@ Implement the CLI and helpers above; keep pure parsing/planning functions export
 Add root `package.json` script (alphabetical next to existing `test` scripts):
 `"test:sdlc": "node --test scripts/sdlc/config.test.mjs scripts/sdlc/templates.test.mjs scripts/sdlc/plan.test.mjs scripts/sdlc/github.test.mjs scripts/sdlc/issue.test.mjs"`
 In `.github/workflows/ci.yml` `validate` job after the existing `node --test ...` step add:
+
 ```yaml
-      - name: Test SDLC intake script
-        run: npm run test:sdlc
+- name: Test SDLC intake script
+  run: npm run test:sdlc
 ```
 
 - [ ] **Step 5: Run tests and format check**
@@ -550,11 +559,13 @@ git commit -m "feat(sdlc): add issue CLI for create, update and plan tasks"
 ### Task 5: Compact task template, PR closing keyword, and operating guide
 
 **Files:**
+
 - Create: `.github/ISSUE_TEMPLATE/task.yml`
 - Modify: `.github/PULL_REQUEST_TEMPLATE.md:7` (Issue root line)
 - Create: `docs/agentic-sdlc/projects.md`
 
 **Interfaces:**
+
 - Consumes: `verify-issue-templates.mjs` generic YAML form validator (feature.yml required ids only apply to feature.yml).
 - Produces: `task.yml` fields (ids): `task-type` (dropdown, required, options `Bug fix`, `Chore / small change`), `what-and-why` (textarea, required), `affected-apps` (dropdown multiple, required, same 7 options as `feature.yml`), `acceptance-criteria` (textarea, required), `risk-security-flags` (dropdown multiple, required, same 5 options as `feature.yml`), `repro-evidence` (textarea, optional), `constraints-assumptions` (textarea, optional); markdown warning banner matching `feature.yml` intent (untrusted data/no secrets; owner-only/Approve-then-act note).
 
@@ -573,6 +584,7 @@ In `.github/PULL_REQUEST_TEMPLATE.md`, change line 7 to:
 - [ ] **Step 3: Write `docs/agentic-sdlc/projects.md`**
 
 Short guide with status/date/source-spec preamble (`Status: Draft for approval`, `Date: 2026-12-23`, source spec `docs/superpowers/specs/2026-12-23-sdlc-project-sync-design.md`) and sections:
+
 - Project structure (umbrella, shell=`gateway` disabled, app projects, cross-cutting → umbrella only; multi-app slices go to every enabled affected app project + umbrella)
 - Bootstrap checklist (create project manually; fields/options table: Status, Priority, Size, Estimate, Start date, Target date with exact options; views Board by Status, Roadmap by Start/Target date, Table with Parent issue/Sub-issues progress/Priority/Size/Assignees; enable built-in "closed → Done" workflow; add `project_number`/`title`/`enabled` to `projects.yml`)
 - Config reference (`docs/agentic-sdlc/projects.yml` schema, pending warning rule, title check)
@@ -600,18 +612,21 @@ git commit -m "docs(sdlc): add task template, PR closing keyword and project gui
 ### Task 6: Harness integration — intake skill, AGENTS rule, approval matrix, skill pointers
 
 **Files:**
+
 - Create: `.opencode/skills/sdlc-intake/SKILL.md`
 - Modify: `AGENTS.md` (new `## Session intake` section)
 - Modify: `docs/agentic-sdlc/approval-matrix.md` (add Approve-then-act rows)
 - Modify: `.opencode/skills/sdlc-triage/SKILL.md`, `.opencode/skills/sdlc-design/SKILL.md`, `.opencode/skills/sdlc-develop/SKILL.md`, `.opencode/skills/sdlc-review/SKILL.md` (one-line pointers)
 
 **Interfaces:**
+
 - Consumes: script contract from Task 4 and templates/docs from Task 5.
 - Produces: skill front-matter `name: sdlc-intake` + trigger description; AGENTS rule; matrix rows; pointer lines.
 
 - [ ] **Step 1: Create `.opencode/skills/sdlc-intake/SKILL.md`**
 
 Front matter format matching existing skills (`---` / `name: sdlc-intake` / single-line `description:` / `---`). Body sections:
+
 - **When to use**: at the start of every request in a session, before any implementation/planning.
 - **Classification**: info-only (question/explanation/lookup/read-only investigation/status check → no issue) vs repo change (→ issue). Repo change lane: compact task/bug by default (bounded, no design choice, no risk flag, one short session); substantial feature/planning if new behaviour/capability, architecture/design choice, uncertain scope, multi-app/multi-session, or any risk flag (`auth/identity`, `secrets/config/infra`, `database migration`, `module federation/UI`). Borderline defaults compact; owner can override; mid-task growth → stop, upgrade issue, run full intake.
 - **Intake questions**: substantial = all required `feature.yml` questions before Superpowers; compact = prefill from request and ask only missing (what/why, acceptance, affected app, type bug/chore, repro/evidence for bugs, risk flags). Skill must state that answers are recorded in the issue body and then handed to Superpowers; issue is created as soon as classified as repo change (title + skeleton, Status Backlog), updated as answers arrive, then Status Ready.
@@ -627,6 +642,7 @@ Insert a concise section (near `## Clarifying questions` / before `## Superpower
 - [ ] **Step 3: Add approval-matrix rows**
 
 In `docs/agentic-sdlc/approval-matrix.md` matrix table, add under the Approve-then-act cluster (before DB migration row) using existing column format and legend semantics:
+
 - `Create, edit, update, or close session Issues via scripts/sdlc/issue.mjs | Approve-then-act | Owner approval required (recorded in the Issue body/comments) | Only while the owner is present in the session; the owner's intake answers/confirmations are the recorded approval; log the issue URL; never in detached/autonomous runs.`
 - `Run plan-tasks / update project fields via scripts/sdlc/issue.mjs | Approve-then-act | Owner approval required (recorded in the Issue body/comments) | Same session-presence rule; project fields limited to Status + optional Priority/Size/Estimate/Start/Target; assignees via issue edit.`
 - `Create or configure GitHub projects, fields, views and workflows | Forbidden | Owner-only | Manual bootstrap per docs/agentic-sdlc/projects.md.`
@@ -657,9 +673,11 @@ git commit -m "feat(sdlc): wire session issue intake into harness"
 ### Task 7: Owner rollout and live acceptance
 
 **Files:**
+
 - Modify: `docs/agentic-sdlc/projects.yml` (set `umbrella.project_number` once the owner creates the project)
 
 **Interfaces:**
+
 - Consumes: everything from Tasks 1–6; owner's live `gh` auth with `repo` + `project` scopes.
 - Produces: live umbrella project configured and smoke-verified; existing MFG items visible on the umbrella.
 
