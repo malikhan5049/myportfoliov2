@@ -19,7 +19,8 @@ Microservice behind the gateway. Owns the finance-companion domain: offers, merc
 Run from the repo root; `--workspace mfg` scopes each command to this app.
 
 - `npm run watch --workspace mfg` — webapp dev server plus the backend.
-- `npm run backend:unit:test --workspace mfg` — backend unit and integration tests.
+- `npm run backend:unit:test --workspace mfg` — backend unit tests (no Docker required).
+- `npm run backend:integration:test --workspace mfg` — optional backend integration tests (Testcontainers; Docker required).
 - `npm run webapp:test --workspace mfg` — frontend unit tests.
 - `npm run e2e:headless --workspace mfg` — Cypress e2e run, headless.
 - `npm run docker:db:up --workspace mfg` — start the PostGIS container from `src/main/docker/postgresql.yml`.
@@ -37,7 +38,7 @@ Run from the repo root; `--workspace mfg` scopes each command to this app.
 
 - **PostGIS, not plain PostgreSQL.** `postgis/postgis:18-3.6` is the only Postgres 18 tag that resolves; the dev container, the compose block and `DatabaseTestcontainer` must all use it. Testcontainers refuses a foreign image name unless the container declares `asCompatibleSubstituteFor("postgres")` — without it every integration test fails with "Failed to verify that image is a compatible substitute". `PostgisAvailabilityTest` proves the extension and SRID 4326 are really present; keep it.
 - **Host database port is 5435**, the next free port after the gateway, orders and payments datastores. The local JDBC/R2DBC URLs in `application-dev.yml`, `application-prod.yml` and `gradle/liquibase.gradle` use it; container-internal URLs keep `5432`. Host ports are machine-global — a datastore container from another worktree can hold one — so derive it, never count apps: `node scripts/verify-datastore-ports.mjs --next postgresql --app mfg`.
-- **Backend integration tests use Testcontainers**, so Docker must be running before `backend:unit:test`.
+- **Backend integration tests use Testcontainers**, so Docker must be running before `backend:integration:test` (unit tests need no Docker).
 - **Liquibase:** schema changes live in `src/main/resources/config/liquibase/` and are registered in `master.xml`. Changelogs are date-prefixed (`yyyyMMddHHmmss_description.xml`); no raw SQL outside changelogs.
 - **Timestamps are naive UTC wall clocks.** `last_verified_at` and `valid_to` are `timestamp without time zone` holding UTC, so any SQL predicate against the current time must use `now() AT TIME ZONE 'UTC'` — plain `now()` yields a `timestamptz` and the comparison silently shifts with the session zone.
 - **Query contracts live in `repository`.** `TechnicalStructureTest` forbids Persistence → Service, so the spatial and expiry SQL sits in `BranchSpatialRepository` and the importer's natural-key lookups in `ReferenceDataRepository`; a service calls them, never the reverse.

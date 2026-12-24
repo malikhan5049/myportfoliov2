@@ -4,6 +4,8 @@ Date: 2026-12-20
 Status: Draft for approval
 Scope: Engineering delivery process for the myportfoliov2 repository (solo developer). Not product AI features.
 
+> **Solo-dev pre-release override:** this is a historical design record. For day-to-day work, `AGENTS.md` and `docs/agentic-sdlc/testing-and-ci.md` supersede the mandatory phase sign-off, producer ≠ grader independent review, whole-suite and eval-threshold rules below; those are optional/advisory unless the user asks. Safety rules (never push to main, no secrets/card data, gated destructive/DB/release actions) still apply.
+
 Related links:
 
 - [ADR-0001: Agentic SDLC with gated autonomy and deterministic CI](../../adr/0001-agentic-sdlc-and-gated-autonomy.md)

@@ -1,6 +1,6 @@
 ---
 name: plan-retrospectives
-description: Use when a branch's work is verified and a pull request is about to be opened, or when the user asks for a retrospective, post-mortem, lessons-learned record, or to review what went well and what to stop.
+description: Use ONLY when the user explicitly asks for a retrospective, post-mortem, lessons-learned record, or to record/promote lessons. Opt-in; never run automatically at branch end or before opening a pull request.
 ---
 
 # Plan retrospectives
@@ -14,7 +14,7 @@ agent, command, plugin, or setting, or a repo-local environment or MCP config
 entry). The record lives in a small set of markdown files in the project; the
 ritual works with any coding agent.
 
-## Branch-end checklist
+## Retrospective checklist (run only when the user asks)
 
 Copy this checklist and check items off as you complete them:
 
@@ -33,29 +33,23 @@ Retro progress:
 
 ## 1. When this applies
 
-- **Branch end** — when the branch's work is verified and a pull request is
-  about to be requested. This is the default moment the ritual runs; the two
-  triggers below (explicit user request, branch deleted or parked) are its only
-  exceptions. A branch may carry several tasks and sessions; it still records
-  exactly one entry for the branch.
-- **A skill is about to open the pull request** — when any skill or harness step
-  (for example `finishing-a-development-branch`) is about to open a pull
-  request for this branch, run the ritual first.
-- **The user asks for a retrospective** — record at that point.
-- **A branch is deleted or parked** — record then; dead ends are where the best
-  lessons live.
+- **Only when the user explicitly asks** for a retrospective, post-mortem,
+  lessons-learned record, or explicit lesson recording/promotion. This is the
+  sole trigger.
+- **Not required before opening a pull request**, at branch end, or when a
+  skill/harness step (for example `finishing-a-development-branch`) opens a PR.
+- **Task completion, session end and "the work looks done" are not triggers.**
+  Nothing is read or applied at the start of a session or a plan, so the ritual
+  never shapes work in advance; when invoked, it turns verified work into
+  durable lessons.
+- A branch may carry several tasks and sessions; it still records exactly one
+  entry for the branch.
 
-Nothing else fires the ritual. **Task completion, session end and "the work
-looks done" are not triggers.** Nothing is read or applied at the start of a
-session or a plan, so the ritual never shapes work in advance; it turns verified
-work into durable lessons.
-
-Sessions that produced no commits, and branches abandoned without a pull request,
-record nothing — unless the branch is deleted or parked, as above.
+Sessions that produced no commits record nothing, even when asked.
 
 ## 2. Consent gate (always first)
 
-The first time you reach a branch-end moment in a project with no
+On the first retrospective invocation in a project with no
 retrospective file, ask the user once:
 
 > Want me to keep a retrospective record for this project? (what went well /
@@ -75,10 +69,10 @@ Never ask twice. Silence is respected permanently.
 
 ## 3. Recording rule
 
-At branch end, prepend **one** entry at the top of the Retro entries section
-(the third section of the main file, §11), newest first, using exactly this
-shape. The other §1 triggers — an explicit user request, or a branch deleted or
-parked — record the same way. The slug is the branch name sanitised to the
+When the user asks for a retrospective, prepend **one** entry at the top of the
+Retro entries section (the third section of the main file, §11), newest first,
+using exactly this shape. The same shape applies whenever the user asks,
+including when a branch was deleted or parked. The slug is the branch name sanitised to the
 entry-slug style
 (`fix/docker-compose-runtime` → `fix-docker-compose-runtime`), so a re-run after
 PR fixups updates the existing entry in place instead of adding a second; an
@@ -115,10 +109,10 @@ the highest existing plan number in the file plus 1. Existing entries are
 never edited after the branch that produced them has ended — the in-place
 update above is the only exception — and no entry is ever deleted.
 
-## 4. Branch-end sequence
+## 4. Recording sequence (when the user asks)
 
-When the trigger fires, run these steps in this order, without skipping or
-reordering:
+When the user asks for a retrospective, run these steps in this order, without
+skipping or reordering:
 
 1. **Commit the branch's work.** Stage everything the branch changed and commit
    it. Files that are plainly not part of the branch's work — scratch output, a
@@ -209,8 +203,8 @@ Recurrence (§7) decides promotion, not whether a sighting is recorded: one sigh
 
 **These tests judge the `statement` only.** Entry bullets keep their branch, PR, path and incident specifics (§3) and are never rewritten; §5 hashes their exact text. The tests apply when a lesson is recorded or promoted; existing `ready` lessons are not re-graded or retargeted.
 
-No domain boundary → root `AGENTS.md`: *"When a change establishes a cross-app convention, write it into the repo guidance in that change."*
-True only where a subsystem exists → that subsystem's `AGENTS.md`: *"Restore the exact page, query and scope a user left before an external sign-in."*
+No domain boundary → root `AGENTS.md`: _"When a change establishes a cross-app convention, write it into the repo guidance in that change."_
+True only where a subsystem exists → that subsystem's `AGENTS.md`: _"Restore the exact page, query and scope a user left before an external sign-in."_
 
 Each standing lesson carries seven fields:
 
@@ -247,12 +241,12 @@ A lesson in the file looks like this:
 - **Threshold.** Default `2`, proposed by the agent when the lesson is first
   recorded. Raise it for a lesson that is cheap to satisfy or likely to recur
   trivially; lower it to `1` only for a safety- or data-loss rule. The user
-  may override it in any branch-end batch that lists the lesson, and the new
+  may override it in any approval batch that lists the lesson, and the new
   value persists.
 - **Statuses.** `candidate`, `ready`, `deferred`, `materialized`, and
   `archived`. A `candidate` becomes `ready` when `count >= threshold` **and**
   a valid target exists; a lesson past its threshold without a valid target
-  stays `candidate`, still listed in the branch-end batch so the user can
+  stays `candidate`, still listed in the approval batch so the user can
   supply or approve a `target` from §10, which the agent proposes in that same
   batched message. An unapproved lesson becomes `deferred` and keeps
   accumulating count. An approved lesson stays `ready` through design and
@@ -285,10 +279,10 @@ A lesson in the file looks like this:
   with its old count plus that entry's one count; if all slots are full with
   ready lessons, it stays archived.
 
-## 8. Approval at branch end
+## 8. Approval batch
 
-At branch end, after the entry is analysed and before it is committed, send one
-batched message. List, in this order: any queued lesson still unimplemented
+After the entry is analysed and before it is committed, send one batched
+message. List, in this order: any queued lesson still unimplemented
 (overdue, §9); every lesson that is `ready`, in full — statement, count,
 threshold, target, source bullets; `deferred` lessons as a single count line;
 and every candidate past its threshold without a valid target. The user may
@@ -296,7 +290,7 @@ approve, defer, or adjust a threshold. Decline is never offered in this batch.
 
 - **Silence, deferral, or no answer means no implementation.** The lesson moves
   to `deferred`, persists in the file with its count, and is included in the
-  next branch-end batch.
+  next approval batch.
 - **Approval queues the lesson.** It stays `ready`, and its `meta.notes` gains
   `queued YYYY-MM-DD · <branch>`; implementation happens only after that pull
   request merges (§9).
@@ -316,8 +310,8 @@ approve, defer, or adjust a threshold. Decline is never offered in this batch.
 
 1. After design approval, a medium-tier implementer subagent builds the change
    in its own branch and worktree.
-2. A separate medium-tier reviewer with fresh context verifies the patch
-   against the approved design.
+2. A reviewer verifies the patch against the approved design — self-review is
+   acceptable for small changes; a separate fresh reviewer is optional.
 3. If design or review fails, the lesson returns to `ready` with a note in
    `meta.notes`, and its source bullets stay unmarked.
 4. If review passes, the orchestrator updates retro bookkeeping on that branch
@@ -326,7 +320,8 @@ approve, defer, or adjust a threshold. Decline is never offered in this batch.
 5. Drain the queue in a dedicated `chore/retro-<slug>` branch cut from the
    merged base **after** the pull request that queued the lesson merges — never
    inside that pull request, never before the merge. Any lesson still queued at
-   the next branch-end is listed first in that batch as overdue (§8).
+   the next retrospective invocation is listed first in that batch as overdue
+   (§8).
 6. Retro bookkeeping — status change, source-link marking, section move —
    travels in the same branch and pull request as the target change. Rebase
    onto the latest base before opening the PR, and merge through the normal

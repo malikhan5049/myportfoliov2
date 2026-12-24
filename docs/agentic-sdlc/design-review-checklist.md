@@ -4,7 +4,7 @@ Status: Draft for approval
 Date: 2026-12-20
 Related: [Approval Matrix](approval-matrix.md), [Definition of Ready](definition-of-ready.md), [ADR convention](../adr/README.md), [Agentic SDLC architecture](../superpowers/specs/2026-12-20-agentic-sdlc-architecture.md), [AGENTS.md](../../AGENTS.md)
 
-Purpose: gate the Design phase for non-trivial work and give each change type a compact review lens. The [approval matrix](approval-matrix.md) and root/app `AGENTS.md` files remain authoritative; this checklist points to them instead of repeating their full rules. The owner (solo developer) records the phase-exit decision.
+Purpose: provide an optional self-review checklist for design work and a compact review lens per change type. The [approval matrix](approval-matrix.md) and root/app `AGENTS.md` files remain authoritative; this checklist points to them instead of repeating their full rules. Recorded phase-exit sign-off is optional for routine solo-dev work unless the user asks.
 
 ## 1. When Design needs a spec or ADR
 
@@ -15,16 +15,16 @@ Purpose: gate the Design phase for non-trivial work and give each change type a 
 | **Risk-flagged or gated** — any risk/security flag, auth/permissions, secrets/config/infra, DB migration apply, release/deploy/rollback, or changes to `AGENTS.md`, repo skills, router presets, evals/thresholds or the approval matrix | Dated spec required                                                              | ADR required plus recorded owner approval                         |
 
 - If an **Accepted** ADR already settles the decision, cite it instead of writing a duplicate. Add a new ADR only to make or supersede a decision, following the supersession rule in [`docs/adr/README.md`](../adr/README.md).
-- **Every phase exit requires recorded owner sign-off**, including light tasks. A light-task Issue/PR checklist never bypasses the human gate.
-- **Design produces documents, not implementation:** no application code, generated-file edits, applied migrations, deploys or label changes. A plan is written with the `writing-plans` skill only after the design is agreed.
+- **No mandatory phase-exit gate.** Routine solo-dev work may proceed without a spec, ADR or recorded sign-off; the table is guidance for when those artifacts are useful. Gated actions still need owner approval per the [approval matrix](approval-matrix.md).
+- **Design produces documents, not implementation:** no application code, generated-file edits, applied migrations, deploys or label changes. When a plan is used, write it with the `writing-plans` skill.
 
 ## 2. Design review checklist
 
-Copy this into the design PR/Issue review record and mark every item `pass`, `gap` or `N/A` with evidence (file path, command or owner record).
+Optional self-review. Copy this into the design PR/Issue review record when useful and mark each item `pass`, `gap` or `N/A` with evidence (file path, command or owner record); not required for routine solo-dev work unless the user asks.
 
 ### Scope, traceability and decisions
 
-- [ ] Issue is linked with recorded DoR sign-off; acceptance criteria and out-of-scope are still accurate or the change is owner-approved.
+- [ ] Issue is linked (DoR checklist/sign-off optional, not a gate); acceptance criteria and out-of-scope are still accurate or the change is owner-approved.
 - [ ] Affected app(s), routes, services and data owners are named, with the dated spec linked.
 - [ ] Goals, non-goals, constraints, assumptions and alternatives are recorded; blocking open questions are resolved (or the design is `blocked`).
 - [ ] Existing accepted ADRs/guidance are cited; the design does not re-create an existing store, rule or platform service.
@@ -58,8 +58,8 @@ Copy this into the design PR/Issue review record and mark every item `pass`, `ga
 ### Testing, evals and verification
 
 - [ ] Each acceptance criterion maps to a deterministic test/command or check (Gradle unit/integration, Vitest, Cypress, targeted Prettier, validators).
-- [ ] Changes to prompts, skills, `AGENTS.md`, router presets or evals include the required eval evidence/threshold; agent evals run locally, not in CI.
-- [ ] The independent reviewer is separated from the producer (fresh review session gets diff, requirements/plan and test evidence) and the approval/audit record will live in the Issue/PR trace chain.
+- [ ] Changes to prompts, skills, `AGENTS.md` or router presets include eval evidence when evals exist and are useful (optional, not a gate); agent evals run locally, not in CI.
+- [ ] Independent review is optional/advisory for routine work (useful for risky changes or on request); when used, the reviewer is separated from the producer (fresh review session gets diff, requirements/plan and test evidence) and notes live in the Issue/PR trace chain.
 
 ### Environment and delivery
 
@@ -79,7 +79,7 @@ Copy this into the design PR/Issue review record and mark every item `pass`, `ga
 
 - [ ] Authority matrix covers every route/endpoint and negative controls (public/admin/other-user cases).
 - [ ] Keycloak realm/secret/environment-config edits are owner-only; sensitive values stay out of repo/history/logs.
-- [ ] Security/evals seeds include an injection-refusal case; owner approval recorded.
+- [ ] Owner approval recorded when required (gated security/auth/config actions); injection-refusal eval seed optional when evals are used.
 
 ### Environment, Compose or Kubernetes configuration change
 
@@ -95,9 +95,9 @@ Copy this into the design PR/Issue review record and mark every item `pass`, `ga
 
 ### Docs, process, skill, AGENTS, router or eval change
 
-- [ ] This is a `Propose-only` or owner-gated change per the approval matrix; recorded owner approval and eval threshold evidence are planned.
+- [ ] This is a `Propose-only` or owner-gated change per the approval matrix; recorded owner approval is planned in the PR review/record (eval evidence optional when evals exist).
 - [ ] Update the single source of truth; link existing files instead of duplicating rules; check whether an old rule/file should be removed or superseded first.
-- [ ] Branch-end retrospective runs; lesson/materialization and trace links are recorded.
+- [ ] Retrospective is opt-in (runs only when the user asks); when used, lesson/materialization and trace links are recorded.
 
 ### API or cross-app contract change
 
@@ -105,6 +105,6 @@ Copy this into the design PR/Issue review record and mark every item `pass`, `ga
 - [ ] Contract tests cover both sides; any feature-flag or staged rollout and rollback path is named.
 - [ ] Affected app tests and service-boundary/auth implications are listed.
 
-## 4. Exit gate
+## 4. Exit guidance (optional)
 
-Design exits only when the checklist has no unresolved `gap`, the spec is linked from the Issue (and ADR is `Proposed` or `Accepted` as required), the owner records sign-off in the Issue/PR trace chain, and the implementation plan is ready to be written or reviewed. Any unresolved ambiguity, conflicting rule or security-sensitive decision stops the phase and asks the owner.
+No mandatory zero-gap checklist, spec/ADR or recorded sign-off gate applies to routine solo-dev work. When a design phase is used, the owner may proceed once unresolved gaps are understood, optional spec/ADR links are recorded when useful, and the plan is ready — or skip the ceremony entirely and proceed to implementation. Any unresolved ambiguity, conflicting rule, security-sensitive decision or gated action stops and asks the owner per the [approval matrix](approval-matrix.md).

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Determines which application workspaces a PR touches so CI runs the smallest
-// required test matrix. Emits GitHub Actions outputs:
-//   apps=["gateway","payments"]
-//   has_apps=true
+// Determines which application workspaces a PR touches and which checks each
+// touched app needs, so CI runs the smallest required test matrix. Emits GitHub
+// Actions outputs:
+//   targets=[{"app":"gateway","backend":false,"frontend":true}]
+//   has_targets=true
 //
 // Usage: node scripts/ci/changed-scope.mjs <base-sha> <head-sha>
-// Exported classifyChangedFiles() is unit-tested in changed-scope.test.mjs.
+// Exported classifyChangedFiles() is unit-tested in scripts/ci/scripts.test.mjs.
 
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -13,6 +14,23 @@ import { fileURLToPath } from 'node:url';
 
 export const APPS = ['gateway', 'blog', 'store', 'orders', 'payments', 'mfg'];
 const GLOBAL_DEPENDENCY_FILES = new Set(['package-lock.json']);
+// Dev-profile-only configuration is never exercised by CI checks.
+const IGNORED_APP_FILES = new Set(['src/main/resources/config/application-dev.yml']);
+const BACKEND_PREFIXES = ['src/main/java/', 'src/test/java/', 'src/test/resources/', 'src/main/resources/', 'gradle/'];
+const BACKEND_FILES = new Set(['build.gradle', 'settings.gradle']);
+const FRONTEND_PREFIXES = ['src/main/webapp/', 'src/test/javascript/'];
+// App package.json changes are ignored: script-only changes select no targets;
+// dependency changes are covered by root package-lock.json (all apps frontend).
+const FRONTEND_FILES = new Set([
+  'vite.config.ts',
+  'vitest.config.ts',
+  'cypress.config.ts',
+  'module-federation.config.ts',
+  'tsconfig.json',
+  'tsconfig.vitest.json',
+  'postcss.config.js',
+  '.postcss.config.js',
+]);
 
 export function packageJsonNeedsAllApps(baseText, headText) {
   const normalized = text => {
@@ -30,25 +48,36 @@ export function packageJsonNeedsAllApps(baseText, headText) {
 }
 
 export function classifyChangedFiles(files, { packageJsonNeedsAll = false } = {}) {
-  const apps = new Set();
+  const targets = new Map(APPS.map(app => [app, { app, backend: false, frontend: false }]));
   for (const raw of files) {
     const file = raw.replaceAll('\\', '/');
+    // Root dependency manifests invalidate every app's frontend build/tests.
     if (GLOBAL_DEPENDENCY_FILES.has(file) || (file === 'package.json' && packageJsonNeedsAll)) {
-      for (const app of APPS) {
-        apps.add(app);
+      for (const target of targets.values()) {
+        target.frontend = true;
       }
       continue;
     }
-    // Markdown files in an app directory are documentation, not app changes.
+    // Markdown files are documentation, not app changes.
     if (file.toLowerCase().endsWith('.md')) {
       continue;
     }
-    const app = APPS.find(candidate => file === candidate || file.startsWith(`${candidate}/`));
-    if (app) {
-      apps.add(app);
+    const app = APPS.find(candidate => file.startsWith(`${candidate}/`));
+    if (!app) {
+      continue;
+    }
+    const appPath = file.slice(app.length + 1);
+    if (IGNORED_APP_FILES.has(appPath)) {
+      continue;
+    }
+    const target = targets.get(app);
+    if (BACKEND_PREFIXES.some(prefix => appPath.startsWith(prefix)) || BACKEND_FILES.has(appPath)) {
+      target.backend = true;
+    } else if (FRONTEND_PREFIXES.some(prefix => appPath.startsWith(prefix)) || FRONTEND_FILES.has(appPath)) {
+      target.frontend = true;
     }
   }
-  return APPS.filter(app => apps.has(app));
+  return APPS.map(app => targets.get(app)).filter(target => target.backend || target.frontend);
 }
 
 function gitShow(ref, path) {
@@ -79,7 +108,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     .map(line => line.split('\t').slice(2).join('\t').split(' => ').pop());
   const packageJsonNeedsAll =
     files.includes('package.json') && packageJsonNeedsAllApps(gitShow(base, 'package.json') ?? '', gitShow(head, 'package.json') ?? '');
-  const apps = classifyChangedFiles(files, { packageJsonNeedsAll });
-  console.log(`apps=${JSON.stringify(apps)}`);
-  console.log(`has_apps=${apps.length > 0}`);
+  const targets = classifyChangedFiles(files, { packageJsonNeedsAll });
+  console.log(`targets=${JSON.stringify(targets)}`);
+  console.log(`has_targets=${targets.length > 0}`);
 }

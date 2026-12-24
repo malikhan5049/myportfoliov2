@@ -35,7 +35,8 @@ Run npm only from the repo root; the root workspaces forward to each app.
 - `npm run build` — production build for the apps; run it after creating a worktree (see `## Worktree policy`).
 - `npm run docker-compose` / `npm run docker-compose:down` — start the compose stack (waits for health) / stop it.
 - `npm run ci:backend:test --workspaces --if-present` / `npm run ci:frontend:test --workspaces --if-present` — backend / frontend tests.
-- `npm run backend:unit:test --workspace <app>` — the whole backend unit + integration suite for one app, always the whole suite rather than only the changed test classes. PR CI runs it for every touched backend app; a local merge runs it once on the merged result (see `## Git & PR workflow`).
+- `npm run backend:unit:test --workspace <app>` — backend unit tests for one app (no Docker required).
+- `npm run backend:integration:test --workspace <app>` — optional backend integration tests (Testcontainers, Docker required; run when touching repository/DB/migrations/auth/integration wiring, before release, or on request).
 - `npm run webapp:test --workspace <app>` — frontend tests for a single app.
 - e2e flow: `ci:e2e:prepare` → `ci:e2e:run` → `ci:e2e:teardown` (all via `npm run`).
 - `npm run java:docker` — build the jib container images.
@@ -44,7 +45,7 @@ Run npm only from the repo root; the root workspaces forward to each app.
 
 ## Build & test prerequisites
 
-Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a system Gradle installation. Docker must be running for integration tests that use Testcontainers. All apps are on Spring Boot 4.1 (gateway 4.1.3, the services 4.1.1). Boot 4.1 renamed property namespaces — for example `spring.data.mongodb.*` became `spring.mongodb.*` — so use the 4.1 names in config and compose overrides; an old name is silently ignored and the app falls back to its localhost default. When an env override or compose override does not take effect, check the framework's configuration metadata or binding code for the property's real name and semantics before changing the application config — a stale property name is ignored without error.
+Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a system Gradle installation. Docker is needed only for integration tests (Testcontainers) and e2e tests — not for backend unit tests or webapp tests/build. All apps are on Spring Boot 4.1 (gateway 4.1.3, the services 4.1.1). Boot 4.1 renamed property namespaces — for example `spring.data.mongodb.*` became `spring.mongodb.*` — so use the 4.1 names in config and compose overrides; an old name is silently ignored and the app falls back to its localhost default. When an env override or compose override does not take effect, check the framework's configuration metadata or binding code for the property's real name and semantics before changing the application config — a stale property name is ignored without error.
 
 ## Conventions
 
@@ -53,22 +54,23 @@ Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a sys
 - **Verify claims with commands:** before publishing a document, or stating a factual claim (test/command results, file contents, behaviour), run the relevant command and report what it actually output — never report from memory or inference.
 - **Align every clock that ends a login:** when a login dies after idle time, measure the idle interval and align every clock that expires the same login — the gateway reactive session timeout and the IdP's `ssoSessionIdleTimeout` — before changing config; compose runs the prod profile at the 30-minute default while dev sets 4h.
 - If a generated-entity test fails validation, fix the test data — never the test architecture.
-- **Guard contracts on generated entities:** a hand-written list that mirrors what the entity generator produces — landing menu links, federation exposes, route lists — gets a test that derives its expected values from the generated source (`entities/menu.tsx`, `entities/routes.tsx`), never from a frozen copy of the generator's output. Prefer deriving the list itself, as the `payments` landing menu does, over maintaining it by hand.
+- **Guard contracts on generated entities:** when a hand-written list mirrors what the entity generator produces — landing menu links, federation exposes, route lists — prefer deriving it from the generated source (`entities/menu.tsx`, `entities/routes.tsx`) rather than a frozen copy of the generator's output; add a test when the contract is non-obvious.
 - Module federation: in each app's `module-federation.config.ts`, shared-mapping `import` paths must be relative to the Vite `root` (`src/main/webapp`), e.g. `` `./${map}` `` — never prefix them with `./src/main/webapp/`, or the virtual `mf-localSharedImportMap` imports resolve to a doubled path and the dev server fails.
 - **Harness teaching mode (opt-in):** at the start of every task — **before any exploration, planning or first tool call** — read the shared state file outside git at `~/.config/opencode/harness-teaching.json` (`%USERPROFILE%\.config\opencode\harness-teaching.json` on Windows); it holds `{ "enabled": true | false }`. When it parses to an object with `"enabled": true`, invoke the `harness-teaching` skill and follow `.opencode/skills/harness-teaching/SKILL.md` — open with `Teaching mode is ON — /teach off disables it.` and add brief additive `> **Harness note:**` blocks at harness milestones without changing approvals, routing, commands or gates. Treat a state file that is missing or malformed, unreadable or non-boolean as off (emit nothing). Toggle or inspect the state only with `/teach on|off|status`; never write the file yourself.
 
 ## Clarifying questions
 
-For every non-trivial request, ask clarifying questions before starting any work (including exploration). Skip them only when the request is fully specified with no room for interpretation, and say so when you skip. When Superpowers is invoked, also follow the prereq list in `## Superpowers prereq list`.
+Ask clarifying questions only for genuinely ambiguous or irreversible decisions. When a request is clear, state your assumptions briefly and proceed without waiting for confirmation. When Superpowers is invoked, also follow the prereq list in `## Superpowers prereq list`.
 
 ## Superpowers prereq list
 
-Before starting any Superpowers task, work through this prereq list. Goal for every recommendation: maximum value at the least possible cost — the cheapest adequate option, never premium by default.
+Before starting any Superpowers task, work through this lightweight list. Goal for every recommendation: maximum value at the least possible cost — the cheapest adequate option, never premium by default.
 
-1. **Classify task** (from the request, no exploration): light (no `@medium`/`@heavy` dispatch — e.g. quick lookup, tiny doc edit) or medium/heavy. If ambiguous, treat as medium. Light skips items 2–4. If a light task grows into medium/heavy, stop and run them before continuing.
-2. **Confirm scope and Definition of Done** (medium/heavy): resolve ambiguities (see `## Clarifying questions`) and state what "done" and its verification are. Fold this into the same prereq prompt as items 3–4 so the user answers once.
-3. **Budget — hard gate** (medium/heavy): recommend `/budget` with a one-line reason — available modes are `normal`, `budget`, `quality`, and `deep`: `normal` (default tier `@medium`) balances quality and cost, routing by task complexity and returning to preset tier defaults for substantial/heavy work; `budget` (default tier `@fast`) aggressively saves cost, defaulting to the cheapest tier and escalating only when needed (`@medium` for multi-file edits, refactors, test suites and build fixes; `@heavy` only when user-requested or after ≥2 `@medium` failures) for routine medium work; `quality` (default tier `@medium`) is quality-first, using stronger tiers liberally (`@medium`/`@heavy`, with uncapped dispatches when justified) and preferring thoroughness over speed when output quality matters more than cost; `deep` (default tier `@heavy`) is deep-analysis mode, heavy-first for architecture/debug/security/tradeoff analysis with long heavy runs and no premature downshift, for high-risk or project-scale work or after cheaper attempts fail. Ask the user to select one with `/budget <mode>` and wait before task work.
-4. **Preset — hard gate** (medium/heavy): recommend `/preset` from `opencode-model-router.overrides.jsonc` with a one-line reason and quota note; ask the user to confirm/select it and wait. Keep every preset listed as a selectable option; the table gives the recommended default, not an exclusion:
+1. **Classify task** (from the request, no exploration): light (no `@medium`/`@heavy` dispatch — e.g. quick lookup, tiny doc edit) or medium/heavy. If ambiguous, treat as medium. If a light task grows into medium/heavy, run items 2–3 before continuing.
+2. **State scope and verification briefly** (medium/heavy): resolve genuine ambiguities (see `## Clarifying questions`) in the same prompt and state what "done" and its verification are; proceed once stated unless the decision is irreversible.
+3. **Budget and preset (recommendations only):** `/budget` and `/preset` are suggestions, not blocking gates. If a mode or preset is already active in the session, use it and do not re-ask. Otherwise mention a one-line recommendation when useful:
+   - Budget modes: `normal` (default `@medium`), `budget` (cheapest tier, escalate only when needed), `quality` (`@medium`/`@heavy` freely), `deep` (`@heavy`, high-risk/architecture/debug analysis).
+   - Preset reference table (recommended default, not an exclusion):
 
    | Task shape                                             | Recommend                   | Why / quota                                                                                    |
    | ------------------------------------------------------ | --------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -80,12 +82,12 @@ Before starting any Superpowers task, work through this prereq list. Goal for ev
    | Frontend alternative / top quota tight                 | `myopencode-fe-mid`         | minimax-m4 heavy-only, #2 webdev, rank 86, ≈790/5h; medium stays on deepseek-v4.1-flash        |
    | All ranked models exhausted/unavailable                | `myopencode-quota-fallback` | Automatic terminal fallback (free deepseek-v4.1-flash-free, rank 48; no Go allowance)          |
 
-5. **Workspace & environment pre-flight** (agent-side, before writes): confirm worktree isolation per `## Worktree policy`; only if the task needs Docker/Compose/Testcontainers/Keycloak, confirm those are ready.
+4. **Workspace & environment pre-flight** (agent-side, before writes): confirm worktree isolation per `## Worktree policy`; only if the task needs Docker/Compose/Testcontainers/Keycloak, confirm those are ready.
 
 ## Git & PR workflow
 
 - Default branch is `main`. **Never push directly to `main`** — every change, no matter how small, goes through a feature branch and a pull request. Enforcement lives in the GitHub repo settings (branch protection / rulesets), not in any file here.
-- **Task loop before integration:** never integrate or complete a task on its first pass. Drive each task through implement → review → fix loops, then verify the whole branch before it merges: PR-bound work is verified by PR CI as the single owner of those checks, while a local merge runs the suites once on the merged result (see `### Verification ownership` below).
+- **Task loop before integration:** self-review your diff and run targeted tests for changed code. Ask for independent review only for risky changes (DB migrations, auth/security, cross-service contracts) or when the user asks. Do not gate every task on a separate implement → review → fix pass.
 - **Resume an exhausted implementation subagent:** when an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
 - **Session isolation:** One branch and one worktree per _task_, not per session. Never edit files on `main`. Integrate finished work through a pull request from the feature branch; the main checkout stays on `main` and only fast-forwards via `git pull` after that PR merges — never merge into `main` locally and push it. Several sessions may deliberately share one worktree (for example one implementing, one reviewing); say so in your summary when you reuse one. Read-only sessions create nothing. The detection guard lives in `## Worktree policy` below; do not restate it here.
 
@@ -93,11 +95,12 @@ Before starting any Superpowers task, work through this prereq list. Goal for ev
 
 ### Verification ownership
 
-Each quality check has one owner; never rerun a check locally that PR CI already runs as the finishing gate. Normal TDD runs while implementing are unaffected.
+Verification is minimal and targeted: run checks for what changed, at the cheapest layer that proves it.
 
-- **PR-bound work:** `.github/workflows/ci.yml` is the single verifier. Its `validate` job checks changed-file formatting, secret scan/`npm audit`, repository validator tests and eval seeds; its `test` matrix runs `backend:unit:test`, `webapp:test` and `build` for every app changed in the PR diff. Do not run those suites, builds or format checks locally as a finishing gate before pushing to a PR — push, open the PR, and use the CI checks as the merge gate. Fix failures from CI output and push again.
-- **Local merge (no PR):** no PR CI runs, so after merging locally run the whole-branch checks once on the merged result (backend suites and frontend tests/build for touched apps, changed-file formatting, `git diff --check`) before deleting the branch/worktree. Do not also run them before the merge.
-- **Deviation from `finishing-a-development-branch`:** skip Step 1 (run the project's full test suite before the menu) in this repo. For push + PR and keep-as-is, run no local suite; for merge locally, run the tests only after merging in Step 5. Steps 2–4 and 6 stay as written.
+- **PR-bound work:** the lightweight `.github/workflows/ci.yml` is the single finish verifier. Its `scope` job maps changed files to affected apps (backend and/or frontend flags, ignoring docs and unrelated infra); `validate` checks changed-file formatting and runs the secret scan; `test` runs `backend:unit:test` for backend-flagged apps and `webapp:test` plus `build` for frontend-flagged apps. Do not run whole-app suites, builds or format checks locally as a finishing gate before pushing — push, open the PR, and use CI output; fix failures from CI and push again.
+- **Local merge (no PR):** after merging locally, run targeted tests/build for the touched areas once on the merged result (and changed-file formatting, `git diff --check`); no whole-app or integration suites.
+- **Local during implementation:** run the targeted test class/spec for changed code and/or the build when shared frontend code changed. Integration tests (Docker/Testcontainers) and e2e runs are optional — run them when the changed area requires it (DB/repository/migrations/auth/integration wiring, before release) or when the user asks.
+- **Deviation from `finishing-a-development-branch`:** skip Step 1 (run the project's full test suite before the menu) in this repo. For push + PR and keep-as-is, run no local suite; for merge locally, run targeted tests only after merging in Step 5. Steps 2–4 and 6 stay as written.
 
 ## Worktree policy
 
@@ -135,5 +138,5 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 
 ## Retrospectives
 
-- The retrospective record for this repo is `docs/superpowers/retrospectives.md` — it holds `## Standing lessons`, `## Materialized lessons`, and newest-first entries. Archived entries and older lessons live in `docs/superpowers/retrospectives-archive.md`. Never create a second retro file, and never delete entries. Before opening the pull request, agents follow the installed `plan-retrospectives` skill at `.opencode/skills/plan-retrospectives/SKILL.md` to record and analyze the branch's work and request one batched approval; approved lessons are queued and implemented only after that PR merges (subject to the skill's consent gate; if the file carries the opt-out marker, never record). No retro content is injected at session start.
+- The retrospective record for this repo is `docs/superpowers/retrospectives.md` — it holds `## Standing lessons`, `## Materialized lessons`, and newest-first entries. Archived entries and older lessons live in `docs/superpowers/retrospectives-archive.md`. Never create a second retro file, and never delete entries. Running the `plan-retrospectives` skill (`.opencode/skills/plan-retrospectives/SKILL.md`) is optional: use it when the user asks or explicitly wants to record lessons. There is no mandatory retrospective or approval gate before opening a PR. No retro content is injected at session start.
 - One data file for the whole monorepo — do not install per-app copies in `gateway/`, `blog/`, `store/`.
