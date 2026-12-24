@@ -35,7 +35,7 @@ Run npm only from the repo root; the root workspaces forward to each app.
 - `npm run build` — production build for the apps; run it after creating a worktree (see `## Worktree policy`).
 - `npm run docker-compose` / `npm run docker-compose:down` — start the compose stack (waits for health) / stop it.
 - `npm run ci:backend:test --workspaces --if-present` / `npm run ci:frontend:test --workspaces --if-present` — backend / frontend tests.
-- `npm run backend:unit:test --workspace <app>` — the whole backend unit + integration suite for one app; run it for every touched backend app before finishing a branch, not only the changed test classes.
+- `npm run backend:unit:test --workspace <app>` — the whole backend unit + integration suite for one app, always the whole suite rather than only the changed test classes. PR CI runs it for every touched backend app; a local merge runs it once on the merged result (see `## Git & PR workflow`).
 - `npm run webapp:test --workspace <app>` — frontend tests for a single app.
 - e2e flow: `ci:e2e:prepare` → `ci:e2e:run` → `ci:e2e:teardown` (all via `npm run`).
 - `npm run java:docker` — build the jib container images.
@@ -85,11 +85,19 @@ Before starting any Superpowers task, work through this prereq list. Goal for ev
 ## Git & PR workflow
 
 - Default branch is `main`. **Never push directly to `main`** — every change, no matter how small, goes through a feature branch and a pull request. Enforcement lives in the GitHub repo settings (branch protection / rulesets), not in any file here.
-- **Task loop before integration:** never integrate or complete a task on its first pass. Drive each task through implement → review → fix loops, then verify the whole branch (the whole backend unit + integration suite for every touched backend app, plus frontend tests and linters for changed areas) before it merges.
+- **Task loop before integration:** never integrate or complete a task on its first pass. Drive each task through implement → review → fix loops, then verify the whole branch before it merges: PR-bound work is verified by PR CI as the single owner of those checks, while a local merge runs the suites once on the merged result (see `### Verification ownership` below).
 - **Resume an exhausted implementation subagent:** when an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
 - **Session isolation:** One branch and one worktree per _task_, not per session. Never edit files on `main`. Integrate finished work through a pull request from the feature branch; the main checkout stays on `main` and only fast-forwards via `git pull` after that PR merges — never merge into `main` locally and push it. Several sessions may deliberately share one worktree (for example one implementing, one reviewing); say so in your summary when you reuse one. Read-only sessions create nothing. The detection guard lives in `## Worktree policy` below; do not restate it here.
 
 - Dependabot is pre-configured in `.github/dependabot.yml` (monthly, currently disabled via `open-pull-requests-limit: 0`); see the comments in that file to enable it.
+
+### Verification ownership
+
+Each quality check has one owner; never rerun a check locally that PR CI already runs as the finishing gate. Normal TDD runs while implementing are unaffected.
+
+- **PR-bound work:** `.github/workflows/ci.yml` is the single verifier. Its `validate` job checks changed-file formatting, secret scan/`npm audit`, repository validator tests and eval seeds; its `test` matrix runs `backend:unit:test`, `webapp:test` and `build` for every app changed in the PR diff. Do not run those suites, builds or format checks locally as a finishing gate before pushing to a PR — push, open the PR, and use the CI checks as the merge gate. Fix failures from CI output and push again.
+- **Local merge (no PR):** no PR CI runs, so after merging locally run the whole-branch checks once on the merged result (backend suites and frontend tests/build for touched apps, changed-file formatting, `git diff --check`) before deleting the branch/worktree. Do not also run them before the merge.
+- **Deviation from `finishing-a-development-branch`:** skip Step 1 (run the project's full test suite before the menu) in this repo. For push + PR and keep-as-is, run no local suite; for merge locally, run the tests only after merging in Step 5. Steps 2–4 and 6 stay as written.
 
 ## Worktree policy
 
