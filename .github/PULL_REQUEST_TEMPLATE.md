@@ -4,7 +4,7 @@ Agentic SDLC pull request template. Link the Issue root, paste actual command ou
 
 ## Summary
 
-- **Issue root:** `<#issue / link>` — DoR sign-off + `ready-for-agents` confirmed; owner closes the Issue separately.
+- **Issue root:** `Closes #<issue>` — DoR sign-off + `ready-for-agents` confirmed (or owner-present session intake recorded); merging this PR closes the issue (final PR of a multi-PR slice also includes `Closes #<slice>`).
 - **Spec:** `<docs/superpowers/specs/... or N/A — light-task checklist linked>`
 - **ADR:** `<docs/adr/NNNN-... or N/A — existing decision cited>`
 - **Plan:** `<docs/superpowers/plans/... or N/A — light task>`
