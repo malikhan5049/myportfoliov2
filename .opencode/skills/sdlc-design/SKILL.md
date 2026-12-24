@@ -41,6 +41,8 @@ and the [ADR convention](../../../docs/adr/README.md) win over this skill.
 
 ## Required reading order
 
+For session issue intake and lifecycle, see `.opencode/skills/sdlc-intake/SKILL.md`. Record spec/ADR/plan links and status updates on the session issue via `node scripts/sdlc/issue.mjs update` (Approve-then-act, owner present).
+
 1. The GitHub Issue plus comments/labels via read-only CLI/context (e.g.
    `gh issue view <number> --json number,title,body,labels,comments,url`).
    Record the number/URL, DoR sign-off and `ready-for-agents` label state.

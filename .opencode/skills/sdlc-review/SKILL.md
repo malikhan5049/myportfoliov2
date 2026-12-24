@@ -31,6 +31,10 @@ categorized findings plus a merge-readiness verdict.
 If any required input is missing, return verdict `not ready` and list what the
 caller must provide:
 
+For the session issue, verify from the Issue/PR snapshot that its marker, links
+and status match the plan/PR evidence and the `.opencode/skills/sdlc-intake/SKILL.md`
+contract; review remains read-only.
+
 1. Base and head commit/diff (`git diff <base>..<head>` or PR diff), affected
    files list and worktree HEAD.
 2. Issue link/number plus DoR/`ready-for-agents` state; Spec path; ADR path(s)
