@@ -2,6 +2,67 @@
 
 ## Archived retro entries
 
+## 2026-12-22 · Plan 27 · docs-harness-teaching-mode
+
+<!-- scanned: #c7f630 -->
+
+**Headline:** Added the opt-in Harness Teaching Mode (user-global `/teach` toggle, teaching skill contract, AGENTS pointer, deterministic verifier/tests and teaching eval seeds) with owner-recorded design/eval-threshold approvals and an independent review-fix loop.
+
+**Went well:**
+
+- Added one short `AGENTS.md` pointer beside the existing convention bullets and kept the teaching rules in a single skill instead of duplicating them across SDLC skills.
+- Rebased the branch onto current `main` and recorded the owner's AC6 threshold decision on the Issue before the fresh independent re-review.
+
+**Continue:**
+
+- Verify Markdown inline code, relative links and off/absent/malformed coverage of document contracts with deterministic tests instead of substring checks alone.
+- Resume an implementation subagent that exhausted its tool budget with its recorded plan and a fresh budget instead of re-exploring from scratch.
+
+**Stop:**
+
+- Letting malformed inline-code Markdown or broken relative links reach independent review because document contracts were checked only by substrings.
+
+## 2026-12-22 · Plan 26 · docs-mfg-identity-ledger-plan
+
+<!-- scanned: #c8d3b7 -->
+
+**Headline:** Added the 562-line Plan 3b identity and ledger implementation plan as a docs-only change, rebased onto current `main` before its pull request.
+
+**Went well:**
+
+- Plan 3b pins the design spec sections, global constraints, review focus and builder decisions before its ten implementation tasks.
+- Rebased the single docs commit over 12 newer `main` commits without conflicts and kept the pull request docs-only.
+
+**Continue:**
+
+- Rebase a parked branch onto current `main` and verify changed-file formatting before opening its pull request.
+
+**Stop:**
+
+- Leaving an unpushed branch commit in a worktree whose directory name belongs to a different branch (`feat/mfg-lifecycle-defects` held `docs/mfg-identity-ledger-plan`).
+
+## 2026-12-21 · Plan 25 · feat-blog-app-card-cover-artwork
+
+<!-- scanned: #520c68 -->
+
+**Headline:** Replaced the seeded Blog app card cover with a hand-authored blog-journal SVG at the existing `/content/images/landing-blog-cover.svg` path, guarded by a Vitest asset test and recorded in spec/ADR-0002/plan — verified by the full gateway webapp suite, gateway backend suite, Vite build, format/security checks and secret scan.
+
+**Went well:**
+
+- Checking the Issue screenshot against the seeded assets showed the dedicated `landing-blog-cover.svg` was already in use, so replacing the artwork in place avoided a Liquibase changeset and kept seeded URLs and rollback predicates intact.
+- Watching the new Vitest asset guard fail on the missing `data-artwork` marker before replacing the SVG proved the test covers the new artwork; the full gateway webapp suite (58 files / 578 tests), backend suite and build stayed green.
+- Rebasing onto the owner-updated `main` and rerunning gateway checks kept the diff limited to the docs, ADR index, SVG and one test.
+
+**Continue:**
+
+- Keep seeded static asset artwork at the existing URL when changelog rollback predicates and test URL constants depend on it.
+- Rerun affected app suites after rebasing a feature branch onto new `main` commits from other sessions.
+
+**Stop:**
+
+- Proposing a database migration or new changeset for purely visual artwork when the seeded path can stay unchanged.
+- Claiming the changed-file format script passed locally on Windows when `npx.cmd` spawn fails; verify formatting directly with Prettier and rely on CI for the wrapper.
+
 ## 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle
 
 <!-- scanned: #9b27b3 -->
@@ -999,3 +1060,12 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Stop · `#929337` (open)
 - **Meta:** first_seen 2026-12-21 · implementation_ref — · notes new from the mfg Khobar nearby fix: the Cards/Map toggle stayed visible and persisted the chosen view while an empty nearby list rendered nothing, so the control looked active with no effect; evicted at the 2026-12-22 docs-harness-teaching-mode analysis under the five-active-slot cap (lowest-count candidate, count 1) · links: 1 open, 0 materialized
+
+### trace-no-op-ui-settings-to-compiled-styles
+
+- **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
+- **Count:** 2 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open) · 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Went well · `#36c452` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen); revived at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis where a dead Cards/Map toggle was traced through state, render guard, CSS and Khobar seed data before editing; ready 2026-12-21 · fix/mfg-khobar-nearby-toggle; deferred 2026-12-21 · owner decision at the fix/mfg-khobar-nearby-toggle branch-end batch, re-listed at the next branch end; evicted at the 2026-12-25 feat-sdlc-project-sync analysis under the five-active-slot cap (lowest-count deferred, count 2, earliest first_seen) · links: 3 open, 0 materialized

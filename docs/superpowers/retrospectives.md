@@ -13,23 +13,14 @@
 - **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Went well · `#dd8621` (open)
 - **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; matched at the 2026-12-22 docs-harness-teaching-mode analysis, where the one-line AGENTS pointer joined existing Conventions bullets and the teaching contract stayed in one skill; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 4 open, 0 materialized
 
-### trace-no-op-ui-settings-to-compiled-styles
-
-- **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
-- **Count:** 2 / threshold 2
-- **Status:** deferred
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open) · 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Went well · `#36c452` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen); revived at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis where a dead Cards/Map toggle was traced through state, render guard, CSS and Khobar seed data before editing; ready 2026-12-21 · fix/mfg-khobar-nearby-toggle; deferred 2026-12-21 · owner decision at the fix/mfg-khobar-nearby-toggle branch-end batch, re-listed at the next branch end · links: 3 open, 0 materialized
-
 ### write-the-convention-with-the-practice
 
 - **Statement:** When a change establishes a cross-app convention, write it into the repo guidance in that change instead of leaving it in one app's code.
-- **Count:** 2 / threshold 2
+- **Count:** 3 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 2 open, 0 materialized
+- **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open) · 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Went well · `#27add3` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; matched at the 2026-12-25 feat-sdlc-project-sync analysis, where the intake contract was written into AGENTS.md, the approval matrix and the SDLC skill pointers in the same change that added the CLI; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
 ### evaluate-historical-requirements-at-pre-change-snapshot
 
@@ -43,11 +34,20 @@
 ### verify-document-contracts-structurally
 
 - **Statement:** Verify a document contract's inline code, relative links and state variants with deterministic tests instead of substring checks alone.
+- **Count:** 2 / threshold 2
+- **Status:** ready
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Continue · `#c44a9e` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Stop · `#3701d5` (open) · 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Stop · `#f40708` (open)
+- **Meta:** first_seen 2026-12-22 · implementation_ref — · notes new from the harness teaching mode branch: independent review caught a malformed escaped-backtick opening line and broken relative links in the skill/spec/rubric even though the substring verifier passed; the verifier gained structural link and inline-code tests; matched at the 2026-12-25 feat-sdlc-project-sync analysis, where Prettier rewrote escaped backticks inside a plan's inline code span into broken text and only the branch-end review caught it; ready 2026-12-25 · feat/sdlc-project-sync; queued 2026-12-25 · feat/sdlc-project-sync · links: 3 open, 0 materialized
+
+### route-plan-task-project-items-by-scope
+
+- **Statement:** Route plan-task project items by task scope — app projects only for app-only tasks, umbrella only for cross-cutting — instead of reusing slice targets.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Continue · `#c44a9e` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Stop · `#3701d5` (open)
-- **Meta:** first_seen 2026-12-22 · implementation_ref — · notes new from the harness teaching mode branch: independent review caught a malformed escaped-backtick opening line and broken relative links in the skill/spec/rubric even though the substring verifier passed; the verifier gained structural link and inline-code tests · links: 2 open, 0 materialized
+- **Target:** `docs/agentic-sdlc/projects.md`
+- **Sources:** 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Continue · `#fd2be3` (open)
+- **Meta:** first_seen 2026-12-25 · implementation_ref — · notes new from the SDLC project sync branch: plan task sub-issues initially reused slice targets and attached the umbrella to app-only tasks; the fix added resolveTaskTargets so app-only scopes target app projects only · links: 1 open, 0 materialized
 
 ## Materialized lessons
 
@@ -168,6 +168,25 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-25 · Plan 30 · feat-sdlc-project-sync
+
+<!-- scanned: #bf542f -->
+
+**Headline:** Added the SDLC issue-intake and project-sync harness (design, plan, `scripts/sdlc` config/plan/GitHub/CLI modules with 30 tests, task template, projects guide, intake skill, approval-matrix rows and CI step).
+
+**Went well:**
+
+- Built each `scripts/sdlc` module test-first and wired `npm run test:sdlc` into CI, ending with 30 passing tests plus template, harness and Prettier checks green.
+- Wrote the intake contract into AGENTS.md, the approval matrix and the SDLC skill pointers in the same change that added the CLI.
+
+**Continue:**
+
+- Resolve task sub-issue project targets separately from umbrella targets so app-only scopes never create umbrella project items.
+
+**Stop:**
+
+- Leaving escaped backticks inside a Markdown inline-code span for Prettier to rewrite into broken text.
+
 ## 2026-12-23 · Plan 29 · feat-mfg-offer-data-readiness
 
 <!-- scanned: #4dcc3f -->
@@ -206,64 +225,3 @@
 **Stop:**
 
 - Treating a branch as done while the Cypress e2e path is unexecuted because the local stack is unhealthy; report the blocker explicitly and keep it in the PR.
-
-## 2026-12-22 · Plan 27 · docs-harness-teaching-mode
-
-<!-- scanned: #c7f630 -->
-
-**Headline:** Added the opt-in Harness Teaching Mode (user-global `/teach` toggle, teaching skill contract, AGENTS pointer, deterministic verifier/tests and teaching eval seeds) with owner-recorded design/eval-threshold approvals and an independent review-fix loop.
-
-**Went well:**
-
-- Added one short `AGENTS.md` pointer beside the existing convention bullets and kept the teaching rules in a single skill instead of duplicating them across SDLC skills.
-- Rebased the branch onto current `main` and recorded the owner's AC6 threshold decision on the Issue before the fresh independent re-review.
-
-**Continue:**
-
-- Verify Markdown inline code, relative links and off/absent/malformed coverage of document contracts with deterministic tests instead of substring checks alone.
-- Resume an implementation subagent that exhausted its tool budget with its recorded plan and a fresh budget instead of re-exploring from scratch.
-
-**Stop:**
-
-- Letting malformed inline-code Markdown or broken relative links reach independent review because document contracts were checked only by substrings.
-
-## 2026-12-22 · Plan 26 · docs-mfg-identity-ledger-plan
-
-<!-- scanned: #c8d3b7 -->
-
-**Headline:** Added the 562-line Plan 3b identity and ledger implementation plan as a docs-only change, rebased onto current `main` before its pull request.
-
-**Went well:**
-
-- Plan 3b pins the design spec sections, global constraints, review focus and builder decisions before its ten implementation tasks.
-- Rebased the single docs commit over 12 newer `main` commits without conflicts and kept the pull request docs-only.
-
-**Continue:**
-
-- Rebase a parked branch onto current `main` and verify changed-file formatting before opening its pull request.
-
-**Stop:**
-
-- Leaving an unpushed branch commit in a worktree whose directory name belongs to a different branch (`feat/mfg-lifecycle-defects` held `docs/mfg-identity-ledger-plan`).
-
-## 2026-12-21 · Plan 25 · feat-blog-app-card-cover-artwork
-
-<!-- scanned: #520c68 -->
-
-**Headline:** Replaced the seeded Blog app card cover with a hand-authored blog-journal SVG at the existing `/content/images/landing-blog-cover.svg` path, guarded by a Vitest asset test and recorded in spec/ADR-0002/plan — verified by the full gateway webapp suite, gateway backend suite, Vite build, format/security checks and secret scan.
-
-**Went well:**
-
-- Checking the Issue screenshot against the seeded assets showed the dedicated `landing-blog-cover.svg` was already in use, so replacing the artwork in place avoided a Liquibase changeset and kept seeded URLs and rollback predicates intact.
-- Watching the new Vitest asset guard fail on the missing `data-artwork` marker before replacing the SVG proved the test covers the new artwork; the full gateway webapp suite (58 files / 578 tests), backend suite and build stayed green.
-- Rebasing onto the owner-updated `main` and rerunning gateway checks kept the diff limited to the docs, ADR index, SVG and one test.
-
-**Continue:**
-
-- Keep seeded static asset artwork at the existing URL when changelog rollback predicates and test URL constants depend on it.
-- Rerun affected app suites after rebasing a feature branch onto new `main` commits from other sessions.
-
-**Stop:**
-
-- Proposing a database migration or new changeset for purely visual artwork when the seeded path can stay unchanged.
-- Claiming the changed-file format script passed locally on Windows when `npx.cmd` spawn fails; verify formatting directly with Prettier and rely on CI for the wrapper.
