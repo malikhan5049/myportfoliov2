@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { translate } from 'react-jhipster';
 import { Map as MapLibreMap, Marker } from 'maplibre-gl';
+import type { GeoJSONSource } from 'maplibre-gl';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -14,12 +15,18 @@ export interface OfferMapProps {
   centre: Coordinates;
   locale: string;
   onOpen: (id: number) => void;
+  radiusMetres?: number;
 }
 
 type PinnedOffer = OfferSummary & { branchLatitude: number; branchLongitude: number };
 type VehiclePosition = Coordinates & { heading: number | null };
 
 const MAP_ZOOM = 12;
+const EARTH_RADIUS_M = 6371000;
+const RADIUS_CIRCLE_STEPS = 64;
+const RADIUS_SOURCE_ID = 'offer-map-radius';
+const RADIUS_LAYER_ID = 'offer-map-radius-layer';
+const FIT_BOUNDS_OPTIONS = { padding: 40, maxZoom: 16, duration: 400 };
 
 export const OSM_MAP_STYLE: StyleSpecification = {
   version: 8,
@@ -48,15 +55,50 @@ export const resolveMapStyle = (key: string): string | StyleSpecification => {
   return `https://api.maptiler.com/maps/streets-v2/style.json?key=${encodeURIComponent(trimmed)}`;
 };
 
+const destinationPoint = (centre: Coordinates, bearingDegrees: number, distanceMetres: number): [number, number] => {
+  const angularDistance = distanceMetres / EARTH_RADIUS_M;
+  const bearing = (bearingDegrees * Math.PI) / 180;
+  const lat1 = (centre.lat * Math.PI) / 180;
+  const lon1 = (centre.lon * Math.PI) / 180;
+  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(angularDistance) + Math.cos(lat1) * Math.sin(angularDistance) * Math.cos(bearing));
+  const lon2 =
+    lon1 +
+    Math.atan2(Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(lat1), Math.cos(angularDistance) - Math.sin(lat1) * Math.sin(lat2));
+  return [(lon2 * 180) / Math.PI, (lat2 * 180) / Math.PI];
+};
+
+export const radiusCirclePolygon = (centre: Coordinates, radiusMetres: number): [number, number][] => {
+  const ring: [number, number][] = [];
+  for (let step = 0; step <= RADIUS_CIRCLE_STEPS; step += 1) {
+    ring.push(destinationPoint(centre, (step / RADIUS_CIRCLE_STEPS) * 360, radiusMetres));
+  }
+  return ring;
+};
+
+export const radiusBounds = (centre: Coordinates, radiusMetres: number): [[number, number], [number, number]] => {
+  const north = destinationPoint(centre, 0, radiusMetres);
+  const east = destinationPoint(centre, 90, radiusMetres);
+  const south = destinationPoint(centre, 180, radiusMetres);
+  const west = destinationPoint(centre, 270, radiusMetres);
+  return [
+    [west[0], south[1]],
+    [east[0], north[1]],
+  ];
+};
+
+const hasValidRadius = (radiusMetres: number | undefined): radiusMetres is number =>
+  radiusMetres != null && Number.isFinite(radiusMetres) && radiusMetres > 0;
+
 const isPinnedOffer = (offer: OfferSummary): offer is PinnedOffer =>
   offer.channel !== 'ONLINE' && offer.branchLatitude != null && offer.branchLongitude != null;
 
 const resolveMapTilerKey = (): string => (typeof MAPTILER_KEY === 'string' ? MAPTILER_KEY : '');
 
-export const OfferMap = ({ offers, centre, locale, onOpen }: OfferMapProps) => {
+export const OfferMap = ({ offers, centre, locale, onOpen, radiusMetres }: OfferMapProps) => {
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const initialCentreRef = useRef(centre);
   const lastCentreRef = useRef(centre);
+  const lastRadiusRef = useRef<number | undefined>(undefined);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -152,15 +194,78 @@ export const OfferMap = ({ offers, centre, locale, onOpen }: OfferMapProps) => {
   }, []);
 
   useEffect(() => {
-    const previous = lastCentreRef.current;
-    lastCentreRef.current = centre;
-    if (previous.lon === centre.lon && previous.lat === centre.lat) {
+    if (!map) {
       return;
     }
-    if (map) {
+    const previousCentre = lastCentreRef.current;
+    const centreChanged = previousCentre.lon !== centre.lon || previousCentre.lat !== centre.lat;
+    const radiusChanged = lastRadiusRef.current !== radiusMetres;
+    if (!centreChanged && !radiusChanged) {
+      return;
+    }
+    lastCentreRef.current = centre;
+    lastRadiusRef.current = radiusMetres;
+    if (hasValidRadius(radiusMetres)) {
+      map.fitBounds(radiusBounds(centre, radiusMetres), FIT_BOUNDS_OPTIONS);
+      return;
+    }
+    if (centreChanged) {
       map.easeTo({ center: [centre.lon, centre.lat] });
     }
-  }, [centre, map]);
+  }, [centre, map, radiusMetres]);
+
+  useEffect(() => {
+    if (!map || !hasValidRadius(radiusMetres)) {
+      return undefined;
+    }
+    const feature = {
+      type: 'Feature' as const,
+      properties: {},
+      geometry: {
+        type: 'Polygon' as const,
+        coordinates: [radiusCirclePolygon(centre, radiusMetres)],
+      },
+    };
+    const drawRadius = () => {
+      try {
+        if (typeof map.addSource === 'function') {
+          const existing = typeof map.getSource === 'function' ? (map.getSource(RADIUS_SOURCE_ID) as GeoJSONSource | undefined) : undefined;
+          if (existing && typeof existing.setData === 'function') {
+            existing.setData(feature);
+          } else {
+            map.addSource(RADIUS_SOURCE_ID, { type: 'geojson', data: feature });
+          }
+        }
+        if (typeof map.addLayer === 'function') {
+          const existingLayer = typeof map.getLayer === 'function' ? map.getLayer(RADIUS_LAYER_ID) : undefined;
+          if (!existingLayer) {
+            map.addLayer({
+              id: RADIUS_LAYER_ID,
+              type: 'fill',
+              source: RADIUS_SOURCE_ID,
+              paint: {
+                'fill-color': '#8b5cf6',
+                'fill-opacity': 0.12,
+                'fill-outline-color': '#8b5cf6',
+              },
+            });
+          }
+        }
+      } catch {
+        // The radius overlay is optional; the map and pins remain usable without it.
+      }
+    };
+    if (typeof map.isStyleLoaded === 'function' && !map.isStyleLoaded() && typeof map.on === 'function') {
+      map.on('load', drawRadius);
+      return () => {
+        if (typeof map.off === 'function') {
+          map.off('load', drawRadius);
+        }
+      };
+    }
+    drawRadius();
+    return undefined;
+  }, [map, centre.lat, centre.lon, radiusMetres]);
 
   useEffect(() => {
     const container = canvasRef.current;

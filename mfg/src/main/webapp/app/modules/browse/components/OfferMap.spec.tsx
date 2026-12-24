@@ -8,10 +8,16 @@ import type { OfferSummary } from '../api/types';
 import OfferMap, { resolveMapStyle } from './OfferMap';
 
 const mapMock = vi.hoisted(() => {
+  interface FitBoundsCall {
+    bounds: [[number, number], [number, number]];
+    options?: Record<string, unknown>;
+  }
+
   interface FakeMapInstance {
     container: HTMLElement;
     options: Record<string, unknown>;
     easeToCalls: Record<string, unknown>[];
+    fitBoundsCalls: FitBoundsCall[];
     removed: boolean;
   }
 
@@ -31,6 +37,7 @@ const mapMock = vi.hoisted(() => {
     container!: HTMLElement;
     options: Record<string, unknown>;
     easeToCalls: Record<string, unknown>[] = [];
+    fitBoundsCalls: FitBoundsCall[] = [];
     removed = false;
 
     constructor(options: Record<string, unknown>) {
@@ -44,6 +51,11 @@ const mapMock = vi.hoisted(() => {
 
     easeTo(options: Record<string, unknown>) {
       this.easeToCalls.push(options);
+      return this;
+    }
+
+    fitBounds(bounds: [[number, number], [number, number]], options?: Record<string, unknown>) {
+      this.fitBoundsCalls.push({ bounds, options });
       return this;
     }
 
@@ -419,5 +431,73 @@ describe('OfferMap recenter, centre updates and cleanup', () => {
     expect(mapMock.maps[0].removed).toBe(false);
     unmount();
     expect(mapMock.maps[0].removed).toBe(true);
+  });
+});
+
+describe('OfferMap radius camera fitting', () => {
+  const centre = { lat: 24.7, lon: 46.7 };
+  const spanOf = (bounds: [[number, number], [number, number]]) => ({
+    lonSpan: bounds[1][0] - bounds[0][0],
+    latSpan: bounds[1][1] - bounds[0][1],
+  });
+
+  it('fits bounds around the centre and radius on mount when radiusMetres is supplied', () => {
+    render(<OfferMap offers={[]} centre={centre} locale="en" onOpen={vi.fn()} radiusMetres={10_000} />);
+
+    const fitCalls = mapMock.maps[0].fitBoundsCalls;
+    expect(fitCalls).toHaveLength(1);
+    const [[west, south], [east, north]] = fitCalls[0].bounds;
+    expect((west + east) / 2).toBeCloseTo(centre.lon, 2);
+    expect((south + north) / 2).toBeCloseTo(centre.lat, 2);
+    const { lonSpan, latSpan } = spanOf(fitCalls[0].bounds);
+    // 10 km each side of the centre is roughly 0.18 degrees of latitude and slightly more longitude at this latitude.
+    expect(latSpan).toBeGreaterThan(0.17);
+    expect(latSpan).toBeLessThan(0.19);
+    expect(lonSpan).toBeGreaterThan(latSpan);
+    expect(lonSpan).toBeLessThan(0.22);
+    expect(fitCalls[0].options).toEqual(expect.objectContaining({ padding: expect.any(Number) }));
+  });
+
+  it('zooms out when radiusMetres increases and zooms in when it decreases', () => {
+    const { rerender } = render(<OfferMap offers={[]} centre={centre} locale="en" onOpen={vi.fn()} radiusMetres={10_000} />);
+    const initial = mapMock.maps[0].fitBoundsCalls[0].bounds;
+
+    rerender(<OfferMap offers={[]} centre={centre} locale="en" onOpen={vi.fn()} radiusMetres={25_000} />);
+    expect(mapMock.maps[0].fitBoundsCalls).toHaveLength(2);
+    const widened = mapMock.maps[0].fitBoundsCalls[1].bounds;
+    expect(spanOf(widened).latSpan).toBeGreaterThan(spanOf(initial).latSpan);
+    expect(spanOf(widened).lonSpan).toBeGreaterThan(spanOf(initial).lonSpan);
+
+    rerender(<OfferMap offers={[]} centre={centre} locale="en" onOpen={vi.fn()} radiusMetres={10_000} />);
+    expect(mapMock.maps[0].fitBoundsCalls).toHaveLength(3);
+    const narrowed = mapMock.maps[0].fitBoundsCalls[2].bounds;
+    expect(spanOf(narrowed).latSpan).toBeLessThan(spanOf(widened).latSpan);
+    expect(spanOf(narrowed).lonSpan).toBeLessThan(spanOf(widened).lonSpan);
+    expect(spanOf(narrowed).latSpan).toBeCloseTo(spanOf(initial).latSpan, 6);
+  });
+
+  it('fits bounds around the new centre instead of calling easeTo when radiusMetres is valid', () => {
+    const { rerender } = render(<OfferMap offers={[]} centre={centre} locale="en" onOpen={vi.fn()} radiusMetres={10_000} />);
+
+    rerender(<OfferMap offers={[]} centre={{ lat: 26.2, lon: 50.1 }} locale="en" onOpen={vi.fn()} radiusMetres={10_000} />);
+    const fitCalls = mapMock.maps[0].fitBoundsCalls;
+    expect(fitCalls).toHaveLength(2);
+    const [[west, south], [east, north]] = fitCalls[1].bounds;
+    expect((west + east) / 2).toBeCloseTo(50.1, 2);
+    expect((south + north) / 2).toBeCloseTo(26.2, 2);
+    expect(mapMock.maps[0].easeToCalls).toHaveLength(0);
+  });
+
+  it('keeps centre-only easeTo behaviour when radiusMetres is absent or invalid', () => {
+    const { rerender } = render(<OfferMap offers={[]} centre={centre} locale="en" onOpen={vi.fn()} />);
+    expect(mapMock.maps[0].fitBoundsCalls).toHaveLength(0);
+    expect(mapMock.maps[0].easeToCalls).toHaveLength(0);
+
+    rerender(<OfferMap offers={[]} centre={{ lat: 26.2, lon: 50.1 }} locale="en" onOpen={vi.fn()} />);
+    expect(mapMock.maps[0].fitBoundsCalls).toHaveLength(0);
+    expect(mapMock.maps[0].easeToCalls).toEqual([{ center: [50.1, 26.2] }]);
+
+    rerender(<OfferMap offers={[]} centre={{ lat: 26.2, lon: 50.1 }} locale="en" onOpen={vi.fn()} radiusMetres={0} />);
+    expect(mapMock.maps[0].fitBoundsCalls).toHaveLength(0);
   });
 });
