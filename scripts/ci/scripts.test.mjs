@@ -5,7 +5,10 @@ import { APPS, classifyChangedFiles, packageJsonNeedsAllApps } from './changed-s
 import { filterFormatFiles } from './verify-changed-format.mjs';
 import { scanText } from '../security-scan.mjs';
 
-test('changed-scope selects only touched apps', () => {
+const allFrontendOnly = () => APPS.map(app => ({ app, backend: false, frontend: true }));
+const allBackendOnly = () => APPS.map(app => ({ app, backend: true, frontend: false }));
+
+test('changed-scope selects only touched apps with per-check targets', () => {
   assert.deepEqual(
     classifyChangedFiles([
       'gateway/src/main/webapp/app.tsx',
@@ -13,7 +16,10 @@ test('changed-scope selects only touched apps', () => {
       'docs/README.md',
       '.github/workflows/ci.yml',
     ]),
-    ['gateway', 'payments'],
+    [
+      { app: 'gateway', backend: false, frontend: true },
+      { app: 'payments', backend: true, frontend: false },
+    ],
   );
 });
 
@@ -22,14 +28,85 @@ test('changed-scope ignores similarly prefixed directories and handles docs-only
 });
 
 test('changed-scope selects all apps for root dependency manifests', () => {
-  assert.deepEqual(classifyChangedFiles(['package-lock.json']), APPS);
+  assert.deepEqual(classifyChangedFiles(['package-lock.json']), allFrontendOnly());
   const base = JSON.stringify({ scripts: { a: '1' }, devDependencies: { x: '1' } });
   const scriptOnly = JSON.stringify({ scripts: { a: '2' }, devDependencies: { x: '1' } });
   const depChanged = JSON.stringify({ scripts: { a: '1' }, devDependencies: { x: '2' } });
   assert.equal(packageJsonNeedsAllApps(base, scriptOnly), false);
   assert.equal(packageJsonNeedsAllApps(base, depChanged), true);
   assert.deepEqual(classifyChangedFiles(['package.json'], { packageJsonNeedsAll: false }), []);
-  assert.deepEqual(classifyChangedFiles(['package.json'], { packageJsonNeedsAll: true }), APPS);
+  assert.deepEqual(classifyChangedFiles(['package.json'], { packageJsonNeedsAll: true }), allFrontendOnly());
+});
+
+test('changed-scope ignores application-dev.yml and app docker files', () => {
+  assert.deepEqual(
+    classifyChangedFiles([
+      'mfg/src/main/resources/config/application-dev.yml',
+      'gateway/src/main/resources/config/application-dev.yml',
+      'mfg/src/main/docker/Dockerfile',
+      'store/Dockerfile',
+      'blog/src/main/docker/postgresql.yml',
+      'orders/kubernetes/orders-deployment.yml',
+    ]),
+    [],
+  );
+});
+
+test('changed-scope backend resources and gradle files trigger backend only', () => {
+  assert.deepEqual(
+    classifyChangedFiles([
+      'orders/src/main/resources/config/application.yml',
+      'store/src/test/resources/application-test.yml',
+      'blog/src/test/java/com/okta/developer/blog/FooTest.java',
+      'mfg/build.gradle',
+      'gateway/settings.gradle',
+      'payments/gradle/profile_dev.gradle',
+    ]),
+    allBackendOnly(),
+  );
+});
+
+test('changed-scope ignores app package.json script-only changes', () => {
+  assert.deepEqual(classifyChangedFiles(['mfg/package.json', 'gateway/package.json']), []);
+});
+
+test('changed-scope frontend webapp and root configs trigger frontend only', () => {
+  assert.deepEqual(
+    classifyChangedFiles([
+      'store/src/main/webapp/app/index.tsx',
+      'store/src/test/javascript/foo.spec.ts',
+      'store/vite.config.ts',
+      'blog/vitest.config.ts',
+      'blog/cypress.config.ts',
+      'orders/module-federation.config.ts',
+      'payments/tsconfig.json',
+      'payments/tsconfig.vitest.json',
+      'gateway/postcss.config.js',
+      'gateway/.postcss.config.js',
+    ]),
+    [
+      { app: 'gateway', backend: false, frontend: true },
+      { app: 'blog', backend: false, frontend: true },
+      { app: 'store', backend: false, frontend: true },
+      { app: 'orders', backend: false, frontend: true },
+      { app: 'payments', backend: false, frontend: true },
+    ],
+  );
+});
+
+test('changed-scope can require both backend and frontend checks for one app', () => {
+  assert.deepEqual(
+    classifyChangedFiles([
+      'gateway/src/main/java/com/okta/developer/gateway/Foo.java',
+      'gateway/src/main/webapp/app/app.tsx',
+      'payments/src/main/java/Foo.java',
+      'payments/vite.config.ts',
+    ]),
+    [
+      { app: 'gateway', backend: true, frontend: true },
+      { app: 'payments', backend: true, frontend: true },
+    ],
+  );
 });
 
 test('changed format filter keeps supported existing files only', () => {

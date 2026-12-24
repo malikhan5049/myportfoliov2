@@ -17,7 +17,8 @@ Gateway app and microfrontend shell for `blog`, `store`, `orders`, `payments` an
 Run from the repo root; `--workspace gateway` scopes each command to this app.
 
 - `npm run watch --workspace gateway` — webapp dev server plus the backend.
-- `npm run backend:unit:test --workspace gateway` — backend unit and integration tests.
+- `npm run backend:unit:test --workspace gateway` — backend unit tests (no Docker required).
+- `npm run backend:integration:test --workspace gateway` — optional backend integration tests (Testcontainers; Docker required).
 - `npm run webapp:test --workspace gateway` — frontend unit tests.
 - `npm run e2e:headless --workspace gateway` — Cypress e2e run, headless.
 - `npm run docker:db:up --workspace gateway` — start PostgreSQL from `src/main/docker/postgresql.yml`.

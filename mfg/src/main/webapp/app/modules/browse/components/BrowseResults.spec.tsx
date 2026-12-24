@@ -131,6 +131,7 @@ describe('BrowseResults', () => {
     expect(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') })).toBeTruthy();
     expect(screen.getByRole('button', { name: translate('mfgBrowse.location.useMyLocation') })).toBeTruthy();
 
+    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
 
     const params = nearbyParams(getSpy);
@@ -174,6 +175,7 @@ describe('BrowseResults', () => {
     const label = byCy('location-label').textContent;
     expect(label).not.toBe(nearCityLabel('riyadh'));
     expect(label).toBe(translate('mfgBrowse.city.riyadh'));
+    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('result-card')).toBeTruthy());
   });
 
@@ -182,6 +184,7 @@ describe('BrowseResults', () => {
     installGeolocation((_success, error) => error?.({ code: 1, message: 'denied' }));
 
     renderResults();
+    fireEvent.click(byCy('offer-view-cards'));
 
     await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
     expect(byCy('location-label').textContent).toBe(nearCityLabel('riyadh'));
@@ -242,6 +245,7 @@ describe('BrowseResults', () => {
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
 
     renderResults();
+    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('result-card')).toBeTruthy());
     const callsBefore = nearbyParams(getSpy).length;
 
@@ -262,6 +266,7 @@ describe('BrowseResults', () => {
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
 
     renderResults();
+    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('result-card')).toBeTruthy());
     fireEvent.click(byCy('intent-button'));
     const panel = byCy('intent-panel');
@@ -293,6 +298,7 @@ describe('BrowseResults', () => {
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
 
     renderResults();
+    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('result-card')).toBeTruthy());
     fireEvent.click(byCy('intent-button'));
     const panel = byCy('intent-panel');
@@ -317,6 +323,7 @@ describe('BrowseResults', () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [nearbyOffer], online: [onlineOffer] }) } as never);
 
     renderResults();
+    fireEvent.click(byCy('offer-view-cards'));
 
     await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
     const nearbySection = byCy('results-nearby');
@@ -408,19 +415,20 @@ describe('BrowseResults', () => {
     expect(cardsCount(container)).toBe(4);
   });
 
-  it('defaults_to_cards_view_with_map_hidden', async () => {
+  it('defaults_to_map_view_with_cards_hidden', async () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 81 })] }) } as never);
 
     renderResults();
 
-    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
-    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('false');
-    expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeNull();
-    expect(document.querySelector('[data-cy="results-map"]')).toBeNull();
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
+    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
+    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
   });
 
-  it('defaults to cards and toggles without crashing when accessing window.localStorage throws', async () => {
+  it('defaults to map and toggles without crashing when accessing window.localStorage throws', async () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 89 })] }) } as never);
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
@@ -431,15 +439,15 @@ describe('BrowseResults', () => {
 
     renderResults();
 
-    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
-    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('false');
-
-    fireEvent.click(byCy('offer-view-map'));
     await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
+    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('false');
 
     fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+
+    fireEvent.click(byCy('offer-view-map'));
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
   });
 
   it('toggles_map_view_with_nearby_offers_and_city_centre_while_keeping_online', async () => {
@@ -451,14 +459,9 @@ describe('BrowseResults', () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: nearbyOffers, online: [onlineOffer] }) } as never);
 
     renderResults();
-    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
-
-    fireEvent.click(byCy('offer-view-map'));
-
     await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-    expect(localStorage.getItem('mfg.browse.view')).toBe('map');
-    expect(byCy('results-map')).toBeTruthy();
-    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
+
+    expect(localStorage.getItem('mfg.browse.view')).toBeNull();
     expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('2');
     expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
     expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
@@ -473,6 +476,13 @@ describe('BrowseResults', () => {
     expect(document.querySelector('[data-cy="results-map"]')).toBeNull();
     expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
     expect(byCy('results-online')).toBeTruthy();
+
+    fireEvent.click(byCy('offer-view-map'));
+
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    expect(localStorage.getItem('mfg.browse.view')).toBe('map');
+    expect(byCy('results-map')).toBeTruthy();
+    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
   });
 
   it('renders_the_map_initially_when_the_remembered_view_is_map', async () => {
@@ -571,6 +581,7 @@ describe('BrowseResults', () => {
       .mockRejectedValueOnce(new Error('network down'))
       .mockResolvedValueOnce({ data: makeResponse({ nearby: [makeOffer({ id: 21 })] }) } as never);
     renderResults();
+    fireEvent.click(byCy('offer-view-cards'));
 
     await waitFor(() => expect(screen.getByText(translate('mfgBrowse.results.error'))).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.retry') }));

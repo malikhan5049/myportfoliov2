@@ -2,6 +2,8 @@
 
 This directory is the durable store for architecture and process decisions in myportfoliov2. ADRs capture why a consequential choice was made, what it costs, and what was rejected, so future agent and human sessions do not relitigate settled decisions or lose context.
 
+> **Optional for routine solo-dev work.** For routine implementation the spec/ADR/design approval workflow and recorded phase sign-offs are optional; write an ADR when a decision is consequential, risky or worth recording, or when the user asks. Gated actions (secrets/config/infra, DB migration apply, release/deploy, destructive actions, changing `AGENTS.md`/skills/router/this approval matrix) still require owner approval per the [approval matrix](../agentic-sdlc/approval-matrix.md).
+
 ## Convention
 
 - **Filename:** `NNNN-short-title.md` with a four-digit, monotonically increasing zero-padded number and a kebab-case title, e.g. `0001-agentic-sdlc-and-gated-autonomy.md`.
@@ -10,15 +12,15 @@ This directory is the durable store for architecture and process decisions in my
 - **Header fields:** `Status`, `Date`, `Decision owner`, and links to the related spec/plan/issue.
 - **Required sections:** Context, Decision, Consequences (positive; trade-offs and risks; mitigations), Alternatives considered, Follow-ups.
 - **Immutability:** once `Accepted`, an ADR's decision text is not edited; corrections arrive as a new superseding ADR.
-- **Approval:** moving an ADR to `Accepted` is a human gate when the change is medium/heavy or risk-flagged. Every phase exit requires recorded owner sign-off, including light tasks (see [../agentic-sdlc/approval-matrix.md](../agentic-sdlc/approval-matrix.md)).
+- **Approval:** moving an ADR to `Accepted` is the owner's decision when the change is consequential, medium/heavy or risk-flagged, or when the user asks; recorded phase-exit sign-off is not required for routine solo-dev work. Gated actions still need owner approval (see [../agentic-sdlc/approval-matrix.md](../agentic-sdlc/approval-matrix.md)).
 - **Related artifacts:** link the ADR from the originating GitHub Issue and the relevant spec under `docs/superpowers/specs/`.
 
-## Design gate and ADR threshold
+## Optional design and ADR guidance
 
-- **Spec:** non-trivial changes require a dated spec under `docs/superpowers/specs/`; light tasks may use a recorded Issue/PR checklist but still require recorded owner sign-off at every phase exit.
-- **ADR required:** medium/heavy or risk-flagged architecture/process decisions — for example new service/API boundaries, cross-app contracts, data migrations, auth/identity/security changes, environment/CI/release policy, or changes to `AGENTS.md`, repo skills, router presets, evals/thresholds or the approval matrix. Cite an existing Accepted ADR when it already settles the decision; add a new ADR only to decide or supersede it.
-- **Design output:** spec, required ADR(s), design-review record and (after design agreement) an implementation plan via the `writing-plans` skill. Design writes no application code, applies no migrations and deploys nothing.
-- **Review at exit:** apply the [design review and change-type checklists](../agentic-sdlc/design-review-checklist.md) and record owner approval in the Issue/PR trace chain.
+- **No mandatory design or ADR gate for routine solo-dev work.** Routine implementation may proceed without a spec, ADR, design-review record or recorded phase sign-off; write these when a decision is risky, architectural or worth recording, or when the user asks.
+- **When useful:** a dated spec under `docs/superpowers/specs/` clarifies non-trivial changes, and an ADR helps for consequential or risk-flagged architecture/process decisions — e.g. new service/API boundaries, cross-app contracts, data migrations, auth/identity/security changes, environment/CI/release policy, or changes to `AGENTS.md`, repo skills, router presets or the approval matrix. Cite an existing Accepted ADR when it already settles the decision; add a new ADR only to decide or supersede it.
+- **Design output:** when design is used, it produces the spec, ADR(s) if useful, optional design-review notes and an implementation plan via the `writing-plans` skill. Design writes no application code, applies no migrations and deploys nothing.
+- **Review:** the [design review and change-type checklists](../agentic-sdlc/design-review-checklist.md) are optional self-review aids. Gated actions still require recorded owner approval per the [approval matrix](../agentic-sdlc/approval-matrix.md).
 
 ## Index
 

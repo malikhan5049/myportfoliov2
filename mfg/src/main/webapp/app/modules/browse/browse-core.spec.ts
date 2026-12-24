@@ -8,7 +8,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_BASE, fetchCardProducts, fetchNearby, fetchOfferDetail, fetchSocialProof, serializeNearbyParams } from './api/browse-api';
 import type { CardProductView, NearbyQueryParams, NearbySearchResponse, OfferDetail, OfferSummary, SocialProof } from './api/types';
 import { INTENT_CHIPS, categoriesForChips } from './intent';
-import { CITY_CENTRES, DEFAULT_CITY, DEFAULT_RADIUS_M, MAX_RADIUS_M, locationLabelKey, readLastCity, writeLastCity } from './location';
+import {
+  CITY_CENTRES,
+  clampRadiusKm,
+  DEFAULT_CITY,
+  DEFAULT_RADIUS_KM,
+  DEFAULT_RADIUS_M,
+  MAX_RADIUS_KM,
+  MAX_RADIUS_M,
+  MIN_RADIUS_KM,
+  RADIUS_STEP_KM,
+  radiusKmToMetres,
+  locationLabelKey,
+  readLastCity,
+  writeLastCity,
+} from './location';
 import browseReducer, {
   clearIntent,
   loadNearby,
@@ -158,7 +172,21 @@ describe('location helpers', () => {
     expect(Object.keys(CITY_CENTRES)).toHaveLength(23);
     expect(DEFAULT_CITY).toBe('RIYADH');
     expect(DEFAULT_RADIUS_M).toBe(10000);
-    expect(MAX_RADIUS_M).toBe(50000);
+    expect(MAX_RADIUS_M).toBe(100000);
+    expect(MIN_RADIUS_KM).toBe(1);
+    expect(MAX_RADIUS_KM).toBe(100);
+    expect(DEFAULT_RADIUS_KM).toBe(10);
+    expect(RADIUS_STEP_KM).toBe(1);
+  });
+
+  it('converts radius kilometres to metres and clamps to the slider bounds', () => {
+    expect(radiusKmToMetres(10)).toBe(10000);
+    expect(radiusKmToMetres(1)).toBe(1000);
+    expect(radiusKmToMetres(100)).toBe(100000);
+    expect(clampRadiusKm(0)).toBe(1);
+    expect(clampRadiusKm(150)).toBe(100);
+    expect(clampRadiusKm(Number.NaN)).toBe(10);
+    expect(clampRadiusKm(25)).toBe(25);
   });
 
   it('defaults to Riyadh when no city is stored or the stored value is unknown, and normalises stored city keys', () => {

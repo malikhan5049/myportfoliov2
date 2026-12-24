@@ -8,7 +8,7 @@ Purpose: define which actions an agent may perform autonomously inside a phase a
 
 ## Autonomy legend
 
-- **Autonomous** — agent may act within the current task scope (feature worktree/branch) without prior owner approval; phase exits still require recorded owner sign-off.
+- **Autonomous** — agent may act within the current task scope (feature worktree/branch) without prior owner approval. For routine solo-dev work, phase exits and merges after green CI do not require recorded phase sign-offs unless the user asks.
 - **Propose-only** — agent may draft, prepare, or recommend a change, but does not perform the final action; the owner decides/executes.
 - **Approve-then-act** — agent may execute only after explicit recorded owner approval is given, with evidence recorded per Approval evidence.
 - **Forbidden** — agent must not perform the action; owner-only.
@@ -18,11 +18,11 @@ Human gate values: `None`; `Owner approval required (recorded in <where>)`; `Own
 ## Rules
 
 1. **Default least autonomy.** Agents may act autonomously only on actions marked `Autonomous` within the current task scope; every other action follows its listed class and human gate.
-2. **Autonomous repository actions stay in the feature worktree/branch.** Autonomous edits, commands, and tests happen in the task worktree on a feature branch created from the agreed base; never on `main` and never in another checkout. Listed GitHub operations (Issue comments/trace links, PR open/update, independent review) are permitted where marked `Autonomous`.
+2. **Autonomous repository actions stay in the feature worktree/branch.** Autonomous edits, commands, and tests happen in the task worktree on a feature branch created from the agreed base; never on `main` and never in another checkout. Listed GitHub operations (Issue comments/trace links, PR open/update) are permitted where marked `Autonomous`.
 3. **Never push to `main`.** No autonomous pushes to `main`, force pushes, branch deletion of shared branches, or history rewrites.
-4. **Every phase exit requires recorded owner sign-off.** No phase—including Design for light tasks—completes without recorded owner sign-off. A light task may use a recorded Issue/PR comment or checklist instead of a full spec/ADR, but never skips the human gate.
-5. **Approval is recorded, not implied.** Approvals must be recorded in a PR review/comment, an Issue comment, or a GitHub protected-environment approval, and linked from the Issue trace chain. Verbal/chat-only approval is not sufficient evidence for gated actions.
-6. **Producer ≠ grader.** The agent (or human) that produced an artifact does not approve its own review or eval result. An independent Reviewer agent and/or human grades it. Independent review protocol: a fresh reviewer session receives only the diff, the requirements/plan, and the test evidence (not the producer's rationale); the review is read-only and returns categorized findings plus a ready-to-merge verdict.
+4. **Phase sign-offs are optional for routine solo-dev work.** Routine solo-dev implementation, review and merges after green CI do not require recorded phase sign-offs unless the user asks. A light task may use an Issue/PR comment or checklist when the owner wants a record; gated actions (below) still require recorded owner approval.
+5. **Gated approval is recorded, not implied.** Approvals for gated actions must be recorded in a PR review/comment, an Issue comment, or a GitHub protected-environment approval, and linked from the Issue trace chain. Verbal/chat-only approval is not sufficient evidence for gated actions.
+6. **Self-review is the default; independent review is optional.** The implementer self-reviews the diff. An independent fresh-session review is optional — useful for risky changes (migrations, auth/security, cross-service contracts) or when the user asks — and its verdict is advisory unless the user asks for gating. When used, the reviewer receives the diff, requirements/plan (when present) and test evidence, and returns categorized findings plus a readiness verdict.
 7. **Escalation triggers.** Stop and ask the owner when any of these occur:
    - Ambiguity in requirements, scope, or acceptance criteria.
    - Conflicting rules (`AGENTS.md`, spec, approval matrix, existing contracts).
@@ -33,7 +33,7 @@ Human gate values: `None`; `Owner approval required (recorded in <where>)`; `Own
    - Cost: the task reaches or appears likely to exceed the owner-selected `/budget`, a heavy-tier batch is planned, or the agent cannot tell whether usage fits the selected budget. The owner selects `/budget` + `/preset` per the `AGENTS.md` Superpowers prereq at task start. Before numeric budgets exist, concrete stop steps are: stop the current OpenCode run; dispatch no further agents; record the partial result in the Issue and the cost ledger (`docs/superpowers/reports/agentic-sdlc-cost-ledger.md`); wait for recorded owner approval to resume. The owner may halt any active run at any time.
    - Destructive action (data/resource deletion, reset, migration down).
    - No owned target environment (e.g. no chosen cluster/host/domain) or production-impacting action without approval.
-8. **Change control of this matrix.** Editing this file, `AGENTS.md`, `.opencode/skills`, router presets, or eval thresholds is itself a gated action.
+8. **Change control of this matrix.** Editing this file, `AGENTS.md`, `.opencode/skills`, or router presets is itself a gated action requiring recorded owner approval; eval thresholds are optional evidence when evals exist, not a gate.
 
 ## Matrix
 

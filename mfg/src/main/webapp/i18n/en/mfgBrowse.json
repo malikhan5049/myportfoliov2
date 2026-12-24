@@ -14,6 +14,9 @@
       "close": "Close"
     },
     "location": {
+      "geolocationNeeded": "Location access needed",
+      "geolocationHint": "Allow location access in your browser to see offers near you.",
+      "retry": "Try again",
       "setLocation": "Set location",
       "useMyLocation": "Use my location",
       "searchCitiesLabel": "Search cities",
@@ -46,6 +49,8 @@
       "arar": "Arar"
     },
     "results": {
+      "noOffersNearby": "No offers nearby",
+      "widenRadiusHint": "Try widening the search radius to find more offers.",
       "nearby": "Nearby offers",
       "online": "Online offers",
       "loading": "Loading…",
@@ -53,6 +58,10 @@
       "nearbyEmpty": "No nearby offers in this city",
       "error": "Could not load offers",
       "retry": "Retry"
+    },
+    "radius": {
+      "label": "Search radius",
+      "value": "{{km}} km"
     },
     "view": {
       "label": "Offer view",

@@ -16,7 +16,11 @@ export const CITY_CENTRES = CITY_REGISTRY.reduce(
 
 export const DEFAULT_CITY: CityKey = 'RIYADH';
 export const DEFAULT_RADIUS_M = 10000;
-export const MAX_RADIUS_M = 50000;
+export const MIN_RADIUS_KM = 1;
+export const MAX_RADIUS_KM = 100;
+export const DEFAULT_RADIUS_KM = DEFAULT_RADIUS_M / 1000;
+export const RADIUS_STEP_KM = 1;
+export const MAX_RADIUS_M = MAX_RADIUS_KM * 1000;
 export const LAST_CITY_STORAGE_KEY = 'mfg.browse.city';
 export const LAST_VIEW_STORAGE_KEY = 'mfg.browse.view';
 
@@ -30,18 +34,27 @@ export const getLocalStorage = (): Storage | null => {
   }
 };
 
+export const radiusKmToMetres = (km: number): number => Math.round(km * 1000);
+
+export const clampRadiusKm = (km: number): number => {
+  if (!Number.isFinite(km)) {
+    return DEFAULT_RADIUS_KM;
+  }
+  return Math.min(MAX_RADIUS_KM, Math.max(MIN_RADIUS_KM, km));
+};
+
 export const readLastView = (storage: Storage | null | undefined): OfferView => {
   if (!storage) {
-    return 'cards';
+    return 'map';
   }
   try {
-    if (storage.getItem(LAST_VIEW_STORAGE_KEY) === 'map') {
-      return 'map';
+    if (storage.getItem(LAST_VIEW_STORAGE_KEY) === 'cards') {
+      return 'cards';
     }
   } catch {
-    // storage unavailable — fall back to cards
+    // storage unavailable - fall back to the default map view
   }
-  return 'cards';
+  return 'map';
 };
 
 export const writeLastView = (storage: Storage | null | undefined, view: OfferView): void => {

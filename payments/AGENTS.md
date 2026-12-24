@@ -17,14 +17,15 @@ Microservice behind the gateway. Owns the payment domain (`Payment`). Port 8084 
 Run from the repo root; `--workspace payments` scopes each command to this app.
 
 - `npm run watch --workspace payments` — webapp dev server plus the backend.
-- `npm run backend:unit:test --workspace payments` — backend unit and integration tests.
+- `npm run backend:unit:test --workspace payments` — backend unit tests (no Docker required).
+- `npm run backend:integration:test --workspace payments` — optional backend integration tests (Testcontainers; Docker required).
 - `npm run webapp:test --workspace payments` — frontend unit tests.
 - `npm run e2e:headless --workspace payments` — Cypress e2e run, headless.
 - `npm run docker:db:up --workspace payments` — start PostgreSQL from `src/main/docker/postgresql.yml`.
 
 ## Gotchas
 
-- Backend integration tests use PostgreSQL Testcontainers, so Docker must be running before `backend:unit:test`.
+- Backend integration tests use PostgreSQL Testcontainers, so Docker must be running before `backend:integration:test` (unit tests need no Docker).
 - **Liquibase:** schema changes live in `src/main/resources/config/liquibase/` and are registered in `master.xml`. Changelogs are date-prefixed (`yyyyMMddHHmmss_description.xml`); no raw SQL outside changelogs.
 - No Neo4j or MongoDB here — persistence is PostgreSQL only, like `gateway` and `orders`.
 - `ci:server:await` waits on the gateway (port 8080), not this app's own port, because the readiness endpoint is proxied through the gateway. It polls `/services/payments/management/health/readiness`.

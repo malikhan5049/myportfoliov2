@@ -7,11 +7,11 @@
 ### place-a-rule-where-its-topic-lives
 
 - **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
-- **Count:** 4 / threshold 2
+- **Count:** 5 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Went well · `#dd8621` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; matched at the 2026-12-22 docs-harness-teaching-mode analysis, where the one-line AGENTS pointer joined existing Conventions bullets and the teaching contract stayed in one skill; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 4 open, 0 materialized
+- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Went well · `#dd8621` (open) · 2026-12-25 · Ad-hoc · fix-budget-gate-options · Went well · `#f21c3c` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; matched at the 2026-12-22 docs-harness-teaching-mode analysis, where the one-line AGENTS pointer joined existing Conventions bullets and the teaching contract stayed in one skill; matched at the 2026-12-25 fix-budget-gate-options analysis, where the budget-mode and verification-ownership rules joined the existing AGENTS.md workflow bullets; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 5 open, 0 materialized
 
 ### write-the-convention-with-the-practice
 
@@ -31,7 +31,7 @@
 - **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2; deferred 2026-12-21 · owner decision at the PR #44 retro batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
-### verify-document-contracts-structurally
+### check-checker-glob-before-formatting
 
 - **Statement:** Verify a document contract's inline code, relative links and state variants with deterministic tests instead of substring checks alone.
 - **Count:** 2 / threshold 2
@@ -48,6 +48,12 @@
 - **Target:** `docs/agentic-sdlc/projects.md`
 - **Sources:** 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Continue · `#fd2be3` (open)
 - **Meta:** first_seen 2026-12-25 · implementation_ref — · notes new from the SDLC project sync branch: plan task sub-issues initially reused slice targets and attached the umbrella to app-only tasks; the fix added resolveTaskTargets so app-only scopes target app projects only · links: 1 open, 0 materialized
+- **Statement:** Check a checker's configured file globs before treating an out-of-scope file as a failure to fix.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-25 · Ad-hoc · fix-budget-gate-options · Continue · `#535f90` (open)
+- **Meta:** first_seen 2026-12-25 · implementation_ref — · notes new from the fix-budget-gate-options branch: repo `prettier:check` only matches `*.{md,json,yml,js,cjs,mjs,ts,cts,mts}`, so formatting the already-dirty mockup HTML with Prettier produced a 649-line reflow for a file the script never checks; the mockup was restored to HEAD instead · links: 1 open, 0 materialized
 
 ## Materialized lessons
 
@@ -186,6 +192,25 @@
 **Stop:**
 
 - Leaving escaped backticks inside a Markdown inline-code span for Prettier to rewrite into broken text.
+## 2026-12-25 · Ad-hoc · fix-budget-gate-options
+
+<!-- scanned: #686c0b -->
+
+**Headline:** Corrected budget-mode docs, documented verification ownership and the teaching-mode convention in `AGENTS.md`, and shipped mfg browser geolocation with a radius slider plus the dev static-locations override and its generator-skill notes.
+
+**Went well:**
+
+- Corrected the budget-mode list in `AGENTS.md` and placed the new verification-ownership subsection beside the existing task-loop and command bullets.
+- Replaced the mfg city picker with browser geolocation and a radius slider, updating specs, i18n (en, ar-ly) and styles in the same branch.
+- Documented the dev-only `static-locations` build-watch override in the `jhipster-create-microservice` skill alongside the five service dev configs.
+
+**Continue:**
+
+- Check the repo's configured prettier glob (it excludes `.html`) before formatting a changed file the script never checks.
+
+**Stop:**
+
+- Reflowing a whole mockup HTML document with Prettier instead of restoring its pre-existing one-line typo edit.
 
 ## 2026-12-23 · Plan 29 · feat-mfg-offer-data-readiness
 
@@ -206,6 +231,7 @@
 **Stop:**
 
 - Leaving a pre-existing two-city label map unnoticed in a shared detail component while adding new cities; localise through the derived registry and add a spec case.
+
 ## 2026-12-23 · Plan 28 · feat-mfg-identity-ledger
 
 <!-- scanned: #9b34ee -->
