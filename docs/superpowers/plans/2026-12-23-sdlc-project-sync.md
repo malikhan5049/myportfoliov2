@@ -188,7 +188,7 @@ git commit -m "feat(sdlc): add project config and scope routing"
   - `parseMarker(body: string) -> { key: string, scopes: string[] } | null`.
   - `appendMarker(body: string, marker: string) -> string`.
   - `formatScopeForTemplate(scope: string) -> string` — `cross-cutting` → `cross-cutting / docs / infra`, otherwise unchanged.
-  - `renderPlanTaskBody({ planPath: string, planTask: { n: number, title: string, anchor: string }, sliceNumber: number }) -> string` — includes `Parent slice: #<n>`, `Plan: \`<planPath>\` — Task <n>`linking`#<anchor>`, and a short note that the plan is the source of truth.
+  - `renderPlanTaskBody({ planPath: string, planTask: { n: number, title: string, anchor: string }, sliceNumber: number }) -> string` — includes `Parent slice: #<n>`, the plan reference (`Plan: <planPath> — Task <n>`) linking to the anchor `#<anchor>`, and a short note that the plan is the source of truth.
   - `parsePlanTasks(markdown: string) -> Array<{ n: number, title: string, heading: string, anchor: string }>` — only `### Task N: Title` headings outside fenced code blocks; throws on duplicate task numbers.
   - `githubHeadingAnchor(rawHeading: string) -> string` — strips leading `#`, lowercases, removes punctuation except spaces/hyphens, turns spaces into `-` (e.g. `Task 1: Schema hardening and anonymous-key persistence` → `task-1-schema-hardening-and-anonymous-key-persistence`).
   - `planSlug(planPath: string) -> string` — basename without `.md`.
