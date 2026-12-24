@@ -112,7 +112,7 @@ services:
       keycloak:
         condition: service_healthy
   store-mongodb:
-    image: mongo:8.3.11
+    image: mongo:8.3.17
     healthcheck:
       test:
         - CMD

@@ -4,7 +4,7 @@ Use this template when pausing work, ending a session, or when context may compa
 
 - **Plan:** `<docs/superpowers/plans/YYYY-MM-DD-slug.md>`
 - **Ledger:** `<repo-root>/.superpowers/sdd/<plan-basename>/progress.md>`
-- **Issue / approvals:** `<Issue link; DoR sign-off + ready-for-agents; design approval>`
+- **Issue / approvals:** `<Issue link; DoR sign-off + ready-for-agents (optional, if present); design approval>`
 - **Spec / ADR:** `<paths or none>`
 - **Worktree:** `<absolute path>`
 - **Branch / base / HEAD:** `<branch> · <base sha> · <HEAD sha>`

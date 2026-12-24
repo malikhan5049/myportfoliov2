@@ -1,6 +1,6 @@
-# Agent evaluations (local; deterministic seed validation in CI)
+# Agent evaluations (local; optional)
 
-Agent evals call a reasoning model and run **locally**, not in CI. CI only runs deterministic validator tests and seed validation. This directory holds the golden cases that guard agent workflows.
+Agent evals call a reasoning model and run **locally**, not in CI. The deterministic seed validators below are optional local checks. This directory holds the golden cases that guard agent workflows.
 
 ## Existing seed sets
 
@@ -26,4 +26,4 @@ npm run verify:evals
 
 ## Deterministic CI coverage
 
-The CI `validate` job runs the validator unit tests (`scripts/verify-*.test.mjs` and `scripts/ci/scripts.test.mjs`) and formatting/security checks. Model-call evaluation remains a local owner/reviewer activity until a provider strategy with no extra paid CI keys exists. Prompt/skill/AGENTS/router changes should carry local eval evidence before merge (see the approval matrix and architecture spec).
+The CI `validate` job runs only `npm ci`, the changed-file Prettier check (`verify-changed-format.mjs`) and the secret scan (`security:scan`). It does not run the validator unit tests (`scripts/verify-*.test.mjs` and `scripts/ci/scripts.test.mjs`) or `npm run verify:evals`; those remain optional local checks. Model-call evaluation remains a local owner/reviewer activity until a provider strategy with no extra paid CI keys exists. Local eval evidence for prompt/skill/AGENTS/router changes is optional and advisory — evals remain available as a useful check when touching those files, but they are not a mandatory merge gate (see the approval matrix and architecture spec).

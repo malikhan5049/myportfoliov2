@@ -29,6 +29,10 @@ management:
       probability: 1.0 # report 100% of traces
 
 spring:
+  web:
+    resources:
+      # Dev-only: serve the live Vite build-watch output directly so changes reach the shell without a restart.
+      static-locations: file:build/generated/webapp/,classpath:/static/
   devtools:
     restart:
       enabled: true

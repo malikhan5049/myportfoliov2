@@ -44,6 +44,6 @@ Gated actions follow `docs/agentic-sdlc/approval-matrix.md` exactly. Before exec
 
 ## Enforcement status
 
-- Current `opencode.jsonc` has no permission/tool-allowlist block, no custom agents/commands/plugins and no MCP config; today the policy is enforced by the phase skills' instructions, worktree isolation, the independent reviewer, validators and the approval matrix.
+- Current `opencode.jsonc` has no permission/tool-allowlist block, no custom agents/commands/plugins and no MCP config; today the policy is enforced by the phase skills' instructions, worktree isolation, self-review plus an optional independent reviewer, validators and the approval matrix.
 - Machine-enforceable permissions will be added only where the harness supports them and after owner approval; custom agents/MCP remain deferred until the workflow stabilizes (architecture spec).
 - If harness permissions become available, the allowed/forbidden lists above are the source for that configuration; do not duplicate them into another file.

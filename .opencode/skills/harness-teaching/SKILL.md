@@ -34,8 +34,10 @@ Emit notes only at these milestones (skip any that does not occur):
 3. **Worktree pre-flight and isolation** — `git rev-parse --git-dir` vs
    `git rev-parse --git-common-dir`, branch state, reuse vs create, and bootstrap
    `npm ci` + `npm run build`.
-4. **SDLC phase gates** — DoR, spec, ADR, plan, recorded owner sign-off,
-   producer ≠ grader, and the review-fix loop.
+4. **SDLC phase gates when present/used** — optional DoR, spec, ADR, plan,
+   owner sign-off, producer ≠ grader independent review, and the review-fix
+   loop; minimal verification policy applies (targeted tests only, no mandatory
+   gate ceremony); keep notes additive.
 5. **Verification commands and how to read results** — which command proves which
    acceptance criterion and how to read exit codes / `FAIL` / `OK` markers; never
    rerun-to-green.

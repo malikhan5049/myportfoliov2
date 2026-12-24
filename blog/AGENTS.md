@@ -16,14 +16,15 @@ Microservice behind the gateway. Owns `Blog`, `Post`, and `Tag` (`Post` ↔ `Tag
 Run from the repo root; `--workspace blog` scopes each command to this app.
 
 - `npm run watch --workspace blog` — webapp dev server plus the backend.
-- `npm run backend:unit:test --workspace blog` — backend unit and integration tests.
+- `npm run backend:unit:test --workspace blog` — backend unit tests (no Docker required).
+- `npm run backend:integration:test --workspace blog` — optional backend integration tests (Testcontainers; Docker required).
 - `npm run webapp:test --workspace blog` — frontend unit tests.
 - `npm run e2e:headless --workspace blog` — Cypress e2e run, headless.
 - `npm run docker:db:up --workspace blog` — start Neo4j from `src/main/docker/neo4j.yml`.
 
 ## Gotchas
 
-- Backend integration tests use Neo4j Testcontainers, so Docker must be running before `backend:unit:test`.
+- Backend integration tests use Neo4j Testcontainers, so Docker must be running before `backend:integration:test` (unit tests need no Docker).
 - Graph schema changes belong in neo4j-migrations; do not run ad-hoc Cypher scripts against a live database.
 - No Liquibase here — SQL changelog work belongs to the SQL apps (`gateway`, `orders`, `payments`).
 - `ci:server:await` waits on the gateway (port 8080), not this app's own port, because the readiness endpoint is proxied through the gateway.

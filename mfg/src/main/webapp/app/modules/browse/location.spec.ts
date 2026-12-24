@@ -34,14 +34,14 @@ const throwingStorage = (): Storage => {
 };
 
 describe('offer view preference', () => {
-  it('defaults to cards when storage is empty', () => {
-    expect(readLastView(memoryStorage())).toBe('cards');
+  it('defaults to map when storage is empty', () => {
+    expect(readLastView(memoryStorage())).toBe('map');
   });
 
-  it('defaults to cards when the stored value is not map', () => {
+  it('defaults to map when the stored value is not cards', () => {
     const storage = memoryStorage();
     storage.setItem(LAST_VIEW_STORAGE_KEY, 'list');
-    expect(readLastView(storage)).toBe('cards');
+    expect(readLastView(storage)).toBe('map');
   });
 
   it('reads map after writing map', () => {
@@ -51,16 +51,23 @@ describe('offer view preference', () => {
     expect(readLastView(storage)).toBe('map');
   });
 
-  it('does not throw when storage fails and defaults to cards', () => {
-    const storage = throwingStorage();
-    expect(() => writeLastView(storage, 'map')).not.toThrow();
+  it('reads cards after writing cards', () => {
+    const storage = memoryStorage();
+    writeLastView(storage, 'cards');
+    expect(storage.getItem(LAST_VIEW_STORAGE_KEY)).toBe('cards');
     expect(readLastView(storage)).toBe('cards');
   });
 
+  it('does not throw when storage fails and defaults to map', () => {
+    const storage = throwingStorage();
+    expect(() => writeLastView(storage, 'cards')).not.toThrow();
+    expect(readLastView(storage)).toBe('map');
+  });
+
   it('handles null and undefined storage for view and city preferences', () => {
-    expect(readLastView(null)).toBe('cards');
-    expect(readLastView(undefined)).toBe('cards');
-    expect(() => writeLastView(null, 'map')).not.toThrow();
+    expect(readLastView(null)).toBe('map');
+    expect(readLastView(undefined)).toBe('map');
+    expect(() => writeLastView(null, 'cards')).not.toThrow();
     expect(readLastCity(null)).toBe('RIYADH');
     expect(() => writeLastCity(undefined, 'KHOBAR')).not.toThrow();
   });

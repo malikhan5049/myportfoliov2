@@ -1,10 +1,10 @@
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowRight,
   faCalendarDays,
+  faCircleInfo,
   faCreditCard,
-  faLocationDot,
   faPiggyBank,
   faStar,
   type IconDefinition,
@@ -17,21 +17,20 @@ import { useAppSelector } from 'app/config/store';
 import { registerTranslations } from 'app/shared/reducers/locale';
 
 import { fetchNearby } from '../../browse/api/browse-api';
-import type { CityKey, OfferSummary } from '../../browse/api/types';
-import { cityLabelKey } from '../../browse/cities';
+import type { Coordinates, OfferSummary } from '../../browse/api/types';
 import IntentPanel from '../../browse/components/IntentPanel';
-import LocationPicker from '../../browse/components/LocationPicker';
 import { LazyOfferMap } from '../../browse/components/OfferMapLoader';
 import OfferViewToggle from '../../browse/components/OfferViewToggle';
 import ResultCard from '../../browse/components/ResultCard';
 import { categoriesForChips, type IntentChip } from '../../browse/intent';
 import {
-  CITY_CENTRES,
-  DEFAULT_RADIUS_M,
+  clampRadiusKm,
+  DEFAULT_RADIUS_KM,
   getLocalStorage,
-  readLastCity,
-  readLastView,
-  writeLastCity,
+  MAX_RADIUS_KM,
+  MIN_RADIUS_KM,
+  RADIUS_STEP_KM,
+  radiusKmToMetres,
   writeLastView,
   type OfferView,
 } from '../../browse/location';
@@ -42,6 +41,13 @@ import '../home.scss';
 await registerTranslations();
 
 const PREVIEW_LIMIT = 6;
+
+const GEOLOCATION_OPTIONS: PositionOptions = {
+  timeout: 10000,
+  maximumAge: 300000,
+};
+
+type LocationStatus = 'locating' | 'ready' | 'denied';
 
 interface SpineTile {
   id: string;
@@ -80,26 +86,85 @@ export const UserHome = () => {
   const account = useAppSelector(state => state.authentication?.account);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
 
-  const [city, setCity] = useState<CityKey>(() => readLastCity(getLocalStorage()));
-  const [view, setView] = useState<OfferView>(() => readLastView(getLocalStorage()));
+  // The landing always opens on the map; a previously persisted view only applies elsewhere.
+  const [view, setView] = useState<OfferView>('map');
+  const [coords, setCoords] = useState<Coordinates | null>(null);
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>('locating');
+  const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_RADIUS_KM);
   const [intentOpen, setIntentOpen] = useState(false);
   const [selectedChips, setSelectedChips] = useState<IntentChip[]>([]);
   const [queryText, setQueryText] = useState('');
   const [nearbyOffers, setNearbyOffers] = useState<OfferSummary[]>([]);
   const [onlineOffers, setOnlineOffers] = useState<OfferSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const mountedRef = useRef(false);
+  const geolocationGenerationRef = useRef(0);
+
+  const requestLocation = useCallback(() => {
+    const generation = geolocationGenerationRef.current + 1;
+    geolocationGenerationRef.current = generation;
+    setLocationStatus('locating');
+    if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+      setCoords(null);
+      setNearbyOffers([]);
+      setOnlineOffers([]);
+      setLocationStatus('denied');
+      return;
+    }
+    try {
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          if (!mountedRef.current || geolocationGenerationRef.current !== generation) {
+            return;
+          }
+          const { latitude, longitude } = position.coords;
+          setCoords({ lat: latitude, lon: longitude });
+          setLocationStatus('ready');
+        },
+        () => {
+          if (!mountedRef.current || geolocationGenerationRef.current !== generation) {
+            return;
+          }
+          setCoords(null);
+          setNearbyOffers([]);
+          setOnlineOffers([]);
+          setLocationStatus('denied');
+        },
+        GEOLOCATION_OPTIONS,
+      );
+    } catch {
+      if (mountedRef.current && geolocationGenerationRef.current === generation) {
+        setCoords(null);
+        setNearbyOffers([]);
+        setOnlineOffers([]);
+        setLocationStatus('denied');
+      }
+    }
+  }, []);
+
   useEffect(() => {
+    mountedRef.current = true;
+    requestLocation();
+    return () => {
+      mountedRef.current = false;
+      geolocationGenerationRef.current += 1;
+    };
+  }, [requestLocation]);
+
+  useEffect(() => {
+    if (!coords) {
+      return undefined;
+    }
     let active = true;
-    const centre = CITY_CENTRES[city];
     setLoading(true);
     setError(false);
     fetchNearby({
-      lat: centre.lat,
-      lon: centre.lon,
-      radius: DEFAULT_RADIUS_M,
+      lat: coords.lat,
+      lon: coords.lon,
+      radius: radiusKmToMetres(radiusKm),
       limit: PREVIEW_LIMIT,
       categories: categoriesForChips(selectedChips),
       q: queryText.trim() || undefined,
@@ -123,16 +188,15 @@ export const UserHome = () => {
     return () => {
       active = false;
     };
-  }, [city, selectedChips, queryText, reloadKey]);
-
-  const handleCity = useCallback((next: CityKey) => {
-    setCity(next);
-    writeLastCity(getLocalStorage(), next);
-  }, []);
+  }, [coords, radiusKm, selectedChips, queryText, reloadKey]);
 
   const handleViewChange = useCallback((next: OfferView) => {
     setView(next);
     writeLastView(getLocalStorage(), next);
+  }, []);
+
+  const handleRadiusChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setRadiusKm(clampRadiusKm(Number(event.target.value)));
   }, []);
 
   const handleToggleChip = useCallback((chip: IntentChip) => {
@@ -155,7 +219,20 @@ export const UserHome = () => {
   const greeting = displayName
     ? (translate('home.user.greeting', { name: displayName }) as string)
     : (translate('home.user.greetingPlain') as string);
-  const cityLabel = translate(cityLabelKey(city)) as string;
+  const locationKnown = locationStatus === 'ready' && coords != null;
+  const radiusMetres = radiusKmToMetres(radiusKm);
+  const radiusProgress = ((radiusKm - MIN_RADIUS_KM) / (MAX_RADIUS_KM - MIN_RADIUS_KM)) * 100;
+  const emptyBanner = (
+    <div className="mfg-user-home__empty-banner" data-cy="landing-offers-empty" role="status">
+      <FontAwesomeIcon icon={faCircleInfo} className="mfg-user-home__empty-icon" aria-hidden="true" />
+      <p className="mfg-user-home__empty-copy">
+        <span className="mfg-user-home__empty-title">{translate('mfgBrowse.results.noOffersNearby')}</span>{' '}
+        <span className="mfg-user-home__empty-hint" data-cy="landing-widen-hint">
+          {translate('mfgBrowse.results.widenRadiusHint')}
+        </span>
+      </p>
+    </div>
+  );
 
   return (
     <div className="mfg-home mfg-user-home" data-testid="user-home">
@@ -168,7 +245,6 @@ export const UserHome = () => {
           <h1 className="mfg-home__title">{greeting}</h1>
           <p className="mfg-home__subtitle">{translate('home.user.subtitle')}</p>
         </div>
-        <LocationPicker city={city} onSelectCity={handleCity} onUseMyLocation={() => navigate('browse')} />
       </header>
 
       <div className="mfg-user-home__intent">
@@ -184,6 +260,7 @@ export const UserHome = () => {
             <FontAwesomeIcon icon={faStar} aria-hidden="true" />
             {translate('home.user.whatDoYouWant')}
           </Button>
+
           <span className="mfg-user-home__intent-hint">{translate('home.user.intentHint')}</span>
         </div>
         <IntentPanel
@@ -201,7 +278,7 @@ export const UserHome = () => {
         <div className="mfg-user-home__section-head">
           <h2 id="mfg-user-nearby-heading">{translate('home.user.nearbyOffers')}</h2>
           <div className="d-flex flex-wrap align-items-center gap-2">
-            {nearbyOffers.length > 0 ? <OfferViewToggle view={view} onChange={handleViewChange} /> : null}
+            {locationKnown ? <OfferViewToggle view={view} onChange={handleViewChange} /> : null}
             <Link to="browse" className="mfg-user-home__link" data-cy="landing-browse-all">
               {translate('home.user.browseAll')}
               <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
@@ -209,65 +286,108 @@ export const UserHome = () => {
           </div>
         </div>
 
-        {loading ? (
-          <p className="mfg-user-home__state" data-cy="landing-offers-loading">
+        {locationStatus === 'locating' ? (
+          <p className="mfg-user-home__state" data-cy="landing-location-loading" role="status">
             {translate('mfgBrowse.results.loading')}
           </p>
-        ) : error ? (
-          <div className="alert alert-danger mfg-user-home__alert" role="alert">
-            <span>{translate('mfgBrowse.results.error')}</span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline-danger"
-              data-cy="landing-offers-retry"
-              onClick={() => setReloadKey(key => key + 1)}
-            >
-              {translate('mfgBrowse.results.retry')}
+        ) : !locationKnown || coords == null ? (
+          <div className="mfg-user-home__location-needed" data-cy="landing-location-needed" role="status">
+            <p className="mfg-user-home__location-title">{translate('mfgBrowse.location.geolocationNeeded')}</p>
+            <p className="mfg-user-home__state">{translate('mfgBrowse.location.geolocationHint')}</p>
+            <Button type="button" size="sm" variant="outline-primary" data-cy="landing-location-retry" onClick={requestLocation}>
+              {translate('mfgBrowse.location.retry')}
             </Button>
           </div>
-        ) : nearbyOffers.length === 0 && onlineOffers.length === 0 ? (
-          <p className="mfg-user-home__state" data-cy="landing-offers-empty">
-            {translate('mfgBrowse.results.empty')}
-          </p>
         ) : (
-          <>
-            {nearbyOffers.length > 0 ? (
-              view === 'map' ? (
-                <div className="mfg-user-home__offers-map" data-cy="landing-map">
-                  <Suspense
-                    fallback={
-                      <p className="mfg-user-home__state" data-cy="landing-map-loading">
-                        {translate('mfgBrowse.map.loading')}
-                      </p>
-                    }
-                  >
-                    <LazyOfferMap offers={nearbyOffers} centre={CITY_CENTRES[city]} locale={locale} onOpen={handleOpenOffer} />
-                  </Suspense>
-                </div>
-              ) : (
-                <div className="mfg-user-home__offers-grid" data-cy="landing-offers">
-                  {nearbyOffers.map(offer => (
-                    <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
-                  ))}
-                </div>
-              )
-            ) : (
-              <p className="mfg-user-home__state" data-cy="landing-nearby-empty">
-                {translate('mfgBrowse.results.nearbyEmpty')}
-              </p>
-            )}
-            {onlineOffers.length > 0 ? (
-              <div className="mfg-user-home__offers-online" data-cy="landing-offers-online">
-                <h3 className="mfg-user-home__offers-online-heading">{translate('mfgBrowse.results.online')}</h3>
-                <div className="mfg-user-home__offers-grid">
-                  {onlineOffers.map(offer => (
-                    <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
-                  ))}
-                </div>
+          <div className="mfg-user-home__explore" data-cy="landing-explore">
+            <div className="mfg-user-home__radius" data-cy="landing-radius-control">
+              <div className="mfg-user-home__radius-head">
+                <label className="mfg-user-home__radius-label" htmlFor="mfg-user-home-radius">
+                  {translate('mfgBrowse.radius.label')}
+                </label>
+                <span className="mfg-user-home__radius-value" data-cy="radius-value">
+                  {translate('mfgBrowse.radius.value', { km: radiusKm })}
+                </span>
               </div>
-            ) : null}
-          </>
+              <input
+                id="mfg-user-home-radius"
+                type="range"
+                className="form-range mfg-user-home__radius-slider"
+                min={MIN_RADIUS_KM}
+                max={MAX_RADIUS_KM}
+                step={RADIUS_STEP_KM}
+                value={radiusKm}
+                data-cy="radius-slider"
+                aria-valuetext={translate('mfgBrowse.radius.value', { km: radiusKm }) as string}
+                style={{ '--mfg-radius-progress': `${radiusProgress}%` } as React.CSSProperties}
+                onChange={handleRadiusChange}
+              />
+              <div className="mfg-user-home__radius-scale">
+                <span>{translate('mfgBrowse.radius.value', { km: MIN_RADIUS_KM })}</span>
+                <span>{translate('mfgBrowse.radius.value', { km: MAX_RADIUS_KM })}</span>
+              </div>
+            </div>
+
+            {loading ? (
+              <p className="mfg-user-home__state" data-cy="landing-offers-loading">
+                {translate('mfgBrowse.results.loading')}
+              </p>
+            ) : error ? (
+              <div className="alert alert-danger mfg-user-home__alert" role="alert">
+                <span>{translate('mfgBrowse.results.error')}</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline-danger"
+                  data-cy="landing-offers-retry"
+                  onClick={() => setReloadKey(key => key + 1)}
+                >
+                  {translate('mfgBrowse.results.retry')}
+                </Button>
+              </div>
+            ) : (
+              <>
+                {view === 'map' ? (
+                  <div className="mfg-user-home__offers-map" data-cy="landing-map">
+                    <Suspense
+                      fallback={
+                        <p className="mfg-user-home__state" data-cy="landing-map-loading">
+                          {translate('mfgBrowse.map.loading')}
+                        </p>
+                      }
+                    >
+                      <LazyOfferMap
+                        offers={nearbyOffers}
+                        centre={coords}
+                        locale={locale}
+                        onOpen={handleOpenOffer}
+                        radiusMetres={radiusMetres}
+                      />
+                    </Suspense>
+                    {nearbyOffers.length === 0 ? emptyBanner : null}
+                  </div>
+                ) : nearbyOffers.length > 0 ? (
+                  <div className="mfg-user-home__offers-grid" data-cy="landing-offers">
+                    {nearbyOffers.map(offer => (
+                      <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
+                    ))}
+                  </div>
+                ) : (
+                  emptyBanner
+                )}
+                {onlineOffers.length > 0 ? (
+                  <div className="mfg-user-home__offers-online" data-cy="landing-offers-online">
+                    <h3 className="mfg-user-home__offers-online-heading">{translate('mfgBrowse.results.online')}</h3>
+                    <div className="mfg-user-home__offers-grid">
+                      {onlineOffers.map(offer => (
+                        <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
         )}
       </section>
 
@@ -302,11 +422,6 @@ export const UserHome = () => {
           })}
         </div>
       </section>
-
-      <footer className="mfg-user-home__note" data-cy="landing-city-note">
-        <FontAwesomeIcon icon={faLocationDot} aria-hidden="true" />
-        <span>{translate('home.user.cityNote', { city: cityLabel })}</span>
-      </footer>
     </div>
   );
 };

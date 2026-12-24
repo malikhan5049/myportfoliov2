@@ -36,6 +36,10 @@ org:
       packages-to-scan: com.okta.developer.blog.config.neo4j
       installed-by: blog
 spring:
+  web:
+    resources:
+      # Dev-only: serve the live Vite build-watch output directly so changes reach the shell without a restart.
+      static-locations: file:build/generated/webapp/,classpath:/static/
   devtools:
     restart:
       enabled: true
