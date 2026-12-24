@@ -58,6 +58,7 @@
     "prettier:check": "prettier --check \"{,.blueprint/**/}*.{md,json,yml,js,cjs,mjs,ts,cts,mts}\"",
     "prettier:format": "prettier --write \"{,.blueprint/**/}*.{md,json,yml,js,cjs,mjs,ts,cts,mts}\"",
     "security:scan": "node scripts/security-scan.mjs",
+    "test:sdlc": "node --test scripts/sdlc/config.test.mjs scripts/sdlc/templates.test.mjs scripts/sdlc/plan.test.mjs scripts/sdlc/github.test.mjs scripts/sdlc/issue.test.mjs",
     "verify:deps": "node scripts/verify-dependency-versions.mjs",
     "verify:design-evals": "node scripts/verify-design-evals.mjs",
     "verify:evals": "node scripts/verify-triage-evals.mjs && node scripts/verify-design-evals.mjs && node scripts/verify-harness-teaching.mjs",

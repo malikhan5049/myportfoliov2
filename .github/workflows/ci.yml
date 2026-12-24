@@ -37,6 +37,8 @@ jobs:
       - run: npm ci
       - name: Check formatting of changed files
         run: node scripts/ci/verify-changed-format.mjs "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+      - name: Test SDLC intake script
+        run: npm run test:sdlc
       - name: Minimal security scan (secrets)
         run: npm run security:scan -- "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
 

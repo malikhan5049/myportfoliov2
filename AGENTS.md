@@ -62,6 +62,15 @@ Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a sys
 
 Ask clarifying questions only for genuinely ambiguous or irreversible decisions. When a request is clear, state your assumptions briefly and proceed without waiting for confirmation. When Superpowers is invoked, also follow the prereq list in `## Superpowers prereq list`.
 
+## Session intake
+
+Every request in a session is classified via the `sdlc-intake` skill (`.opencode/skills/sdlc-intake/SKILL.md`) before any implementation or planning. Info-only requests create no issue; every repo change creates a GitHub issue and records its issue URL in the session.
+
+- Compact `task.yml` is the default lane; substantial or risk-flagged work uses `feature.yml` with its full required questions before Superpowers runs.
+- Issue lifecycle and project fields are updated with `node scripts/sdlc/issue.mjs` while the owner is present (Approve-then-act); `ready-for-agents` remains owner-only and detached/autonomous runs never create, edit, or close issues.
+- PRs close issues with `Closes #N`.
+- See `.opencode/skills/sdlc-intake/SKILL.md` and `docs/agentic-sdlc/projects.md` for the full workflow.
+
 ## Superpowers prereq list
 
 Before starting any Superpowers task, work through this lightweight list. Goal for every recommendation: maximum value at the least possible cost — the cheapest adequate option, never premium by default.

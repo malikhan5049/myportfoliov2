@@ -4,7 +4,10 @@ Concise solo-dev PR template. Summarize the change, list what was verified (actu
 
 ## Summary
 
-- <!-- What changed and why, in a few bullets. Link the Issue/spec/plan if one exists. -->
+- **Issue root:** `Closes #<issue>` — DoR sign-off + `ready-for-agents` confirmed (or owner-present session intake recorded); merging this PR closes the issue (final PR of a multi-PR slice also includes `Closes #<slice>`).
+- **Spec:** `<docs/superpowers/specs/... or N/A — light-task checklist linked>`
+- **ADR:** `<docs/adr/NNNN-... or N/A — existing decision cited>`
+- **Plan:** `<docs/superpowers/plans/... or N/A — light task>`
 
 ## Affected apps/areas
 

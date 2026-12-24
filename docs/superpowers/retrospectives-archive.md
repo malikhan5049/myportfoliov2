@@ -1061,6 +1061,14 @@
 - **Sources:** 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Stop · `#929337` (open)
 - **Meta:** first_seen 2026-12-21 · implementation_ref — · notes new from the mfg Khobar nearby fix: the Cards/Map toggle stayed visible and persisted the chosen view while an empty nearby list rendered nothing, so the control looked active with no effect; evicted at the 2026-12-22 docs-harness-teaching-mode analysis under the five-active-slot cap (lowest-count candidate, count 1) · links: 1 open, 0 materialized
 
+### trace-no-op-ui-settings-to-compiled-styles
+
+- **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
+- **Count:** 2 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open) · 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Went well · `#36c452` (open)
+- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen); revived at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis where a dead Cards/Map toggle was traced through state, render guard, CSS and Khobar seed data before editing; ready 2026-12-21 · fix/mfg-khobar-nearby-toggle; deferred 2026-12-21 · owner decision at the fix/mfg-khobar-nearby-toggle branch-end batch, re-listed at the next branch end; evicted at the 2026-12-25 feat-sdlc-project-sync analysis under the five-active-slot cap (lowest-count deferred, count 2, earliest first_seen) · links: 3 open, 0 materialized
 ### verify-document-contracts-structurally
 
 - **Statement:** Verify a document contract's inline code, relative links and state variants with deterministic tests instead of substring checks alone.

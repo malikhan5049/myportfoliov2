@@ -51,6 +51,8 @@ These rules live in the repo, not in this skill. Follow the linked files; root
 
 Read in this order before forming a verdict:
 
+For session issue intake and lifecycle, see `.opencode/skills/sdlc-intake/SKILL.md`; this skill remains read-only.
+
 1. The GitHub Issue and its comments/labels via read-only CLI or a supplied
    snapshot (e.g. `gh issue view <number> --json
 number,title,body,labels,comments,url`). Record any missing or inaccessible

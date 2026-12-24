@@ -65,6 +65,14 @@ Keep this gate lightweight; routine work may proceed without SDLC documents.
 If a requirement or plan step contradicts repo rules, record the conflict and
 ask the owner instead of guessing.
 
+During the task loop, move the session issue to In progress when implementation
+starts and In review when the PR opens via `node scripts/sdlc/issue.mjs update`;
+run `node scripts/sdlc/issue.mjs plan-tasks --slice <issue> --plan <path>` when
+a plan with `### Task N:` headings exists. Each PR body closes its own issue
+with `Closes #<n>`: a task PR closes its task sub-issue, and the final PR of a
+multi-PR slice also adds `Closes #<slice>` (a single-PR slice closes both)
+(Approve-then-act, owner present; see `.opencode/skills/sdlc-intake/SKILL.md`).
+
 ## Workflow
 
 Use the installed Superpowers skills when useful: `writing-plans` when

@@ -1,0 +1,19 @@
+schema: 1
+owner: malikhan5049
+umbrella:
+  title: myportfoliov2 — Portfolio
+  project_number: null
+  enabled: true
+apps:
+  mfg:
+    title: "@malikhan5049's My Finance Guy"
+    project_number: 3
+    enabled: true
+  gateway:
+    title: myportfoliov2 — Shell
+    project_number: null
+    enabled: false
+  blog: { enabled: false }
+  store: { enabled: false }
+  orders: { enabled: false }
+  payments: { enabled: false }

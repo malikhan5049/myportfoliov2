@@ -19,17 +19,8 @@
 - **Count:** 3 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open) · 2026-12-25 · Ad-hoc · fix-budget-gate-options · Went well · `#8a30e9` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; matched at the 2026-12-25 fix-budget-gate-options analysis, where the dev-only `static-locations` override was documented in the generator skill in the same change as the five service configs; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 3 open, 0 materialized
-
-### trace-no-op-ui-settings-to-compiled-styles
-
-- **Statement:** Trace a no-op UI setting through state, rendered classes, and compiled styles before editing.
-- **Count:** 2 / threshold 2
-- **Status:** deferred
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open) · 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Went well · `#36c452` (open)
-- **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen); revived at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis where a dead Cards/Map toggle was traced through state, render guard, CSS and Khobar seed data before editing; ready 2026-12-21 · fix/mfg-khobar-nearby-toggle; deferred 2026-12-21 · owner decision at the fix/mfg-khobar-nearby-toggle branch-end batch, re-listed at the next branch end · links: 3 open, 0 materialized
+- **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open) · 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Went well · `#27add3` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; matched at the 2026-12-25 feat-sdlc-project-sync analysis, where the intake contract was written into AGENTS.md, the approval matrix and the SDLC skill pointers in the same change that added the CLI; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
 ### evaluate-historical-requirements-at-pre-change-snapshot
 
@@ -42,6 +33,21 @@
 
 ### check-checker-glob-before-formatting
 
+- **Statement:** Verify a document contract's inline code, relative links and state variants with deterministic tests instead of substring checks alone.
+- **Count:** 2 / threshold 2
+- **Status:** ready
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Continue · `#c44a9e` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Stop · `#3701d5` (open) · 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Stop · `#f40708` (open)
+- **Meta:** first_seen 2026-12-22 · implementation_ref — · notes new from the harness teaching mode branch: independent review caught a malformed escaped-backtick opening line and broken relative links in the skill/spec/rubric even though the substring verifier passed; the verifier gained structural link and inline-code tests; matched at the 2026-12-25 feat-sdlc-project-sync analysis, where Prettier rewrote escaped backticks inside a plan's inline code span into broken text and only the branch-end review caught it; ready 2026-12-25 · feat/sdlc-project-sync; queued 2026-12-25 · feat/sdlc-project-sync · links: 3 open, 0 materialized
+
+### route-plan-task-project-items-by-scope
+
+- **Statement:** Route plan-task project items by task scope — app projects only for app-only tasks, umbrella only for cross-cutting — instead of reusing slice targets.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `docs/agentic-sdlc/projects.md`
+- **Sources:** 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Continue · `#fd2be3` (open)
+- **Meta:** first_seen 2026-12-25 · implementation_ref — · notes new from the SDLC project sync branch: plan task sub-issues initially reused slice targets and attached the umbrella to app-only tasks; the fix added resolveTaskTargets so app-only scopes target app projects only · links: 1 open, 0 materialized
 - **Statement:** Check a checker's configured file globs before treating an out-of-scope file as a failure to fix.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
@@ -168,6 +174,24 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-25 · Plan 30 · feat-sdlc-project-sync
+
+<!-- scanned: #bf542f -->
+
+**Headline:** Added the SDLC issue-intake and project-sync harness (design, plan, `scripts/sdlc` config/plan/GitHub/CLI modules with 30 tests, task template, projects guide, intake skill, approval-matrix rows and CI step).
+
+**Went well:**
+
+- Built each `scripts/sdlc` module test-first and wired `npm run test:sdlc` into CI, ending with 30 passing tests plus template, harness and Prettier checks green.
+- Wrote the intake contract into AGENTS.md, the approval matrix and the SDLC skill pointers in the same change that added the CLI.
+
+**Continue:**
+
+- Resolve task sub-issue project targets separately from umbrella targets so app-only scopes never create umbrella project items.
+
+**Stop:**
+
+- Leaving escaped backticks inside a Markdown inline-code span for Prettier to rewrite into broken text.
 ## 2026-12-25 · Ad-hoc · fix-budget-gate-options
 
 <!-- scanned: #686c0b -->
