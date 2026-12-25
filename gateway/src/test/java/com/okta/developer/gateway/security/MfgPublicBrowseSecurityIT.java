@@ -101,6 +101,30 @@ class MfgPublicBrowseSecurityIT {
 
     @Test
     @WithAnonymousUser
+    void anonymousGetTimingIsAllowed() {
+        webTestClient
+            .get()
+            .uri("/services/mfg/api/public/offers/1/timing")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isNotFound();
+    }
+
+    @Test
+    @WithAnonymousUser
+    void anonymousGetCalendarIsAllowed() {
+        webTestClient
+            .get()
+            .uri("/services/mfg/api/me/calendar")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isNotFound();
+    }
+
+    @Test
+    @WithAnonymousUser
     void anonymousGetMeCommitmentsIsAllowed() {
         webTestClient
             .get()

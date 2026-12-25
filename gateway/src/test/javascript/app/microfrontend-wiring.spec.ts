@@ -85,6 +85,20 @@ describe('microfrontend wiring', () => {
     expect(routesSource).toContain('<Route path="mfg/plan/*" element={<MfgPlan />} />');
   });
 
+  it('exposes the mfg public calendar remote', () => {
+    expect(readRemoteFederationConfig('mfg')).toContain(`'./calendar': './app/modules/calendar/calendar'`);
+    expect(routesSource).toContain(`loadRemote<any>('mfg/calendar')`);
+  });
+
+  it('mounts /mfg/calendar/* unguarded and strictly before /mfg/*', () => {
+    const calendarRoute = 'path="mfg/calendar/*"';
+    const mfgSplatRoute = 'path="mfg/*"';
+    expect(routesSource).toContain(calendarRoute);
+    expect(routesSource.indexOf(calendarRoute)).toBeGreaterThan(-1);
+    expect(routesSource.indexOf(calendarRoute)).toBeLessThan(routesSource.indexOf(mfgSplatRoute));
+    expect(routesSource).toContain('<Route path="mfg/calendar/*" element={<MfgCalendar />} />');
+  });
+
   remotes.forEach(remote => {
     it(`routes "${remote}" through a dedicated route`, () => {
       expect(routesSource).toContain(`path="${remote}/*"`);
