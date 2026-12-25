@@ -24,11 +24,13 @@ This directory is the durable store for architecture and process decisions in my
 
 ## Index
 
-| ADR  | Title                                                                                                  | Status   | Date       | Decision owner                    |
-| ---- | ------------------------------------------------------------------------------------------------------ | -------- | ---------- | --------------------------------- |
-| 0001 | [Agentic SDLC with gated autonomy and deterministic CI](0001-agentic-sdlc-and-gated-autonomy.md)       | Proposed | 2026-12-20 | Repository owner (solo developer) |
-| 0002 | [Keep the seeded Blog cover as an in-place static SVG asset](0002-blog-app-card-cover-in-place-svg.md) | Proposed | 2026-12-21 | Repository owner (solo developer) |
-| 0003 | [Repo-native harness teaching mode with a user-global toggle](0003-harness-teaching-mode.md)           | Proposed | 2026-12-22 | Repository owner (solo developer) |
+| ADR  | Title                                                                                                        | Status   | Date       | Decision owner                    |
+| ---- | ------------------------------------------------------------------------------------------------------------ | -------- | ---------- | --------------------------------- |
+| 0001 | [Agentic SDLC with gated autonomy and deterministic CI](0001-agentic-sdlc-and-gated-autonomy.md)             | Proposed | 2026-12-20 | Repository owner (solo developer) |
+| 0002 | [Keep the seeded Blog cover as an in-place static SVG asset](0002-blog-app-card-cover-in-place-svg.md)       | Proposed | 2026-12-21 | Repository owner (solo developer) |
+| 0003 | [Repo-native harness teaching mode with a user-global toggle](0003-harness-teaching-mode.md)                 | Proposed | 2026-12-22 | Repository owner (solo developer) |
+| 0004 | [MFG timing answers use the calendar-first signal ladder](0004-mfg-calendar-first-timing-engine.md)          | Proposed | 2026-12-25 | Repository owner (solo developer) |
+| 0005 | [MFG planned calendar occasions reuse Commitment with kind OCCASION](0005-mfg-calendar-planned-occasions.md) | Proposed | 2026-12-25 | Repository owner (solo developer) |
 
 ## Template
 
