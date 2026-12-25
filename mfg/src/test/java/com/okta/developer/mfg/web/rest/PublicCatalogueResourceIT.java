@@ -7,10 +7,12 @@ import com.okta.developer.mfg.Fixtures;
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.domain.SaleSeason;
+import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
 import com.okta.developer.mfg.repository.SaleSeasonRepository;
 import com.okta.developer.mfg.service.importer.BranchRegistryImportService;
 import com.okta.developer.mfg.service.importer.OfferImportService;
 import com.okta.developer.mfg.service.importer.SeedFixture;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,16 +29,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
 class PublicCatalogueResourceIT {
 
-    private static final Set<String> CARD_VIEW_FIELDS = Set.of(
-        "id",
-        "issuer",
-        "nameEn",
-        "nameAr",
-        "network",
-        "type",
-        "tier",
-        "imageUrl"
-    );
+    private static final Set<String> CARD_VIEW_FIELDS = Set.of("id", "issuer", "nameEn", "nameAr", "network", "type", "tier", "imageUrl");
     private static final Set<String> FORBIDDEN_CARD_FIELDS = Set.of(
         "pan",
         "cardNumber",
@@ -78,15 +71,7 @@ class PublicCatalogueResourceIT {
     }
 
     private String getJson(String uri) {
-        return webTestClient
-            .get()
-            .uri(uri)
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .expectBody(String.class)
-            .returnResult()
-            .getResponseBody();
+        return webTestClient.get().uri(uri).exchange().expectStatus().isOk().expectBody(String.class).returnResult().getResponseBody();
     }
 
     @Test
@@ -150,6 +135,10 @@ class PublicCatalogueResourceIT {
                     .startDate(LocalDate.of(2027, 2, 8))
                     .endDate(LocalDate.of(2027, 3, 8))
                     .region("KSA")
+                    .confidence(OfferConfidence.HIGH)
+                    .sourceUrl("https://example.org/seasons/probe")
+                    .lastVerifiedAt(Instant.parse("2026-12-25T00:00:00Z"))
+                    .notes("probe note")
             )
             .block();
         SaleSeason second = saleSeasons
@@ -192,7 +181,13 @@ class PublicCatalogueResourceIT {
             .jsonPath("$.endDate")
             .isEqualTo("2027-03-08")
             .jsonPath("$.region")
-            .isEqualTo("KSA");
+            .isEqualTo("KSA")
+            .jsonPath("$.confidence")
+            .isEqualTo("HIGH")
+            .jsonPath("$.sourceUrl")
+            .isEqualTo("https://example.org/seasons/probe")
+            .jsonPath("$.lastVerifiedAt")
+            .isEqualTo("2026-12-25T00:00:00Z");
 
         webTestClient.get().uri("/api/public/sale-seasons/999999999").exchange().expectStatus().isNotFound();
     }

@@ -1,5 +1,7 @@
 package com.okta.developer.mfg.service.browse;
 
+import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
+import java.time.Instant;
 import java.time.LocalDate;
 
 /**
@@ -12,5 +14,8 @@ public record SaleSeasonView(
     String nameAr,
     LocalDate startDate,
     LocalDate endDate,
-    String region
+    String region,
+    OfferConfidence confidence,
+    String sourceUrl,
+    Instant lastVerifiedAt
 ) {}

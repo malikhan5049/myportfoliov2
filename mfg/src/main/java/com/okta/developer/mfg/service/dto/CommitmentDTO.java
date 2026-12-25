@@ -31,6 +31,8 @@ public class CommitmentDTO implements Serializable {
 
     private BigDecimal budgetAmount;
 
+    private String title;
+
     public Long getId() {
         return id;
     }
@@ -95,6 +97,14 @@ public class CommitmentDTO implements Serializable {
         this.budgetAmount = budgetAmount;
     }
 
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -128,6 +138,7 @@ public class CommitmentDTO implements Serializable {
             ", deadline='" + getDeadline() + "'" +
             ", city='" + getCity() + "'" +
             ", budgetAmount=" + getBudgetAmount() +
+            ", title='" + getTitle() + "'" +
             "}";
     }
 }

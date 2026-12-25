@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261225090000-1" author="mfg">
+        <addColumn tableName="sale_season">
+            <column name="confidence" type="varchar(16)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="source_url" type="varchar(1024)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="last_verified_at" type="${datetimeType}">
+                <constraints nullable="true"/>
+            </column>
+            <column name="notes" type="varchar(2000)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <addColumn tableName="commitment">
+            <column name="title" type="varchar(160)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <createIndex tableName="sale_season" indexName="ux_sale_season__key" unique="true">
+            <column name="key"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="sale_season" indexName="ux_sale_season__key"/>
+            <dropColumn tableName="commitment" columnName="title"/>
+            <dropColumn tableName="sale_season" columnName="notes"/>
+            <dropColumn tableName="sale_season" columnName="last_verified_at"/>
+            <dropColumn tableName="sale_season" columnName="source_url"/>
+            <dropColumn tableName="sale_season" columnName="confidence"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
