@@ -17,7 +17,7 @@
 | `cities.csv`                | 23                                                                          | `CityRegistry` (not an entity)            |
 | `card-products.csv`         | 20–25                                                                       | `CardProduct`                             |
 | `membership-programmes.csv` | 3–5                                                                         | `MembershipProgramme`                     |
-| `sale-seasons.csv`          | 7 (10 columns)                                                                         | `SaleSeason`                              |
+| `sale-seasons.csv`          | 7 (10 columns)                                                              | `SaleSeason`                              |
 | `branches.csv`              | verified branches per merchant per city (curation target 2–5, not enforced) | `Merchant`, `Branch`                      |
 | `offers.csv`                | 250–400 (CORE: minimum per-city floor, no upper cap)                        | `Offer`, `OfferWindow`, `EligibilityRule` |
 
@@ -142,20 +142,20 @@ Consequence, decided 2026-12-13 (design D21): **no second shape.** Groceries are
 
 `sale-seasons.csv` is active from Plan 4 and its 7 rows are fully sourced. Header, in order: `season_key,name_en,name_ar,start_date,end_date,region,confidence,source_url,last_verified_at,notes` (10 columns).
 
-| Column          | Type   | Notes                                                                                                                                                                                     |
-| --------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `season_key`    | string | Stable, unique key and the upsert key for the `SaleSeason` seed: re-running the importer updates the row in place.                                                                       |
-| `name_en`       | string | English season name; required.                                                                                                                                                            |
-| `name_ar`       | string | Arabic season name. A missing Arabic name warns (`MISSING_ARABIC`) and stores null; a translation is never invented.                                                                      |
-| `start_date`    | date   | ISO 8601 (`YYYY-MM-DD`).                                                                                                                                                                  |
-| `end_date`      | date   | ISO 8601 (`YYYY-MM-DD`); must be on or after `start_date`.                                                                                                                                |
-| `region`        | string | Region code; `KSA` for the current rows.                                                                                                                                                  |
-| `confidence`    | enum   | `HIGH` \| `MEDIUM` \| `LOW`; how firm the date is (statutory date vs. expected lunar date vs. editorial campaign pattern).                                                                  |
-| `source_url`    | URL    | Required; absolute HTTP(S) URL of the public page confirming the date or campaign pattern. A season without `source_url` is rejected.                                                      |
-| `last_verified_at` | date | Required; ISO date the row was transcribed or last verified against its source.                                                                                                          |
-| `notes`         | string | Curator caveats, including shift risk and campaign-window wording; preserved verbatim.                                                                                                   |
+| Column             | Type   | Notes                                                                                                                                 |
+| ------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `season_key`       | string | Stable, unique key and the upsert key for the `SaleSeason` seed: re-running the importer updates the row in place.                    |
+| `name_en`          | string | English season name; required.                                                                                                        |
+| `name_ar`          | string | Arabic season name. A missing Arabic name warns (`MISSING_ARABIC`) and stores null; a translation is never invented.                  |
+| `start_date`       | date   | ISO 8601 (`YYYY-MM-DD`).                                                                                                              |
+| `end_date`         | date   | ISO 8601 (`YYYY-MM-DD`); must be on or after `start_date`.                                                                            |
+| `region`           | string | Region code; `KSA` for the current rows.                                                                                              |
+| `confidence`       | enum   | `HIGH` \| `MEDIUM` \| `LOW`; how firm the date is (statutory date vs. expected lunar date vs. editorial campaign pattern).            |
+| `source_url`       | URL    | Required; absolute HTTP(S) URL of the public page confirming the date or campaign pattern. A season without `source_url` is rejected. |
+| `last_verified_at` | date   | Required; ISO date the row was transcribed or last verified against its source.                                                       |
+| `notes`            | string | Curator caveats, including shift risk and campaign-window wording; preserved verbatim.                                                |
 
-The importer rejects a row with an empty or non-HTTP(S) `source_url` or an empty/malformed ISO `last_verified_at`, rejects `confidence` outside `HIGH`/`MEDIUM`/`LOW`, rejects non-ISO dates or an `end_date` before `start_date`, warns (does not fail) on an empty `name_ar`, and upserts by stable `season_key`. No season may drive a "wait until" answer without a populated `source_url`.
+This is the active Plan 4 contract. Its season importer (Task 3) rejects a row with an empty or non-HTTP(S) `source_url` or an empty/malformed ISO `last_verified_at`, rejects `confidence` outside `HIGH`/`MEDIUM`/`LOW`, rejects non-ISO dates or an `end_date` before `start_date`, warns (does not fail) on an empty `name_ar`, and upserts by stable `season_key`. No season may drive a "wait until" answer without a populated `source_url`.
 
 ## Demo core and per-city floor (2026-12-22)
 

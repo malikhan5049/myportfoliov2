@@ -37,9 +37,19 @@ class SaleSeasonSeedContractTest {
             assertThat(source.getScheme()).isIn("http", "https");
             assertThat(source.getHost()).isNotBlank();
             LocalDate.parse(row.get("last_verified_at"));
+            assertThat(row.get("last_verified_at")).isEqualTo("2026-12-25");
+            assertThat(row.get("region")).isEqualTo("KSA");
             assertThat(row.get("confidence")).isIn("HIGH", "MEDIUM", "LOW");
-            assertThat(LocalDate.parse(row.get("start_date")))
-                .isBeforeOrEqualTo(LocalDate.parse(row.get("end_date")));
+            assertThat(LocalDate.parse(row.get("start_date"))).isBeforeOrEqualTo(LocalDate.parse(row.get("end_date")));
+            assertThat(row.get("notes")).isNotBlank();
         }
+        assertThat(
+            table
+                .rows()
+                .stream()
+                .map(row -> row.get("season_key"))
+                .distinct()
+                .count()
+        ).isEqualTo(7);
     }
 }
