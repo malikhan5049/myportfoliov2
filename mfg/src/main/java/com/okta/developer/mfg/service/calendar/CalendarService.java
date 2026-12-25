@@ -71,11 +71,9 @@ public class CalendarService {
         LocalDate monthEnd = month.atEndOfMonth();
         LocalDate nextMonthStart = month.plusMonths(1).atDay(1);
 
-        Mono<List<SaleSeason>> seasonsMono = saleSeasons
-            .findAll()
-            .filter(season -> overlaps(season, monthStart, monthEnd))
-            .sort(SEASON_ORDER)
-            .collectList();
+        // Timing evaluates every sourced season regardless of month overlap (D4-6); only the response's season list
+        // is filtered to the requested month.
+        Mono<List<SaleSeason>> seasonsMono = saleSeasons.findAll().sort(SEASON_ORDER).collectList();
         Mono<List<Long>> cardIdsMono = meProfile
             .listCards(userKey)
             .map(MeProfileService.UserCardView::cardProductId)
@@ -85,14 +83,18 @@ public class CalendarService {
         Mono<List<OccasionView>> occasionsMono = occasionService.list(userKey, monthStart, monthEnd).collectList();
 
         return Mono.zip(seasonsMono, cardIdsMono, occasionsMono).flatMap(tuple -> {
-            List<SaleSeason> monthSeasons = tuple.getT1();
-            List<SaleSeasonView> seasonViews = monthSeasons.stream().map(CalendarService::toSeasonView).toList();
+            List<SaleSeason> allSeasons = tuple.getT1();
+            List<SaleSeasonView> seasonViews = allSeasons
+                .stream()
+                .filter(season -> overlaps(season, monthStart, monthEnd))
+                .map(CalendarService::toSeasonView)
+                .toList();
             CalendarQuery query = new CalendarQuery(monthStart, nextMonthStart, latitude, longitude, radiusMetres, tuple.getT2());
             return calendar
                 .findOffers(query, properties.freshnessTtlDays())
                 .collectList()
                 .flatMap(rows ->
-                    withWindows(rows, month, monthSeasons).map(offers ->
+                    withWindows(rows, month, allSeasons).map(offers ->
                         new CalendarMonthView(month.toString(), seasonViews, offers, tuple.getT3())
                     )
                 );

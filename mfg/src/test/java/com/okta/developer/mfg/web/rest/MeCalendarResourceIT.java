@@ -447,6 +447,68 @@ class MeCalendarResourceIT {
         assertThat(textList(clamped, "$.offers[*].offerKey")).containsExactly("cal-clamp-near");
     }
 
+    @Test
+    void non_current_month_timing_uses_full_sale_season_set_and_matches_public_timing() {
+        String token = "calendar-season-timing-token";
+        activateAnon(token);
+        LocalDate today = LocalDate.now(RIYADH);
+        YearMonth requested = month.plusMonths(2);
+        saveSeason("cal-season-active-now", today.minusDays(2), today.plusDays(2), "https://example.test/seasons/cal-active-now");
+
+        Long offer = insertActiveOffer("cal-future-month-offer");
+        Fixtures.insertWindow(
+            db,
+            offer,
+            requested.atDay(1).atStartOfDay(),
+            requested.atDay(5).atStartOfDay(),
+            null,
+            null,
+            null,
+            "Asia/Riyadh"
+        );
+        // A current window keeps the offer servable on the public timing endpoint while its calendar month is future.
+        Fixtures.insertWindow(
+            db,
+            offer,
+            today.minusDays(2).atStartOfDay(),
+            today.plusDays(2).atTime(23, 59, 59),
+            null,
+            null,
+            null,
+            "Asia/Riyadh"
+        );
+
+        String body = getCalendar(token, "month=" + requested + "&lat=" + CENTER_LAT + "&lon=" + CENTER_LON);
+
+        assertThat(string(body, "$.month")).isEqualTo(requested.toString());
+        assertThat(list(body, "$.seasons")).isEmpty();
+        assertThat(textList(body, "$.offers[*].offerKey")).containsExactly("cal-future-month-offer");
+        int index = offerIndex(body, "cal-future-month-offer");
+        assertThat(string(body, "$.offers[" + index + "].timing.answer")).isEqualTo("BUY_NOW");
+        assertThat(string(body, "$.offers[" + index + "].timing.reasonCode")).isEqualTo("SALE_SEASON_ACTIVE");
+        assertThat(string(body, "$.offers[" + index + "].timing.seasonKey")).isEqualTo("cal-season-active-now");
+        assertThat(textList(body, "$.offers[" + index + "].occurrences[*].date")).containsExactly(
+            requested.atDay(1).toString(),
+            requested.atDay(2).toString(),
+            requested.atDay(3).toString(),
+            requested.atDay(4).toString(),
+            requested.atDay(5).toString()
+        );
+
+        String publicTiming = webTestClient
+            .get()
+            .uri("/api/public/offers/{id}/timing", offer)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+        assertThat(string(publicTiming, "$.answer")).isEqualTo(string(body, "$.offers[" + index + "].timing.answer"));
+        assertThat(string(publicTiming, "$.reasonCode")).isEqualTo(string(body, "$.offers[" + index + "].timing.reasonCode"));
+        assertThat(string(publicTiming, "$.seasonKey")).isEqualTo(string(body, "$.offers[" + index + "].timing.seasonKey"));
+    }
+
     private Long insertOffer(
         String key,
         OfferStatus status,
