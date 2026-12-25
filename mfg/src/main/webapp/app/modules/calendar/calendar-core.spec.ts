@@ -146,4 +146,15 @@ describe('calendar grid helpers', () => {
     expect(days.find(day => day.date === '2027-03-01')).toEqual({ date: '2027-03-01', dayOfMonth: 1, inMonth: false });
     expect(days[days.length - 1].inMonth).toBe(false);
   });
+
+  it('buildMonthGrid starts the first week on the 1st when the month begins on Sunday', () => {
+    const grid = buildMonthGrid('2027-08');
+
+    expect(grid).toHaveLength(6);
+    expect(grid[0][0]).toEqual({ date: '2027-08-01', dayOfMonth: 1, inMonth: true });
+    expect(grid[0][6]).toEqual({ date: '2027-08-07', dayOfMonth: 7, inMonth: true });
+    const days = grid.flat();
+    expect(days.filter(day => day.inMonth)).toHaveLength(31);
+    expect(days.find(day => day.date === '2027-09-01')).toEqual({ date: '2027-09-01', dayOfMonth: 1, inMonth: false });
+  });
 });

@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { CITY_CENTRES, DEFAULT_CITY, type CityKey } from '../../browse/location';
+import { CITY_CENTRES, DEFAULT_CITY, radiusKmToMetres, type CityKey } from '../../browse/location';
 import { ensureAnonymousIdentity, mergeAnonymous } from '../../plan/api/plan-api';
 import { createOccasion, deleteOccasion, fetchCalendar, updateOccasion } from '../api/calendar-api';
 import type { CalendarMonthView, OccasionRequest } from '../api/types';
@@ -20,6 +20,17 @@ export interface CalendarState {
 export interface SaveOccasionArgs {
   id?: number;
   request: OccasionRequest;
+}
+
+export interface CalendarRequestSelection {
+  month: string;
+  city: CityKey;
+  radiusKm: number;
+}
+
+export interface LoadCalendarResult {
+  data: CalendarMonthView;
+  selection: CalendarRequestSelection;
 }
 
 interface CalendarThunkState {
@@ -42,23 +53,34 @@ const initialState: CalendarState = {
   occasionError: null,
 };
 
-const fetchCalendarForState = (state: CalendarState): Promise<CalendarMonthView> => {
-  const centre = CITY_CENTRES[state.city] ?? CITY_CENTRES[DEFAULT_CITY];
-  return fetchCalendar(state.month, centre.lat, centre.lon, Math.round(state.radiusKm * 1000));
+let latestLoadRequestId: string | null = null;
+
+const selectionOf = (state: CalendarState): CalendarRequestSelection => ({
+  month: state.month,
+  city: state.city,
+  radiusKm: state.radiusKm,
+});
+
+const fetchCalendarForSelection = (selection: CalendarRequestSelection): Promise<CalendarMonthView> => {
+  const centre = CITY_CENTRES[selection.city] ?? CITY_CENTRES[DEFAULT_CITY];
+  return fetchCalendar(selection.month, centre.lat, centre.lon, radiusKmToMetres(selection.radiusKm));
 };
 
-export const loadCalendar = createAsyncThunk<CalendarMonthView, void, { state: CalendarThunkState }>(
+export const loadCalendar = createAsyncThunk<LoadCalendarResult, void, { state: CalendarThunkState }>(
   'calendar/loadCalendar',
-  async (_arg, { getState }) => {
-    const state = getState();
-    const authenticated = Boolean(state.authentication?.isAuthenticated);
+  async (_arg, { getState, requestId }) => {
+    latestLoadRequestId = requestId;
+    const authenticated = Boolean(getState().authentication?.isAuthenticated);
     if (authenticated) {
       await mergeAnonymous();
     } else {
       // A direct anonymous load may have no mfg_anon cookie yet; issue or reuse the identity before reading.
       await ensureAnonymousIdentity();
     }
-    return fetchCalendarForState(state.calendar);
+    // Read the selection after the identity await so a month/city/radius change made while it was pending is honoured.
+    const selection = selectionOf(getState().calendar);
+    const data = await fetchCalendarForSelection(selection);
+    return { data, selection };
   },
 );
 
@@ -70,7 +92,7 @@ export const saveOccasion = createAsyncThunk<CalendarMonthView, SaveOccasionArgs
     } else {
       await createOccasion(request);
     }
-    return fetchCalendarForState(getState().calendar);
+    return fetchCalendarForSelection(selectionOf(getState().calendar));
   },
 );
 
@@ -78,7 +100,7 @@ export const removeOccasion = createAsyncThunk<CalendarMonthView, number, { stat
   'calendar/removeOccasion',
   async (id, { getState }) => {
     await deleteOccasion(id);
-    return fetchCalendarForState(getState().calendar);
+    return fetchCalendarForSelection(selectionOf(getState().calendar));
   },
 );
 
@@ -103,11 +125,23 @@ const calendarSlice = createSlice({
         state.error = null;
       })
       .addCase(loadCalendar.fulfilled, (state, action) => {
+        if (action.meta.requestId !== latestLoadRequestId) {
+          return;
+        }
         state.loading = false;
+        const { data, selection } = action.payload;
+        const matchesCurrentSelection =
+          selection.month === state.month && selection.city === state.city && selection.radiusKm === state.radiusKm;
+        if (!matchesCurrentSelection) {
+          return;
+        }
         state.error = null;
-        state.data = action.payload;
+        state.data = data;
       })
       .addCase(loadCalendar.rejected, (state, action) => {
+        if (action.meta.requestId !== latestLoadRequestId) {
+          return;
+        }
         state.loading = false;
         state.error = action.error.message ?? 'Request failed';
       })

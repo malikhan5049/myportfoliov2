@@ -187,6 +187,109 @@ describe('calendar slice', () => {
     expect(store.getState().calendar.radiusKm).toBe(1);
   });
 
+  it('loadCalendar reads the selection after the identity await and honours a change made while pending', async () => {
+    const store = makeStore(false);
+    const view = makeCalendarView('2027-03');
+    let resolveIdentity: (value: unknown) => void = () => undefined;
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolveIdentity = resolve;
+        }) as never,
+    );
+    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: view } as never);
+
+    const pending = store.dispatch(loadCalendar());
+    store.dispatch(setMonth('2027-03'));
+    store.dispatch(setCity('JEDDAH'));
+    store.dispatch(setRadiusKm(25));
+    expect(store.getState().calendar.loading).toBe(true);
+
+    resolveIdentity({ data: { userKey: 'anon:existing' } });
+    await pending;
+
+    expect(postSpy).toHaveBeenCalledWith(`${API_BASE}/identity/anonymous`);
+    expect(getSpy).toHaveBeenCalledWith(`${API_BASE}/me/calendar`, calendarGetParams('2027-03', 'JEDDAH', 25000));
+    const state = store.getState().calendar;
+    expect(state.month).toBe('2027-03');
+    expect(state.city).toBe('JEDDAH');
+    expect(state.radiusKm).toBe(25);
+    expect(state.loading).toBe(false);
+    expect(state.error).toBeNull();
+    expect(state.data).toEqual(view);
+  });
+
+  it('loadCalendar does not store a response whose selection no longer matches state', async () => {
+    const store = makeStore(false);
+    const staleView = makeCalendarView('2027-02');
+    let resolveFetch: (value: { data: CalendarMonthView }) => void = () => undefined;
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:existing' } } as never);
+    const getSpy = vi.spyOn(axios, 'get').mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolveFetch = resolve;
+        }) as never,
+    );
+
+    store.dispatch(setMonth('2027-02'));
+    const pending = store.dispatch(loadCalendar());
+    await vi.waitFor(() => expect(getSpy).toHaveBeenCalledWith(`${API_BASE}/me/calendar`, calendarGetParams('2027-02')));
+    store.dispatch(setMonth('2027-03'));
+
+    resolveFetch({ data: staleView });
+    await pending;
+
+    const state = store.getState().calendar;
+    expect(state.month).toBe('2027-03');
+    expect(state.data).toBeNull();
+    expect(state.loading).toBe(false);
+    expect(state.error).toBeNull();
+  });
+
+  it('loadCalendar ignores an older response that resolves after a newer request', async () => {
+    const store = makeStore(true);
+    const olderView = makeCalendarView('2027-02', { occasions: [] });
+    const newerView = makeCalendarView('2027-03', { occasions: [] });
+    let resolveOlder: (value: { data: CalendarMonthView }) => void = () => undefined;
+    let resolveNewer: (value: { data: CalendarMonthView }) => void = () => undefined;
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
+    const getSpy = vi
+      .spyOn(axios, 'get')
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveOlder = resolve;
+          }) as never,
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveNewer = resolve;
+          }) as never,
+      );
+
+    store.dispatch(setMonth('2027-02'));
+    const first = store.dispatch(loadCalendar());
+    await vi.waitFor(() => expect(getSpy).toHaveBeenCalledTimes(1));
+    store.dispatch(setMonth('2027-03'));
+    const second = store.dispatch(loadCalendar());
+    await vi.waitFor(() => expect(getSpy).toHaveBeenCalledTimes(2));
+    expect(getSpy.mock.calls.map(call => (call[1] as { params: { month: string } }).params.month)).toEqual(['2027-02', '2027-03']);
+
+    resolveNewer({ data: newerView });
+    await second;
+    expect(store.getState().calendar.data).toEqual(newerView);
+
+    resolveOlder({ data: olderView });
+    await first;
+
+    const state = store.getState().calendar;
+    expect(state.month).toBe('2027-03');
+    expect(state.data).toEqual(newerView);
+    expect(state.loading).toBe(false);
+    expect(state.error).toBeNull();
+  });
+
   it('loadCalendar records an error and clears loading on failure', async () => {
     vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:test' } } as never);
     vi.spyOn(axios, 'get').mockRejectedValueOnce(new Error('network down'));
