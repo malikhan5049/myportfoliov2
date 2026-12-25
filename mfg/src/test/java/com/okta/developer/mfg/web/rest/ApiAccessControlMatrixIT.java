@@ -50,6 +50,7 @@ class ApiAccessControlMatrixIT {
     private static final Set<String> CUSTOM_RESOURCES = Set.of(
         "OfferNearbyResource",
         "AdminOfferImportResource",
+        "AdminSaleSeasonImportResource",
         "OfferDetailResource",
         "CardProductCatalogueResource",
         "SaleSeasonPublicResource",
@@ -60,7 +61,8 @@ class ApiAccessControlMatrixIT {
         "MeCommitmentResource",
         "MeCommitmentItemResource",
         "MeLedgerResource",
-        "SocialProofResource"
+        "SocialProofResource",
+        "OfferTimingResource"
     );
 
     /** Custom POST endpoints explicitly permitted without authentication. */
@@ -76,12 +78,7 @@ class ApiAccessControlMatrixIT {
 
     private static final String ADMIN_IMPORT_URI = "/api/admin/offers/import";
 
-    private static final List<HttpMethod> NON_GET_VERBS = List.of(
-        HttpMethod.POST,
-        HttpMethod.PUT,
-        HttpMethod.PATCH,
-        HttpMethod.DELETE
-    );
+    private static final List<HttpMethod> NON_GET_VERBS = List.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE);
 
     private static final List<String> ADMIN_ONLY_GET_PATHS = List.of(
         "/api/commitments",
@@ -108,6 +105,7 @@ class ApiAccessControlMatrixIT {
                 "/api/offers/nearby",
                 "/api/public/offers/{id}",
                 "/api/public/offers/{id}/social-proof",
+                "/api/public/offers/{id}/timing",
                 "/api/public/card-products",
                 "/api/public/card-products/{id}",
                 "/api/public/sale-seasons",
@@ -139,9 +137,7 @@ class ApiAccessControlMatrixIT {
                     .exchange()
                     .expectStatus()
                     .value(status ->
-                        assertThat(status)
-                            .as("anonymous %s %s must be 401", verb, path)
-                            .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+                        assertThat(status).as("anonymous %s %s must be 401", verb, path).isEqualTo(HttpStatus.UNAUTHORIZED.value())
                     );
             }
         }
@@ -162,9 +158,7 @@ class ApiAccessControlMatrixIT {
             .exchange()
             .expectStatus()
             .value(status ->
-                assertThat(status)
-                    .as("anonymous POST /api/identity/merge must be 401")
-                    .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+                assertThat(status).as("anonymous POST /api/identity/merge must be 401").isEqualTo(HttpStatus.UNAUTHORIZED.value())
             );
 
         for (String path : ME_PROFILE_PATHS) {
@@ -217,15 +211,13 @@ class ApiAccessControlMatrixIT {
                 .uri(path)
                 .exchange()
                 .expectStatus()
-                .value(status ->
-                    assertThat(status)
-                        .as("anonymous GET %s must stay 401", path)
-                        .isEqualTo(HttpStatus.UNAUTHORIZED.value())
-                );
+                .value(status -> assertThat(status).as("anonymous GET %s must stay 401", path).isEqualTo(HttpStatus.UNAUTHORIZED.value()));
         }
 
         WebTestClient userClient = webTestClient.mutateWith(
-            mockJwt().jwt(jwt -> jwt.subject("matrix-user")).authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
+            mockJwt()
+                .jwt(jwt -> jwt.subject("matrix-user"))
+                .authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
         );
         userClient
             .get()
@@ -243,9 +235,7 @@ class ApiAccessControlMatrixIT {
             .exchange()
             .expectStatus()
             .value(status ->
-                assertThat(status)
-                    .as("ROLE_USER GET /api/savings-events must stay 403")
-                    .isEqualTo(HttpStatus.FORBIDDEN.value())
+                assertThat(status).as("ROLE_USER GET /api/savings-events must stay 403").isEqualTo(HttpStatus.FORBIDDEN.value())
             );
         for (String path : ME_PROFILE_PATHS) {
             userClient
@@ -333,9 +323,7 @@ class ApiAccessControlMatrixIT {
                 .isFalse();
         }
 
-        assertThat(
-            SecurityConfiguration.isPublicGet(MockServerWebExchange.from(MockServerHttpRequest.get("/api/commitments").build()))
-        )
+        assertThat(SecurityConfiguration.isPublicGet(MockServerWebExchange.from(MockServerHttpRequest.get("/api/commitments").build())))
             .as("GET /api/commitments is admin-only, not public")
             .isFalse();
         assertThat(
@@ -363,9 +351,7 @@ class ApiAccessControlMatrixIT {
                 );
         }
 
-        WebTestClient userClient = webTestClient.mutateWith(
-            mockJwt().authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
-        );
+        WebTestClient userClient = webTestClient.mutateWith(mockJwt().authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER)));
         for (Probe probe : probes) {
             userClient
                 .method(probe.method())
@@ -394,14 +380,10 @@ class ApiAccessControlMatrixIT {
     void admin_import_requires_admin() {
         webTestClient.post().uri(ADMIN_IMPORT_URI).exchange().expectStatus().isUnauthorized();
 
-        WebTestClient userClient = webTestClient.mutateWith(
-            mockJwt().authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
-        );
+        WebTestClient userClient = webTestClient.mutateWith(mockJwt().authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER)));
         userClient.post().uri(ADMIN_IMPORT_URI).exchange().expectStatus().isForbidden();
 
-        WebTestClient adminClient = webTestClient.mutateWith(
-            mockJwt().authorities(new SimpleGrantedAuthority(AuthoritiesConstants.ADMIN))
-        );
+        WebTestClient adminClient = webTestClient.mutateWith(mockJwt().authorities(new SimpleGrantedAuthority(AuthoritiesConstants.ADMIN)));
         adminClient
             .post()
             .uri(ADMIN_IMPORT_URI)
@@ -481,11 +463,17 @@ class ApiAccessControlMatrixIT {
     }
 
     private static List<Class<?>> generatedResources() {
-        return scannedResources().stream().filter(type -> !CUSTOM_RESOURCES.contains(type.getSimpleName())).toList();
+        return scannedResources()
+            .stream()
+            .filter(type -> !CUSTOM_RESOURCES.contains(type.getSimpleName()))
+            .toList();
     }
 
     private static List<Class<?>> customResources() {
-        return scannedResources().stream().filter(type -> CUSTOM_RESOURCES.contains(type.getSimpleName())).toList();
+        return scannedResources()
+            .stream()
+            .filter(type -> CUSTOM_RESOURCES.contains(type.getSimpleName()))
+            .toList();
     }
 
     private static List<Class<?>> scannedResources() {
