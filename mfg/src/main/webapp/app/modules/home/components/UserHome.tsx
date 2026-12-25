@@ -73,6 +73,13 @@ const SPINE_TILES: SpineTile[] = [
     whyKey: 'home.user.plan.why',
   },
   {
+    id: 'calendar',
+    icon: faCalendarDays,
+    titleKey: 'home.user.calendar.title',
+    emptyKey: 'home.user.calendar.empty',
+    whyKey: 'home.user.calendar.why',
+  },
+  {
     id: 'savings',
     icon: faPiggyBank,
     titleKey: 'home.user.savings.title',
@@ -405,13 +412,20 @@ export const UserHome = () => {
                 <div className="mfg-user-home__spine-body">
                   <div className="mfg-user-home__spine-top">
                     <h3>{translate(tile.titleKey)}</h3>
-                    <span className="mfg-user-home__soon">{translate('home.user.comingSoon')}</span>
+                    {tile.id !== 'calendar' ? <span className="mfg-user-home__soon">{translate('home.user.comingSoon')}</span> : null}
                   </div>
                   <p className="mfg-user-home__spine-empty">{translate(tile.emptyKey)}</p>
                   <p className="mfg-user-home__spine-why">{translate(tile.whyKey)}</p>
                 </div>
               </article>
             );
+            if (tile.id === 'calendar') {
+              return (
+                <Link key={tile.id} to="calendar" className="mfg-user-home__spine-link" data-cy="spine-calendar-link">
+                  {card}
+                </Link>
+              );
+            }
             return tile.id === 'savings' ? (
               <Link key={tile.id} to="plan" className="mfg-user-home__spine-link" data-cy="spine-savings-link">
                 {card}

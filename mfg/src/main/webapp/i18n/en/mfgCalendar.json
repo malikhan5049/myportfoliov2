@@ -1,0 +1,82 @@
+{
+  "mfgCalendar": {
+    "title": "Offer calendar",
+    "loading": "Loading calendar…",
+    "error": "Could not load the calendar",
+    "retry": "Retry",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "dayAriaLabel": "Day {{date}}",
+    "weekdays": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "filters": {
+      "cityLabel": "City",
+      "radiusLabel": "Search radius",
+      "radiusKm": "{{km}} km"
+    },
+    "seasons": {
+      "title": "Sale seasons",
+      "source": "Source",
+      "verified": "Verified {{date}}",
+      "unsourced": "No source",
+      "empty": "No sale seasons this month"
+    },
+    "offers": {
+      "title": "Offer occurrences",
+      "recurring": "Recurring",
+      "empty": "No offer occurrences this month"
+    },
+    "occasions": {
+      "title": "Your occasions",
+      "add": "Add occasion",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete occasion \"{{title}}\"?",
+      "empty": "No occasions this month",
+      "date": "Date",
+      "city": "City",
+      "budget": "Budget",
+      "saveFailed": "Could not save your occasion change",
+      "form": {
+        "title": "Title",
+        "date": "Date",
+        "city": "City",
+        "budget": "Budget",
+        "save": "Save",
+        "cancel": "Cancel",
+        "noCity": "No city",
+        "titleRequired": "Title is required",
+        "titleTooLong": "Title must be 160 characters or fewer",
+        "dateInvalid": "Enter a valid date",
+        "budgetInvalid": "Budget must be zero or greater"
+      }
+    },
+    "timing": {
+      "answer": {
+        "buyNow": "Buy now",
+        "waitUntil": "Wait until {{date}}",
+        "unknown": "Timing unknown"
+      },
+      "reason": {
+        "SALE_SEASON_ACTIVE": "{{season}} sale season is active",
+        "SALE_SEASON_UPCOMING": "{{season}} sale season is coming up",
+        "OFFER_WINDOW_CURRENT": "This offer is in its current window",
+        "OFFER_WINDOW_NEXT": "This offer's next window is coming up",
+        "NO_SIGNAL": "No timing signal yet"
+      },
+      "confidence": {
+        "HIGH": "High confidence",
+        "MEDIUM": "Medium confidence",
+        "LOW": "Low confidence"
+      }
+    }
+  }
+}

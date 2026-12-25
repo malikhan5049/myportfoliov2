@@ -1,0 +1,466 @@
+.calendar-page {
+  --calendar-cell-min-height: 7.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--bs-body-color);
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+    font-weight: 700;
+    background: var(--app-heading-gradient, linear-gradient(120deg, currentColor 0%, currentColor 100%));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.calendar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  &__month {
+    margin: 0;
+    min-width: 10rem;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  &__button {
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid var(--bs-primary);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.calendar-filters {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem);
+  padding: 1rem;
+  background: var(--app-surface, var(--bs-body-bg));
+  border: 1px solid var(--app-outline, var(--bs-border-color));
+  border-radius: 0.9rem;
+  box-shadow: var(--app-card-shadow, none);
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  &__label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+  }
+
+  &__radius-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .form-range:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.calendar-state {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--app-surface, var(--bs-body-bg));
+  border: 1px solid var(--app-outline, var(--bs-border-color));
+
+  &--error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.calendar-panel {
+  padding: 0.85rem 1rem;
+  background: var(--app-surface, var(--bs-body-bg));
+  border: 1px solid var(--app-outline, var(--bs-border-color));
+  border-radius: 0.9rem;
+  box-shadow: var(--app-card-shadow, none);
+
+  &__heading {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  &__empty {
+    margin: 0;
+    color: var(--bs-secondary-color);
+    font-size: 0.9rem;
+  }
+}
+
+.calendar-occasions-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+
+  .calendar-panel__heading {
+    margin: 0;
+    flex: 1 1 auto;
+  }
+
+  .calendar-panel__empty {
+    flex-basis: 100%;
+  }
+}
+
+.calendar-seasons__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-seasons__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--app-surface-hover, rgba(139, 92, 246, 0.08));
+  border: 1px solid var(--app-outline, var(--bs-border-color));
+}
+
+.calendar-season__name {
+  font-weight: 600;
+}
+
+.calendar-season__dates,
+.calendar-season__verified {
+  color: var(--bs-secondary-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-season__source {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
+}
+
+.calendar-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  &__weekdays,
+  &__week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  &__weekday {
+    padding: 0.4rem;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+}
+
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: var(--calendar-cell-min-height);
+  min-width: 0;
+  padding: 0.4rem;
+  background: var(--app-surface, var(--bs-body-bg));
+  border: 1px solid var(--app-outline, var(--bs-border-color));
+  border-radius: 0.6rem;
+  overflow: hidden;
+
+  &--outside {
+    background: transparent;
+    border-style: dashed;
+    opacity: 0.55;
+  }
+
+  &--in-month:hover {
+    border-color: var(--app-outline-strong, var(--bs-primary-border-subtle));
+    box-shadow: var(--app-card-shadow-hover, none);
+  }
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__number {
+    font-weight: 700;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__seasons,
+  &__offers,
+  &__occasions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+}
+
+.calendar-pill {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &--season {
+    background: rgba(139, 92, 246, 0.16);
+    color: var(--bs-body-color);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+  }
+
+  &--recurring {
+    background: rgba(236, 72, 153, 0.14);
+    color: var(--bs-body-color);
+    border: 1px solid rgba(236, 72, 153, 0.35);
+  }
+}
+
+.calendar-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.4rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  min-width: 0;
+
+  &--offer {
+    background: var(--app-surface-hover, rgba(139, 92, 246, 0.06));
+    border-inline-start: 3px solid var(--bs-primary);
+  }
+
+  &--occasion {
+    background: rgba(13, 202, 240, 0.12);
+    border-inline-start: 3px solid var(--bs-info);
+  }
+
+  &__title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  &__time,
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    color: var(--bs-secondary-color);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+
+    .btn {
+      font-size: 0.7rem;
+      padding: 0.05rem 0.35rem;
+      line-height: 1.4;
+
+      &:focus-visible {
+        outline: 2px solid var(--bs-primary);
+        outline-offset: 1px;
+      }
+    }
+  }
+}
+
+.timing-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  align-items: center;
+  font-size: 0.68rem;
+  line-height: 1.35;
+
+  &__answer {
+    font-weight: 700;
+  }
+
+  &__reason,
+  &__confidence {
+    color: var(--bs-secondary-color);
+  }
+
+  &__answer,
+  &__reason,
+  &__confidence {
+    padding: 0.02rem 0.3rem;
+    border-radius: 0.3rem;
+    background: var(--app-surface, var(--bs-body-bg));
+    border: 1px solid var(--app-outline, var(--bs-border-color));
+  }
+
+  &--buy_now &__answer {
+    border-color: rgba(25, 135, 84, 0.5);
+    color: var(--bs-success-text-emphasis, var(--bs-success));
+  }
+
+  &--wait_until &__answer {
+    border-color: rgba(255, 193, 7, 0.6);
+    color: var(--bs-warning-text-emphasis, var(--bs-warning));
+  }
+}
+
+.calendar-occasion-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem 1rem;
+  padding: 1rem;
+  background: var(--app-surface-raised, var(--app-surface, var(--bs-body-bg)));
+  border: 1px solid var(--app-outline-strong, var(--bs-border-color));
+  border-radius: 0.9rem;
+  box-shadow: var(--app-card-shadow, none);
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--bs-secondary-color);
+    }
+
+    .form-control:focus-visible,
+    .form-select:focus-visible {
+      outline: 2px solid var(--bs-primary);
+      outline-offset: 1px;
+    }
+  }
+
+  &__error {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--bs-danger-text-emphasis, var(--bs-danger));
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  &__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    .btn:focus-visible {
+      outline: 2px solid var(--bs-primary);
+      outline-offset: 2px;
+    }
+  }
+}
+
+// Narrow viewports collapse the month grid into a date-ordered agenda.
+@media (max-width: 767.98px) {
+  .calendar-grid {
+    &__weekdays {
+      display: none;
+    }
+
+    &__week {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+
+  .calendar-day {
+    min-height: 0;
+    border-radius: 0;
+    border-bottom-width: 0;
+
+    &--outside {
+      display: none;
+    }
+
+    &:last-child {
+      border-bottom-width: 1px;
+    }
+
+    &__head {
+      justify-content: flex-start;
+      gap: 0.5rem;
+    }
+  }
+}
+
+[dir='rtl'] .calendar-day--in-month:hover {
+  box-shadow: var(--app-card-shadow-hover, none);
+}
+
+[data-bs-theme='dark'] {
+  .calendar-pill--season {
+    background: rgba(168, 85, 247, 0.22);
+  }
+
+  .calendar-entry--offer {
+    background: rgba(168, 85, 247, 0.12);
+  }
+
+  .calendar-entry--occasion {
+    background: rgba(13, 202, 240, 0.14);
+  }
+}

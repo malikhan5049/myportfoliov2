@@ -1,0 +1,82 @@
+{
+  "mfgCalendar": {
+    "title": "تقويم العروض",
+    "loading": "جارٍ تحميل التقويم…",
+    "error": "تعذر تحميل التقويم",
+    "retry": "إعادة المحاولة",
+    "previousMonth": "الشهر السابق",
+    "nextMonth": "الشهر التالي",
+    "today": "اليوم",
+    "dayAriaLabel": "يوم {{date}}",
+    "weekdays": {
+      "sun": "الأحد",
+      "mon": "الاثنين",
+      "tue": "الثلاثاء",
+      "wed": "الأربعاء",
+      "thu": "الخميس",
+      "fri": "الجمعة",
+      "sat": "السبت"
+    },
+    "filters": {
+      "cityLabel": "المدينة",
+      "radiusLabel": "نطاق البحث",
+      "radiusKm": "{{km}} كم"
+    },
+    "seasons": {
+      "title": "مواسم التخفيضات",
+      "source": "المصدر",
+      "verified": "تم التحقق {{date}}",
+      "unsourced": "بدون مصدر",
+      "empty": "لا توجد مواسم تخفيضات هذا الشهر"
+    },
+    "offers": {
+      "title": "مواعيد العروض",
+      "recurring": "متكرر",
+      "empty": "لا توجد مواعيد عروض هذا الشهر"
+    },
+    "occasions": {
+      "title": "مناسباتك",
+      "add": "إضافة مناسبة",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "confirmDelete": "هل تريد حذف المناسبة \"{{title}}\"؟",
+      "empty": "لا توجد مناسبات هذا الشهر",
+      "date": "التاريخ",
+      "city": "المدينة",
+      "budget": "الميزانية",
+      "saveFailed": "تعذر حفظ تغيير المناسبة",
+      "form": {
+        "title": "العنوان",
+        "date": "التاريخ",
+        "city": "المدينة",
+        "budget": "الميزانية",
+        "save": "حفظ",
+        "cancel": "إلغاء",
+        "noCity": "بدون مدينة",
+        "titleRequired": "العنوان مطلوب",
+        "titleTooLong": "يجب ألا يتجاوز العنوان 160 حرفًا",
+        "dateInvalid": "أدخل تاريخًا صحيحًا",
+        "budgetInvalid": "يجب أن تكون الميزانية صفرًا أو أكثر"
+      }
+    },
+    "timing": {
+      "answer": {
+        "buyNow": "اشترِ الآن",
+        "waitUntil": "انتظر حتى {{date}}",
+        "unknown": "التوقيت غير معروف"
+      },
+      "reason": {
+        "SALE_SEASON_ACTIVE": "موسم {{season}} للتخفيضات نشط",
+        "SALE_SEASON_UPCOMING": "موسم {{season}} للتخفيضات قادم",
+        "OFFER_WINDOW_CURRENT": "هذا العرض ضمن نافذته الحالية",
+        "OFFER_WINDOW_NEXT": "نافذة هذا العرض التالية قادمة",
+        "NO_SIGNAL": "لا توجد إشارة توقيت بعد"
+      },
+      "confidence": {
+        "HIGH": "ثقة عالية",
+        "MEDIUM": "ثقة متوسطة",
+        "LOW": "ثقة منخفضة"
+      }
+    }
+  }
+}

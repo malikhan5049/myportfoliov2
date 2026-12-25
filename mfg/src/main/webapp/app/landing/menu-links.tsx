@@ -32,11 +32,12 @@ export const parseEntityMenuLinks = (source: string): LandingMenuLink[] =>
  * Landing menu links of the mfg service, rendered by the host service catalog.
  * Labels are namespaced (`mfgLanding.*`) because all microfrontend translations are merged into the translator
  * shared with the host application.
- * The browse and plan links are available to every user; the generated entity screens are admin-only.
+ * The browse, calendar and plan links are available to every user; the generated entity screens are admin-only.
  * Entity links are derived from the generated entity menu (`app/entities/menu.tsx`) — `menu-links.spec.tsx` guards the drift.
  */
 export const landingMenuLinks: LandingMenuLink[] = [
   { id: 'browse', labelKey: 'mfgLanding.menu.browse', to: '/mfg/browse' },
+  { id: 'calendar', labelKey: 'mfgLanding.menu.calendar', to: '/mfg/calendar' },
   { id: 'plan', labelKey: 'mfgLanding.menu.plan', to: '/mfg/plan' },
   ...parseEntityMenuLinks(entityMenuSource).map(link => ({ ...link, authorities: ['ROLE_ADMIN'] })),
 ];

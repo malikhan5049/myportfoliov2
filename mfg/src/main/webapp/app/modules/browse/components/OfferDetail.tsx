@@ -5,10 +5,12 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { createCommitment, ensureAnonymousIdentity } from 'app/modules/plan/api/plan-api';
 
-import type { OfferDetail as OfferDetailModel, SocialProof } from '../api/types';
+import type { OfferDetail as OfferDetailModel, SocialProof, TimingAnswerView } from '../api/types';
+import { fetchOfferTiming } from '../api/browse-api';
 import { cityLabelKeyByNameEn } from '../cities';
 import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
 import { loadOfferDetail, loadSocialProof, selectDetailNotFound } from '../store/browse-slice';
+import TimingBadge from '../../calendar/components/TimingBadge';
 import EligibilityRuleLine from './EligibilityRuleLine';
 
 export interface OfferDetailProps {
@@ -20,6 +22,22 @@ const CONDITION_KEYS: Record<string, string> = {
   REFURBISHED: 'mfgBrowse.offer.condition.REFURBISHED',
   USED: 'mfgBrowse.offer.condition.USED',
   SERVICE: 'mfgBrowse.offer.condition.SERVICE',
+};
+
+const TIMING_ANSWERS: ReadonlySet<string> = new Set(['BUY_NOW', 'WAIT_UNTIL', 'UNKNOWN']);
+const TIMING_CONFIDENCES: ReadonlySet<string> = new Set(['HIGH', 'MEDIUM', 'LOW']);
+
+const isTimingAnswerView = (value: unknown): value is TimingAnswerView => {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.answer === 'string' &&
+    TIMING_ANSWERS.has(candidate.answer) &&
+    typeof candidate.confidence === 'string' &&
+    TIMING_CONFIDENCES.has(candidate.confidence)
+  );
 };
 
 const clean = (value?: string | null): string => (typeof value === 'string' ? value.trim() : '');
@@ -331,6 +349,7 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
   const socialProof = useAppSelector(state => state.browse.socialProof);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [timing, setTiming] = useState<TimingAnswerView | null>(null);
 
   const validOfferId = Number.isFinite(offerId) && offerId > 0;
 
@@ -340,6 +359,27 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
       dispatch(loadSocialProof(offerId));
     }
   }, [dispatch, offerId]);
+
+  useEffect(() => {
+    if (!validOfferId) {
+      setTiming(null);
+      return undefined;
+    }
+    let active = true;
+    setTiming(null);
+    fetchOfferTiming(offerId)
+      .then(result => {
+        if (active && isTimingAnswerView(result)) {
+          setTiming(result);
+        }
+      })
+      .catch(() => {
+        // Timing is supplementary: a missing or failed timing answer never blocks the offer detail.
+      });
+    return () => {
+      active = false;
+    };
+  }, [offerId, validOfferId]);
 
   const loadedDetail = detail;
   useEffect(() => {
@@ -381,7 +421,14 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
       ) : null}
 
       {showDetail && detail ? (
-        <OfferDetailContent offer={detail} locale={locale} headingRef={headingRef} socialProof={socialProof} />
+        <>
+          <OfferDetailContent offer={detail} locale={locale} headingRef={headingRef} socialProof={socialProof} />
+          {timing && timing.offerId === offerId ? (
+            <div className="browse-offer-detail__timing mb-4" data-cy="offer-timing">
+              <TimingBadge timing={timing} />
+            </div>
+          ) : null}
+        </>
       ) : null}
     </section>
   );
