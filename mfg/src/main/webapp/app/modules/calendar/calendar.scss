@@ -447,10 +447,6 @@
   }
 }
 
-[dir='rtl'] .calendar-day--in-month:hover {
-  box-shadow: var(--app-card-shadow-hover, none);
-}
-
 [data-bs-theme='dark'] {
   .calendar-pill--season {
     background: rgba(168, 85, 247, 0.22);

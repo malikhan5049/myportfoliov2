@@ -173,7 +173,7 @@ export const CalendarPage = () => {
 
       {calendar.occasionError ? (
         <div className="alert alert-danger calendar-page__occasion-error" role="alert" data-cy="occasion-error">
-          <Translate contentKey="mfgCalendar.occasions.saveFailed" /> <span>{calendar.occasionError}</span>
+          <Translate contentKey="mfgCalendar.occasions.saveFailed" />
         </div>
       ) : null}
 

@@ -20,7 +20,7 @@ const CalendarModule = () => {
   const store = useStore() as InjectableStore;
   store.injectReducer('calendar', calendarReducer);
   return (
-    <div className="calendar-page" data-testid="calendar-page">
+    <div className="calendar-module">
       <Routes>
         <Route index element={<CalendarPage />} />
         <Route path="*" element={<CalendarPage />} />

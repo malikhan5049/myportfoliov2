@@ -6,7 +6,7 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import { Provider } from 'react-redux';
 import { TranslatorContext, translate } from 'react-jhipster';
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import localeReducer, { updateLocale } from 'app/shared/reducers/locale';
@@ -174,6 +174,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -495,8 +496,43 @@ describe('CalendarPage', () => {
     await waitFor(() => expect(byCy('occasion-error')).toBeTruthy());
     expect(byCy('occasion-error').getAttribute('role')).toBe('alert');
     expect(byCy('occasion-error').textContent).toContain(translate('mfgCalendar.occasions.saveFailed'));
+    expect(byCy('occasion-error').textContent).not.toContain('Request failed');
+    expect(byCy('occasion-error').textContent).not.toContain('400');
     expect(byCy('occasion-form')).toBeTruthy();
     expect(byCy('calendar-grid')).toBeTruthy();
+  });
+
+  it('shows only the translated occasion failure message under ar-ly', async () => {
+    const store = makeStore();
+    store.dispatch(updateLocale('ar-ly'));
+    const { postSpy } = setupApi(params => makeView(String(params.month)));
+    postSpy.mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/identity/anonymous`) {
+        return { data: { userKey: 'anon:existing' } } as never;
+      }
+      if (url === `${API_BASE}/me/occasions`) {
+        throw new Error('Request failed with status code 404');
+      }
+      throw new Error(`unexpected POST ${url}`);
+    });
+
+    renderPage(store);
+    await waitFor(() => expect(byCy('calendar-grid')).toBeTruthy());
+
+    fireEvent.click(byCy('occasion-add'));
+    fireEvent.change(byCy('occasion-title-input'), { target: { value: 'Eid' } });
+    fireEvent.change(byCy('occasion-date-input'), { target: { value: '2027-02-20' } });
+    fireEvent.click(byCy('occasion-save'));
+
+    await waitFor(() => expect(byCy('occasion-error')).toBeTruthy());
+    const errorText = byCy('occasion-error').textContent ?? '';
+    expect(errorText).toContain(translate('mfgCalendar.occasions.saveFailed'));
+    expect(errorText).not.toContain('Request failed');
+    expect(errorText).not.toContain('404');
+    expect(errorText).not.toContain('mfgCalendar.');
+    expect(errorText).not.toContain('Could not save your occasion change');
+    expect(byCy('occasion-form')).toBeTruthy();
   });
 
   it('shows the translated error with a retry button that reloads the calendar', async () => {
