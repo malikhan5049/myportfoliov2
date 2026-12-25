@@ -79,6 +79,7 @@ public class CommitmentService {
         if (request.title() != null && request.title().trim().length() > 160) {
             return badRequest("title must be at most 160 characters");
         }
+        String title = request.title() == null ? null : request.title().trim();
 
         Mono<Void> offerCheck =
             request.offerId() == null
@@ -90,16 +91,16 @@ public class CommitmentService {
                       return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown offer"));
                   });
 
-        return offerCheck.then(Mono.defer(() -> tx.transactional(createInTransaction(userKey, request))));
+        return offerCheck.then(Mono.defer(() -> tx.transactional(createInTransaction(userKey, request, title))));
     }
 
-    private Mono<CommitmentView> createInTransaction(String userKey, CreateCommitmentRequest request) {
+    private Mono<CommitmentView> createInTransaction(String userKey, CreateCommitmentRequest request, String title) {
         Instant startsAt = Instant.now();
         return repository
             .insertCommitment(
                 userKey,
                 request.kind().name(),
-                request.title(),
+                title,
                 STATUS_ACTIVE,
                 startsAt,
                 request.deadline(),

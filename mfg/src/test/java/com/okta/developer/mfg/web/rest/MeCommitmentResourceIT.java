@@ -199,6 +199,31 @@ class MeCommitmentResourceIT {
     }
 
     @Test
+    void padded_title_at_160_boundary_is_trimmed_before_persisting() {
+        String token = "commit-padded-title-token";
+        activateAnon(token);
+        String expected = "x".repeat(160);
+
+        EntityExchangeResult<String> created = post(
+            webTestClient,
+            "/api/me/commitments",
+            token,
+            Map.of("kind", "PLAN", "title", " " + expected + " ")
+        )
+            .expectStatus()
+            .isCreated()
+            .expectHeader()
+            .contentTypeCompatibleWith(MediaType.APPLICATION_JSON)
+            .expectBody(String.class)
+            .returnResult();
+        String body = created.getResponseBody();
+        long id = ((Number) JsonPath.read(body, "$.id")).longValue();
+        assertThat(JsonPath.<String>read(body, "$.title")).isEqualTo(expected);
+        String storedTitle = stringOf("SELECT title FROM commitment WHERE id = :id", id);
+        assertThat(storedTitle).isEqualTo(expected).hasSize(160);
+    }
+
+    @Test
     void get_returns_only_current_identity_rows_with_items_nested() {
         String token = "commit-list-token";
         String otherToken = "commit-list-other-token";
