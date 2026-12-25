@@ -62,7 +62,9 @@ class ApiAccessControlMatrixIT {
         "MeCommitmentItemResource",
         "MeLedgerResource",
         "SocialProofResource",
-        "OfferTimingResource"
+        "OfferTimingResource",
+        "MeOccasionResource",
+        "MeCalendarResource"
     );
 
     /** Custom POST endpoints explicitly permitted without authentication. */
