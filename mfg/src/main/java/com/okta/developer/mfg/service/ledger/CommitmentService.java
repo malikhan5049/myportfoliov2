@@ -51,25 +51,17 @@ public class CommitmentService {
                     .flatMapMany(items -> {
                         Map<Long, List<CommitmentItemRow>> itemsByCommitment = items
                             .stream()
-                            .collect(
-                                Collectors.groupingBy(
-                                    CommitmentItemRow::commitmentId,
-                                    LinkedHashMap::new,
-                                    Collectors.toList()
-                                )
-                            );
-                        return Flux
-                            .fromIterable(commitments)
-                            .map(commitment ->
-                                toView(
-                                    commitment,
-                                    itemsByCommitment
-                                        .getOrDefault(commitment.id(), List.of())
-                                        .stream()
-                                        .map(CommitmentService::toItemView)
-                                        .toList()
-                                )
-                            );
+                            .collect(Collectors.groupingBy(CommitmentItemRow::commitmentId, LinkedHashMap::new, Collectors.toList()));
+                        return Flux.fromIterable(commitments).map(commitment ->
+                            toView(
+                                commitment,
+                                itemsByCommitment
+                                    .getOrDefault(commitment.id(), List.of())
+                                    .stream()
+                                    .map(CommitmentService::toItemView)
+                                    .toList()
+                            )
+                        );
                     });
             });
     }
@@ -84,17 +76,19 @@ public class CommitmentService {
         if (isNegative(request.plannedAmount())) {
             return badRequest("plannedAmount must not be negative");
         }
+        if (request.title() != null && request.title().trim().length() > 160) {
+            return badRequest("title must be at most 160 characters");
+        }
 
-        Mono<Void> offerCheck = request.offerId() == null
-            ? Mono.empty()
-            : repository
-                .offerExists(request.offerId())
-                .flatMap(exists -> {
-                    if (exists) {
-                        return Mono.empty();
-                    }
-                    return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown offer"));
-                });
+        Mono<Void> offerCheck =
+            request.offerId() == null
+                ? Mono.empty()
+                : repository.offerExists(request.offerId()).flatMap(exists -> {
+                      if (exists) {
+                          return Mono.empty();
+                      }
+                      return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown offer"));
+                  });
 
         return offerCheck.then(Mono.defer(() -> tx.transactional(createInTransaction(userKey, request))));
     }
@@ -105,6 +99,7 @@ public class CommitmentService {
             .insertCommitment(
                 userKey,
                 request.kind().name(),
+                request.title(),
                 STATUS_ACTIVE,
                 startsAt,
                 request.deadline(),
@@ -133,6 +128,7 @@ public class CommitmentService {
         return new CommitmentView(
             row.id(),
             CommitmentKind.valueOf(row.kind()),
+            row.title(),
             row.status(),
             row.city(),
             row.budgetAmount(),
@@ -143,17 +139,12 @@ public class CommitmentService {
     }
 
     private static CommitmentItemView toItemView(CommitmentItemRow row) {
-        return new CommitmentItemView(
-            row.id(),
-            row.offerId(),
-            row.plannedAmount(),
-            row.outcome(),
-            row.resolvedAt()
-        );
+        return new CommitmentItemView(row.id(), row.offerId(), row.plannedAmount(), row.outcome(), row.resolvedAt());
     }
 
     public record CreateCommitmentRequest(
         @NotNull CommitmentKind kind,
+        String title,
         String city,
         BigDecimal budgetAmount,
         Instant deadline,
