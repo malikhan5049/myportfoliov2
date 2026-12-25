@@ -2,7 +2,7 @@ import axios from 'axios';
 
 import { DEFAULT_RADIUS_M } from '../location';
 
-import type { CardProductView, NearbyQueryParams, NearbySearchResponse, OfferDetail, SocialProof } from './types';
+import type { CardProductView, NearbyQueryParams, NearbySearchResponse, OfferDetail, SocialProof, TimingAnswerView } from './types';
 
 export const API_BASE = '/services/mfg/api';
 
@@ -42,6 +42,11 @@ export const fetchNearby = async (params: NearbyQueryParams): Promise<NearbySear
 
 export const fetchOfferDetail = async (id: number): Promise<OfferDetail> => {
   const response = await axios.get<OfferDetail>(`${API_BASE}/public/offers/${id}`);
+  return response.data;
+};
+
+export const fetchOfferTiming = async (offerId: number): Promise<TimingAnswerView> => {
+  const response = await axios.get<TimingAnswerView>(`${API_BASE}/public/offers/${offerId}/timing`);
   return response.data;
 };
 

@@ -4,6 +4,26 @@ export type { CityKey };
 
 export type OfferCategory = 'DINING' | 'GROCERY' | 'ENTERTAINMENT' | 'SHOPPING';
 
+export type OfferChannel = 'IN_STORE' | 'ONLINE' | 'BOTH';
+
+export type OfferConfidence = 'HIGH' | 'MEDIUM' | 'LOW';
+
+export type TimingAnswer = 'BUY_NOW' | 'WAIT_UNTIL' | 'UNKNOWN';
+
+export type TimingReasonCode = 'SALE_SEASON_ACTIVE' | 'SALE_SEASON_UPCOMING' | 'OFFER_WINDOW_CURRENT' | 'OFFER_WINDOW_NEXT' | 'NO_SIGNAL';
+
+export interface TimingAnswerView {
+  offerId: number;
+  answer: TimingAnswer;
+  waitUntil?: string | null;
+  reasonCode: TimingReasonCode;
+  seasonKey?: string | null;
+  seasonNameEn?: string | null;
+  seasonNameAr?: string | null;
+  confidence: OfferConfidence;
+  evaluatedOn: string;
+}
+
 export type EligibilityKind = 'CARD' | 'PROGRAMME' | 'NONE';
 
 export interface Coordinates {
