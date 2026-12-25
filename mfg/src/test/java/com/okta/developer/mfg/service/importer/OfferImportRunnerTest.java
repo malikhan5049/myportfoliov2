@@ -27,7 +27,7 @@ import reactor.core.publisher.Mono;
 
 class OfferImportRunnerTest {
 
-    private static final SaleSeasonImportReport SEASON_REPORT = new SaleSeasonImportReport(7, 7, 0, 0, List.of());
+    private static final SaleSeasonImportReport SEASON_REPORT = new SaleSeasonImportReport(7, 7, 0, 0, List.of(), Map.of());
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
         .withBean(BranchRegistryImportService.class, () -> mock(BranchRegistryImportService.class))

@@ -14,7 +14,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
@@ -155,18 +157,11 @@ public class SaleSeasonImportService {
             run.reject(row.rowNumber(), key, reasons);
             return null;
         }
-        return new ValidSeason(
-            key,
-            nameEn,
-            text(row, "name_ar"),
-            startDate,
-            endDate,
-            region,
-            confidence,
-            sourceUrl,
-            lastVerifiedAt,
-            text(row, "notes")
-        );
+        String nameAr = text(row, "name_ar");
+        if (nameAr == null) {
+            run.warn(WarningCode.MISSING_ARABIC);
+        }
+        return new ValidSeason(key, nameEn, nameAr, startDate, endDate, region, confidence, sourceUrl, lastVerifiedAt, text(row, "notes"));
     }
 
     private static OfferConfidence confidence(CsvRow row, List<String> reasons) {
@@ -296,13 +291,18 @@ public class SaleSeasonImportService {
         private int updated;
         private final List<ValidSeason> valid = new ArrayList<>();
         private final List<SaleSeasonRowRejection> rejections = new ArrayList<>();
+        private final Map<WarningCode, Integer> warnings = new EnumMap<>(WarningCode.class);
 
         void reject(int rowNumber, String seasonKey, List<String> reasons) {
             rejections.add(new SaleSeasonRowRejection(rowNumber, seasonKey, List.copyOf(reasons)));
         }
 
+        void warn(WarningCode code) {
+            warnings.merge(code, 1, Integer::sum);
+        }
+
         SaleSeasonImportReport report() {
-            return new SaleSeasonImportReport(rowsRead, created, updated, rejections.size(), rejections);
+            return new SaleSeasonImportReport(rowsRead, created, updated, rejections.size(), rejections, warnings);
         }
     }
 }

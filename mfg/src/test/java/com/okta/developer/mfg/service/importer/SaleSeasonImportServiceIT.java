@@ -66,6 +66,7 @@ class SaleSeasonImportServiceIT {
         assertThat(first.updated()).isZero();
         assertThat(first.rejected()).isZero();
         assertThat(first.rejections()).isEmpty();
+        assertThat(first.warnings()).isEmpty();
         assertThat(seasonCount()).isEqualTo(7);
 
         assertThat(stringByKey("name_en", "white-friday-2027")).isEqualTo("White Friday");
@@ -87,7 +88,51 @@ class SaleSeasonImportServiceIT {
         assertThat(second.created()).isZero();
         assertThat(second.updated()).isEqualTo(7);
         assertThat(second.rejected()).isZero();
+        assertThat(second.warnings()).isEmpty();
         assertThat(seasonCount()).isEqualTo(7);
+    }
+
+    @Test
+    void warns_when_name_ar_is_missing_but_still_imports_the_row() throws Exception {
+        String csv =
+            HEADER +
+            String.join(
+                ",",
+                "with-arabic",
+                "With Arabic",
+                "Arabic name",
+                "2027-06-01",
+                "2027-06-05",
+                "KSA",
+                "HIGH",
+                "https://example.test/with-arabic",
+                "2026-12-25",
+                "note"
+            ) +
+            "\n" +
+            row(
+                "without-arabic",
+                "Without Arabic",
+                "2027-07-01",
+                "2027-07-05",
+                "KSA",
+                "HIGH",
+                "https://example.test/without-arabic",
+                "2026-12-25"
+            );
+        Path file = dir.resolve("missing-arabic.csv");
+        Files.writeString(file, csv, StandardCharsets.UTF_8);
+
+        SaleSeasonImportReport report = seasons.importSeasons(file).block();
+
+        assertThat(report).isNotNull();
+        assertThat(report.rowsRead()).isEqualTo(2);
+        assertThat(report.created()).isEqualTo(2);
+        assertThat(report.rejected()).isZero();
+        assertThat(report.warnings()).containsOnlyKeys(WarningCode.MISSING_ARABIC);
+        assertThat(report.warnings()).containsEntry(WarningCode.MISSING_ARABIC, 1);
+        assertThat(countByKey("with-arabic")).isEqualTo(1);
+        assertThat(countByKey("without-arabic")).isEqualTo(1);
     }
 
     @Test

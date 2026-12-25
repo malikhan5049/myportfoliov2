@@ -150,6 +150,27 @@ class MeCalendarResourceIT {
     }
 
     @Test
+    void occasions_are_ordered_by_date_then_id() {
+        String token = "calendar-occasion-order-token";
+        activateAnon(token);
+
+        // Inserted out of date order, with two occasions sharing a date to pin the id tie-break.
+        insertOccasion(token, "Later occasion", monthStart.plusDays(9));
+        insertOccasion(token, "Same day first", monthStart.plusDays(2));
+        insertOccasion(token, "Same day second", monthStart.plusDays(2));
+        insertOccasion(token, "Earlier occasion", monthStart.plusDays(1));
+
+        String body = calendarFor(token);
+
+        assertThat(textList(body, "$.occasions[*].title")).containsExactly(
+            "Earlier occasion",
+            "Same day first",
+            "Same day second",
+            "Later occasion"
+        );
+    }
+
+    @Test
     void recurring_weekday_and_dated_and_boundary_windows_expand_without_leak_and_overlaps_are_deduplicated() {
         String token = "calendar-windows-token";
         activateAnon(token);

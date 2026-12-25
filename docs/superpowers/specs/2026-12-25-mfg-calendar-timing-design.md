@@ -4,7 +4,7 @@
 **Status:** Draft
 **Slice:** 4 — Calendar and timing
 **Issue:** #69 — MFG Plan 4 - Calendar and timing (unplanned)
-**Related ADRs:** [ADR-0004](../../adr/0004-mfg-calendar-first-timing-engine.md) (Proposed), [ADR-0005](../../adr/0005-mfg-calendar-planned-occasions.md) (Proposed)
+**Related ADRs:** [ADR-0004](../../adr/0004-mfg-calendar-first-timing-engine.md) (Accepted), [ADR-0005](../../adr/0005-mfg-calendar-planned-occasions.md) (Accepted)
 **Amends / references:** `docs/superpowers/specs/2026-12-12-mfg-design.md` (G2, G5, D8, D13, delivery row 428), `docs/superpowers/specs/2026-12-13-mfg-seed-contract.md` (`sale-seasons.csv`), `docs/superpowers/specs/2026-12-20-mfg-offer-lifecycle-adr.md` (weekday/time-of-day windows informational), `docs/superpowers/plans/2026-12-22-mfg-identity-ledger.md` (identity/ledger delivered, PR #54), `mfg/AGENTS.md`
 
 ## Intent

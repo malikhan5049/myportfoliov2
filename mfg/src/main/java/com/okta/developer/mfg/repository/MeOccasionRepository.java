@@ -35,7 +35,8 @@ public class MeOccasionRepository {
         if (toExclusive != null) {
             sql.append(" AND deadline < :toExclusive");
         }
-        sql.append(" ORDER BY id");
+        // D4-6: occasions are ordered by date, then by insertion id.
+        sql.append(" ORDER BY deadline, id");
         DatabaseClient.GenericExecuteSpec spec = db.sql(sql.toString()).bind("userKey", userKey);
         if (fromInclusive != null) {
             spec = spec.bind("fromInclusive", utc(fromInclusive));

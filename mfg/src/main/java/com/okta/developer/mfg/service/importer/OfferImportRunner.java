@@ -26,11 +26,11 @@ import reactor.core.publisher.Mono;
  * ingest a file-drop CSV through {@code OfferIngestionService}.
  *
  * <p>The context is closed with an explicit exit code once the run finishes: exit 0 when the run imported or withdrew
- * at least one offer, exit 1 when it changed nothing or the import itself failed. The exit code stays based on the
- * offers changed; a sale-season run is logged but never changes it. A rejected row is a data-quality
- * signal counted in the report, not a failed run - the shipped seed rejects exactly one row on purpose. Without the
- * explicit exit, {@code bootRun} would keep the web server alive after the import and a caller could not tell success
- * from a hung process.
+ * at least one offer, exit 1 when it changed nothing or the import itself failed (offers or sale seasons alike). The
+ * exit code stays based on the offers changed; a sale-season report is logged, warnings included, but never changes
+ * the exit code by itself. A rejected row is a data-quality signal counted in the report, not a failed run - the
+ * shipped seed rejects exactly one row on purpose. Without the explicit exit, {@code bootRun} would keep the web
+ * server alive after the import and a caller could not tell success from a hung process.
  */
 @Component
 @ConditionalOnProperty(name = OfferImportRunner.DIRECTORY_PROPERTY)
@@ -86,12 +86,12 @@ public class OfferImportRunner implements ApplicationRunner {
                 })
                 .block();
         } catch (RuntimeException ex) {
-            LOG.error("offer import: failed for directory {}", directory, ex);
+            LOG.error("import run: failed for directory {}", directory, ex);
             terminate(1);
             return;
         }
         if (outcome == null || outcome.offers() == null) {
-            LOG.error("offer import: no report produced for directory {}", directory);
+            LOG.error("import run: no offer report produced for directory {}", directory);
             terminate(1);
             return;
         }
@@ -114,6 +114,7 @@ public class OfferImportRunner implements ApplicationRunner {
                 seasonReport.updated(),
                 seasonReport.rejected()
             );
+            LOG.info("sale-season import: warnings={}", seasonReport.warnings());
         }
         // A rejected row is a data-quality signal, not a failed run: the shipped seed rejects exactly one row on
         // purpose and must not fail the command. Changing nothing at all is the failure.

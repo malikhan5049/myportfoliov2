@@ -79,6 +79,8 @@ class AdminSaleSeasonImportResourceIT {
             .jsonPath("$.rejected")
             .isEqualTo(0)
             .jsonPath("$.rejections.length()")
+            .isEqualTo(0)
+            .jsonPath("$.warnings.length()")
             .isEqualTo(0);
 
         upload(seedCsv)
@@ -92,7 +94,30 @@ class AdminSaleSeasonImportResourceIT {
             .jsonPath("$.updated")
             .isEqualTo(7)
             .jsonPath("$.rejected")
+            .isEqualTo(0)
+            .jsonPath("$.warnings.length()")
             .isEqualTo(0);
+    }
+
+    @Test
+    @WithMockUser(authorities = AuthoritiesConstants.ADMIN)
+    void a_season_without_name_ar_is_imported_and_reports_the_missing_arabic_warning() {
+        String csv =
+            "season_key,name_en,name_ar,start_date,end_date,region,confidence,source_url,last_verified_at,notes\n" +
+            "no-arabic,No Arabic,,2027-06-01,2027-06-05,KSA,HIGH,https://example.test/no-arabic,2026-12-25,\n";
+
+        upload(csv)
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .jsonPath("$.rowsRead")
+            .isEqualTo(1)
+            .jsonPath("$.created")
+            .isEqualTo(1)
+            .jsonPath("$.rejected")
+            .isEqualTo(0)
+            .jsonPath("$.warnings.MISSING_ARABIC")
+            .isEqualTo(1);
     }
 
     @Test
