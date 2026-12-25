@@ -1,7 +1,7 @@
 # MFG Seed Data — Contract and Draft Set
 
 **Date:** 2026-12-13
-**Revised:** 2026-12-22
+**Revised:** 2026-12-25
 **Status:** Draft
 **Companion to:** `2026-12-12-mfg-design.md` (D7, D14, D15, D21, D22)
 **Purpose:** Fix the shape of the data the importer consumes, and hold the builder-drafted demo set that calibrates it.
@@ -17,7 +17,7 @@
 | `cities.csv`                | 23                                                                          | `CityRegistry` (not an entity)            |
 | `card-products.csv`         | 20–25                                                                       | `CardProduct`                             |
 | `membership-programmes.csv` | 3–5                                                                         | `MembershipProgramme`                     |
-| `sale-seasons.csv`          | 6–8                                                                         | `SaleSeason`                              |
+| `sale-seasons.csv`          | 7 (10 columns)                                                                         | `SaleSeason`                              |
 | `branches.csv`              | verified branches per merchant per city (curation target 2–5, not enforced) | `Merchant`, `Branch`                      |
 | `offers.csv`                | 250–400 (CORE: minimum per-city floor, no upper cap)                        | `Offer`, `OfferWindow`, `EligibilityRule` |
 
@@ -138,9 +138,24 @@ D4D (Voix.me; 10M+ downloads, 400+ paying retail clients) aggregates exactly tho
 
 Consequence, decided 2026-12-13 (design D21): **no second shape.** Groceries are a category; a flyer is an offer whose `flyer_url` is populated instead of a price. So this contract gains three columns rather than a parallel file — `category` accepts `GROCERY`, and `flyer_url` / `flyer_pages` carry the catalogue artefact (both are columns in the `offers.csv` table above). The retailer's own site is the clean source where it exists; D4D-class platforms are evidence that the information is public and per-city, not a licence to copy their content.
 
-### `sale-seasons.csv` is out of Plan 2 scope
+### `sale-seasons.csv` columns and rules (active from Plan 4)
 
-`sale-seasons.csv` sits outside Plan 2 scope; its contract activates in Plan 4. Current unsourced rows are editorial drafts, and the D7 `source_url` rule does not apply to them until then. No season may drive a "wait until" answer without a populated `source_url`.
+`sale-seasons.csv` is active from Plan 4 and its 7 rows are fully sourced. Header, in order: `season_key,name_en,name_ar,start_date,end_date,region,confidence,source_url,last_verified_at,notes` (10 columns).
+
+| Column          | Type   | Notes                                                                                                                                                                                     |
+| --------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `season_key`    | string | Stable, unique key and the upsert key for the `SaleSeason` seed: re-running the importer updates the row in place.                                                                       |
+| `name_en`       | string | English season name; required.                                                                                                                                                            |
+| `name_ar`       | string | Arabic season name. A missing Arabic name warns (`MISSING_ARABIC`) and stores null; a translation is never invented.                                                                      |
+| `start_date`    | date   | ISO 8601 (`YYYY-MM-DD`).                                                                                                                                                                  |
+| `end_date`      | date   | ISO 8601 (`YYYY-MM-DD`); must be on or after `start_date`.                                                                                                                                |
+| `region`        | string | Region code; `KSA` for the current rows.                                                                                                                                                  |
+| `confidence`    | enum   | `HIGH` \| `MEDIUM` \| `LOW`; how firm the date is (statutory date vs. expected lunar date vs. editorial campaign pattern).                                                                  |
+| `source_url`    | URL    | Required; absolute HTTP(S) URL of the public page confirming the date or campaign pattern. A season without `source_url` is rejected.                                                      |
+| `last_verified_at` | date | Required; ISO date the row was transcribed or last verified against its source.                                                                                                          |
+| `notes`         | string | Curator caveats, including shift risk and campaign-window wording; preserved verbatim.                                                                                                   |
+
+The importer rejects a row with an empty or non-HTTP(S) `source_url` or an empty/malformed ISO `last_verified_at`, rejects `confidence` outside `HIGH`/`MEDIUM`/`LOW`, rejects non-ISO dates or an `end_date` before `start_date`, warns (does not fail) on an empty `name_ar`, and upserts by stable `season_key`. No season may drive a "wait until" answer without a populated `source_url`.
 
 ## Demo core and per-city floor (2026-12-22)
 
@@ -205,7 +220,6 @@ Verified against the current CSVs (2026-12-15):
 - **Branches:** Khobar is covered by the 2026-12-21 Tamimi Markets Khobar branch (31 branches across 12 merchants: 18 Riyadh, 6 Jeddah, 6 Dammam, 1 Khobar); before that the registry had 0 Khobar branches (29 branches across 11 merchants: 17 Riyadh, 6 Jeddah, 6 Dammam, 0 Khobar); Arabic address cells are 0/58, with literal `?` placeholders in 3 rows where the Arabic address was lost; `branch_key` naming inconsistencies (e.g. `bob-s-famous-jeddah-jeddah-7`, `tim-hortons-riyadh-jeddah-22`, `tim-hortons-riyadh-riyadh-15`).
 - **Card products:** row `snb-wessam-gold-world` is misaligned — its kredit.ae URL sits in `image_url` and prose sits in `source_url`; 0/12 have `name_ar`; 6/12 have an empty `network`; 11/12 have an empty `image_url`.
 - **Membership programmes:** price conflict in one row — `285` in the price column versus "Membership from 650 a year" in notes.
-- **Sale seasons:** 4/7 rows have an empty `source_url`.
 - **Offers with coordinates:** 15 coordinate rows, 14 with a city (13 Riyadh, 1 Jeddah); the empty-city row is `entertainer-ksa-princes-coffee-1`, rejected by `MISSING_CITY`.
 
 ## Historical draft set (2026-12-13)
