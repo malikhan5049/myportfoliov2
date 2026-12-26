@@ -71,32 +71,32 @@ export const PlanPage = () => {
                 <li>{translate('mfgPlan.ledger.routeCredits', { credits: plan.ledger.credits.routeSearchCredits })}</li>
               </ul>
             </div>
-            <div className="plan-panel">
-              <h3 className="plan-panel__title">
-                <Translate contentKey="mfgPlan.ledger.events" />
-              </h3>
-              {plan.ledger.events.length === 0 ? (
-                <p className="plan-empty" data-cy="ledger-empty">
-                  <Translate contentKey="mfgPlan.ledger.empty" />
-                </p>
-              ) : (
-                <ul className="plan-events" data-cy="ledger-events">
-                  {plan.ledger.events.map(event => {
-                    const gradeKey: string | undefined = savingsGradeKey(event.grade);
-                    const gradeVariant = event.grade === 'VERIFIED' ? 'success' : 'neutral';
-                    return (
-                      <li key={event.id} className="plan-event" data-cy={`ledger-event-${event.id}`}>
-                        <span className="plan-event__amount">{formatAmount(event.amount, locale)}</span>
-                        <span className={`plan-badge plan-badge--${gradeVariant}`}>{gradeKey ? translate(gradeKey) : event.grade}</span>
-                        <time className="plan-event__date" dateTime={event.occurredAt}>
-                          {formatDateTime(event.occurredAt, locale)}
-                        </time>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+          </div>
+          <div className="plan-panel">
+            <h3 className="plan-panel__title">
+              <Translate contentKey="mfgPlan.ledger.events" />
+            </h3>
+            {plan.ledger.events.length === 0 ? (
+              <p className="plan-empty" data-cy="ledger-empty">
+                <Translate contentKey="mfgPlan.ledger.empty" />
+              </p>
+            ) : (
+              <ul className="plan-events" data-cy="ledger-events">
+                {plan.ledger.events.map(event => {
+                  const gradeKey: string | undefined = savingsGradeKey(event.grade);
+                  const gradeVariant = event.grade === 'VERIFIED' ? 'success' : 'neutral';
+                  return (
+                    <li key={event.id} className="plan-event" data-cy={`ledger-event-${event.id}`}>
+                      <span className="plan-event__amount">{formatAmount(event.amount, locale)}</span>
+                      <span className={`plan-badge plan-badge--${gradeVariant}`}>{gradeKey ? translate(gradeKey) : event.grade}</span>
+                      <time className="plan-event__date" dateTime={event.occurredAt}>
+                        {formatDateTime(event.occurredAt, locale)}
+                      </time>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         </section>
       )}
