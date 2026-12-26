@@ -40,6 +40,7 @@ export interface CommitmentItemView {
 export interface CommitmentView {
   id: number;
   kind: string;
+  title?: string | null;
   status: string;
   city: string | null;
   budgetAmount: number | null;
