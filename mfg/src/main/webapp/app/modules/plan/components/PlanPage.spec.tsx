@@ -11,6 +11,7 @@ import localeReducer from 'app/shared/reducers/locale';
 import arPlan from '../../../../i18n/ar-ly/mfgPlan.json';
 import enPlan from '../../../../i18n/en/mfgPlan.json';
 import { API_BASE, type CommitmentView, type ConfirmResponse, type LedgerResponse, type MergeResponse } from '../api/plan-api';
+import { formatAmount, formatDateTime } from '../plan-format';
 import planReducer from '../store/plan-slice';
 import { PlanPage } from './PlanPage';
 
@@ -146,7 +147,7 @@ describe('PlanPage', () => {
     renderPlanPage(true);
 
     await waitFor(() => expect(document.querySelector('[data-cy="ledger-total"]')).toBeTruthy());
-    expect(byCy('ledger-total').textContent).toBe(translate('mfgPlan.ledger.total', { amount: '245.50' }));
+    expect(byCy('ledger-total').textContent).toBe(translate('mfgPlan.ledger.total', { amount: formatAmount(245.5, 'en') }));
     const events = byCy('ledger-events');
     expect(events.querySelectorAll('li').length).toBe(2);
     expect(events.textContent).toContain('100.00');
@@ -165,7 +166,9 @@ describe('PlanPage', () => {
     await waitFor(() =>
       expect(postSpy).toHaveBeenCalledWith(`${API_BASE}/me/commitment-items/21/confirm`, { outcome: 'USED', amount: 90 }),
     );
-    await waitFor(() => expect(byCy('ledger-total').textContent).toBe(translate('mfgPlan.ledger.total', { amount: '320.50' })));
+    await waitFor(() =>
+      expect(byCy('ledger-total').textContent).toBe(translate('mfgPlan.ledger.total', { amount: formatAmount(320.5, 'en') })),
+    );
     await waitFor(() => expect(byCy('ledger-events').querySelectorAll('li').length).toBe(3));
     await waitFor(() => expect(screen.getByText(translate('mfgPlan.item.confirmedUsed'))).toBeTruthy());
   });
@@ -270,5 +273,104 @@ describe('PlanPage', () => {
     await waitFor(() => expect(byCy('commitment-5')).toBeTruthy());
     expect(getSpy).toHaveBeenCalledTimes(2);
     expect(document.querySelector('[data-cy="plan-error"]')).toBeNull();
+  });
+
+  it('shows translated labels, formatted metadata and no raw machine values', async () => {
+    const taggedCommitments: CommitmentView[] = [
+      {
+        id: 9,
+        kind: 'PLAN',
+        title: 'Winter dining plan',
+        status: 'ACTIVE',
+        city: 'Riyadh',
+        budgetAmount: 500,
+        startsAt: '2026-12-01T08:00:00Z',
+        deadline: '2026-12-31T20:00:00Z',
+        items: [{ id: 21, offerId: 7, plannedAmount: 75, outcome: null, resolvedAt: null }],
+      },
+    ];
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/me/commitments`) {
+        return { data: taggedCommitments } as never;
+      }
+      if (url === `${API_BASE}/me/ledger`) {
+        return { data: initialLedger } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+
+    renderPlanPage(true);
+    await waitFor(() => expect(byCy('commitment-9')).toBeTruthy());
+    expect(screen.getByText('Winter dining plan')).toBeTruthy();
+    expect(screen.getByText(translate('mfgPlan.commitment.kind.PLAN'))).toBeTruthy();
+    expect(screen.getByText(translate('mfgPlan.commitment.status.ACTIVE'))).toBeTruthy();
+    expect(screen.getByText('Riyadh')).toBeTruthy();
+    expect(byCy('commitment-9').textContent).toContain(translate('mfgPlan.commitments.budget', { amount: formatAmount(500, 'en') }));
+    expect(byCy('commitment-9').textContent).toContain(
+      translate('mfgPlan.commitments.startsAt', { date: formatDateTime('2026-12-01T08:00:00Z', 'en') }),
+    );
+    expect(byCy('commitment-9').textContent).toContain(
+      translate('mfgPlan.commitments.deadline', { date: formatDateTime('2026-12-31T20:00:00Z', 'en') }),
+    );
+    expect(screen.getAllByText(translate('mfgPlan.ledger.grade.SELF_REPORTED')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('SELF_REPORTED')).toBeNull();
+    expect(screen.queryByText('ACTIVE')).toBeNull();
+    expect(byCy('ledger').textContent).not.toContain('2026-11-01T10:00:00Z');
+    expect(byCy('commitment-9').textContent).not.toContain('2026-12-31T20:00:00Z');
+  });
+
+  it('labels the amount input and shows the planned amount hint', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/me/commitments`) {
+        return { data: openCommitments } as never;
+      }
+      if (url === `${API_BASE}/me/ledger`) {
+        return { data: initialLedger } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+
+    renderPlanPage(true);
+    await waitFor(() => expect(byCy('confirm-amount-21')).toBeTruthy());
+    expect(screen.getByLabelText(translate('mfgPlan.item.amountLabel'))).toBe(byCy('confirm-amount-21'));
+    expect(byCy('plan-item-21').textContent).toContain(translate('mfgPlan.item.plannedAmount', { amount: formatAmount(75, 'en') }));
+  });
+
+  it('falls back to raw labels for unknown kind/status and omits null metadata', async () => {
+    const customCommitments: CommitmentView[] = [
+      {
+        id: 10,
+        kind: 'CUSTOM',
+        title: null,
+        status: 'PAUSED',
+        city: null,
+        budgetAmount: null,
+        startsAt: null,
+        deadline: null,
+        items: [],
+      },
+    ];
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/me/commitments`) {
+        return { data: customCommitments } as never;
+      }
+      if (url === `${API_BASE}/me/ledger`) {
+        return { data: initialLedger } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+
+    renderPlanPage(true);
+    await waitFor(() => expect(byCy('commitment-10')).toBeTruthy());
+    expect(screen.getByText('CUSTOM')).toBeTruthy();
+    expect(screen.getByText('PAUSED')).toBeTruthy();
+    expect(byCy('commitment-10').textContent).not.toContain('null');
+    expect(screen.getByText(translate('mfgPlan.commitments.noItems'))).toBeTruthy();
   });
 });

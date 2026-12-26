@@ -70,6 +70,8 @@ class MeCommitmentResourceIT {
             Map.of(
                 "kind",
                 "PLAN",
+                "title",
+                "Save for trip",
                 "city",
                 "Riyadh",
                 "budgetAmount",
@@ -91,6 +93,7 @@ class MeCommitmentResourceIT {
         String createdBody = created.getResponseBody();
         long commitmentId = ((Number) JsonPath.read(createdBody, "$.id")).longValue();
         assertThat(JsonPath.<String>read(createdBody, "$.kind")).isEqualTo("PLAN");
+        assertThat(JsonPath.<String>read(createdBody, "$.title")).isEqualTo("Save for trip");
         assertThat(JsonPath.<String>read(createdBody, "$.status")).isEqualTo("ACTIVE");
         assertThat(JsonPath.<String>read(createdBody, "$.city")).isEqualTo("Riyadh");
         assertThat(((Number) JsonPath.read(createdBody, "$.budgetAmount")).doubleValue()).isEqualTo(150.5);
@@ -105,6 +108,7 @@ class MeCommitmentResourceIT {
 
         assertThat(userKeyOf("commitment", commitmentId)).isEqualTo("anon:" + token);
         assertThat(stringOf("SELECT status FROM commitment WHERE id = :id", commitmentId)).isEqualTo("ACTIVE");
+        assertThat(stringOf("SELECT title FROM commitment WHERE id = :id", commitmentId)).isEqualTo("Save for trip");
         assertThat(longOf("SELECT commitment_id FROM commitment_item WHERE id = :id", itemId)).isEqualTo(commitmentId);
         assertThat(longOf("SELECT offer_id FROM commitment_item WHERE id = :id", itemId)).isEqualTo(offerId);
         assertThat((Object) JsonPath.read(createdBody, "$.startsAt")).isNotNull();
@@ -112,6 +116,7 @@ class MeCommitmentResourceIT {
         String listBody = getBody(webTestClient, "/api/me/commitments", token);
         assertThat((List<?>) JsonPath.read(listBody, "$")).hasSize(1);
         assertThat(((Number) JsonPath.read(listBody, "$[0].id")).longValue()).isEqualTo(commitmentId);
+        assertThat(JsonPath.<String>read(listBody, "$[0].title")).isEqualTo("Save for trip");
         assertThat((List<?>) JsonPath.read(listBody, "$[0].items")).hasSize(1);
         assertThat(((Number) JsonPath.read(listBody, "$[0].items[0].id")).longValue()).isEqualTo(itemId);
         assertThat(countRows("savings_event")).isZero();
@@ -149,12 +154,7 @@ class MeCommitmentResourceIT {
     @Test
     void missing_identity_post_and_get_are_401_problem_and_create_no_row() {
         expectProblem(
-            post(
-                webTestClient,
-                "/api/me/commitments",
-                null,
-                Map.of("kind", "WATCH", "city", "Riyadh", "budgetAmount", 100)
-            ),
+            post(webTestClient, "/api/me/commitments", null, Map.of("kind", "WATCH", "city", "Riyadh", "budgetAmount", 100)),
             HttpStatus.UNAUTHORIZED.value()
         );
         expectProblem(webTestClient.get().uri("/api/me/commitments").exchange(), HttpStatus.UNAUTHORIZED.value());
@@ -167,12 +167,7 @@ class MeCommitmentResourceIT {
         activateAnon(token);
 
         expectProblem(
-            post(
-                webTestClient,
-                "/api/me/commitments",
-                token,
-                Map.of("kind", "PLAN", "offerId", 999_999L, "plannedAmount", 20)
-            ),
+            post(webTestClient, "/api/me/commitments", token, Map.of("kind", "PLAN", "offerId", 999_999L, "plannedAmount", 20)),
             HttpStatus.NOT_FOUND.value()
         );
         assertThat(countRows("commitment")).isZero();
@@ -185,29 +180,47 @@ class MeCommitmentResourceIT {
         activateAnon(token);
         Long offerId = insertOffer("me-commit-offer-invalid");
 
-        expectProblem(
-            post(webTestClient, "/api/me/commitments", token, Map.of("kind", "NOT_A_KIND")),
-            HttpStatus.BAD_REQUEST.value()
-        );
-        expectProblem(
-            post(webTestClient, "/api/me/commitments", token, Map.of("city", "Riyadh")),
-            HttpStatus.BAD_REQUEST.value()
-        );
+        expectProblem(post(webTestClient, "/api/me/commitments", token, Map.of("kind", "NOT_A_KIND")), HttpStatus.BAD_REQUEST.value());
+        expectProblem(post(webTestClient, "/api/me/commitments", token, Map.of("city", "Riyadh")), HttpStatus.BAD_REQUEST.value());
         expectProblem(
             post(webTestClient, "/api/me/commitments", token, Map.of("kind", "PLAN", "budgetAmount", -1)),
             HttpStatus.BAD_REQUEST.value()
         );
         expectProblem(
-            post(
-                webTestClient,
-                "/api/me/commitments",
-                token,
-                Map.of("kind", "PLAN", "offerId", offerId, "plannedAmount", -5)
-            ),
+            post(webTestClient, "/api/me/commitments", token, Map.of("kind", "PLAN", "title", "x".repeat(161))),
+            HttpStatus.BAD_REQUEST.value()
+        );
+        expectProblem(
+            post(webTestClient, "/api/me/commitments", token, Map.of("kind", "PLAN", "offerId", offerId, "plannedAmount", -5)),
             HttpStatus.BAD_REQUEST.value()
         );
         assertThat(countRows("commitment")).isZero();
         assertThat(countRows("commitment_item")).isZero();
+    }
+
+    @Test
+    void padded_title_at_160_boundary_is_trimmed_before_persisting() {
+        String token = "commit-padded-title-token";
+        activateAnon(token);
+        String expected = "x".repeat(160);
+
+        EntityExchangeResult<String> created = post(
+            webTestClient,
+            "/api/me/commitments",
+            token,
+            Map.of("kind", "PLAN", "title", " " + expected + " ")
+        )
+            .expectStatus()
+            .isCreated()
+            .expectHeader()
+            .contentTypeCompatibleWith(MediaType.APPLICATION_JSON)
+            .expectBody(String.class)
+            .returnResult();
+        String body = created.getResponseBody();
+        long id = ((Number) JsonPath.read(body, "$.id")).longValue();
+        assertThat(JsonPath.<String>read(body, "$.title")).isEqualTo(expected);
+        String storedTitle = stringOf("SELECT title FROM commitment WHERE id = :id", id);
+        assertThat(storedTitle).isEqualTo(expected).hasSize(160);
     }
 
     @Test
@@ -221,10 +234,7 @@ class MeCommitmentResourceIT {
         Long offerId = insertOffer("me-commit-offer-list");
 
         long firstId = createCommitment(token, Map.of("kind", "PLAN", "city", "Riyadh", "budgetAmount", 200));
-        long secondId = createCommitment(
-            token,
-            Map.of("kind", "WATCH", "offerId", offerId, "plannedAmount", 99.5)
-        );
+        long secondId = createCommitment(token, Map.of("kind", "WATCH", "offerId", offerId, "plannedAmount", 99.5));
         long otherId = createCommitment(otherToken, Map.of("kind", "OCCASION", "city", "Dammam"));
 
         String listBody = getBody(webTestClient, "/api/me/commitments", token);
@@ -307,7 +317,9 @@ class MeCommitmentResourceIT {
 
     private WebTestClient authenticatedClient(String subject) {
         return webTestClient.mutateWith(
-            mockJwt().jwt(jwt -> jwt.subject(subject)).authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
+            mockJwt()
+                .jwt(jwt -> jwt.subject(subject))
+                .authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER))
         );
     }
 
@@ -315,12 +327,7 @@ class MeCommitmentResourceIT {
         identityRepository.insert(IdentityKeys.hashToken(token), Instant.now()).block();
     }
 
-    private WebTestClient.ResponseSpec post(
-        WebTestClient client,
-        String path,
-        String cookieToken,
-        Object body
-    ) {
+    private WebTestClient.ResponseSpec post(WebTestClient client, String path, String cookieToken, Object body) {
         WebTestClient.RequestBodySpec spec = client.post().uri(path);
         if (cookieToken != null) {
             spec = spec.cookie("mfg_anon", cookieToken);

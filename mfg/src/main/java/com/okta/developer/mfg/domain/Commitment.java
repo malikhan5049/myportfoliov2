@@ -50,6 +50,9 @@ public class Commitment implements Serializable {
     @Column("budget_amount")
     private BigDecimal budgetAmount;
 
+    @Column("title")
+    private String title;
+
     @org.springframework.data.annotation.Transient
     @JsonIgnoreProperties(value = { "commitment", "offer", "savingsEventses" }, allowSetters = true)
     private Set<CommitmentItem> itemses = new HashSet<>();
@@ -160,6 +163,19 @@ public class Commitment implements Serializable {
         this.budgetAmount = budgetAmount;
     }
 
+    public String getTitle() {
+        return this.title;
+    }
+
+    public Commitment title(String title) {
+        this.setTitle(title);
+        return this;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
     public Set<CommitmentItem> getItemses() {
         return this.itemses;
     }
@@ -222,6 +238,7 @@ public class Commitment implements Serializable {
             ", deadline='" + getDeadline() + "'" +
             ", city='" + getCity() + "'" +
             ", budgetAmount=" + getBudgetAmount() +
+            ", title='" + getTitle() + "'" +
             "}";
     }
 }

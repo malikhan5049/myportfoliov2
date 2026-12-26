@@ -153,6 +153,9 @@ const USER_HOME_KEYS = [
   'home.user.plan.title',
   'home.user.plan.empty',
   'home.user.plan.why',
+  'home.user.calendar.title',
+  'home.user.calendar.empty',
+  'home.user.calendar.why',
   'home.user.savings.title',
   'home.user.savings.empty',
   'home.user.savings.why',
@@ -259,9 +262,12 @@ describe('UserHome', () => {
 
     const spineSection = byCy('spine-cards').closest('section') as HTMLElement;
     const spineLinks = spineSection.querySelectorAll('a, button');
-    expect(spineLinks).toHaveLength(1);
-    expect(spineLinks[0].getAttribute('data-cy')).toBe('spine-savings-link');
-    expect(spineLinks[0].getAttribute('href')).toBe('/mfg/plan');
+    expect(spineLinks).toHaveLength(2);
+    expect(spineLinks[0].getAttribute('data-cy')).toBe('spine-calendar-link');
+    expect(spineLinks[0].getAttribute('href')).toBe('/mfg/calendar');
+    expect(spineLinks[0].textContent).toContain('Offer calendar');
+    expect(spineLinks[1].getAttribute('data-cy')).toBe('spine-savings-link');
+    expect(spineLinks[1].getAttribute('href')).toBe('/mfg/plan');
     expect(byCy('spine-savings').textContent).toContain('Savings ledger');
   });
 

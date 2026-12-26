@@ -1,6 +1,7 @@
 {
   "mfgPlan": {
     "title": "خطتك",
+    "subtitle": "مدخراتك واعتماداتك والتزاماتك في مكان واحد.",
     "loading": "جارٍ تحميل خطتك…",
     "error": "تعذر تحميل خطتك",
     "retry": "إعادة المحاولة",
@@ -12,14 +13,36 @@
       "empty": "لا توجد مدخرات مسجلة بعد",
       "credits": "الاعتمادات",
       "mapCredits": "اعتمادات جلسات الخريطة: {{credits}}",
-      "routeCredits": "اعتمادات بحث المسار: {{credits}}"
+      "routeCredits": "اعتمادات بحث المسار: {{credits}}",
+      "grade": {
+        "VERIFIED": "موثّق",
+        "SELF_REPORTED": "مُبلَّغ ذاتيًا"
+      }
     },
     "commitments": {
       "title": "الالتزامات",
-      "empty": "لا توجد التزامات بعد"
+      "subtitle": "أكّد ما استخدمته ليبقى سجل مدخراتك دقيقًا.",
+      "empty": "لا توجد التزامات بعد",
+      "budget": "الميزانية: {{amount}}",
+      "deadline": "الموعد النهائي: {{date}}",
+      "startsAt": "يبدأ في: {{date}}",
+      "noItems": "لا توجد عناصر في هذا الالتزام."
+    },
+    "commitment": {
+      "kind": {
+        "PLAN": "عرض مخطط",
+        "OCCASION": "مناسبة",
+        "WATCH": "مراقبة"
+      },
+      "status": {
+        "ACTIVE": "نشط",
+        "OPEN": "مفتوح",
+        "DRAFT": "مسودة"
+      }
     },
     "item": {
-      "amountLabel": "المبلغ",
+      "amountLabel": "المبلغ المستخدم",
+      "plannedAmount": "المخطط: {{amount}}",
       "unavailable": "سجّل الدخول للتأكيد",
       "confirmUsed": "تم الاستخدام",
       "confirmNotUsed": "لم يُستخدم",

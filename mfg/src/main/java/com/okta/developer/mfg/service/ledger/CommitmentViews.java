@@ -13,6 +13,7 @@ public final class CommitmentViews {
     public record CommitmentView(
         Long id,
         CommitmentKind kind,
+        String title,
         String status,
         String city,
         BigDecimal budgetAmount,
@@ -21,11 +22,5 @@ public final class CommitmentViews {
         List<CommitmentItemView> items
     ) {}
 
-    public record CommitmentItemView(
-        Long id,
-        Long offerId,
-        BigDecimal plannedAmount,
-        String outcome,
-        Instant resolvedAt
-    ) {}
+    public record CommitmentItemView(Long id, Long offerId, BigDecimal plannedAmount, String outcome, Instant resolvedAt) {}
 }

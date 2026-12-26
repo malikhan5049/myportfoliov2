@@ -13,6 +13,7 @@ import Header from './header';
 
 describe('Header', () => {
   let mountedWrapper;
+  let mountedContainer;
   const devProps = {
     isAuthenticated: true,
     isAdmin: true,
@@ -50,12 +51,14 @@ describe('Header', () => {
         </Provider>,
       );
       mountedWrapper = container.innerHTML;
+      mountedContainer = container;
     }
     return mountedWrapper;
   };
 
   beforeEach(() => {
     mountedWrapper = undefined;
+    mountedContainer = undefined;
   });
 
   it('should render a Header component in dev profile with LoadingBar, Navbar, Nav and dev ribbon', () => {
@@ -63,12 +66,17 @@ describe('Header', () => {
 
     // Find Navbar component
     expect(html).toContain('navbar');
+    // Vertical icon rail
+    expect(html).toContain('jh-sidebar');
     // Find AdminMenu component
     expect(html).toContain('admin-menu');
     // Find EntitiesMenu component
     expect(html).toContain('entity-menu');
     // Find SettingsMenu component
     expect(html).toContain('settings-menu');
+    // Brand title and version badge are not rendered in the rail
+    expect(html).not.toContain('brand-title');
+    expect(html).not.toContain('navbar-version');
     // Ribbon
     expect(html).toContain('ribbon');
   });
@@ -110,9 +118,15 @@ describe('Header', () => {
     expect(html).not.toContain('admin-menu');
     // Not find EntitiesMenu component
     expect(html).not.toContain('entity-menu');
-    // Find AccountMenu component
-    expect(html).toContain('account-menu');
+    // No separate AccountMenu for guests — Sign in lives in SettingsMenu
+    expect(html).not.toContain('account-menu');
     // Find SettingsMenu component
     expect(html).toContain('settings-menu');
+  });
+
+  it('navbar has no hardcoded data-bs-theme', () => {
+    wrapper();
+
+    expect(mountedContainer.querySelector('nav[data-cy="navbar"]').getAttribute('data-bs-theme')).toBeNull();
   });
 });

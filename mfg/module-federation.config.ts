@@ -26,6 +26,7 @@ export default {
     './landing': './app/modules/home/home',
     './browse': './app/modules/browse/browse',
     './plan': './app/modules/plan/plan',
+    './calendar': './app/modules/calendar/calendar',
     // jhipster-needle-expose
   },
   filename: 'remoteEntry.js',
@@ -39,7 +40,8 @@ export default {
       'app/shared/layout/menus/menu-components',
       'app/shared/layout/menus/menu-item',
       'app/shared/reducers',
-      'app/shared/reducers/locale',
+      // `app/shared/reducers/locale` is not shared: its `registerTranslations` loads the translations of the application
+      // it is bundled with, so a microfrontend keeps its own copy to register its translations into the host.
       'app/shared/reducers/reducer.utils',
       'app/shared/util/date-utils',
       'app/shared/util/entity-utils',

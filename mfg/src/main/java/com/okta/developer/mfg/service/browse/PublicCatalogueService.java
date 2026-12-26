@@ -86,7 +86,10 @@ public class PublicCatalogueService {
             season.getNameAr(),
             season.getStartDate(),
             season.getEndDate(),
-            season.getRegion()
+            season.getRegion(),
+            season.getConfidence(),
+            season.getSourceUrl(),
+            season.getLastVerifiedAt()
         );
     }
 }

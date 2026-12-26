@@ -1,6 +1,6 @@
 # ADR-0004: MFG timing answers use the calendar-first signal ladder
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-25
 Decision owner: Repository owner (solo developer)
 Related: Issue #69, `docs/superpowers/specs/2026-12-25-mfg-calendar-timing-design.md`, `docs/superpowers/plans/2026-12-25-mfg-calendar-timing.md`, `docs/superpowers/specs/2026-12-12-mfg-design.md` (G2, D8, D13)
@@ -67,4 +67,4 @@ MFG timing answers are computed **calendar-first** and exposed as a structured p
 
 - Once real first-party price observations exist (≥90 days), evaluate adding the observed-price rung in a future plan/ADR without assuming it exists today.
 - Curate real `OfferWindow` weekday/time windows through the normal offer import process when source pages support them; never add invented seed windows.
-- Owner review/acceptance of this ADR (status remains `Proposed` until the owner accepts).
+- Accepted by the owner on 2026-12-25 before Plan 4 implementation started.

@@ -3,6 +3,7 @@ import { Route } from 'react-router';
 
 import EntitiesRoutes from 'app/entities/routes';
 import BrowsePage from 'app/modules/browse/browse';
+import CalendarPage from 'app/modules/calendar/calendar';
 import Home from 'app/modules/home/home';
 import LoginRedirect from 'app/modules/login/login-redirect';
 import Logout from 'app/modules/login/logout';
@@ -23,6 +24,7 @@ const AppRoutes = () => {
           <Route path="logout" element={<Logout />} />
           <Route path="browse/*" element={<BrowsePage />} />
           <Route path="plan/*" element={<PlanPage />} />
+          <Route path="calendar/*" element={<CalendarPage />} />
           <Route
             path="admin/*"
             element={

@@ -1,8 +1,10 @@
 package com.okta.developer.mfg.domain;
 
+import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.Instant;
 import java.time.LocalDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
@@ -40,6 +42,18 @@ public class SaleSeason implements Serializable {
 
     @Column("region")
     private String region;
+
+    @Column("confidence")
+    private OfferConfidence confidence;
+
+    @Column("source_url")
+    private String sourceUrl;
+
+    @Column("last_verified_at")
+    private Instant lastVerifiedAt;
+
+    @Column("notes")
+    private String notes;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -134,6 +148,58 @@ public class SaleSeason implements Serializable {
         this.region = region;
     }
 
+    public OfferConfidence getConfidence() {
+        return this.confidence;
+    }
+
+    public SaleSeason confidence(OfferConfidence confidence) {
+        this.setConfidence(confidence);
+        return this;
+    }
+
+    public void setConfidence(OfferConfidence confidence) {
+        this.confidence = confidence;
+    }
+
+    public String getSourceUrl() {
+        return this.sourceUrl;
+    }
+
+    public SaleSeason sourceUrl(String sourceUrl) {
+        this.setSourceUrl(sourceUrl);
+        return this;
+    }
+
+    public void setSourceUrl(String sourceUrl) {
+        this.sourceUrl = sourceUrl;
+    }
+
+    public Instant getLastVerifiedAt() {
+        return this.lastVerifiedAt;
+    }
+
+    public SaleSeason lastVerifiedAt(Instant lastVerifiedAt) {
+        this.setLastVerifiedAt(lastVerifiedAt);
+        return this;
+    }
+
+    public void setLastVerifiedAt(Instant lastVerifiedAt) {
+        this.lastVerifiedAt = lastVerifiedAt;
+    }
+
+    public String getNotes() {
+        return this.notes;
+    }
+
+    public SaleSeason notes(String notes) {
+        this.setNotes(notes);
+        return this;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here
 
     @Override
@@ -164,6 +230,10 @@ public class SaleSeason implements Serializable {
             ", startDate='" + getStartDate() + "'" +
             ", endDate='" + getEndDate() + "'" +
             ", region='" + getRegion() + "'" +
+            ", confidence='" + getConfidence() + "'" +
+            ", sourceUrl='" + getSourceUrl() + "'" +
+            ", lastVerifiedAt='" + getLastVerifiedAt() + "'" +
+            ", notes='" + getNotes() + "'" +
             "}";
     }
 }

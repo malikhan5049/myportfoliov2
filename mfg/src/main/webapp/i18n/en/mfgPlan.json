@@ -1,6 +1,7 @@
 {
   "mfgPlan": {
     "title": "Your plan",
+    "subtitle": "Savings, credits and commitments in one place.",
     "loading": "Loading your plan…",
     "error": "Could not load your plan",
     "retry": "Retry",
@@ -12,14 +13,36 @@
       "empty": "No savings recorded yet",
       "credits": "Credits",
       "mapCredits": "Map session credits: {{credits}}",
-      "routeCredits": "Route search credits: {{credits}}"
+      "routeCredits": "Route search credits: {{credits}}",
+      "grade": {
+        "VERIFIED": "Verified",
+        "SELF_REPORTED": "Self-reported"
+      }
     },
     "commitments": {
       "title": "Commitments",
-      "empty": "No commitments yet"
+      "subtitle": "Confirm what you used to keep your savings ledger accurate.",
+      "empty": "No commitments yet",
+      "budget": "Budget: {{amount}}",
+      "deadline": "Deadline: {{date}}",
+      "startsAt": "Starts: {{date}}",
+      "noItems": "No items in this commitment."
+    },
+    "commitment": {
+      "kind": {
+        "PLAN": "Planned offer",
+        "OCCASION": "Occasion",
+        "WATCH": "Watch"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "OPEN": "Open",
+        "DRAFT": "Draft"
+      }
     },
     "item": {
-      "amountLabel": "Amount",
+      "amountLabel": "Amount spent",
+      "plannedAmount": "Planned: {{amount}}",
       "unavailable": "Sign in to confirm",
       "confirmUsed": "Used",
       "confirmNotUsed": "Not used",

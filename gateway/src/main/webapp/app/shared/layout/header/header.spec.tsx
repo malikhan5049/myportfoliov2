@@ -373,8 +373,9 @@ describe('Header', () => {
     expect(html).not.toContain('admin-menu');
     // Not find EntitiesMenu component
     expect(html).not.toContain('entity-menu');
-    // Find AccountMenu component (sign in only for guests)
-    expect(html).toContain('account-menu');
+    // Not find AccountMenu component: guests sign in from inside SettingsMenu
+    expect(html).not.toContain('account-menu');
+    expect(html).not.toContain('accountMenu');
     // Find SettingsMenu component
     expect(html).toContain('settings-menu');
   });

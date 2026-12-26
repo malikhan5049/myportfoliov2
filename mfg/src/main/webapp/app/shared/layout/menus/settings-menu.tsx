@@ -1,9 +1,11 @@
 import React from 'react';
-import { Dropdown } from 'react-bootstrap';
+import { Dropdown, DropdownItem } from 'react-bootstrap';
 import { Translate, translate } from 'react-jhipster';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useLocation, useNavigate } from 'react-router';
 
 import { useTheme } from 'app/shared/theme/theme';
+import { getLoginUrl } from 'app/shared/util/url-utils';
 
 import { NavDropdown } from './menu-components';
 import MenuItem from './menu-item';
@@ -16,6 +18,8 @@ const themeOptions = [
 
 export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
   const { theme, setTheme } = useTheme();
+  const navigate = useNavigate();
+  const pageLocation = useLocation();
 
   return (
     <NavDropdown icon="cog" name={translate('global.menu.settings.main')} id="settings-menu" data-cy="settingsMenu">
@@ -46,6 +50,23 @@ export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
           <MenuItem icon="sign-out-alt" to="/logout" data-cy="logout">
             <Translate contentKey="global.menu.account.logout">Sign out</Translate>
           </MenuItem>
+        </>
+      )}
+      {!props.isAuthenticated && (
+        <>
+          <Dropdown.Divider />
+          <DropdownItem
+            id="login-item"
+            as="a"
+            data-cy="login"
+            onClick={() =>
+              navigate(getLoginUrl(), {
+                state: { from: pageLocation },
+              })
+            }
+          >
+            <FontAwesomeIcon icon="sign-in-alt" /> <Translate contentKey="global.menu.account.login">Sign in</Translate>
+          </DropdownItem>
         </>
       )}
     </NavDropdown>

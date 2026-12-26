@@ -17,61 +17,66 @@ declare module '*.css' {
 }
 
 declare module '@blog/entities-routes' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module '@blog/entities-menu' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module '@store/entities-routes' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module '@store/entities-menu' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module '@orders/entities-routes' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module '@orders/entities-menu' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module '@payments/entities-routes' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module '@payments/entities-menu' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module '@mfg/entities-routes' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module '@mfg/entities-menu' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module 'mfg/browse' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }
 
 declare module 'mfg/plan' {
-  const _default: () => import('react').React.JSX.Element;
+  const _default: () => import('react').JSX.Element;
+  export default _default;
+}
+
+declare module 'mfg/calendar' {
+  const _default: () => import('react').JSX.Element;
   export default _default;
 }

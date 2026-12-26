@@ -6,9 +6,8 @@ import { Storage, Translate } from 'react-jhipster';
 
 import LoadingBar, { LoadingBarRef } from 'react-top-loading-bar';
 
-import { useAppDispatch, useAppSelector } from 'app/config/store';
-import { setLocale } from 'app/shared/reducers/locale';
-import { AccountMenu, AdminMenu, EntitiesMenu, LocaleMenu, SettingsMenu } from '../menus';
+import { useAppSelector } from 'app/config/store';
+import { AdminMenu, EntitiesMenu, LocaleMenu, SettingsMenu } from '../menus';
 
 import { isMicroserviceName } from '../menus/active-service';
 import { useServiceScope } from '../service-scope';
@@ -25,11 +24,10 @@ export interface IHeaderProps {
 }
 
 const Header = (props: IHeaderProps) => {
-  const dispatch = useAppDispatch();
-
   const handleLocaleChange = langKey => {
     Storage.session.set('locale', langKey);
-    dispatch(setLocale(langKey));
+    // Reload so microfrontend remotes register their translations for the new host locale.
+    window.location.reload();
   };
 
   const loadingBarRef = useRef<LoadingBarRef>(null);
@@ -85,7 +83,6 @@ const Header = (props: IHeaderProps) => {
             )}
             <LocaleMenu currentLocale={props.currentLocale} onClick={handleLocaleChange} />
             <SettingsMenu isAuthenticated={props.isAuthenticated} />
-            {!props.isAuthenticated && <AccountMenu />}
           </Nav>
         </div>
       </nav>

@@ -1,6 +1,6 @@
 # ADR-0005: MFG planned calendar occasions reuse Commitment with kind OCCASION
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-25
 Decision owner: Repository owner (solo developer)
 Related: Issue #69, `docs/superpowers/specs/2026-12-25-mfg-calendar-timing-design.md`, `docs/superpowers/plans/2026-12-25-mfg-calendar-timing.md`, `docs/superpowers/specs/2026-12-12-mfg-design.md` (G5, D6), `docs/superpowers/plans/2026-12-22-mfg-identity-ledger.md`
@@ -57,4 +57,4 @@ Planned occasions **reuse `Commitment(kind = OCCASION)`** — no new entity or t
 ## Follow-ups
 
 - If occasions later grow recurrence or richer metadata, add a dedicated extension/ADR only when the need is real; do not pre-build it.
-- Owner review/acceptance of this ADR (status remains `Proposed` until the owner accepts).
+- Accepted by the owner on 2026-12-25 before Plan 4 implementation started.

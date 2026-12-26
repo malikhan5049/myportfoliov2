@@ -1,7 +1,9 @@
 package com.okta.developer.mfg.service.dto;
 
+import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
 import jakarta.validation.constraints.*;
 import java.io.Serializable;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
 
@@ -25,6 +27,14 @@ public class SaleSeasonDTO implements Serializable {
     private LocalDate endDate;
 
     private String region;
+
+    private OfferConfidence confidence;
+
+    private String sourceUrl;
+
+    private Instant lastVerifiedAt;
+
+    private String notes;
 
     public Long getId() {
         return id;
@@ -82,6 +92,38 @@ public class SaleSeasonDTO implements Serializable {
         this.region = region;
     }
 
+    public OfferConfidence getConfidence() {
+        return confidence;
+    }
+
+    public void setConfidence(OfferConfidence confidence) {
+        this.confidence = confidence;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
+    }
+
+    public void setSourceUrl(String sourceUrl) {
+        this.sourceUrl = sourceUrl;
+    }
+
+    public Instant getLastVerifiedAt() {
+        return lastVerifiedAt;
+    }
+
+    public void setLastVerifiedAt(Instant lastVerifiedAt) {
+        this.lastVerifiedAt = lastVerifiedAt;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -114,6 +156,10 @@ public class SaleSeasonDTO implements Serializable {
             ", startDate='" + getStartDate() + "'" +
             ", endDate='" + getEndDate() + "'" +
             ", region='" + getRegion() + "'" +
+            ", confidence='" + getConfidence() + "'" +
+            ", sourceUrl='" + getSourceUrl() + "'" +
+            ", lastVerifiedAt='" + getLastVerifiedAt() + "'" +
+            ", notes='" + getNotes() + "'" +
             "}";
     }
 }

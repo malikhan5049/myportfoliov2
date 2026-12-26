@@ -85,6 +85,20 @@ describe('microfrontend wiring', () => {
     expect(routesSource).toContain('<Route path="mfg/plan/*" element={<MfgPlan />} />');
   });
 
+  it('exposes the mfg public calendar remote', () => {
+    expect(readRemoteFederationConfig('mfg')).toContain(`'./calendar': './app/modules/calendar/calendar'`);
+    expect(routesSource).toContain(`loadRemote<any>('mfg/calendar')`);
+  });
+
+  it('mounts /mfg/calendar/* unguarded and strictly before /mfg/*', () => {
+    const calendarRoute = 'path="mfg/calendar/*"';
+    const mfgSplatRoute = 'path="mfg/*"';
+    expect(routesSource).toContain(calendarRoute);
+    expect(routesSource.indexOf(calendarRoute)).toBeGreaterThan(-1);
+    expect(routesSource.indexOf(calendarRoute)).toBeLessThan(routesSource.indexOf(mfgSplatRoute));
+    expect(routesSource).toContain('<Route path="mfg/calendar/*" element={<MfgCalendar />} />');
+  });
+
   remotes.forEach(remote => {
     it(`routes "${remote}" through a dedicated route`, () => {
       expect(routesSource).toContain(`path="${remote}/*"`);
@@ -102,6 +116,20 @@ describe('microfrontend wiring', () => {
       const splatRoute = `path="${remote}/*"`;
       expect(routesSource).toContain(landingRoute);
       expect(routesSource.indexOf(landingRoute)).toBeLessThan(routesSource.indexOf(splatRoute));
+    });
+
+    it(`mounts the "${remote}" landing unguarded while "${remote}/*" stays guarded`, () => {
+      const landingRoute = `<Route path="${remote}" element={<landingRemotes.${remote} />} />`;
+      expect(routesSource).toContain(landingRoute);
+
+      const landingIndex = routesSource.indexOf(landingRoute);
+      const splatIndex = routesSource.indexOf(`path="${remote}/*"`);
+      expect(landingIndex).toBeGreaterThan(-1);
+      expect(landingIndex).toBeLessThan(splatIndex);
+
+      // The splat route keeps its PrivateRoute wrapper; only the exact landing is public.
+      const splatBlock = routesSource.slice(splatIndex, routesSource.indexOf('/>', splatIndex));
+      expect(splatBlock).toContain('<PrivateRoute hasAnyAuthorities={[Authority.USER]}>');
     });
 
     it(`lists "${remote}" in the entities menu`, () => {

@@ -26,6 +26,7 @@ public class MeCommitmentRepository {
     public Mono<CommitmentRow> insertCommitment(
         String userKey,
         String kind,
+        String title,
         String status,
         Instant startsAt,
         Instant deadline,
@@ -34,14 +35,15 @@ public class MeCommitmentRepository {
     ) {
         DatabaseClient.GenericExecuteSpec spec = db
             .sql(
-                "INSERT INTO commitment (user_key, kind, status, starts_at, deadline, city, budget_amount) " +
-                    "VALUES (:userKey, :kind, :status, :startsAt, :deadline, :city, :budgetAmount) " +
-                    "RETURNING id, user_key, kind, status, city, budget_amount, starts_at, deadline"
+                "INSERT INTO commitment (user_key, kind, title, status, starts_at, deadline, city, budget_amount) " +
+                    "VALUES (:userKey, :kind, :title, :status, :startsAt, :deadline, :city, :budgetAmount) " +
+                    "RETURNING id, user_key, kind, title, status, city, budget_amount, starts_at, deadline"
             )
             .bind("userKey", userKey)
             .bind("kind", kind)
             .bind("status", status)
             .bind("startsAt", utc(startsAt));
+        spec = bindNullable(spec, "title", title, String.class);
         spec = bindNullable(spec, "deadline", deadline == null ? null : utc(deadline), LocalDateTime.class);
         spec = bindNullable(spec, "city", city, String.class);
         spec = bindNullable(spec, "budgetAmount", budgetAmount, BigDecimal.class);
@@ -64,7 +66,7 @@ public class MeCommitmentRepository {
     public Flux<CommitmentRow> listCommitments(String userKey) {
         return db
             .sql(
-                "SELECT id, user_key, kind, status, city, budget_amount, starts_at, deadline FROM commitment " +
+                "SELECT id, user_key, kind, title, status, city, budget_amount, starts_at, deadline FROM commitment " +
                     "WHERE user_key = :userKey ORDER BY id"
             )
             .bind("userKey", userKey)
@@ -99,6 +101,7 @@ public class MeCommitmentRepository {
             row.get("id", Long.class),
             row.get("user_key", String.class),
             row.get("kind", String.class),
+            row.get("title", String.class),
             row.get("status", String.class),
             row.get("city", String.class),
             row.get("budget_amount", BigDecimal.class),
@@ -139,6 +142,7 @@ public class MeCommitmentRepository {
         Long id,
         String userKey,
         String kind,
+        String title,
         String status,
         String city,
         BigDecimal budgetAmount,

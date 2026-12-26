@@ -4,7 +4,7 @@ import { Route } from 'react-router';
 import { loadRemote } from '@module-federation/runtime';
 
 import EntitiesRoutes from 'app/entities/routes';
-import LandingRoute from 'app/modules/landing/landing-route';
+import GatewayIndexRoute from 'app/modules/landing/gateway-index-route';
 import LoginRedirect from 'app/modules/login/login-redirect';
 import Logout from 'app/modules/login/logout';
 import PrivateRoute from 'app/shared/auth/private-route';
@@ -30,6 +30,8 @@ const MfgRoutes = React.lazy(() => loadRemote<any>('mfg/entities-routes').catch(
 const MfgBrowse = React.lazy(() => loadRemote<any>('mfg/browse').catch(() => import('app/shared/error/error-loading')));
 
 const MfgPlan = React.lazy(() => loadRemote<any>('mfg/plan').catch(() => import('app/shared/error/error-loading')));
+
+const MfgCalendar = React.lazy(() => loadRemote<any>('mfg/calendar').catch(() => import('app/shared/error/error-loading')));
 
 const BlogLanding = React.lazy(() => loadRemote<any>('blog/landing').catch(() => import('app/shared/error/error-loading')));
 
@@ -60,14 +62,7 @@ const AppRoutes = () => {
     <div className="view-routes">
       <Suspense fallback={loading}>
         <ErrorBoundaryRoutes>
-          <Route
-            index
-            element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
-                <LandingRoute />
-              </PrivateRoute>
-            }
-          />
+          <Route index element={<GatewayIndexRoute />} />
           <Route path="logout" element={<Logout />} />
           <Route
             path="admin/*"
@@ -86,14 +81,7 @@ const AppRoutes = () => {
               </PrivateRoute>
             }
           />
-          <Route
-            path="blog"
-            element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
-                <landingRemotes.blog />
-              </PrivateRoute>
-            }
-          />
+          <Route path="blog" element={<landingRemotes.blog />} />
           <Route
             path="blog/*"
             element={
@@ -102,14 +90,7 @@ const AppRoutes = () => {
               </PrivateRoute>
             }
           />
-          <Route
-            path="store"
-            element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
-                <landingRemotes.store />
-              </PrivateRoute>
-            }
-          />
+          <Route path="store" element={<landingRemotes.store />} />
           <Route
             path="store/*"
             element={
@@ -118,14 +99,7 @@ const AppRoutes = () => {
               </PrivateRoute>
             }
           />
-          <Route
-            path="orders"
-            element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
-                <landingRemotes.orders />
-              </PrivateRoute>
-            }
-          />
+          <Route path="orders" element={<landingRemotes.orders />} />
           <Route
             path="orders/*"
             element={
@@ -134,14 +108,7 @@ const AppRoutes = () => {
               </PrivateRoute>
             }
           />
-          <Route
-            path="payments"
-            element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
-                <landingRemotes.payments />
-              </PrivateRoute>
-            }
-          />
+          <Route path="payments" element={<landingRemotes.payments />} />
           <Route
             path="payments/*"
             element={
@@ -152,14 +119,8 @@ const AppRoutes = () => {
           />
           <Route path="mfg/browse/*" element={<MfgBrowse />} />
           <Route path="mfg/plan/*" element={<MfgPlan />} />
-          <Route
-            path="mfg"
-            element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
-                <landingRemotes.mfg />
-              </PrivateRoute>
-            }
-          />
+          <Route path="mfg/calendar/*" element={<MfgCalendar />} />
+          <Route path="mfg" element={<landingRemotes.mfg />} />
           <Route
             path="mfg/*"
             element={

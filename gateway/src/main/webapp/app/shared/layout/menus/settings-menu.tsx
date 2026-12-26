@@ -1,12 +1,13 @@
 import React from 'react';
-import { Dropdown } from 'react-bootstrap';
+import { Dropdown, DropdownItem } from 'react-bootstrap';
 import { Translate, translate } from 'react-jhipster';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import { resolvePostLoginTarget, storePostLoginScope, storePostLoginTarget } from 'app/shared/auth/post-login-target';
 import { useServiceScope } from 'app/shared/layout/service-scope';
 import { useTheme } from 'app/shared/theme/theme';
+import { getLoginUrl } from 'app/shared/util/url-utils';
 
 import { NavDropdown } from './menu-components';
 import MenuItem from './menu-item';
@@ -19,7 +20,9 @@ const themeOptions = [
 
 export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
   const { theme, setTheme } = useTheme();
-  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const pageLocation = useLocation();
+  const { pathname, search } = pageLocation;
   // The effective tab scope, not the scope implied by this route: a gateway-origin tab sitting on
   // `/orders/order` must come back gateway-scoped after login.
   const scope = useServiceScope();
@@ -66,6 +69,23 @@ export const SettingsMenu = (props: { isAuthenticated?: boolean }) => {
           >
             <Translate contentKey="global.menu.account.logout">Sign out</Translate>
           </MenuItem>
+        </>
+      )}
+      {!props.isAuthenticated && (
+        <>
+          <Dropdown.Divider />
+          <DropdownItem
+            id="login-item"
+            as="a"
+            data-cy="login"
+            onClick={() =>
+              navigate(getLoginUrl(), {
+                state: { from: pageLocation },
+              })
+            }
+          >
+            <FontAwesomeIcon icon="sign-in-alt" /> <Translate contentKey="global.menu.account.login">Sign in</Translate>
+          </DropdownItem>
         </>
       )}
     </NavDropdown>

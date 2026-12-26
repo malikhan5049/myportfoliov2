@@ -89,6 +89,11 @@
         "empty": "No budget plan yet",
         "why": "Plan the month against your budget envelope."
       },
+      "calendar": {
+        "title": "Offer calendar",
+        "empty": "No occasions planned yet",
+        "why": "See sale seasons, offer days and your occasions in one monthly view."
+      },
       "savings": {
         "title": "Savings ledger",
         "empty": "No savings recorded yet",
