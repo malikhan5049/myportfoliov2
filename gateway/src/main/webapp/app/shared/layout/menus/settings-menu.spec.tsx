@@ -20,6 +20,12 @@ const LocationProbe = () => {
   return <div data-cy="pathname">{pathname}</div>;
 };
 
+const FromProbe = () => {
+  const location = useLocation();
+  const from = (location.state as { from?: { pathname: string; search: string } } | null)?.from;
+  return <div data-cy="login-from">{from ? `${from.pathname}${from.search}` : ''}</div>;
+};
+
 const renderSettingsMenu = (props = {}, initialPath = '/') => {
   clearThemeCookie();
   return render(
@@ -30,6 +36,7 @@ const renderSettingsMenu = (props = {}, initialPath = '/') => {
       <Routes>
         <Route path="*" element={<LocationProbe />} />
       </Routes>
+      <FromProbe />
     </MemoryRouter>,
   );
 };
@@ -79,6 +86,8 @@ describe('SettingsMenu', () => {
       'global.menu.theme.dark': 'Dark',
       'global.menu.theme.light': 'Light',
       'global.menu.theme.system': 'System',
+      'global.menu.account.login': 'Sign in',
+      'global.menu.account.logout': 'Sign out',
     });
     vi.stubGlobal(
       'matchMedia',
@@ -142,6 +151,26 @@ describe('SettingsMenu', () => {
   it('does not render the sign out item when unauthenticated', () => {
     const { container } = renderSettingsMenu({ isAuthenticated: false });
     expect(container.querySelector('[data-cy="logout"]')).toBeNull();
+  });
+
+  it('renders the sign in item when unauthenticated', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: false });
+    expect(container.querySelector('[data-cy="login"]')).not.toBeNull();
+    expect(container.querySelector('[data-cy="login"]')!.textContent).toContain('Sign in');
+  });
+
+  it('does not render the sign in item when authenticated', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true });
+    expect(container.querySelector('[data-cy="login"]')).toBeNull();
+  });
+
+  it('navigates to sign in with the current page as post-login state when a guest clicks Sign in', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: false }, '/payments/7?tab=offers');
+
+    fireEvent.click(container.querySelector('[data-cy="login"]')!);
+
+    expect(container.querySelector('[data-cy="pathname"]')!.textContent).toBe('/sign-in');
+    expect(container.querySelector('[data-cy="login-from"]')!.textContent).toBe('/payments/7?tab=offers');
   });
 
   it('stores the exact route when signing out from /payments/7', () => {
