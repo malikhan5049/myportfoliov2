@@ -118,6 +118,20 @@ describe('microfrontend wiring', () => {
       expect(routesSource.indexOf(landingRoute)).toBeLessThan(routesSource.indexOf(splatRoute));
     });
 
+    it(`mounts the "${remote}" landing unguarded while "${remote}/*" stays guarded`, () => {
+      const landingRoute = `<Route path="${remote}" element={<landingRemotes.${remote} />} />`;
+      expect(routesSource).toContain(landingRoute);
+
+      const landingIndex = routesSource.indexOf(landingRoute);
+      const splatIndex = routesSource.indexOf(`path="${remote}/*"`);
+      expect(landingIndex).toBeGreaterThan(-1);
+      expect(landingIndex).toBeLessThan(splatIndex);
+
+      // The splat route keeps its PrivateRoute wrapper; only the exact landing is public.
+      const splatBlock = routesSource.slice(splatIndex, routesSource.indexOf('/>', splatIndex));
+      expect(splatBlock).toContain('<PrivateRoute hasAnyAuthorities={[Authority.USER]}>');
+    });
+
     it(`lists "${remote}" in the entities menu`, () => {
       expect(entitiesMenuSource).toContain(`loadRemote<any>('${remote}/entities-menu')`);
     });

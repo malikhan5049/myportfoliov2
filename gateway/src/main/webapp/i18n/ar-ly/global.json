@@ -1,0 +1,173 @@
+{
+  "global": {
+    "title": "البوابة",
+    "service": {
+      "gateway": "البوابة",
+      "blog": "المدونة",
+      "store": "المتجر",
+      "orders": "الطلبات",
+      "payments": "المدفوعات",
+      "mfg": "التصنيع"
+    },
+    "menu": {
+      "home": "الصفحة الرئيسية",
+      "jhipster-needle-menu-add-element": "JHipster will add additional menu entries here (do not translate!)",
+      "entities": {
+        "main": "الكيانات",
+        "adminAuthority": "الصلاحية",
+        "jhipster-needle-menu-add-entry": "JHipster will add additional entities here (do not translate!)",
+        "appCard": "بطاقة التطبيق"
+      },
+      "account": {
+        "main": "الحساب",
+        "settings": "الإعدادات",
+        "password": "كلمة السر",
+        "sessions": "الجلسات",
+        "login": "تسجيل الدخول",
+        "logout": "تسجيل الخروج",
+        "register": "التسجيل"
+      },
+      "theme": {
+        "main": "المظهر",
+        "light": "فاتح",
+        "dark": "داكن",
+        "system": "النظام"
+      },
+      "settings": {
+        "main": "الإعدادات"
+      },
+      "admin": {
+        "main": "الإدارة",
+        "gateway": "البوابة",
+        "userManagement": "إدارة المستخدم",
+        "tracker": "تعقب المستخدمين",
+        "metrics": "المقاييس",
+        "health": "الصحة",
+        "configuration": "الإعدادات",
+        "logs": "السجلات",
+        "apidocs": "API",
+        "database": "قاعدة البيانات",
+        "jhipster-needle-menu-add-admin-element": "JHipster will add additional menu entries here (do not translate!)"
+      },
+      "language": "اللغة"
+    },
+    "form": {
+      "username.label": "اسم المستخدم",
+      "username.placeholder": "اسم المستخدم الخاص بك",
+      "currentpassword.label": "كلمة السر الحالية",
+      "currentpassword.placeholder": "كلمة السر الحالية",
+      "newpassword.label": "كلمة السر الجديدة",
+      "newpassword.placeholder": "كلمة السر الجديدة",
+      "confirmpassword.label": "تأكيد كلمة السر الجديدة",
+      "confirmpassword.placeholder": "تأكيد كلمة السر الجديدة",
+      "email.label": "البريد الإلكتروني",
+      "email.placeholder": "بريدك الإلكتروني"
+    },
+    "messages": {
+      "info": {
+        "authenticated": {
+          "prefix": "إذا أردت أن ",
+          "link": "تسجيل الدخول",
+          "suffix": ", يمكنك تجربة الحسابات الافتراضية:<br/>- المدير (login=\"admin\" وكلمة المرور=\"admin\") <br/>- المستخدم (login=\"user\" وكلمة المرور=\"user\")."
+        },
+        "register": {
+          "noaccount": "لا تملك حساباً بعد؟",
+          "link": "تسجيل حساب جديد"
+        }
+      },
+      "error": {
+        "dontmatch": "كلمة السر وتأكيدها غير متطابقين!"
+      },
+      "validate": {
+        "newpassword": {
+          "required": "كلمة السر مطلوبة.",
+          "minlength": "يجب أن تتكون كلمة السر من 4 أحرف على الأقل.",
+          "maxlength": "لا يمكن أن تتجاوز كلمة السر 50 حرفاً.",
+          "strength": "قوة كلمة السر:"
+        },
+        "confirmpassword": {
+          "required": "تأكيد كلمة السر مطلوب.",
+          "minlength": "يجب أن يتكون تأكيد كلمة السر من 4 أحرف على الأقل.",
+          "maxlength": "لا يمكن أن يتجاوز تأكيد كلمة السر 50 حرفاً."
+        },
+        "email": {
+          "required": "البريد الإلكتروني مطلوب.",
+          "invalid": "البريد الإلكتروني غير صالح.",
+          "minlength": "يجب أن يتكون البريد الإلكتروني من 5 أحرف على الأقل.",
+          "maxlength": "لا يمكن أن يتجاوز البريد الإلكتروني 50 حرفاً."
+        }
+      }
+    },
+    "field": {
+      "id": "ID"
+    },
+    "ribbon": {
+      "dev": "تطوير"
+    },
+    "item-count": "عرض {{first}} - {{second}} من {{total}} عناصر."
+  },
+  "entity": {
+    "action": {
+      "addblob": "إضافة ملف",
+      "addimage": "إضافة صورة",
+      "back": "رجوع",
+      "cancel": "إلغاء",
+      "delete": "حذف",
+      "edit": "تعديل",
+      "open": "فتح",
+      "save": "حفظ",
+      "view": "عرض",
+      "show": "عرض {{otherEntity}}"
+    },
+    "detail": {
+      "field": "حقل",
+      "value": "قيمة"
+    },
+    "delete": {
+      "title": "تأكيد عملية الحذف"
+    },
+    "validation": {
+      "required": "هذا الحقل مطلوب.",
+      "minlength": "يجب أن يكون هذا الحقل 4 أحرف على الأقل.",
+      "maxlength": "لا يمكن أن يكون هذا الحقل أطول من 50 حرفاً.",
+      "min": "يجب أن يكون هذا الحقل على الأقل {{ min }}.",
+      "max": "لا يمكن أن يكون هذا الحقل أكثر من {{ max }}.",
+      "minbytes": "يجب أن يكون هذا الحقل على الأقل {{ min }} بايت.",
+      "maxbytes": "لا يمكن أن يكون هذا الحقل أكثر من {{ max }} بايت.",
+      "pattern": "يجب أن يتبع هذا الحقل النمط {{ pattern }}.",
+      "number": "يجب أن يكون هذا الحقل رقماً.",
+      "datetimelocal": "يجب أن يكون هذا الحقل تاريخاً ووقتاً.",
+      "patternLogin": "يمكن أن يحتوي هذا الحقل على أحرف وأرقام وعناوين بريد إلكتروني فقط."
+    },
+    "filters": {
+      "set": "الفلاتر التالية مفعّلة",
+      "clear": "مسح الفلتر",
+      "clearAll": "مسح جميع الفلاتر"
+    }
+  },
+  "error": {
+    "server.not.reachable": "الخادم غير قابل للوصول",
+    "url.not.found": "غير موجود",
+    "NotNull": "الحقل {{ fieldName }} لا يمكن أن يكون فارغاً!",
+    "Size": "الحقل {{ fieldName }} لا يلبي متطلبات الحد الأدنى/الأقصى!",
+    "userexists": "اسم الدخول مستخدم بالفعل!",
+    "emailexists": "البريد الإلكتروني مستخدم بالفعل!",
+    "idexists": "لا يمكن أن يكون لـ {{ entityName }} الجديد معرف بالفعل",
+    "idnull": "معرف غير صالح",
+    "idinvalid": "معرف غير صالح",
+    "idnotfound": "لا يمكن العثور على المعرف",
+    "file": {
+      "could.not.extract": "تعذر استخراج الملف",
+      "not.image": "كان من المتوقع أن يكون الملف صورة ولكن وُجد \"{{ fileType }}\""
+    }
+  },
+  "gatewayApp": {
+    "footer": {
+      "brand": {
+        "name": "محمد علي خان",
+        "tagline": "بناء وتسليم البرمجيات من البداية إلى النهاية."
+      },
+      "legal": { "copyright": "© {{ year }} محمد علي خان", "rights": "جميع الحقوق محفوظة" }
+    }
+  }
+}

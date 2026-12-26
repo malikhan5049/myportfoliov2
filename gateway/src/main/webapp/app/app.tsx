@@ -8,6 +8,7 @@ import { BrowserRouter } from 'react-router';
 import { ToastContainer } from 'react-toastify';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { setTextDirection } from 'app/config/translation';
 import AppShell from 'app/modules/landing/landing-shell';
 import AppRoutes from 'app/routes';
 import { hasAnyAuthority } from 'app/shared/auth/private-route';
@@ -31,6 +32,9 @@ export const App = () => {
   }, []);
 
   const currentLocale = useAppSelector(state => state.locale.currentLocale);
+  useEffect(() => {
+    setTextDirection(currentLocale);
+  }, [currentLocale]);
   // Translations registered by microfrontends must re-render the already rendered components.
   useAppSelector(state => state.locale.lastChange);
   const isAuthenticated = useAppSelector(state => state.authentication.isAuthenticated);
