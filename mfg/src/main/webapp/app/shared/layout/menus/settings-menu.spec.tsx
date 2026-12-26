@@ -34,6 +34,8 @@ describe('SettingsMenu', () => {
       'global.menu.theme.dark': 'Dark',
       'global.menu.theme.light': 'Light',
       'global.menu.theme.system': 'System',
+      'global.menu.account.login': 'Sign in',
+      'global.menu.account.logout': 'Sign out',
     });
     vi.stubGlobal(
       'matchMedia',
@@ -58,12 +60,24 @@ describe('SettingsMenu', () => {
     expect(container.querySelector('[data-cy="settingsMenu"]')).not.toBeNull();
   });
 
+  it('renders the settings rail item as a flyout dropdown', () => {
+    const { container } = renderSettingsMenu();
+    const settingsMenu = container.querySelector('[data-cy="settingsMenu"]');
+    expect(settingsMenu).not.toBeNull();
+    expect(settingsMenu!.classList.contains('jh-rail-item')).toBe(true);
+    const toggle = settingsMenu!.querySelector('a.nav-link.jh-rail-link');
+    expect(toggle).not.toBeNull();
+    expect(toggle!.getAttribute('aria-label')).toBeTruthy();
+    const flyout = settingsMenu!.querySelector('.dropdown-menu.jh-rail-flyout');
+    expect(flyout).not.toBeNull();
+  });
+
   it('renders the gear icon on the settings toggle', () => {
     const { container } = renderSettingsMenu();
     const settingsMenu = container.querySelector('[data-cy="settingsMenu"]');
     expect(settingsMenu).not.toBeNull();
-    // This app keeps the generated navbar (not the sidebar rail), so the dropdown toggle is a Bootstrap `Nav.Link`.
-    const toggle = settingsMenu!.querySelector('a.nav-link');
+    // The rail keeps icon-only items: the dropdown toggle is a `Nav.Link` styled as a rail link.
+    const toggle = settingsMenu!.querySelector('a.jh-rail-link');
     expect(toggle).not.toBeNull();
     expect(toggle!.querySelector('svg.svg-inline--fa')).not.toBeNull();
   });
@@ -118,5 +132,15 @@ describe('SettingsMenu', () => {
   it('does not render the sign out item when unauthenticated', () => {
     const { container } = renderSettingsMenu({ isAuthenticated: false });
     expect(container.querySelector('[data-cy="logout"]')).toBeNull();
+  });
+
+  it('renders the sign in item when unauthenticated', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: false });
+    expect(container.querySelector('[data-cy="login"]')).not.toBeNull();
+  });
+
+  it('does not render the sign in item when authenticated', () => {
+    const { container } = renderSettingsMenu({ isAuthenticated: true });
+    expect(container.querySelector('[data-cy="login"]')).toBeNull();
   });
 });

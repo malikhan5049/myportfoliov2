@@ -280,10 +280,42 @@ const registerCalendarIntercepts = (server: CalendarMockServer) => {
   }).as('deleteOccasion');
 };
 
-const visitCalendar = (server: CalendarMockServer, url: string = calendarPath, preset?: (win: Window) => void) => {
+type CalendarGeoSuccess = (position: GeolocationPosition) => void;
+type CalendarGeoError = (error: GeolocationPositionError) => void;
+type CalendarGeoImpl = (success: CalendarGeoSuccess, error?: CalendarGeoError, options?: PositionOptions) => void;
+
+const CALENDAR_GEO_LAT = 24.7136;
+const CALENDAR_GEO_LON = 46.6753;
+
+const makePosition = (latitude: number, longitude: number): GeolocationPosition =>
+  ({
+    coords: {
+      latitude,
+      longitude,
+      accuracy: 10,
+      altitude: null,
+      altitudeAccuracy: null,
+      heading: null,
+      speed: null,
+    },
+    timestamp: Date.now(),
+  }) as GeolocationPosition;
+
+const defaultCalendarGeolocation: CalendarGeoImpl = success => success(makePosition(CALENDAR_GEO_LAT, CALENDAR_GEO_LON));
+
+const visitCalendar = (
+  server: CalendarMockServer,
+  url: string = calendarPath,
+  preset?: (win: Window) => void,
+  geolocationImpl: CalendarGeoImpl = defaultCalendarGeolocation,
+) => {
   registerCalendarIntercepts(server);
   cy.visit(url, {
     onBeforeLoad(win) {
+      Object.defineProperty(win.navigator, 'geolocation', {
+        configurable: true,
+        value: { getCurrentPosition: geolocationImpl },
+      });
       preset?.(win);
     },
   });
@@ -423,27 +455,56 @@ describe('mfg calendar e2e', () => {
     });
   });
 
-  it('selects a city through the location picker and sends the updated centre coordinates', () => {
+  it('uses the geolocated coordinates and renders the radius slider without a city picker', () => {
     visitCalendar(server);
 
     cy.wait('@calendar').then(({ request }) => {
       const params = queryParams(request.url);
-      expect(Number(params.get('lat'))).to.be.closeTo(24.7136, 0.0001);
-      expect(Number(params.get('lon'))).to.be.closeTo(46.6753, 0.0001);
+      expect(Number(params.get('lat'))).to.be.closeTo(CALENDAR_GEO_LAT, 0.0001);
+      expect(Number(params.get('lon'))).to.be.closeTo(CALENDAR_GEO_LON, 0.0001);
       expect(params.get('radius')).to.equal('50000');
     });
 
-    cy.get('[data-cy="location-picker"]').should('be.visible');
-    cy.get('[data-cy="city-search"]').type('mecca');
-    cy.get('[data-cy="city-option-mecca"]').click();
+    cy.get('[data-cy="calendar-location-loading"]').should('not.exist');
+    cy.get('[data-cy="location-picker"]').should('not.exist');
+    cy.get('[data-cy="city-option-mecca"]').should('not.exist');
+    cy.get('[data-cy="calendar-filters"]').should('be.visible');
+    cy.get('[data-cy="calendar-radius"]')
+      .should('be.visible')
+      .and('have.attr', 'min', '1')
+      .and('have.attr', 'max', '50')
+      .and('have.attr', 'step', '1')
+      .and('have.value', '50')
+      .and('have.attr', 'style')
+      .and('contain', '--calendar-radius-progress');
+    cy.get('[data-cy="calendar-filters"]').should('contain.text', '1 km').and('contain.text', '50 km');
+  });
+
+  it('shows the location-needed state when geolocation is denied and retries once granted', () => {
+    let attempts = 0;
+    visitCalendar(server, calendarPath, undefined, (success, error) => {
+      attempts += 1;
+      if (attempts === 1) {
+        error?.({ code: 1, message: 'denied' } as GeolocationPositionError);
+        return;
+      }
+      success(makePosition(CALENDAR_GEO_LAT, CALENDAR_GEO_LON));
+    });
+
+    cy.get('[data-cy="calendar-location-needed"]').should('be.visible');
+    cy.get('[data-cy="calendar-grid"]').should('not.exist');
+    cy.get('[data-cy="calendar-filters"]').should('not.exist');
+    cy.get('[data-cy="calendar-location-retry"]').should('be.visible').click();
 
     cy.wait('@calendar').then(({ request }) => {
       const params = queryParams(request.url);
-      expect(Number(params.get('lat'))).to.be.closeTo(21.3891, 0.001);
-      expect(Number(params.get('lon'))).to.be.closeTo(39.8579, 0.001);
+      expect(Number(params.get('lat'))).to.be.closeTo(CALENDAR_GEO_LAT, 0.0001);
+      expect(Number(params.get('lon'))).to.be.closeTo(CALENDAR_GEO_LON, 0.0001);
       expect(params.get('radius')).to.equal('50000');
-      cy.get('[data-cy="city-option-mecca"]').should('have.attr', 'aria-pressed', 'true');
     });
+
+    cy.get('[data-cy="calendar-grid"]').should('be.visible');
+    cy.get('[data-cy="calendar-location-needed"]').should('not.exist');
   });
 
   it('creates, edits and deletes an occasion with matching payloads and refreshes the grid', () => {

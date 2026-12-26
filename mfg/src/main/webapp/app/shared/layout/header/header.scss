@@ -1,121 +1,336 @@
-$header-color: #fff;
-$header-color-secondary: #bbb;
-$header-color-hover: darken($header-color, 20%);
+$rail-width: 64px;
+$rail-bg: rgba(14, 18, 23, 0.92);
+$rail-border: rgba(255, 255, 255, 0.07);
+$rail-icon: #a8b3cf;
+$rail-icon-active: #fff;
+$rail-hover-bg: rgba(255, 255, 255, 0.07);
+$rail-active-bg: rgba(139, 92, 246, 0.18);
+$flyout-bg: rgba(28, 31, 38, 0.96);
+$flyout-border: rgba(255, 255, 255, 0.09);
+$accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #c026d3 55%, #ec4899 100%);
 
 /* ==========================================================================
-Development Ribbon
+Development Ribbon (top-right corner)
 ========================================================================== */
+.ribbon-container {
+  // Full-viewport clip so the rotated ribbon never adds a horizontal scrollbar.
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9000;
+}
+
 .ribbon {
-  background-color: rgba(170, 0, 0, 0.5);
-  left: -3.5em;
-  -moz-transform: rotate(-45deg);
-  -ms-transform: rotate(-45deg);
-  -o-transform: rotate(-45deg);
-  -webkit-transform: rotate(-45deg);
-  transform: rotate(-45deg);
+  background: $accent-gradient;
+  right: -3.75em;
+  transform: rotate(45deg);
   overflow: hidden;
   position: absolute;
-  top: 40px;
+  top: 28px;
   white-space: nowrap;
   width: 15em;
-  // Above the fixed navbar (1030) but below the toast notifications (9999).
+  // Above the rail (1030) but below the toast notifications (9999).
   z-index: 9000;
   pointer-events: none;
-  opacity: 0.75;
+  opacity: 0.9;
+  box-shadow: 0 0.5rem 1.25rem -0.25rem rgba(192, 38, 211, 0.55);
   a {
     color: #fff;
     display: block;
-    font-weight: 400;
-    margin: 1px 0;
-    padding: 10px 50px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 0;
+    padding: 6px 50px;
     text-align: center;
     text-decoration: none;
-    text-shadow: 0 0 5px #444;
     pointer-events: none;
   }
 }
 
 /* ==========================================================================
-Navbar styles
+Vertical icon rail (daily.dev style)
 ========================================================================== */
-.jh-navbar {
-  background-color: #353d47;
-  padding: 0.2em 1em;
+.jh-sidebar {
+  background-color: $rail-bg;
+  backdrop-filter: blur(14px) saturate(140%);
+  border-right: 1px solid $rail-border;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: $rail-width;
+  height: 100vh;
+  z-index: 1030;
+  display: flex;
+  justify-content: center;
+  padding: 0.75rem 0;
+  // Flyout menus must be able to escape the rail.
+  overflow: visible;
+
+  .jh-sidebar-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  .jh-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    padding: 0.5rem 0;
+    margin-top: 0.5rem;
+    border-top: 1px solid $rail-border;
+  }
+
+  .jh-rail-item {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .jh-rail-link,
+  .brand-logo.jh-rail-brand {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin: 0 auto;
+    padding: 0;
+    border-radius: 0.875rem;
+    background-color: transparent;
+    color: $rail-icon;
+    font-size: 1.1rem;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease,
+      box-shadow 0.2s ease,
+      transform 0.15s ease;
+
+    svg {
+      font-size: 18px;
+      transition: transform 0.2s ease;
+    }
+
+    &:hover,
+    &:focus {
+      background-color: $rail-hover-bg;
+      color: $rail-icon-active;
+      text-decoration: none;
+
+      svg {
+        transform: scale(1.1);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid #a78bfa;
+      outline-offset: 2px;
+    }
+
+    &.active {
+      background-color: $rail-active-bg;
+      color: $rail-icon-active;
+      box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.35);
+
+      // Gradient indicator hugging the rail edge, as in daily.dev.
+      &::before {
+        position: absolute;
+        top: 50%;
+        left: -11px;
+        width: 4px;
+        height: 22px;
+        border-radius: 0 4px 4px 0;
+        background: $accent-gradient;
+        box-shadow: 0 0 12px rgba(192, 38, 211, 0.8);
+        content: '';
+        transform: translateY(-50%);
+      }
+    }
+  }
+
+  .brand-logo.jh-rail-brand {
+    &:hover,
+    &:focus {
+      background-color: transparent;
+      transform: rotate(-6deg) scale(1.06);
+    }
+
+    &.active {
+      background-color: transparent;
+      box-shadow: none;
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+
+  .brand-logo .brand-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    width: auto;
+
+    img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      border-radius: 0.625rem;
+      filter: drop-shadow(0 0.35rem 0.75rem rgba(139, 92, 246, 0.55));
+    }
+  }
+
+  .dropdown-toggle::after {
+    display: none;
+  }
+
   .profile-image {
     margin: -10px 0;
     height: 40px;
     width: 40px;
     border-radius: 50%;
+    box-shadow:
+      0 0 0 2px #0e1217,
+      0 0 0 4px rgba(167, 139, 250, 0.6);
   }
-  .dropdown-item.active,
-  .dropdown-item.active:focus,
-  .dropdown-item.active:hover {
-    background-color: #353d47;
-  }
-  .dropdown-toggle::after {
-    margin-left: 0.15em;
-  }
-  .navbar-nav {
-    padding: 0.5em;
-    .nav-item {
-      margin-left: 1.5rem;
+}
+
+/* ==========================================================================
+Flyout menus (open to the right of the rail)
+========================================================================== */
+.dropdown-menu.jh-rail-flyout {
+  background-color: $flyout-bg;
+  backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid $flyout-border;
+  border-radius: 0.875rem;
+  box-shadow:
+    0 1.25rem 3rem -0.75rem rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(139, 92, 246, 0.08);
+  min-width: 13rem;
+  padding: 0.4rem;
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.625rem;
+    color: #cfd6e6;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+
+    svg {
+      color: $rail-icon;
+      transition: color 0.15s ease;
+    }
+
+    &:hover,
+    &:focus {
+      background-color: $rail-hover-bg;
+      color: #fff;
+
+      svg {
+        color: #c4b5fd;
+      }
+    }
+
+    &.active,
+    &:active {
+      background-color: $rail-active-bg;
+      color: #fff;
+
+      svg {
+        color: #c4b5fd;
+      }
     }
   }
-  a.nav-link {
-    font-weight: 400;
-    > span {
-      margin-left: 5px;
-    }
+
+  .dropdown-divider {
+    border-top-color: $flyout-border;
   }
-  .jh-navbar-toggler {
-    color: #ccc;
-    font-size: 1.5em;
-    padding: 10px;
+
+  .dropdown-header {
+    color: $rail-icon;
+  }
+}
+
+/* ==========================================================================
+Settings flyout: segmented theme switcher
+========================================================================== */
+.jh-theme-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.65rem;
+}
+
+.jh-theme-label {
+  color: #c9cdd2;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.jh-theme-segment {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid $flyout-border;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.6rem;
+    border: 0;
+    background: transparent;
+    color: $rail-icon;
+
+    svg {
+      font-size: 0.9rem;
+    }
+
     &:hover {
       color: #fff;
+      background: $rail-hover-bg;
     }
-  }
-}
-.navbar-brand {
-  overflow: hidden;
-}
 
-.jh-navbar .navbar-nav .nav-link {
-  padding-right: 0;
-  padding-left: 0;
-}
-
-.navbar-version {
-  font-size: 0.65em;
-  color: $header-color-secondary;
-  padding: 0 0 0 10px;
-}
-
-.brand-logo {
-  &:hover {
-    text-decoration: none;
-  }
-  .brand-icon {
-    height: 35px;
-    width: auto;
-    display: inline-block;
-    img {
-      width: 45px;
+    &.active {
+      color: #fff;
+      background: $accent-gradient;
     }
   }
 }
 
-.brand-title {
-  font-size: 1.25rem;
-  margin-left: 0.25rem;
-  color: $header-color;
-  &:hover {
-    color: $header-color-hover;
-    text-decoration: none;
-  }
+/* ==========================================================================
+Layout offset: keep page content and footer clear of the rail
+========================================================================== */
+#app-view-container {
+  padding-left: $rail-width;
 }
 
-.loading-bar {
+/* ==========================================================================
+Loading bar sits above the content area, not across the rail
+========================================================================== */
+#app-header .loading-bar {
+  left: $rail-width;
+  right: 0;
+  width: auto;
+  // Safety net if the loading bar lib applies an inline `width: 100%`.
+  max-width: calc(100% - #{$rail-width});
   height: 3px;
   z-index: 1031;
 }

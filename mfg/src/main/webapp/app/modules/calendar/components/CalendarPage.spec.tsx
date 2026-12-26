@@ -6,7 +6,7 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import { Provider } from 'react-redux';
 import { TranslatorContext, translate } from 'react-jhipster';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import localeReducer, { updateLocale } from 'app/shared/reducers/locale';
@@ -131,6 +131,23 @@ const calendarReloads = (getSpy: ReturnType<typeof vi.spyOn>) =>
 
 const monthParam = (params?: Record<string, unknown>): string => (typeof params?.month === 'string' ? params.month : '');
 
+type GeolocationSuccess = (position: { coords: { latitude: number; longitude: number } }) => void;
+type GeolocationError = (reason: unknown) => void;
+type GeolocationImpl = (success: GeolocationSuccess, error?: GeolocationError, options?: PositionOptions) => void;
+
+const RIYADH_COORDS = { latitude: 24.7136, longitude: 46.6753 };
+
+const installGeolocation = (impl?: GeolocationImpl) => {
+  const defaultImpl: GeolocationImpl = success => success({ coords: RIYADH_COORDS });
+  const getCurrentPosition = vi.fn(impl ?? defaultImpl);
+  Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition }, configurable: true });
+  return getCurrentPosition;
+};
+
+const removeGeolocation = () => {
+  Object.defineProperty(navigator, 'geolocation', { value: undefined, configurable: true });
+};
+
 const setupApi = (viewFor: (params: Record<string, unknown>) => CalendarMonthView) => {
   const postSpy = vi.spyOn(axios, 'post').mockImplementation(async (url: string, body?: unknown) => {
     await Promise.resolve();
@@ -171,12 +188,14 @@ beforeEach(() => {
   TranslatorContext.registerTranslations('en', { ...enCalendar, ...enBrowse });
   TranslatorContext.registerTranslations('ar-ly', { ...arCalendar, ...arBrowse });
   TranslatorContext.setLocale('en');
+  installGeolocation();
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  removeGeolocation();
   localStorage.clear();
   TranslatorContext.setLocale('en');
   dayjs.locale('en');
@@ -237,7 +256,7 @@ describe('CalendarPage', () => {
     expect(dayCell.getAttribute('aria-label')).toBe(translate('mfgCalendar.dayAriaLabel', { date: '2027-02-10' }));
     expect(document.querySelectorAll('[data-cy="calendar-grid"] [role="row"]').length).toBe(7);
 
-    // City defaults to Riyadh and radius defaults to 50 km.
+    // Geolocation defaults to Riyadh and radius defaults to 50 km.
     expect(calendarParams(getSpy)).toEqual([{ month, lat: 24.7136, lon: 46.6753, radius: 50000 }]);
     expect((byCy('calendar-radius') as HTMLInputElement).value).toBe(String(CALENDAR_DEFAULT_RADIUS_KM));
     // Out-of-month grid days are flagged.
@@ -308,7 +327,246 @@ describe('CalendarPage', () => {
     ).toBe(true);
   });
 
-  it('reloads with the 50 km default and when city or radius changes', async () => {
+  it('requests the user geolocation on mount and fetches the calendar with the geolocated coordinates', async () => {
+    const store = makeStore();
+    const getCurrentPosition = installGeolocation(success => success({ coords: { latitude: 24.5202, longitude: 46.6742 } }));
+    const { getSpy } = setupApi(params => makeView(String(params.month)));
+    const month = store.getState().calendar.month;
+
+    renderPage(store);
+
+    await waitFor(() => expect(byCy('calendar-grid')).toBeTruthy());
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(getCurrentPosition).toHaveBeenCalledWith(expect.any(Function), expect.any(Function), {
+      timeout: 10000,
+      maximumAge: 300000,
+    });
+    expect(store.getState().calendar.coords).toEqual({ lat: 24.5202, lon: 46.6742 });
+    expect(calendarParams(getSpy)).toEqual([{ month, lat: 24.5202, lon: 46.6742, radius: 50000 }]);
+  });
+
+  it('shows the location loading state while geolocation is pending and does not fetch the calendar', async () => {
+    const store = makeStore();
+    let resolvePosition: GeolocationSuccess | undefined;
+    const getCurrentPosition = installGeolocation(success => {
+      resolvePosition = success;
+    });
+    const { postSpy, getSpy } = setupApi(params => makeView(String(params.month)));
+    const month = store.getState().calendar.month;
+
+    renderPage(store);
+
+    expect(byCy('calendar-location-loading')).toBeTruthy();
+    expect(byCy('calendar-location-loading').getAttribute('role')).toBe('status');
+    expect(byCy('calendar-location-loading').textContent).toBe(translate('mfgCalendar.location.locating'));
+    expect(byCy('calendar-title')).toBeTruthy();
+    expect(byCy('calendar-prev').getAttribute('aria-label')).toBe(translate('mfgCalendar.previousMonth'));
+    expect(document.querySelector('[data-cy="calendar-filters"]')).toBeNull();
+    expect(document.querySelector('[data-cy="calendar-grid"]')).toBeNull();
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(calendarParams(getSpy)).toHaveLength(0);
+    expect(postSpy).not.toHaveBeenCalled();
+
+    act(() => {
+      resolvePosition?.({ coords: { latitude: 24.5, longitude: 46.55 } });
+    });
+
+    await waitFor(() => expect(byCy('calendar-grid')).toBeTruthy());
+    expect(calendarParams(getSpy)).toEqual([{ month, lat: 24.5, lon: 46.55, radius: 50000 }]);
+    expect(document.querySelector('[data-cy="calendar-location-loading"]')).toBeNull();
+    expect(byCy('calendar-filters')).toBeTruthy();
+  });
+
+  it('shows the location-needed state when geolocation is denied and fetches nothing', async () => {
+    const store = makeStore();
+    const getCurrentPosition = installGeolocation((_success, error) => error?.(new Error('denied')));
+    const { postSpy, getSpy } = setupApi(params => makeView(String(params.month)));
+
+    renderPage(store);
+
+    await waitFor(() => expect(byCy('calendar-location-needed')).toBeTruthy());
+    const needed = byCy('calendar-location-needed');
+    expect(needed.getAttribute('role')).toBeNull();
+    const liveRegion = needed.querySelector('[role="status"]') as HTMLElement;
+    expect(liveRegion).toBeTruthy();
+    expect(liveRegion.textContent).toContain(translate('mfgCalendar.location.needed'));
+    expect(liveRegion.textContent).toContain(translate('mfgCalendar.location.hint'));
+    expect(liveRegion.contains(byCy('calendar-location-retry'))).toBe(false);
+    expect(byCy('calendar-location-retry').textContent).toBe(translate('mfgCalendar.location.retry'));
+    expect(byCy('calendar-title')).toBeTruthy();
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(calendarParams(getSpy)).toHaveLength(0);
+    expect(postSpy).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-cy="calendar-filters"]')).toBeNull();
+    expect(document.querySelector('[data-cy="calendar-grid"]')).toBeNull();
+    expect(store.getState().calendar.coords).toBeNull();
+  });
+
+  it('shows the location-needed state when geolocation is unavailable', async () => {
+    const store = makeStore();
+    removeGeolocation();
+    const { postSpy, getSpy } = setupApi(params => makeView(String(params.month)));
+
+    renderPage(store);
+
+    await waitFor(() => expect(byCy('calendar-location-needed')).toBeTruthy());
+    expect(calendarParams(getSpy)).toHaveLength(0);
+    expect(postSpy).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-cy="calendar-filters"]')).toBeNull();
+    expect(document.querySelector('[data-cy="calendar-grid"]')).toBeNull();
+  });
+
+  it('retries geolocation from the location-needed state and fetches once granted', async () => {
+    const store = makeStore();
+    let attempt = 0;
+    const getCurrentPosition = installGeolocation((success, error) => {
+      attempt += 1;
+      if (attempt === 1) {
+        error?.(new Error('denied'));
+        return;
+      }
+      success({ coords: { latitude: 24.5, longitude: 46.55 } });
+    });
+    const { getSpy } = setupApi(params => makeView(String(params.month)));
+    const month = store.getState().calendar.month;
+
+    renderPage(store);
+
+    await waitFor(() => expect(byCy('calendar-location-needed')).toBeTruthy());
+    expect(calendarParams(getSpy)).toHaveLength(0);
+
+    fireEvent.click(byCy('calendar-location-retry'));
+
+    await waitFor(() => expect(byCy('calendar-grid')).toBeTruthy());
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+    expect(calendarParams(getSpy)).toEqual([{ month, lat: 24.5, lon: 46.55, radius: 50000 }]);
+    expect(document.querySelector('[data-cy="calendar-location-needed"]')).toBeNull();
+    expect(store.getState().calendar.coords).toEqual({ lat: 24.5, lon: 46.55 });
+  });
+
+  it('ignores a stale geolocation response from an earlier attempt after retry', async () => {
+    const store = makeStore();
+    const calls: GeolocationSuccess[] = [];
+    const errors: GeolocationError[] = [];
+    const getCurrentPosition = installGeolocation((success, error) => {
+      calls.push(success);
+      if (error) {
+        errors.push(error);
+      }
+    });
+    const { getSpy } = setupApi(params => makeView(String(params.month)));
+    const month = store.getState().calendar.month;
+
+    renderPage(store);
+
+    expect(byCy('calendar-location-loading')).toBeTruthy();
+    expect(calls).toHaveLength(1);
+    expect(calendarParams(getSpy)).toHaveLength(0);
+
+    act(() => {
+      errors[0]?.(new Error('denied'));
+    });
+    await waitFor(() => expect(byCy('calendar-location-needed')).toBeTruthy());
+
+    fireEvent.click(byCy('calendar-location-retry'));
+    expect(calls).toHaveLength(2);
+    expect(byCy('calendar-location-loading')).toBeTruthy();
+    expect(calendarParams(getSpy)).toHaveLength(0);
+
+    act(() => {
+      calls[0]?.({ coords: { latitude: 24.1, longitude: 46.1 } });
+    });
+    expect(calendarParams(getSpy)).toHaveLength(0);
+    expect(store.getState().calendar.coords).toBeNull();
+    expect(byCy('calendar-location-loading')).toBeTruthy();
+
+    act(() => {
+      calls[1]?.({ coords: { latitude: 24.5, longitude: 46.55 } });
+    });
+
+    await waitFor(() => expect(byCy('calendar-grid')).toBeTruthy());
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+    expect(calendarParams(getSpy)).toEqual([{ month, lat: 24.5, lon: 46.55, radius: 50000 }]);
+    expect(store.getState().calendar.coords).toEqual({ lat: 24.5, lon: 46.55 });
+    expect(document.querySelector('[data-cy="calendar-location-needed"]')).toBeNull();
+  });
+
+  it('shows the location-needed state when getCurrentPosition throws synchronously', async () => {
+    const store = makeStore();
+    const getCurrentPosition = installGeolocation(() => {
+      throw new Error('geolocation failed');
+    });
+    const { postSpy, getSpy } = setupApi(params => makeView(String(params.month)));
+
+    renderPage(store);
+
+    await waitFor(() => expect(byCy('calendar-location-needed')).toBeTruthy());
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(byCy('calendar-location-retry')).toBeTruthy();
+    expect(calendarParams(getSpy)).toHaveLength(0);
+    expect(postSpy).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-cy="calendar-filters"]')).toBeNull();
+    expect(document.querySelector('[data-cy="calendar-grid"]')).toBeNull();
+    expect(store.getState().calendar.coords).toBeNull();
+  });
+
+  it('ignores a late geolocation response after unmount', () => {
+    const store = makeStore();
+    let resolvePosition: GeolocationSuccess | undefined;
+    installGeolocation(success => {
+      resolvePosition = success;
+    });
+    const { postSpy, getSpy } = setupApi(params => makeView(String(params.month)));
+
+    const { unmount } = renderPage(store);
+    unmount();
+    act(() => {
+      resolvePosition?.({ coords: { latitude: 24.5, longitude: 46.5 } });
+    });
+
+    expect(calendarParams(getSpy)).toHaveLength(0);
+    expect(postSpy).not.toHaveBeenCalled();
+    expect(store.getState().calendar.coords).toBeNull();
+  });
+
+  it('renders the radius slider with 1-50 km bounds, 50 km default, step 1, scale labels and progress style', async () => {
+    const store = makeStore();
+    setupApi(params => makeView(String(params.month)));
+
+    renderPage(store);
+    await waitFor(() => expect(byCy('calendar-grid')).toBeTruthy());
+
+    const slider = byCy('calendar-radius') as HTMLInputElement;
+    expect(slider.getAttribute('type')).toBe('range');
+    expect(slider.id).toBe('mfg-calendar-radius');
+    expect(slider.className).toContain('form-range');
+    expect(slider.className).toContain('calendar-filters__radius-slider');
+    expect(slider.min).toBe('1');
+    expect(slider.max).toBe('50');
+    expect(slider.step).toBe('1');
+    expect(slider.value).toBe('50');
+    expect(slider.getAttribute('aria-valuetext')).toBe(translate('mfgCalendar.filters.radiusKm', { km: 50 }));
+    expect(byCy('calendar-radius-value').textContent).toBe(translate('mfgCalendar.filters.radiusKm', { km: 50 }));
+    expect(byCy('calendar-radius-value').getAttribute('for')).toBe('mfg-calendar-radius');
+    const filters = byCy('calendar-filters');
+    expect(filters.textContent).toContain(translate('mfgCalendar.filters.radiusLabel'));
+    expect(filters.textContent).toContain(translate('mfgCalendar.filters.radiusKm', { km: 1 }));
+    expect(filters.textContent).toContain(translate('mfgCalendar.filters.radiusKm', { km: 50 }));
+    expect(document.querySelector('[data-cy="city-option-mecca"]')).toBeNull();
+    expect(document.querySelector('[data-cy="location-picker"]')).toBeNull();
+    expect(slider.getAttribute('style')).toContain('--calendar-radius-progress');
+    expect(slider.getAttribute('style')).toContain('100%');
+
+    fireEvent.change(slider, { target: { value: '25' } });
+
+    await waitFor(() => expect(store.getState().calendar.radiusKm).toBe(25));
+    expect(slider.value).toBe('25');
+    expect(byCy('calendar-radius-value').textContent).toBe(translate('mfgCalendar.filters.radiusKm', { km: 25 }));
+    expect(slider.getAttribute('style')).toContain('--calendar-radius-progress');
+    expect(slider.getAttribute('style')).not.toContain('100%');
+  });
+
+  it('reloads with the 50 km default and when the radius slider changes', async () => {
     const store = makeStore();
     const { getSpy } = setupApi(params => makeView(String(params.month)));
     const month = store.getState().calendar.month;
@@ -320,17 +578,18 @@ describe('CalendarPage', () => {
     expect((byCy('calendar-radius') as HTMLInputElement).value).toBe('50');
     expect(byCy('calendar-radius-value').textContent).toBe(translate('mfgCalendar.filters.radiusKm', { km: 50 }));
 
-    fireEvent.click(byCy('city-option-jeddah'));
+    fireEvent.change(byCy('calendar-radius'), { target: { value: '20' } });
 
-    await waitFor(() => expect(store.getState().calendar.city).toBe('JEDDAH'));
-    await waitFor(() => expect(calendarParams(getSpy)).toContainEqual({ month, lat: 21.4858, lon: 39.1925, radius: 50000 }));
+    await waitFor(() => expect(store.getState().calendar.radiusKm).toBe(20));
+    await waitFor(() => expect(calendarParams(getSpy)).toContainEqual({ month, lat: 24.7136, lon: 46.6753, radius: 20000 }));
+    expect(byCy('calendar-radius-value').textContent).toBe(translate('mfgCalendar.filters.radiusKm', { km: 20 }));
     expect(calendarReloads(getSpy)).toBeGreaterThanOrEqual(2);
 
-    fireEvent.change(byCy('calendar-radius'), { target: { value: '25' } });
+    fireEvent.change(byCy('calendar-radius'), { target: { value: '1' } });
 
-    await waitFor(() => expect(store.getState().calendar.radiusKm).toBe(25));
-    await waitFor(() => expect(calendarParams(getSpy)).toContainEqual({ month, lat: 21.4858, lon: 39.1925, radius: 25000 }));
-    expect(byCy('calendar-radius-value').textContent).toBe(translate('mfgCalendar.filters.radiusKm', { km: 25 }));
+    await waitFor(() => expect(store.getState().calendar.radiusKm).toBe(1));
+    await waitFor(() => expect(calendarParams(getSpy)).toContainEqual({ month, lat: 24.7136, lon: 46.6753, radius: 1000 }));
+    expect(byCy('calendar-radius-value').textContent).toBe(translate('mfgCalendar.filters.radiusKm', { km: 1 }));
     expect(calendarReloads(getSpy)).toBeGreaterThanOrEqual(3);
   });
 

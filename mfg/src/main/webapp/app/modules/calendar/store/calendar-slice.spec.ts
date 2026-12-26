@@ -2,7 +2,6 @@ import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CITY_CENTRES } from '../../browse/location';
 import { API_BASE } from '../api/calendar-api';
 import type { CalendarMonthView, OccasionRequest, OccasionView } from '../api/types';
 import { CALENDAR_DEFAULT_RADIUS_KM, currentMonthKey } from '../calendar-utils';
@@ -14,9 +13,10 @@ import calendarReducer, {
   selectCalendarData,
   selectCalendarError,
   selectCalendarLoading,
-  setCity,
+  setCoords,
   setMonth,
   setRadiusKm,
+  type CalendarCoords,
 } from './calendar-slice';
 
 const makeStore = (isAuthenticated?: boolean) =>
@@ -88,8 +88,11 @@ const makeCalendarView = (month = '2027-02', overrides: Partial<CalendarMonthVie
 
 const mergeResponse = { status: 'MERGED', userKey: 'user-1', merged: true };
 
-const calendarGetParams = (month: string, city: 'RIYADH' | 'JEDDAH' = 'RIYADH', radius = 50000) => ({
-  params: { month, lat: CITY_CENTRES[city].lat, lon: CITY_CENTRES[city].lon, radius },
+const RIYADH: CalendarCoords = { lat: 24.7136, lon: 46.6753 };
+const JEDDAH: CalendarCoords = { lat: 21.4858, lon: 39.1925 };
+
+const calendarGetParams = (month: string, coords: CalendarCoords = RIYADH, radius = 50000) => ({
+  params: { month, lat: coords.lat, lon: coords.lon, radius },
 });
 
 afterEach(() => {
@@ -98,13 +101,13 @@ afterEach(() => {
 });
 
 describe('calendar slice', () => {
-  it('starts with the current Riyadh month, RIYADH, default radius and no data', () => {
+  it('starts with the current Riyadh month, no coordinates, default radius and no data', () => {
     const store = makeStore(false);
     const state = store.getState().calendar;
 
     expect(state.month).toBe(currentMonthKey());
     expect(state.month).toMatch(/^\d{4}-\d{2}$/);
-    expect(state.city).toBe('RIYADH');
+    expect(state.coords).toBeNull();
     expect(state.radiusKm).toBe(CALENDAR_DEFAULT_RADIUS_KM);
     expect(state.data).toBeNull();
     expect(state.loading).toBe(false);
@@ -117,9 +120,10 @@ describe('calendar slice', () => {
     expect(selectCalendarError(store.getState() as TestState)).toBeNull();
   });
 
-  it('loadCalendar issues an anonymous identity then fetches the default month, city and radius', async () => {
+  it('loadCalendar issues an anonymous identity then fetches the default month, geolocation coords and radius', async () => {
     const view = makeCalendarView();
     const store = makeStore(false);
+    store.dispatch(setCoords(RIYADH));
     const month = store.getState().calendar.month;
     const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:existing' } } as never);
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: view } as never);
@@ -140,9 +144,25 @@ describe('calendar slice', () => {
     expect(selectCalendarError(store.getState() as TestState)).toBeNull();
   });
 
+  it('loadCalendar does not fetch when coordinates are null', async () => {
+    const store = makeStore(false);
+    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:existing' } } as never);
+    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeCalendarView() } as never);
+
+    await store.dispatch(loadCalendar());
+
+    expect(postSpy).not.toHaveBeenCalled();
+    expect(getSpy).not.toHaveBeenCalled();
+    const state = store.getState().calendar;
+    expect(state.coords).toBeNull();
+    expect(state.data).toBeNull();
+    expect(state.loading).toBe(false);
+  });
+
   it('loadCalendar merges then fetches when authenticated', async () => {
     const view = makeCalendarView();
     const store = makeStore(true);
+    store.dispatch(setCoords(RIYADH));
     const month = store.getState().calendar.month;
     const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: view } as never);
@@ -157,23 +177,23 @@ describe('calendar slice', () => {
     expect(store.getState().calendar.data).toEqual(view);
   });
 
-  it('setMonth, setCity and setRadiusKm update state and loadCalendar uses them', async () => {
+  it('setMonth, setCoords and setRadiusKm update state and loadCalendar uses them', async () => {
     const view = makeCalendarView('2027-03');
     const store = makeStore(false);
     vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:existing' } } as never);
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: view } as never);
 
     store.dispatch(setMonth('2027-03'));
-    store.dispatch(setCity('JEDDAH'));
+    store.dispatch(setCoords(JEDDAH));
     store.dispatch(setRadiusKm(25));
 
     expect(store.getState().calendar.month).toBe('2027-03');
-    expect(store.getState().calendar.city).toBe('JEDDAH');
+    expect(store.getState().calendar.coords).toEqual(JEDDAH);
     expect(store.getState().calendar.radiusKm).toBe(25);
 
     await store.dispatch(loadCalendar());
 
-    expect(getSpy).toHaveBeenCalledWith(`${API_BASE}/me/calendar`, calendarGetParams('2027-03', 'JEDDAH', 25000));
+    expect(getSpy).toHaveBeenCalledWith(`${API_BASE}/me/calendar`, calendarGetParams('2027-03', JEDDAH, 25000));
     expect(store.getState().calendar.data).toEqual(view);
   });
 
@@ -199,9 +219,10 @@ describe('calendar slice', () => {
     );
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: view } as never);
 
+    store.dispatch(setCoords(RIYADH));
     const pending = store.dispatch(loadCalendar());
     store.dispatch(setMonth('2027-03'));
-    store.dispatch(setCity('JEDDAH'));
+    store.dispatch(setCoords(JEDDAH));
     store.dispatch(setRadiusKm(25));
     expect(store.getState().calendar.loading).toBe(true);
 
@@ -209,10 +230,10 @@ describe('calendar slice', () => {
     await pending;
 
     expect(postSpy).toHaveBeenCalledWith(`${API_BASE}/identity/anonymous`);
-    expect(getSpy).toHaveBeenCalledWith(`${API_BASE}/me/calendar`, calendarGetParams('2027-03', 'JEDDAH', 25000));
+    expect(getSpy).toHaveBeenCalledWith(`${API_BASE}/me/calendar`, calendarGetParams('2027-03', JEDDAH, 25000));
     const state = store.getState().calendar;
     expect(state.month).toBe('2027-03');
-    expect(state.city).toBe('JEDDAH');
+    expect(state.coords).toEqual(JEDDAH);
     expect(state.radiusKm).toBe(25);
     expect(state.loading).toBe(false);
     expect(state.error).toBeNull();
@@ -231,9 +252,10 @@ describe('calendar slice', () => {
         }) as never,
     );
 
+    store.dispatch(setCoords(RIYADH));
     store.dispatch(setMonth('2027-02'));
     const pending = store.dispatch(loadCalendar());
-    await vi.waitFor(() => expect(getSpy).toHaveBeenCalledWith(`${API_BASE}/me/calendar`, calendarGetParams('2027-02')));
+    await vi.waitFor(() => expect(getSpy).toHaveBeenCalledWith(`${API_BASE}/me/calendar`, calendarGetParams('2027-02', RIYADH)));
     store.dispatch(setMonth('2027-03'));
 
     resolveFetch({ data: staleView });
@@ -241,6 +263,34 @@ describe('calendar slice', () => {
 
     const state = store.getState().calendar;
     expect(state.month).toBe('2027-03');
+    expect(state.data).toBeNull();
+    expect(state.loading).toBe(false);
+    expect(state.error).toBeNull();
+  });
+
+  it('loadCalendar does not store a response whose coordinates no longer match state', async () => {
+    const store = makeStore(false);
+    const staleView = makeCalendarView('2027-02');
+    let resolveFetch: (value: { data: CalendarMonthView }) => void = () => undefined;
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:existing' } } as never);
+    const getSpy = vi.spyOn(axios, 'get').mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolveFetch = resolve;
+        }) as never,
+    );
+
+    store.dispatch(setMonth('2027-02'));
+    store.dispatch(setCoords(RIYADH));
+    const pending = store.dispatch(loadCalendar());
+    await vi.waitFor(() => expect(getSpy).toHaveBeenCalledWith(`${API_BASE}/me/calendar`, calendarGetParams('2027-02', RIYADH)));
+    store.dispatch(setCoords(JEDDAH));
+
+    resolveFetch({ data: staleView });
+    await pending;
+
+    const state = store.getState().calendar;
+    expect(state.coords).toEqual(JEDDAH);
     expect(state.data).toBeNull();
     expect(state.loading).toBe(false);
     expect(state.error).toBeNull();
@@ -268,6 +318,7 @@ describe('calendar slice', () => {
           }) as never,
       );
 
+    store.dispatch(setCoords(RIYADH));
     store.dispatch(setMonth('2027-02'));
     const first = store.dispatch(loadCalendar());
     await vi.waitFor(() => expect(getSpy).toHaveBeenCalledTimes(1));
@@ -294,6 +345,7 @@ describe('calendar slice', () => {
     vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:test' } } as never);
     vi.spyOn(axios, 'get').mockRejectedValueOnce(new Error('network down'));
     const store = makeStore(false);
+    store.dispatch(setCoords(RIYADH));
 
     await store.dispatch(loadCalendar());
 
@@ -306,6 +358,7 @@ describe('calendar slice', () => {
 
   it('saveOccasion without id creates the occasion then reloads the calendar', async () => {
     const store = makeStore(true);
+    store.dispatch(setCoords(RIYADH));
     const reloaded = makeCalendarView('2027-02', {
       occasions: [
         { id: 11, title: 'Birthday', date: '2027-02-12', city: 'Riyadh', budgetAmount: 300 },
@@ -331,6 +384,7 @@ describe('calendar slice', () => {
 
   it('saveOccasion with id updates the occasion then reloads the calendar', async () => {
     const store = makeStore(true);
+    store.dispatch(setCoords(RIYADH));
     const request: OccasionRequest = { title: 'Big Birthday', date: '2027-02-13', city: 'Riyadh', budgetAmount: 500 };
     const updated: OccasionView = { id: 11, ...request };
     const reloaded = makeCalendarView('2027-02', { occasions: [updated] });
@@ -374,6 +428,7 @@ describe('calendar slice', () => {
 
   it('removeOccasion deletes the occasion then reloads the calendar', async () => {
     const store = makeStore(false);
+    store.dispatch(setCoords(RIYADH));
     const reloaded = makeCalendarView('2027-02', { occasions: [] });
     const month = store.getState().calendar.month;
     const deleteSpy = vi.spyOn(axios, 'delete').mockResolvedValue({ data: undefined } as never);

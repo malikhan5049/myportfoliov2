@@ -18,9 +18,14 @@
       "sat": "Sat"
     },
     "filters": {
-      "cityLabel": "City",
       "radiusLabel": "Search radius",
       "radiusKm": "{{km}} km"
+    },
+    "location": {
+      "locating": "Finding your location…",
+      "needed": "Location access needed",
+      "hint": "Allow location access in your browser to show offers near you on the calendar.",
+      "retry": "Try again"
     },
     "seasons": {
       "title": "Sale seasons",
