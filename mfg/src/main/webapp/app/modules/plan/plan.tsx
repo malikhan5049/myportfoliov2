@@ -7,6 +7,7 @@ import { registerTranslations } from 'app/shared/reducers/locale';
 
 import { PlanPage } from './components/PlanPage';
 import planReducer from './store/plan-slice';
+import './plan.scss';
 
 // Register the microfrontend translations before the plan screens are rendered by the host application.
 await registerTranslations();
@@ -18,7 +19,7 @@ const PlanModule = () => {
   const store = useStore() as InjectableStore;
   store.injectReducer('plan', planReducer);
   return (
-    <div className="plan-page" data-testid="plan-page">
+    <div className="plan-module" data-testid="plan-page">
       <Routes>
         <Route index element={<PlanPage />} />
         <Route path="*" element={<PlanPage />} />
