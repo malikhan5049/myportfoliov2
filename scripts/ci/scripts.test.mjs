@@ -9,6 +9,7 @@ import {
   parseClosingIssues,
   parseNonClosingRefs,
   parseReferencedIssues,
+  stripCodeFormatting,
 } from './verify-pr-closing.mjs';
 import { scanText } from '../security-scan.mjs';
 
@@ -124,6 +125,41 @@ test('changed format filter keeps supported existing files only', () => {
       exists,
     ),
     ['src/a.ts', 'docs/a.md'],
+  );
+});
+
+test('verify-pr-closing strips fenced code blocks and inline code spans', () => {
+  const stripped = stripCodeFormatting('Before\n```js\nCloses #1\n```\nAfter `Closes #2` and ``Closes #3`` end');
+  assert.match(stripped, /Before/);
+  assert.match(stripped, /After/);
+  assert.match(stripped, /end/);
+  assert.equal(stripped.includes('Closes #1'), false);
+  assert.equal(stripped.includes('Closes #2'), false);
+  assert.equal(stripped.includes('Closes #3'), false);
+  assert.equal(stripped.split('\n').length, 5);
+  assert.equal(parseClosingIssues('~~~\nCloses #4\n~~~\nCloses #5').has(4), false);
+  assert.deepEqual([...parseClosingIssues('~~~\nCloses #4\n~~~\nCloses #5')], [5]);
+});
+
+test('verify-pr-closing ignores code-formatted closing keywords and references', () => {
+  assert.deepEqual([...parseClosingIssues('`Closes #93`')], []);
+  assert.deepEqual([...parseClosingIssues('``Closes #93``')], []);
+  assert.deepEqual([...parseClosingIssues('```\nCloses #93\n```')], []);
+  assert.deepEqual([...parseReferencedIssues('`#93` and `https://github.com/o/r/issues/94`')], []);
+  assert.deepEqual([...parseClosingIssues('Closes #93')], [93]);
+  assert.deepEqual([...parseNonClosingRefs('`Refs #16`')], []);
+  assert.deepEqual([...parseNonClosingRefs('Refs #16')], [16]);
+});
+
+test('verify-pr-closing flags backtick-closed issue cross-referenced by the PR', () => {
+  const body = 'Closes #1\n`Closes #2`';
+  assert.deepEqual(
+    findUnclosedReferencedIssues({
+      body,
+      openIssueNumbers: [1, 2],
+      crossReferencedOpenIssues: [2],
+    }),
+    [2],
   );
 });
 
