@@ -55,6 +55,16 @@
       "planButton": "Plan this offer",
       "planning": "Planning…",
       "planError": "Could not start planning this offer"
+    },
+    "share": {
+      "button": "Share my savings",
+      "preparing": "Preparing card…",
+      "headline": "I saved {{amount}} with MFG",
+      "subline": "Tracked in my MFG savings ledger",
+      "brand": "MFG",
+      "shared": "Share card opened.",
+      "downloaded": "Share card downloaded.",
+      "error": "Couldn't create the share card. Try again."
     }
   }
 }

@@ -4,6 +4,7 @@ import { URL, fileURLToPath } from 'node:url';
 import { federation } from '@module-federation/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, normalizePath } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 
 import federationConfig from './module-federation.config.ts';
@@ -52,6 +53,36 @@ const config = defineConfig({
       // middleware never intercepts asset requests.
     }).filter(plugin => plugin.apply !== 'serve'),
     federation(federationConfig),
+    // Emits manifest.webmanifest and bundles sw.ts with the Workbox precache manifest injected.
+    // Vite's root is ./src/main/webapp, so `srcDir: '.'` resolves sw.ts directly under that root.
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: '.',
+      filename: 'sw.ts',
+      injectRegister: null,
+      registerType: 'prompt',
+      devOptions: { enabled: false },
+      manifest: {
+        name: 'My Portfolio',
+        short_name: 'My Portfolio',
+        description: 'My Portfolio gateway shell for browsing and managing services.',
+        start_url: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        theme_color: '#000000',
+        background_color: '#e0e0e0',
+        icons: [
+          { src: '/content/images/my-app-store-icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/content/images/my-app-store-icon-256.png', sizes: '256x256', type: 'image/png' },
+          { src: '/content/images/my-app-store-icon-384.png', sizes: '384x384', type: 'image/png' },
+          { src: '/content/images/my-app-store-icon-512.png', sizes: '512x512', type: 'image/png' },
+        ],
+      },
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['sw.js', 'workbox-*.js'],
+      },
+    }),
   ],
   root: fileURLToPath(new URL('./src/main/webapp/', import.meta.url)),
   publicDir: fileURLToPath(new URL('./build/generated/webapp/public', import.meta.url)),

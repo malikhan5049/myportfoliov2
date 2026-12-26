@@ -1,6 +1,12 @@
 {
   "global": {
     "title": "Gateway",
+    "pwa": {
+      "updateAvailable": "A new version is available.",
+      "updateNow": "Update",
+      "later": "Later",
+      "offlineReady": "Ready to work offline."
+    },
     "service": {
       "gateway": "Gateway",
       "blog": "Blog",

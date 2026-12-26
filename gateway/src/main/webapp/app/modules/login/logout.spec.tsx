@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, waitFor } from '@testing-library/react';
 
 import { POST_LOGIN_TARGET_KEY } from 'app/shared/auth/post-login-target';
 
 import Logout from './logout';
 
-const { dispatchMock, authState } = vi.hoisted(() => ({
+const { dispatchMock, clearPwaCachesMock, authState } = vi.hoisted(() => ({
   dispatchMock: vi.fn(),
+  clearPwaCachesMock: vi.fn(),
   authState: {
     current: {
       logoutUrl: 'https://keycloak.example/realms/jhipster/protocol/openid-connect/logout',
@@ -21,6 +22,10 @@ vi.mock('app/config/store', () => ({
   useAppDispatch: () => dispatchMock,
   useAppSelector: (selector: (state: { authentication: typeof authState.current }) => unknown) =>
     selector({ authentication: authState.current }),
+}));
+
+vi.mock('app/pwa/clear-pwa-caches', () => ({
+  clearPwaCaches: clearPwaCachesMock,
 }));
 
 const createLocationStub = () => {
@@ -47,6 +52,8 @@ describe('logout', () => {
   beforeEach(() => {
     sessionStorage.clear();
     dispatchMock.mockClear();
+    clearPwaCachesMock.mockReset();
+    clearPwaCachesMock.mockResolvedValue(undefined);
     authState.current = {
       logoutUrl: 'https://keycloak.example/realms/jhipster/protocol/openid-connect/logout',
       isAuthenticated: true,
@@ -67,18 +74,62 @@ describe('logout', () => {
     expect(dispatchMock).toHaveBeenCalled();
   });
 
-  it('navigates to the Keycloak end-session URL', () => {
+  it('navigates to the Keycloak end-session URL', async () => {
     render(<Logout />);
 
-    expect(locationStub.navigatedTo()).toBe(authState.current.logoutUrl);
+    await waitFor(() => expect(locationStub.navigatedTo()).toBe(authState.current.logoutUrl));
   });
 
-  it('falls back to the gateway root when there is no logout URL and the user is logged out', () => {
+  it('falls back to the gateway root when there is no logout URL and the user is logged out', async () => {
     authState.current = { logoutUrl: undefined, isAuthenticated: false };
 
     render(<Logout />);
 
-    expect(locationStub.navigatedTo()).toBe('/');
+    await waitFor(() => expect(locationStub.navigatedTo()).toBe('/'));
+  });
+
+  it('clears the PWA caches before navigating to the logout URL', async () => {
+    let resolveCaches!: () => void;
+    clearPwaCachesMock.mockReturnValue(
+      new Promise<void>(resolve => {
+        resolveCaches = resolve;
+      }),
+    );
+
+    render(<Logout />);
+
+    expect(clearPwaCachesMock).toHaveBeenCalledTimes(1);
+    expect(locationStub.navigatedTo()).toBeUndefined();
+
+    resolveCaches();
+
+    await waitFor(() => expect(locationStub.navigatedTo()).toBe(authState.current.logoutUrl));
+  });
+
+  it('waits for cache clearing before falling back to the gateway root', async () => {
+    authState.current = { logoutUrl: undefined, isAuthenticated: false };
+    let resolveCaches!: () => void;
+    clearPwaCachesMock.mockReturnValue(
+      new Promise<void>(resolve => {
+        resolveCaches = resolve;
+      }),
+    );
+
+    render(<Logout />);
+
+    expect(locationStub.navigatedTo()).toBeUndefined();
+
+    resolveCaches();
+
+    await waitFor(() => expect(locationStub.navigatedTo()).toBe('/'));
+  });
+
+  it('still navigates when clearing the caches fails', async () => {
+    clearPwaCachesMock.mockRejectedValue(new Error('cache storage unavailable'));
+
+    render(<Logout />);
+
+    await waitFor(() => expect(locationStub.navigatedTo()).toBe(authState.current.logoutUrl));
   });
 
   it('does not capture a post-login target itself', () => {
