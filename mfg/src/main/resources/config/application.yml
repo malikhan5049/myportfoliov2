@@ -245,5 +245,16 @@ mfg:
     anon-key-bytes: 32
     social-proof-threshold: 10
     social-proof-window-days: 7
+  metering:
+    features:
+      map_session:
+        limit: 120
+        cost-units: 1
+      place_search:
+        limit: 60
+        cost-units: 1
+      route_search:
+        limit: 20
+        cost-units: 1
 
 # application:
