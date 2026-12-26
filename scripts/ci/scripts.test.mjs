@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { APPS, classifyChangedFiles, packageJsonNeedsAllApps } from './changed-scope.mjs';
 import { filterFormatFiles } from './verify-changed-format.mjs';
+import {
+  filterCrossReferencedOpenIssues,
+  findUnclosedReferencedIssues,
+  parseClosingIssues,
+  parseNonClosingRefs,
+  parseReferencedIssues,
+} from './verify-pr-closing.mjs';
 import { scanText } from '../security-scan.mjs';
 
 const allFrontendOnly = () => APPS.map(app => ({ app, backend: false, frontend: true }));
@@ -118,6 +125,51 @@ test('changed format filter keeps supported existing files only', () => {
     ),
     ['src/a.ts', 'docs/a.md'],
   );
+});
+
+test('verify-pr-closing parses closing keywords, URLs, colons and case without false matches', () => {
+  assert.deepEqual([...parseClosingIssues('Closes #1')], [1]);
+  assert.deepEqual([...parseClosingIssues('fixes #2, FIXED #3, Resolve: #4')], [2, 3, 4]);
+  assert.deepEqual([...parseClosingIssues('closed #5 and resolves https://github.com/o/r/issues/6')], [5, 6]);
+  assert.deepEqual([...parseClosingIssues('This discloses #7 and prefixes #8')], []);
+});
+
+test('verify-pr-closing parses explicit non-closing references', () => {
+  assert.deepEqual([...parseNonClosingRefs('Refs #16')], [16]);
+  assert.deepEqual([...parseNonClosingRefs('Related to #17')], [17]);
+  assert.deepEqual([...parseNonClosingRefs('See #18')], [18]);
+  assert.deepEqual([...parseNonClosingRefs('Closes #19')], []);
+});
+
+test('verify-pr-closing parses referenced issues from # and URLs but ignores pull URLs', () => {
+  assert.deepEqual(
+    [...parseReferencedIssues('See #10, https://github.com/o/r/issues/11 and https://github.com/o/r/pull/12')].sort((a, b) => a - b),
+    [10, 11],
+  );
+});
+
+test('verify-pr-closing finds unclosed referenced open issues across closing, non-closing and cross-references', () => {
+  const body = 'Closes #1\nRefs #2\nRelated to #3\nSee #4\nAlso #5 and #6';
+  assert.deepEqual(
+    findUnclosedReferencedIssues({
+      body,
+      openIssueNumbers: [1, 2, 3, 4, 5, 7],
+      crossReferencedOpenIssues: [6, 7, 7],
+    }),
+    [5, 6, 7],
+  );
+});
+
+test('verify-pr-closing filters cross-referenced open issues, skipping PRs and closed issues', () => {
+  const events = [
+    { event: 'cross-referenced', source: { issue: { number: 9, state: 'open' } } },
+    { event: 'cross-referenced', source: { issue: { number: 9, state: 'open' } } },
+    { event: 'cross-referenced', source: { issue: { number: 8, state: 'open' } } },
+    { event: 'cross-referenced', source: { issue: { number: 3, state: 'open', pull_request: {} } } },
+    { event: 'cross-referenced', source: { issue: { number: 4, state: 'closed' } } },
+    { event: 'labeled', source: { issue: { number: 5, state: 'open' } } },
+  ];
+  assert.deepEqual(filterCrossReferencedOpenIssues(events), [8, 9]);
 });
 
 test('secret scan flags high-confidence token patterns without returning the value', () => {
