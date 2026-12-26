@@ -69,13 +69,15 @@ During the task loop, move the session issue to In progress when implementation
 starts and In review when the PR opens via `node scripts/sdlc/issue.mjs update`;
 run `node scripts/sdlc/issue.mjs plan-tasks --slice <issue> --plan <path>` when
 a plan with `### Task N:` headings exists. Each PR body closes its own issue
-with `Closes #<n>`: a task PR closes its task sub-issue, and the final PR of a
-multi-PR slice also adds `Closes #<slice>` (a single-PR slice closes both).
-Every issue the branch fixes — including follow-ups absorbed into the PR after
-it opened — must appear in the PR body with `Closes #<n>`; update the PR
-description when scope grows. CI `verify-pr-closing.mjs` fails when an open
-issue references the PR without a closing keyword (Approve-then-act, owner
-present; see `.opencode/skills/sdlc-intake/SKILL.md`).
+with Closes #<n>: a task PR closes its task sub-issue, and the final PR of a
+multi-PR slice also adds Closes #<slice> (a single-PR slice closes both).
+Write closing keywords as plain text outside backticks/code formatting —
+GitHub ignores code-formatted keywords and the CI guard strips code formatting
+to match. Every issue the branch fixes — including follow-ups absorbed into
+the PR after it opened — must appear in the PR body with Closes #<n>; update
+the PR description when scope grows. CI `verify-pr-closing.mjs` fails when an
+open issue references the PR without a closing keyword (Approve-then-act,
+owner present; see `.opencode/skills/sdlc-intake/SKILL.md`).
 
 ## Workflow
 
@@ -160,9 +162,11 @@ Before opening or updating the PR:
   link the Issue/plan if present, summarize scope, risk, verification
   commands/results, rollout/rollback and guardrail checklist as relevant.
   List every issue the branch fixes — including follow-ups absorbed into the
-  PR after it opened — with `Closes #<n>` in the PR body, and update the PR
-  description when scope grows; CI `verify-pr-closing.mjs` fails when an open
-  issue references the PR without a closing keyword.
+  PR after it opened — with plain-text Closes #<n> (outside backticks/code
+  formatting; GitHub ignores code-formatted keywords and the CI guard strips
+  code formatting to match) in the PR body, and update the PR description when
+  scope grows; CI `verify-pr-closing.mjs` fails when an open issue references
+  the PR without a closing keyword.
 - Never merge, push `main`, delete shared branches or rewrite history. Owner
   records approval and merges. Keep the worktree for PR feedback.
 - Record a brief ledger note and handoff so a new session can resume without
