@@ -261,6 +261,14 @@ function collectFieldValues(options) {
   return values;
 }
 
+export function resolveUpdateFieldValues(options) {
+  const values = collectFieldValues(options);
+  if (options.state === 'closed' && options.status === undefined) {
+    values.Status = validateOptionValue('Status', 'Done');
+  }
+  return values;
+}
+
 function readBodyFile(source) {
   if (source === '-') return readFileSync(0, 'utf8');
   return readFileSync(resolve(source), 'utf8');
@@ -501,7 +509,7 @@ async function runCreate(options) {
 async function runUpdate(options) {
   const issueNumber = parsePositiveInt(options.issue, '--issue');
   const config = loadConfig(options);
-  const fieldValues = collectFieldValues(options);
+  const fieldValues = resolveUpdateFieldValues(options);
   const dryRun = Boolean(options.dryRun);
 
   if (options.state !== undefined && !['open', 'closed'].includes(options.state)) {

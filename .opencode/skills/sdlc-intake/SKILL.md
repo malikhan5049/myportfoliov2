@@ -44,6 +44,12 @@ only when the lane is genuinely ambiguous.
   scope, design choice, multiple apps or a risk flag, stop, upgrade the Issue
   (compact → feature template/answers), and run the full substantial intake
   before continuing.
+- **Follow-up absorbed into an open PR:** when follow-up work for another
+  issue is folded into an open PR, add `Closes #<n>` for it in that PR body
+  and keep its status `In review`. A PR that fixes multiple issues lists each
+  with its own closing keyword; update the PR body whenever scope grows. CI
+  runs `scripts/ci/verify-pr-closing.mjs` and fails open issues referenced by
+  the PR without a closing keyword (override intentionally with `Refs #<n>`).
 
 ## Intake questions
 
@@ -123,12 +129,19 @@ Flow: **Backlog → Ready → In progress → In review → Done**.
   `.github/PULL_REQUEST_TEMPLATE.md`).
 - Task PRs close their task sub-issues; the final PR of a multi-PR slice
   includes `Closes #<slice>`.
+- A PR that fixes multiple issues lists each with its own closing keyword
+  (`Closes #<n>`), including follow-ups folded into the branch/PR after it
+  opened; update the PR body whenever scope grows. CI runs
+  `scripts/ci/verify-pr-closing.mjs` and fails open issues referenced by the
+  PR without a closing keyword (override intentionally with `Refs #<n>`).
 - A session ending with an open PR leaves the Issue open in **In review**.
 - An unmerged closed PR leaves the Issue open (Backlog) — never close it just
   because a PR was abandoned.
 - **No-PR completion** is closed only on explicit owner confirmation:
   `node scripts/sdlc/issue.mjs update --issue N --status Done --state closed --state-reason completed`
-  (use `--state-reason not_planned` for abandoned work).
+  (use `--state-reason not_planned` for abandoned work). `--state closed`
+  now defaults project Status to `Done` when `--status` is omitted; pass
+  `--status` only to override.
 - Never close an Issue for an info-only request or on your own initiative.
 
 ## Approval boundary

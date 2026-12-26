@@ -2,9 +2,12 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
 
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.event.pull_request.number }}
@@ -39,6 +42,12 @@ jobs:
         run: node scripts/ci/verify-changed-format.mjs "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
       - name: Test SDLC intake script
         run: npm run test:sdlc
+      - name: Test CI scripts
+        run: node --test scripts/ci/scripts.test.mjs
+      - name: Verify PR closes referenced open issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/verify-pr-closing.mjs
       - name: Minimal security scan (secrets)
         run: npm run security:scan -- "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
 

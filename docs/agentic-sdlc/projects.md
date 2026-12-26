@@ -87,7 +87,7 @@ Statuses flow **Backlog → Ready → In progress → In review → Done**:
 - **Ready** once intake is complete (and feature design approved).
 - **In progress** when implementation starts.
 - **In review** when the PR opens; a session ending with an open PR leaves the issue open **In review**.
-- **Done** on PR merge: the PR uses the closing keyword (`Closes #N`, per `.github/PULL_REQUEST_TEMPLATE.md`), which closes the issue; the built-in closed → Done workflow sets the status. Session end alone never closes an issue.
+- **Done** on PR merge: every issue the PR fixes must be listed in the PR body with its own closing keyword (`Closes #N`, per `.github/PULL_REQUEST_TEMPLATE.md`), including follow-up issues folded into the branch/PR after it opened; the closing keyword closes each issue and the built-in closed → Done workflow sets the status. CI runs `scripts/ci/verify-pr-closing.mjs` and fails when an open issue is referenced by the PR without a closing keyword (mark intentional non-closing references with `Refs #N`). `node scripts/sdlc/issue.mjs update --issue N --state closed --state-reason completed` now defaults project Status to `Done` when `--status` is omitted. Session end alone never closes an issue.
 
 ## Script reference
 
@@ -134,3 +134,4 @@ Backfill is manual via the GitHub Project UI (existing issues stay unmanaged —
 - **Title mismatch:** the project's title must match `title` in `projects.yml`; fix the config or rename the project.
 - **`gh auth` scopes:** ensure `gh auth status` shows both `repo` and `project` scopes (e.g. `gh auth refresh -s project`).
 - **Deterministic key retries:** `create` matches by the deterministic key in the hidden marker (`<!-- sdlc-sync:v1 scope=... id=... -->`), so retry with the same `--key`; never rely on GitHub search, which ignores HTML comments.
+- **Open issue left In progress / In review / Ready after its PR merged:** the PR body lacked `Closes #N` for that issue. After confirming the work landed, close it with `node scripts/sdlc/issue.mjs update --issue N --status Done --state closed --state-reason completed`.

@@ -3,7 +3,15 @@ import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { appendLinkToBody, matchTaskIssue, parseArgs, planTaskProjectSync, resolveBodyFileUpdate, resolveCreateOutcome } from './issue.mjs';
+import {
+  appendLinkToBody,
+  matchTaskIssue,
+  parseArgs,
+  planTaskProjectSync,
+  resolveBodyFileUpdate,
+  resolveCreateOutcome,
+  resolveUpdateFieldValues,
+} from './issue.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -59,6 +67,13 @@ test('planTaskProjectSync adds missing project items and preserves existing stat
     addItem: false,
     fields: { Status: 'In Progress' },
   });
+});
+
+test('resolveUpdateFieldValues defaults project Status to Done when closing without --status', () => {
+  assert.deepEqual(resolveUpdateFieldValues({ state: 'closed' }), { Status: 'Done' });
+  assert.deepEqual(resolveUpdateFieldValues({ state: 'closed', status: 'In review' }), { Status: 'In review' });
+  assert.deepEqual(resolveUpdateFieldValues({ state: 'open' }), {});
+  assert.deepEqual(resolveUpdateFieldValues({}), {});
 });
 
 test('create --dry-run works without gh auth and reports key, marker, targets and skipped scopes', () => {
