@@ -41,6 +41,16 @@
     <base href="/" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <script id="manifest-boot">
+      (function () {
+        var segment = window.location.pathname.split('/').filter(Boolean)[0];
+        var href = segment === 'mfg' ? '/mfg/manifest.webmanifest' : '/manifest.webmanifest';
+        var link = document.querySelector('link[rel="manifest"]');
+        if (link && link.getAttribute('href') !== href) {
+          link.setAttribute('href', href);
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="/content/css/loading.css" />
     <script>
       (function () {
