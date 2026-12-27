@@ -31,6 +31,7 @@ This directory is the durable store for architecture and process decisions in my
 | 0003 | [Repo-native harness teaching mode with a user-global toggle](0003-harness-teaching-mode.md)                 | Proposed | 2026-12-22 | Repository owner (solo developer) |
 | 0004 | [MFG timing answers use the calendar-first signal ladder](0004-mfg-calendar-first-timing-engine.md)          | Accepted | 2026-12-25 | Repository owner (solo developer) |
 | 0005 | [MFG planned calendar occasions reuse Commitment with kind OCCASION](0005-mfg-calendar-planned-occasions.md) | Accepted | 2026-12-25 | Repository owner (solo developer) |
+| 0006 | [Route-scoped PWA manifests on the single gateway origin with a production-only service worker](0006-route-scoped-pwa-manifests.md) | Proposed | 2026-12-27 | Repository owner (solo developer) |
 
 ## Template
 
