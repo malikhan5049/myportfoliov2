@@ -8,6 +8,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 
 import federationConfig from './module-federation.config.ts';
+import routeManifestsPlugin from './pwa/route-manifests-plugin';
+import { GATEWAY_MANIFEST } from './src/main/webapp/app/pwa/manifests';
 
 const { getAbsoluteFSPath } = await import('swagger-ui-dist');
 const swaggerUiPath = getAbsoluteFSPath();
@@ -62,27 +64,14 @@ const config = defineConfig({
       injectRegister: null,
       registerType: 'prompt',
       devOptions: { enabled: false },
-      manifest: {
-        name: 'My Portfolio',
-        short_name: 'My Portfolio',
-        description: 'My Portfolio gateway shell for browsing and managing services.',
-        start_url: '/',
-        display: 'standalone',
-        orientation: 'portrait',
-        theme_color: '#000000',
-        background_color: '#e0e0e0',
-        icons: [
-          { src: '/content/images/my-app-store-icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/content/images/my-app-store-icon-256.png', sizes: '256x256', type: 'image/png' },
-          { src: '/content/images/my-app-store-icon-384.png', sizes: '384x384', type: 'image/png' },
-          { src: '/content/images/my-app-store-icon-512.png', sizes: '512x512', type: 'image/png' },
-        ],
-      },
+      manifest: GATEWAY_MANIFEST,
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
         globIgnores: ['sw.js', 'workbox-*.js'],
       },
     }),
+    // Serves both route manifests in dev and emits the mfg manifest in production builds.
+    routeManifestsPlugin(),
   ],
   root: fileURLToPath(new URL('./src/main/webapp/', import.meta.url)),
   publicDir: fileURLToPath(new URL('./build/generated/webapp/public', import.meta.url)),
