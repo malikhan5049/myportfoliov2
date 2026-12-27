@@ -9,8 +9,7 @@ const script = scriptMatch?.[1] ?? '';
 
 function manifestHrefAfterBoot(pathname: string): string | null {
   const window = new Window({ url: `http://localhost:9000${pathname}` });
-  window.document.head.innerHTML =
-    '<link rel="manifest" href="/manifest.webmanifest" /><script id="manifest-boot">' + script + '</script>';
+  window.document.head.innerHTML = '<link rel="manifest" href="/manifest.webmanifest" /><script id="manifest-boot">' + script + '</script>';
   window.eval(script);
   return window.document.head.querySelector('link[rel="manifest"]')?.getAttribute('href') ?? null;
 }
