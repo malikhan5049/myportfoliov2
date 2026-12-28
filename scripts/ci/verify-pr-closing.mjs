@@ -21,16 +21,79 @@ function collectRefs(body, pattern) {
   return issues;
 }
 
+function stripInlineCode(line) {
+  let result = '';
+  let index = 0;
+  while (index < line.length) {
+    if (line[index] !== '`') {
+      result += line[index];
+      index += 1;
+      continue;
+    }
+    let run = 0;
+    while (line[index + run] === '`') run += 1;
+    let cursor = index + run;
+    let close = -1;
+    while (cursor < line.length) {
+      if (line[cursor] === '`') {
+        let closeRun = 0;
+        while (line[cursor + closeRun] === '`') closeRun += 1;
+        if (closeRun === run) {
+          close = cursor;
+          break;
+        }
+        cursor += closeRun;
+      } else {
+        cursor += 1;
+      }
+    }
+    if (close === -1) {
+      result += line.slice(index, index + run);
+      index += run;
+    } else {
+      result += ' ';
+      index = close + run;
+    }
+  }
+  return result;
+}
+
+// GitHub ignores issue references and closing keywords inside fenced code
+// blocks and inline code spans, so strip them before parsing.
+export function stripCodeFormatting(markdown) {
+  const lines = String(markdown ?? '').split('\n');
+  const output = [];
+  let fence = null;
+  for (const line of lines) {
+    if (fence) {
+      const closing = line.match(/^[ \t]*(`{3,}|~{3,})[ \t]*$/);
+      if (closing && closing[1][0] === fence.char && closing[1].length >= fence.length) {
+        fence = null;
+      }
+      output.push('');
+      continue;
+    }
+    const opening = line.match(/^[ \t]*(`{3,}|~{3,})/);
+    if (opening) {
+      fence = { char: opening[1][0], length: opening[1].length };
+      output.push('');
+      continue;
+    }
+    output.push(stripInlineCode(line));
+  }
+  return output.join('\n');
+}
+
 export function parseClosingIssues(body) {
-  return collectRefs(body, new RegExp(String.raw`\b(?:${CLOSING_KEYWORDS})\b\s*:?\s*${ISSUE_REF_PATTERN}`, 'gi'));
+  return collectRefs(stripCodeFormatting(body), new RegExp(String.raw`\b(?:${CLOSING_KEYWORDS})\b\s*:?\s*${ISSUE_REF_PATTERN}`, 'gi'));
 }
 
 export function parseReferencedIssues(body) {
-  return collectRefs(body, new RegExp(ISSUE_REF_PATTERN, 'gi'));
+  return collectRefs(stripCodeFormatting(body), new RegExp(ISSUE_REF_PATTERN, 'gi'));
 }
 
 export function parseNonClosingRefs(body) {
-  return collectRefs(body, new RegExp(String.raw`\b(?:${NON_CLOSING_KEYWORDS})\b\s*:?\s*${ISSUE_REF_PATTERN}`, 'gi'));
+  return collectRefs(stripCodeFormatting(body), new RegExp(String.raw`\b(?:${NON_CLOSING_KEYWORDS})\b\s*:?\s*${ISSUE_REF_PATTERN}`, 'gi'));
 }
 
 export function findUnclosedReferencedIssues({ body, openIssueNumbers = [], crossReferencedOpenIssues = [] }) {
@@ -144,7 +207,7 @@ async function main() {
   if (violations.length > 0) {
     console.error(`FAIL PR #${prNumber} references open issue(s) without a closing keyword: ${violations.map(n => `#${n}`).join(', ')}`);
     console.error(
-      'Add `Closes #N` for every issue this PR fixes (including folded follow-ups) to the PR description, or mark intentional non-closing references with `Refs #N`.',
+      'Add plain-text Closes #N (outside backticks/code formatting) for every issue this PR fixes (including folded follow-ups), or mark intentional non-closing references with Refs #N.',
     );
     process.exit(1);
   }

@@ -11,11 +11,32 @@ every repo change in a GitHub Issue from the first answer through closure.
 
 ## When to use
 
-- At the start of **every request** in a session, before any implementation,
-  planning, exploration that leads to edits, or Superpowers flow.
+- At the start of **every request** in a session (including info-only and
+  non-Superpowers tasks), before any implementation, planning, exploration
+  that leads to edits, or Superpowers flow.
 - Re-run the classification when a task's scope grows mid-flight.
 - Do not skip intake because a request seems small: info-only requests still
   get classified (and create no issue).
+
+## Task-start budget/preset fit check
+
+Before classifying, exploring, planning or implementing **any** request —
+including info-only and non-Superpowers tasks — check that the current budget
+mode and preset fit the task:
+
+- Analyze task complexity from the request alone, with no exploration.
+- Compare it with the current `/budget` mode and `/preset` from the router
+  header. The header reflects persisted global state, not an owner choice made
+  this session — never skip the check because values appear active.
+- If they fit: proceed without asking.
+- If they do not fit (for example `quality` + `myopencode-ms-top` for a very
+  simple task, or `budget` + `myopencode-ms-base` for complex
+  architecture/design): briefly state the mismatch, recommend the best-suited
+  budget mode and preset from the tables in root `AGENTS.md`, and ask the
+  owner to change them with `/budget <mode>` and `/preset <preset>` or confirm
+  keeping the current values. Wait for the owner's decision before continuing,
+  then re-check the effective header values and proceed.
+- The agent never runs `/budget` or `/preset` on the owner's behalf.
 
 ## Classification
 
@@ -45,11 +66,13 @@ only when the lane is genuinely ambiguous.
   (compact → feature template/answers), and run the full substantial intake
   before continuing.
 - **Follow-up absorbed into an open PR:** when follow-up work for another
-  issue is folded into an open PR, add `Closes #<n>` for it in that PR body
-  and keep its status `In review`. A PR that fixes multiple issues lists each
-  with its own closing keyword; update the PR body whenever scope grows. CI
-  runs `scripts/ci/verify-pr-closing.mjs` and fails open issues referenced by
-  the PR without a closing keyword (override intentionally with `Refs #<n>`).
+  issue is folded into an open PR, add Closes #<n> (plain text, never inside
+  backticks/code blocks — GitHub ignores code-formatted closing keywords; the
+  CI guard strips code formatting to match) for it in that PR body and keep
+  its status `In review`. A PR that fixes multiple issues lists each with its
+  own closing keyword; update the PR body whenever scope grows. CI runs
+  `scripts/ci/verify-pr-closing.mjs` and fails open issues referenced by the
+  PR without a closing keyword (override intentionally with Refs #<n>).
 
 ## Intake questions
 
@@ -125,15 +148,17 @@ Flow: **Backlog → Ready → In progress → In review → Done**.
 
 ## Closure
 
-- PR bodies close issues with `Closes #<issue>` (per
-  `.github/PULL_REQUEST_TEMPLATE.md`).
+- PR bodies close issues with Closes #<issue> (per
+  `.github/PULL_REQUEST_TEMPLATE.md`). Write closing keywords as plain text
+  outside backticks/code blocks — GitHub ignores code-formatted keywords, and
+  the CI guard strips code formatting to match.
 - Task PRs close their task sub-issues; the final PR of a multi-PR slice
-  includes `Closes #<slice>`.
+  includes Closes #<slice>.
 - A PR that fixes multiple issues lists each with its own closing keyword
-  (`Closes #<n>`), including follow-ups folded into the branch/PR after it
+  (Closes #<n>), including follow-ups folded into the branch/PR after it
   opened; update the PR body whenever scope grows. CI runs
   `scripts/ci/verify-pr-closing.mjs` and fails open issues referenced by the
-  PR without a closing keyword (override intentionally with `Refs #<n>`).
+  PR without a closing keyword (override intentionally with Refs #<n>).
 - A session ending with an open PR leaves the Issue open in **In review**.
 - An unmerged closed PR leaves the Issue open (Backlog) — never close it just
   because a PR was abandoned.
