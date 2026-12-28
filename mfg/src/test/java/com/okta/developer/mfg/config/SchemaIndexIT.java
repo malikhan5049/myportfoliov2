@@ -26,8 +26,8 @@ class SchemaIndexIT {
 
     @Test
     void offer_source_key_is_unique() {
-        List<String> cols = uniqueIndexColumns("ux_offer__source_tier_offer_key").collectList().block();
-        assertThat(cols).containsExactlyInAnyOrder("source_tier", "offer_key");
+        List<String> cols = uniqueIndexColumns("ux_offer__source_id_offer_key").collectList().block();
+        assertThat(cols).containsExactlyInAnyOrder("source_id", "offer_key");
     }
 
     @Test

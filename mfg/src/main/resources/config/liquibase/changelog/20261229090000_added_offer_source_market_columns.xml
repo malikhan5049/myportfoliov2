@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261229090000-1" author="mfg">
+        <addColumn tableName="offer">
+            <column name="source_id" type="varchar(64)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="source_name" type="varchar(255)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="source_license" type="varchar(64)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="source_attribution_url" type="varchar(1024)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="source_priority" type="integer" defaultValueNumeric="100">
+                <constraints nullable="true"/>
+            </column>
+            <column name="country_code" type="char(2)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="market_scope" type="varchar(16)" defaultValue="GLOBAL">
+                <constraints nullable="true"/>
+            </column>
+            <column name="city_key" type="varchar(64)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="promo_code" type="varchar(128)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="benefit_type" type="varchar(32)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="benefit_value" type="numeric(12,2)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="dedupe_key" type="char(64)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <sql>UPDATE offer SET source_id = CASE WHEN source_tier = 'SEED' THEN 'SEED' ELSE 'LEGACY_' || source_tier END WHERE source_id IS NULL</sql>
+        <sql>UPDATE offer SET source_priority = 100 WHERE source_priority IS NULL</sql>
+        <sql>UPDATE offer SET market_scope = 'GLOBAL' WHERE market_scope IS NULL</sql>
+        <addNotNullConstraint tableName="offer" columnName="source_id" columnDataType="varchar(64)"/>
+        <addNotNullConstraint tableName="offer" columnName="source_priority" columnDataType="integer"/>
+        <addNotNullConstraint tableName="offer" columnName="market_scope" columnDataType="varchar(16)"/>
+        <dropIndex tableName="offer" indexName="ux_offer__source_tier_offer_key"/>
+        <createIndex tableName="offer" indexName="ux_offer__source_id_offer_key" unique="true">
+            <column name="source_id"/>
+            <column name="offer_key"/>
+        </createIndex>
+        <createIndex tableName="offer" indexName="idx_offer__market_channel_status">
+            <column name="market_scope"/>
+            <column name="country_code"/>
+            <column name="status"/>
+            <column name="channel"/>
+        </createIndex>
+        <createIndex tableName="offer" indexName="idx_offer__city_key_status">
+            <column name="city_key"/>
+            <column name="status"/>
+        </createIndex>
+        <createIndex tableName="offer" indexName="idx_offer__dedupe_key">
+            <column name="dedupe_key"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="offer" indexName="idx_offer__dedupe_key"/>
+            <dropIndex tableName="offer" indexName="idx_offer__city_key_status"/>
+            <dropIndex tableName="offer" indexName="idx_offer__market_channel_status"/>
+            <dropIndex tableName="offer" indexName="ux_offer__source_id_offer_key"/>
+            <createIndex tableName="offer" indexName="ux_offer__source_tier_offer_key" unique="true">
+                <column name="source_tier"/>
+                <column name="offer_key"/>
+            </createIndex>
+            <dropColumn tableName="offer" columnName="dedupe_key"/>
+            <dropColumn tableName="offer" columnName="benefit_value"/>
+            <dropColumn tableName="offer" columnName="benefit_type"/>
+            <dropColumn tableName="offer" columnName="promo_code"/>
+            <dropColumn tableName="offer" columnName="city_key"/>
+            <dropColumn tableName="offer" columnName="market_scope"/>
+            <dropColumn tableName="offer" columnName="country_code"/>
+            <dropColumn tableName="offer" columnName="source_priority"/>
+            <dropColumn tableName="offer" columnName="source_attribution_url"/>
+            <dropColumn tableName="offer" columnName="source_license"/>
+            <dropColumn tableName="offer" columnName="source_name"/>
+            <dropColumn tableName="offer" columnName="source_id"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

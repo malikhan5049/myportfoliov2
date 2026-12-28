@@ -8,4 +8,5 @@ public enum SourceTier {
     AFFILIATE,
     PARTNER,
     CARD_NETWORK,
+    PUBLIC_FEED,
 }

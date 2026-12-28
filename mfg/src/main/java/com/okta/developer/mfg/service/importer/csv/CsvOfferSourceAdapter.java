@@ -2,6 +2,7 @@ package com.okta.developer.mfg.service.importer.csv;
 
 import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
+import com.okta.developer.mfg.domain.enumeration.OfferBenefitType;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
@@ -39,8 +40,9 @@ import reactor.core.publisher.Flux;
  *
  * <p>{@code dataset_tier} defaults to {@code BACKGROUND} when empty. The strict rules (specific source URL, stated
  * offer content) reject a {@code CORE} row and only warn on a {@code BACKGROUND} row. Every column of the
- * 44-column curated contract is required in the header, so a dropped or misspelled tier/flyer/scope column can
- * never silently downgrade a whole file into background rows.
+ * legacy 44-column curated contract is required in the header, so a dropped or misspelled tier/flyer/scope
+ * column can never silently downgrade a whole file into background rows. The source/market and benefit columns
+ * are optional: parsed when the header contains them, null when omitted.
  */
 public final class CsvOfferSourceAdapter implements SourceAdapter {
 
@@ -51,13 +53,27 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
     );
 
     /**
-     * The CSV columns this adapter reads, derived from {@link OfferDraft}'s components rather than written out
-     * again: the draft is the contract every cell lands in, so a component added there demands the matching
-     * {@code snake_case} column instead of silently degrading a whole file into per-row rejections.
+     * The optional source/market and benefit columns: parsed when the header carries them, null when it does not,
+     * so legacy seed and file-drop files keep working unchanged.
+     */
+    private static final Set<String> OPTIONAL_COLUMNS = Set.of(
+        "currency",
+        "country_code",
+        "market_scope",
+        "promo_code",
+        "benefit_type",
+        "benefit_value"
+    );
+
+    /**
+     * The legacy CSV columns this adapter requires, derived from {@link OfferDraft}'s components rather than
+     * written out again: the draft is the contract every cell lands in, so a component added there demands the
+     * matching {@code snake_case} column instead of silently degrading a whole file into per-row rejections.
      */
     private static final List<String> REQUIRED_COLUMNS = Arrays.stream(OfferDraft.class.getRecordComponents())
         .map(RecordComponent::getName)
         .map(CsvOfferSourceAdapter::snakeCase)
+        .filter(column -> !OPTIONAL_COLUMNS.contains(column))
         .toList();
 
     private final Path offersCsv;
@@ -259,7 +275,13 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             time(text(row, "end_time"), reasons),
             text(row, "timezone"),
             enumValue(OfferConfidence.class, row, "confidence", false, reasons),
-            text(row, "notes")
+            text(row, "notes"),
+            text(row, "currency"),
+            text(row, "country_code"),
+            text(row, "market_scope"),
+            text(row, "promo_code"),
+            enumValue(OfferBenefitType.class, row, "benefit_type", false, reasons),
+            decimalBigDecimal(text(row, "benefit_value"), reasons)
         );
 
         if (reasons.isEmpty()) {
