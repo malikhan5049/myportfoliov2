@@ -106,3 +106,24 @@ jhipster:
 # ===================================================================
 
 # application:
+
+# Live offer sources run in the hourly lifecycle pass by default in prod; set a source's
+# MFG_SOURCES_<KEY>_ENABLED env var to false to turn it into a kill switch.
+mfg:
+  sources:
+    couponsradar:
+      enabled: ${MFG_SOURCES_COUPONSRADAR_ENABLED:true}
+    ksavoucherbank:
+      enabled: ${MFG_SOURCES_KSAVOUCHERBANK_ENABLED:true}
+    ksavouchercodes:
+      enabled: ${MFG_SOURCES_KSAVOUCHERCODES_ENABLED:true}
+    sauditawfeer:
+      enabled: ${MFG_SOURCES_SAUDITAWFEER_ENABLED:true}
+    couponkhassm:
+      enabled: ${MFG_SOURCES_COUPONKHASSM_ENABLED:true}
+    oroodtoday:
+      enabled: ${MFG_SOURCES_OROODTODAY_ENABLED:true}
+    saudioffers:
+      enabled: ${MFG_SOURCES_SAUDIOFFERS_ENABLED:true}
+    saudicaroffers:
+      enabled: ${MFG_SOURCES_SAUDICAROFFERS_ENABLED:true}

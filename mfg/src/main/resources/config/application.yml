@@ -238,6 +238,83 @@ mfg:
     freshness-ttl-days: 7
     max-attempts: 3
     retry-backoff: PT30S
+  # Live offer sources, disabled in the base profile so tests and local runs never reach the network.
+  # The dev and prod profiles enable each source unless its MFG_SOURCES_<KEY>_ENABLED kill switch is false.
+  sources:
+    couponsradar:
+      type: couponsradar
+      enabled: false
+      url: ${MFG_SOURCES_COUPONSRADAR_URL:https://couponsradar.com/api/offers.json}
+      timeout: PT10S
+      priority: 40
+      license: CC BY 4.0
+      attribution-url: ${MFG_SOURCES_COUPONSRADAR_ATTRIBUTION_URL:https://couponsradar.com/}
+      markets:
+        - SA
+        - AE
+        - KW
+        - QA
+        - BH
+        - OM
+    ksavoucherbank:
+      type: ksavoucherbank
+      enabled: false
+      url: ${MFG_SOURCES_KSAVOUCHERBANK_URL:https://ksa-voucher.com/api/bank-offers.json}
+      timeout: PT10S
+      priority: 20
+      license: CC BY 4.0
+      attribution-url: ${MFG_SOURCES_KSAVOUCHERBANK_ATTRIBUTION_URL:https://ksa-voucher.com/en/bank-offers/}
+    ksavouchercodes:
+      type: ksavouchercodes
+      enabled: false
+      url: ${MFG_SOURCES_KSAVOUCHERCODES_URL:https://ksa-voucher.com/api/codes.json}
+      timeout: PT10S
+      priority: 20
+      license: CC BY 4.0
+      attribution-url: ${MFG_SOURCES_KSAVOUCHERCODES_ATTRIBUTION_URL:https://ksa-voucher.com/en/}
+    sauditawfeer:
+      type: sauditawfeer
+      enabled: false
+      url: ${MFG_SOURCES_SAUDITAWFEER_URL:https://sauditawfeer.com/feeds/coupons.json}
+      timeout: PT10S
+      priority: 30
+      license: CC-BY-4.0
+      attribution-url: ${MFG_SOURCES_SAUDITAWFEER_ATTRIBUTION_URL:https://sauditawfeer.com/}
+    couponkhassm:
+      type: couponkhassm
+      enabled: false
+      url: ${MFG_SOURCES_COUPONKHASSM_URL:https://couponkhassm.com/datasets/v1/codes.json}
+      timeout: PT10S
+      priority: 35
+      license: CC BY 4.0
+      attribution-url: ${MFG_SOURCES_COUPONKHASSM_ATTRIBUTION_URL:https://couponkhassm.com/en/developers/}
+    oroodtoday:
+      type: oroodtoday
+      enabled: false
+      url: ${MFG_SOURCES_OROODTODAY_URL:https://www.3orod.today/feed}
+      timeout: PT10S
+      max-bytes: 2097152
+      priority: 60
+      license: Public RSS
+      attribution-url: ${MFG_SOURCES_OROODTODAY_ATTRIBUTION_URL:https://www.3orod.today/}
+    saudioffers:
+      type: saudioffers
+      enabled: false
+      url: ${MFG_SOURCES_SAUDIOFFERS_URL:https://saudi-offers.net/feed}
+      timeout: PT10S
+      max-bytes: 2097152
+      priority: 65
+      license: Public RSS
+      attribution-url: ${MFG_SOURCES_SAUDIOFFERS_ATTRIBUTION_URL:https://saudi-offers.net/}
+    saudicaroffers:
+      type: saudicaroffers
+      enabled: false
+      url: ${MFG_SOURCES_SAUDICAROFFERS_URL:https://saudicaroffers.com/feed}
+      timeout: PT10S
+      max-bytes: 2097152
+      priority: 70
+      license: Public RSS
+      attribution-url: ${MFG_SOURCES_SAUDICAROFFERS_ATTRIBUTION_URL:https://saudicaroffers.com/}
   identity:
     anon-cookie-name: mfg_anon
     anon-cookie-secure: false
