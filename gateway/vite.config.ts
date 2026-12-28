@@ -4,9 +4,12 @@ import { URL, fileURLToPath } from 'node:url';
 import { federation } from '@module-federation/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, normalizePath } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 
 import federationConfig from './module-federation.config.ts';
+import routeManifestsPlugin from './pwa/route-manifests-plugin';
+import { GATEWAY_MANIFEST } from './src/main/webapp/app/pwa/manifests';
 
 const { getAbsoluteFSPath } = await import('swagger-ui-dist');
 const swaggerUiPath = getAbsoluteFSPath();
@@ -52,6 +55,23 @@ const config = defineConfig({
       // middleware never intercepts asset requests.
     }).filter(plugin => plugin.apply !== 'serve'),
     federation(federationConfig),
+    // Emits manifest.webmanifest and bundles sw.ts with the Workbox precache manifest injected.
+    // Vite's root is ./src/main/webapp, so `srcDir: '.'` resolves sw.ts directly under that root.
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: '.',
+      filename: 'sw.ts',
+      injectRegister: null,
+      registerType: 'prompt',
+      devOptions: { enabled: false },
+      manifest: GATEWAY_MANIFEST,
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
+        globIgnores: ['sw.js', 'workbox-*.js'],
+      },
+    }),
+    // Serves both route manifests in dev and emits the mfg manifest in production builds.
+    routeManifestsPlugin(),
   ],
   root: fileURLToPath(new URL('./src/main/webapp/', import.meta.url)),
   publicDir: fileURLToPath(new URL('./build/generated/webapp/public', import.meta.url)),

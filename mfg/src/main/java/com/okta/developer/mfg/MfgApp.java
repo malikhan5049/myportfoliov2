@@ -3,6 +3,7 @@ package com.okta.developer.mfg;
 import com.okta.developer.mfg.config.ApplicationProperties;
 import com.okta.developer.mfg.config.CRLFLogConverter;
 import com.okta.developer.mfg.config.IdentityProperties;
+import com.okta.developer.mfg.config.MeteringProperties;
 import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.config.PublicRateLimitProperties;
 import jakarta.annotation.PostConstruct;
@@ -23,15 +24,14 @@ import tech.jhipster.config.DefaultProfileUtil;
 import tech.jhipster.config.JHipsterConstants;
 
 @SpringBootApplication()
-@EnableConfigurationProperties(
-    {
-        LiquibaseProperties.class,
-        ApplicationProperties.class,
-        PublicRateLimitProperties.class,
-        OfferLifecycleProperties.class,
-        IdentityProperties.class,
-    }
-)
+@EnableConfigurationProperties({
+    LiquibaseProperties.class,
+    ApplicationProperties.class,
+    PublicRateLimitProperties.class,
+    OfferLifecycleProperties.class,
+    IdentityProperties.class,
+    MeteringProperties.class,
+})
 public class MfgApp {
 
     private static final Logger LOG = LoggerFactory.getLogger(MfgApp.class);

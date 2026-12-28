@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
+import { ensureAnonymousIdentity, recordUsage } from '../api/metering-api';
 import type { CityKey, Coordinates, OfferSummary } from '../api/types';
 import type { IntentChip } from '../intent';
 import { cityLabelKey } from '../cities';
@@ -21,6 +22,8 @@ const GEOLOCATION_OPTIONS: PositionOptions = {
   maximumAge: 300000,
 };
 
+type MapSessionGate = 'idle' | 'checking' | 'allowed' | 'denied' | 'error';
+
 export const BrowseResults = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -35,11 +38,15 @@ export const BrowseResults = () => {
   const loading = useAppSelector(state => state.browse.loading);
   const error = useAppSelector(state => state.browse.error);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
+  const isAuthenticated = useAppSelector(state => Boolean(state.authentication?.isAuthenticated));
 
   const [intentOpen, setIntentOpen] = useState(false);
   const [view, setView] = useState<OfferView>(() => readLastView(getLocalStorage()));
+  const [mapGate, setMapGate] = useState<MapSessionGate>('idle');
+  const [remainingMapSessions, setRemainingMapSessions] = useState<number | null>(null);
   const mountedRef = useRef(false);
   const geolocationGenerationRef = useRef(0);
+  const mapGateGenerationRef = useRef(0);
 
   const requestGeolocation = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -116,7 +123,12 @@ export const BrowseResults = () => {
   };
 
   const handleViewChange = (next: OfferView) => {
-    setView(next);
+    if (next !== view) {
+      mapGateGenerationRef.current += 1;
+      setMapGate('idle');
+      setRemainingMapSessions(null);
+      setView(next);
+    }
     writeLastView(getLocalStorage(), next);
   };
 
@@ -124,6 +136,40 @@ export const BrowseResults = () => {
 
   const nearbyOffers = useMemo<OfferSummary[]>(() => nearby, [nearby]);
   const onlineOffers = useMemo<OfferSummary[]>(() => online, [online]);
+
+  useEffect(() => {
+    if (view !== 'map' || nearbyOffers.length === 0 || mapGate !== 'idle') {
+      return;
+    }
+    const generation = mapGateGenerationRef.current + 1;
+    mapGateGenerationRef.current = generation;
+    setMapGate('checking');
+
+    const checkMapSession = async () => {
+      try {
+        if (!isAuthenticated) {
+          await ensureAnonymousIdentity();
+        }
+        const usage = await recordUsage('map_session');
+        if (!mountedRef.current || mapGateGenerationRef.current !== generation) {
+          return;
+        }
+        if (usage.allowed) {
+          setRemainingMapSessions(usage.remaining);
+          setMapGate('allowed');
+        } else {
+          setMapGate('denied');
+        }
+      } catch {
+        if (!mountedRef.current || mapGateGenerationRef.current !== generation) {
+          return;
+        }
+        setMapGate('error');
+      }
+    };
+
+    void checkMapSession();
+  }, [view, nearbyOffers.length, mapGate, isAuthenticated]);
 
   const showEmpty = !loading && !error && nearbyOffers.length === 0 && onlineOffers.length === 0;
 
@@ -190,22 +236,53 @@ export const BrowseResults = () => {
 
       {nearbyOffers.length > 0 ? (
         view === 'map' ? (
-          <section
-            className="browse-results__section browse-results__section--map mb-4"
-            data-cy="results-map"
-            aria-label={translate('mfgBrowse.results.nearby') as string}
-          >
-            <h2 className="h5 mb-3">{translate('mfgBrowse.results.nearby')}</h2>
-            <Suspense
-              fallback={
-                <p className="text-body-secondary" data-cy="results-map-loading">
-                  {translate('mfgBrowse.map.loading')}
-                </p>
-              }
+          mapGate === 'allowed' ? (
+            <section
+              className="browse-results__section browse-results__section--map mb-4"
+              data-cy="results-map"
+              aria-label={translate('mfgBrowse.results.nearby') as string}
             >
-              <LazyOfferMap offers={nearbyOffers} centre={activeCentre} locale={locale} onOpen={handleOpen} />
-            </Suspense>
-          </section>
+              <h2 className="h5 mb-3">{translate('mfgBrowse.results.nearby')}</h2>
+              {remainingMapSessions !== null ? (
+                <p className="small text-body-secondary" data-cy="map-sessions-remaining">
+                  {translate('mfgBrowse.map.sessionsRemaining', { remaining: remainingMapSessions })}
+                </p>
+              ) : null}
+              <Suspense
+                fallback={
+                  <p className="text-body-secondary" data-cy="results-map-loading">
+                    {translate('mfgBrowse.map.loading')}
+                  </p>
+                }
+              >
+                <LazyOfferMap offers={nearbyOffers} centre={activeCentre} locale={locale} onOpen={handleOpen} />
+              </Suspense>
+            </section>
+          ) : mapGate === 'denied' || mapGate === 'error' ? (
+            <>
+              <div className="browse-results__map-notice alert alert-info" role="status" data-cy="map-session-notice">
+                {translate(mapGate === 'denied' ? 'mfgBrowse.map.quotaExhausted' : 'mfgBrowse.map.unavailable')}
+              </div>
+              <section
+                className="browse-results__section mb-4"
+                data-cy="results-nearby"
+                aria-label={translate('mfgBrowse.results.nearby') as string}
+              >
+                <h2 className="h5 mb-3">{translate('mfgBrowse.results.nearby')}</h2>
+                <div className="row g-3">
+                  {nearbyOffers.map(offer => (
+                    <div className="col-12 col-md-6 col-xl-4" key={offer.id}>
+                      <ResultCard offer={offer} locale={locale} onOpen={handleOpen} />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </>
+          ) : (
+            <p className="text-body-secondary" role="status" data-cy="map-session-checking">
+              {translate('mfgBrowse.map.loading')}
+            </p>
+          )
         ) : (
           <section
             className="browse-results__section mb-4"

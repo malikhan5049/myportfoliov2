@@ -12,8 +12,16 @@ import arPlan from '../../../../i18n/ar-ly/mfgPlan.json';
 import enPlan from '../../../../i18n/en/mfgPlan.json';
 import { API_BASE, type CommitmentView, type ConfirmResponse, type LedgerResponse, type MergeResponse } from '../api/plan-api';
 import { formatAmount, formatDateTime } from '../plan-format';
+import { shareSavingsCard, type ShareCardOutcome } from '../share-card';
 import planReducer from '../store/plan-slice';
 import { PlanPage } from './PlanPage';
+
+vi.mock('../share-card', async importOriginal => {
+  const actual = await importOriginal<typeof import('../share-card')>();
+  return { ...actual, shareSavingsCard: vi.fn() };
+});
+
+const shareMock = vi.mocked(shareSavingsCard);
 
 const makeStore = (isAuthenticated: boolean) =>
   configureStore({
@@ -107,6 +115,7 @@ const anonymousCommitments: CommitmentView[] = [
 
 beforeEach(() => {
   localStorage.clear();
+  shareMock.mockReset();
   TranslatorContext.registerTranslations('en', enPlan);
   TranslatorContext.registerTranslations('ar-ly', arPlan);
   TranslatorContext.setLocale('en');
@@ -372,5 +381,141 @@ describe('PlanPage', () => {
     expect(screen.getByText('PAUSED')).toBeTruthy();
     expect(byCy('commitment-10').textContent).not.toContain('null');
     expect(screen.getByText(translate('mfgPlan.commitments.noItems'))).toBeTruthy();
+  });
+
+  it('shows the share action with the ledger and reports shared status with the formatted amount', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/me/commitments`) {
+        return { data: openCommitments } as never;
+      }
+      if (url === `${API_BASE}/me/ledger`) {
+        return { data: initialLedger } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+    let resolveShare: (outcome: ShareCardOutcome) => void = () => undefined;
+    shareMock.mockImplementation(
+      () =>
+        new Promise<ShareCardOutcome>(resolve => {
+          resolveShare = resolve;
+        }),
+    );
+
+    renderPlanPage(true);
+    await waitFor(() => expect(byCy('share-card')).toBeTruthy());
+    expect(byCy('share-card').textContent).toBe(translate('mfgPlan.share.button'));
+    expect(byCy('share-card').hasAttribute('disabled')).toBe(false);
+    expect(document.querySelector('[data-cy="share-status"]')).toBeNull();
+
+    fireEvent.click(byCy('share-card'));
+    await waitFor(() => expect(shareMock).toHaveBeenCalledTimes(1));
+    expect(byCy('share-card').textContent).toBe(translate('mfgPlan.share.preparing'));
+    expect(byCy('share-card').hasAttribute('disabled')).toBe(true);
+
+    const expectedAmount = formatAmount(initialLedger.totalSaved, 'en');
+    const model = shareMock.mock.calls[0][0];
+    expect(model.locale).toBe('en');
+    expect(model.dir).toBe('ltr');
+    expect(model.amount).toBe(expectedAmount);
+    expect(model.headline).toBe(translate('mfgPlan.share.headline', { amount: expectedAmount }));
+    expect(model.headline).toContain(expectedAmount);
+    expect(model.subline).toBe(translate('mfgPlan.share.subline'));
+    expect(model.brand).toBe(translate('mfgPlan.share.brand'));
+
+    resolveShare('shared');
+    await waitFor(() => expect(byCy('share-status').textContent).toBe(translate('mfgPlan.share.shared')));
+    expect(byCy('share-status').getAttribute('role')).toBe('status');
+    expect(byCy('share-card').hasAttribute('disabled')).toBe(false);
+    expect(byCy('share-card').textContent).toBe(translate('mfgPlan.share.button'));
+  });
+
+  it('shows the downloaded status and clears it when sharing is cancelled', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/me/commitments`) {
+        return { data: openCommitments } as never;
+      }
+      if (url === `${API_BASE}/me/ledger`) {
+        return { data: initialLedger } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+    shareMock.mockResolvedValueOnce('downloaded').mockResolvedValueOnce('cancelled');
+
+    renderPlanPage(true);
+    await waitFor(() => expect(byCy('share-card')).toBeTruthy());
+    fireEvent.click(byCy('share-card'));
+
+    await waitFor(() => expect(byCy('share-status').textContent).toBe(translate('mfgPlan.share.downloaded')));
+    await waitFor(() => expect(byCy('share-card').hasAttribute('disabled')).toBe(false));
+
+    fireEvent.click(byCy('share-card'));
+    await waitFor(() => expect(shareMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(document.querySelector('[data-cy="share-status"]')).toBeNull());
+    expect(byCy('share-card').hasAttribute('disabled')).toBe(false);
+  });
+
+  it('shows the error status when share card creation fails', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/me/commitments`) {
+        return { data: openCommitments } as never;
+      }
+      if (url === `${API_BASE}/me/ledger`) {
+        return { data: initialLedger } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+    shareMock.mockResolvedValue('error');
+
+    renderPlanPage(true);
+    await waitFor(() => expect(byCy('share-card')).toBeTruthy());
+    fireEvent.click(byCy('share-card'));
+
+    await waitFor(() => expect(byCy('share-status').textContent).toBe(translate('mfgPlan.share.error')));
+    expect(byCy('share-card').hasAttribute('disabled')).toBe(false);
+  });
+
+  it('maps a thrown share failure to the error status', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: mergeResponse } as never);
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/me/commitments`) {
+        return { data: openCommitments } as never;
+      }
+      if (url === `${API_BASE}/me/ledger`) {
+        return { data: initialLedger } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+    shareMock.mockRejectedValue(new Error('share exploded'));
+
+    renderPlanPage(true);
+    await waitFor(() => expect(byCy('share-card')).toBeTruthy());
+    fireEvent.click(byCy('share-card'));
+
+    await waitFor(() => expect(byCy('share-status').textContent).toBe(translate('mfgPlan.share.error')));
+    expect(byCy('share-card').hasAttribute('disabled')).toBe(false);
+  });
+
+  it('hides the share action when not authenticated', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { userKey: 'anon:existing' } } as never);
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url === `${API_BASE}/me/commitments`) {
+        return { data: anonymousCommitments } as never;
+      }
+      throw new Error(`unexpected GET ${url}`);
+    });
+
+    renderPlanPage(false);
+    await waitFor(() => expect(byCy('commitment-5')).toBeTruthy());
+    expect(document.querySelector('[data-cy="share-card"]')).toBeNull();
+    expect(document.querySelector('[data-cy="share-status"]')).toBeNull();
+    expect(shareMock).not.toHaveBeenCalled();
   });
 });

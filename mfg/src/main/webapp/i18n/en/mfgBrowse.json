@@ -74,7 +74,9 @@
       "recenter": "Recentre map",
       "vehicle": "Your location",
       "offerPin": "Offer: {{title}}",
-      "close": "Close"
+      "close": "Close",
+      "quotaExhausted": "Your map sessions for this month are used up — showing the list instead.",
+      "sessionsRemaining": "Map sessions remaining this month: {{remaining}}"
     },
     "offer": {
       "distanceMetres": "{{distance}} m",

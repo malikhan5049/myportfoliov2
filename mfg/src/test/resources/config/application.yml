@@ -102,6 +102,17 @@ mfg:
   lifecycle:
     enabled: false
     freshness-ttl-days: 3650
+  metering:
+    features:
+      map_session:
+        limit: 120
+        cost-units: 1
+      place_search:
+        limit: 60
+        cost-units: 1
+      route_search:
+        limit: 20
+        cost-units: 1
 
 management:
   health:

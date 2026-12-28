@@ -1,6 +1,12 @@
 {
   "global": {
     "title": "البوابة",
+    "pwa": {
+      "updateAvailable": "يتوفر إصدار جديد.",
+      "updateNow": "تحديث",
+      "later": "لاحقاً",
+      "offlineReady": "جاهز للعمل دون اتصال."
+    },
     "service": {
       "gateway": "البوابة",
       "blog": "المدونة",

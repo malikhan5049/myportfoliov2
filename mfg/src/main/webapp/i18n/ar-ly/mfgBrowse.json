@@ -74,7 +74,9 @@
       "recenter": "إعادة تمركز الخريطة",
       "vehicle": "موقعك",
       "offerPin": "عرض: {{title}}",
-      "close": "إغلاق"
+      "close": "إغلاق",
+      "quotaExhausted": "انتهت جلسات الخريطة لهذا الشهر — نعرض القائمة بدلاً منها.",
+      "sessionsRemaining": "جلسات الخريطة المتبقية هذا الشهر: {{remaining}}"
     },
     "offer": {
       "distanceMetres": "{{distance}} م",

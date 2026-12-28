@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src/main/webapp",
+    "lib": ["webworker", "es2024"],
+    "types": []
+  },
+  "include": ["src/main/webapp/sw.ts"]
+}

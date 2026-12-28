@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Translate, translate } from 'react-jhipster';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
 import { formatAmount, formatDateTime, savingsGradeKey } from '../plan-format';
+import { buildShareCardModel, shareSavingsCard } from '../share-card';
 import { loadPlanData, selectPlan, type PlanState } from '../store/plan-slice';
 import { CommitmentCard } from './CommitmentCard';
 
@@ -13,10 +14,43 @@ export const PlanPage = () => {
   const plan = useSelector<{ plan: PlanState }, PlanState>(selectPlan);
   const isAuthenticated = Boolean(useAppSelector(state => state.authentication?.isAuthenticated));
   const locale = useSelector<{ locale?: { currentLocale?: string } }, string | undefined>(state => state.locale?.currentLocale) || 'en';
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareStatusKey, setShareStatusKey] = useState<string | null>(null);
 
   useEffect(() => {
     dispatch(loadPlanData());
   }, [dispatch]);
+
+  const handleShare = async () => {
+    const ledger = plan.ledger;
+    if (!ledger || shareBusy) {
+      return;
+    }
+    setShareBusy(true);
+    setShareStatusKey(null);
+    try {
+      const copy = {
+        headline: translate('mfgPlan.share.headline') as string,
+        subline: translate('mfgPlan.share.subline') as string,
+        brand: translate('mfgPlan.share.brand') as string,
+      };
+      const model = buildShareCardModel({ totalSaved: ledger.totalSaved, locale, copy });
+      const outcome = await shareSavingsCard(model);
+      if (outcome === 'shared') {
+        setShareStatusKey('mfgPlan.share.shared');
+      } else if (outcome === 'downloaded') {
+        setShareStatusKey('mfgPlan.share.downloaded');
+      } else if (outcome === 'cancelled') {
+        setShareStatusKey(null);
+      } else {
+        setShareStatusKey('mfgPlan.share.error');
+      }
+    } catch {
+      setShareStatusKey('mfgPlan.share.error');
+    } finally {
+      setShareBusy(false);
+    }
+  };
 
   return (
     <div className="plan-page" data-testid="plan-page">
@@ -53,9 +87,25 @@ export const PlanPage = () => {
       )}
       {isAuthenticated && plan.ledger && (
         <section className="plan-section" data-cy="ledger">
-          <h2 className="plan-section__title">
-            <Translate contentKey="mfgPlan.ledger.title" />
-          </h2>
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 className="plan-section__title">
+              <Translate contentKey="mfgPlan.ledger.title" />
+            </h2>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-primary plan-share"
+              data-cy="share-card"
+              disabled={shareBusy}
+              onClick={handleShare}
+            >
+              {translate(shareBusy ? 'mfgPlan.share.preparing' : 'mfgPlan.share.button')}
+            </button>
+          </div>
+          {shareStatusKey && (
+            <p role="status" data-cy="share-status" className="plan-share__status small text-body-secondary">
+              {translate(shareStatusKey)}
+            </p>
+          )}
           <div className="plan-summary-grid">
             <div className="plan-stat plan-stat--accent">
               <p className="plan-stat__value" data-cy="ledger-total">

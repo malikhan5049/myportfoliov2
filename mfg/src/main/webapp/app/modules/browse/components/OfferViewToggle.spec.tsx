@@ -117,6 +117,8 @@ describe('mfgBrowse translations for view and map', () => {
       vehicle: 'Your location',
       offerPin: 'Offer: {{title}}',
       close: 'Close',
+      quotaExhausted: 'Your map sessions for this month are used up — showing the list instead.',
+      sessionsRemaining: 'Map sessions remaining this month: {{remaining}}',
     });
     expect(arBrowse.mfgBrowse.view).toEqual({
       label: 'طريقة العرض',
@@ -130,6 +132,8 @@ describe('mfgBrowse translations for view and map', () => {
       vehicle: 'موقعك',
       offerPin: 'عرض: {{title}}',
       close: 'إغلاق',
+      quotaExhausted: 'انتهت جلسات الخريطة لهذا الشهر — نعرض القائمة بدلاً منها.',
+      sessionsRemaining: 'جلسات الخريطة المتبقية هذا الشهر: {{remaining}}',
     });
   });
 });
