@@ -11,11 +11,32 @@ every repo change in a GitHub Issue from the first answer through closure.
 
 ## When to use
 
-- At the start of **every request** in a session, before any implementation,
-  planning, exploration that leads to edits, or Superpowers flow.
+- At the start of **every request** in a session (including info-only and
+  non-Superpowers tasks), before any implementation, planning, exploration
+  that leads to edits, or Superpowers flow.
 - Re-run the classification when a task's scope grows mid-flight.
 - Do not skip intake because a request seems small: info-only requests still
   get classified (and create no issue).
+
+## Task-start budget/preset fit check
+
+Before classifying, exploring, planning or implementing **any** request —
+including info-only and non-Superpowers tasks — check that the current budget
+mode and preset fit the task:
+
+- Analyze task complexity from the request alone, with no exploration.
+- Compare it with the current `/budget` mode and `/preset` from the router
+  header. The header reflects persisted global state, not an owner choice made
+  this session — never skip the check because values appear active.
+- If they fit: proceed without asking.
+- If they do not fit (for example `quality` + `myopencode-ms-top` for a very
+  simple task, or `budget` + `myopencode-ms-base` for complex
+  architecture/design): briefly state the mismatch, recommend the best-suited
+  budget mode and preset from the tables in root `AGENTS.md`, and ask the
+  owner to change them with `/budget <mode>` and `/preset <preset>` or confirm
+  keeping the current values. Wait for the owner's decision before continuing,
+  then re-check the effective header values and proceed.
+- The agent never runs `/budget` or `/preset` on the owner's behalf.
 
 ## Classification
 
