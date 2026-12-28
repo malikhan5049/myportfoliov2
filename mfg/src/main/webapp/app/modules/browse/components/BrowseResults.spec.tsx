@@ -106,12 +106,12 @@ beforeEach(() => {
   TranslatorContext.registerTranslations('ar-ly', arBrowse);
   TranslatorContext.setLocale('en');
   installGeolocation(undefined);
-  vi.spyOn(axios, 'post').mockImplementation(async (url: string, body?: unknown) => {
+  vi.spyOn(axios, 'post').mockImplementation((url: string, body?: unknown) => {
     if (url === '/services/mfg/api/identity/anonymous') {
-      return { data: { userKey: 'anon:test' } } as never;
+      return Promise.resolve({ data: { userKey: 'anon:test' } } as never);
     }
     const feature = (body as { feature?: string } | undefined)?.feature ?? 'map_session';
-    return {
+    return Promise.resolve({
       data: {
         allowed: true,
         feature,
@@ -123,7 +123,7 @@ beforeEach(() => {
         periodStart: '2026-12-01T00:00:00Z',
         periodEnd: '2027-01-01T00:00:00Z',
       },
-    } as never;
+    } as never);
   });
 });
 

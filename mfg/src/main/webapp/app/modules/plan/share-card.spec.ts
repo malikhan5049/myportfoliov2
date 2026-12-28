@@ -150,7 +150,7 @@ describe('shareSavingsCard', () => {
     const canShare = vi.fn().mockReturnValue(true);
     const download = vi.fn();
 
-    const outcome = await shareSavingsCard(model, { renderBlob: async () => png, share, canShare, download });
+    const outcome = await shareSavingsCard(model, { renderBlob: () => Promise.resolve(png), share, canShare, download });
 
     expect(outcome).toBe('shared');
     expect(download).not.toHaveBeenCalled();
@@ -170,7 +170,7 @@ describe('shareSavingsCard', () => {
     const download = vi.fn();
 
     const outcome = await shareSavingsCard(model, {
-      renderBlob: async () => blob(),
+      renderBlob: () => Promise.resolve(blob()),
       canShare: () => true,
       share,
       download,
@@ -186,7 +186,7 @@ describe('shareSavingsCard', () => {
     const download = vi.fn();
     const share = vi.fn();
 
-    const outcome = await shareSavingsCard(model, { renderBlob: async () => png, download, share });
+    const outcome = await shareSavingsCard(model, { renderBlob: () => Promise.resolve(png), download, share });
 
     expect(outcome).toBe('downloaded');
     expect(download).toHaveBeenCalledWith(png, 'mfg-savings-en.png');
@@ -200,7 +200,7 @@ describe('shareSavingsCard', () => {
     const share = vi.fn();
 
     const outcome = await shareSavingsCard(model, {
-      renderBlob: async () => png,
+      renderBlob: () => Promise.resolve(png),
       canShare: () => false,
       share,
       download,
@@ -218,7 +218,7 @@ describe('shareSavingsCard', () => {
     const download = vi.fn();
 
     const outcome = await shareSavingsCard(model, {
-      renderBlob: async () => png,
+      renderBlob: () => Promise.resolve(png),
       canShare: () => true,
       share,
       download,
@@ -231,7 +231,7 @@ describe('shareSavingsCard', () => {
   it('returns error when PNG rendering yields null', async () => {
     const download = vi.fn();
 
-    const outcome = await shareSavingsCard(makeModel(), { renderBlob: async () => null, download });
+    const outcome = await shareSavingsCard(makeModel(), { renderBlob: () => Promise.resolve(null), download });
 
     expect(outcome).toBe('error');
     expect(download).not.toHaveBeenCalled();
@@ -241,9 +241,7 @@ describe('shareSavingsCard', () => {
     const download = vi.fn();
 
     const outcome = await shareSavingsCard(makeModel(), {
-      renderBlob: async () => {
-        throw new Error('canvas unavailable');
-      },
+      renderBlob: () => Promise.reject(new Error('canvas unavailable')),
       download,
     });
 
@@ -253,8 +251,8 @@ describe('shareSavingsCard', () => {
 
   it('returns error when download throws', async () => {
     const outcome = await shareSavingsCard(makeModel(), {
-      renderBlob: async () => blob(),
-      download: () => {
+      renderBlob: () => Promise.resolve(blob()),
+      download() {
         throw new Error('download blocked');
       },
     });

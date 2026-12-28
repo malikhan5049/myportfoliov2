@@ -127,7 +127,9 @@ const setupApi = () => {
   vi.spyOn(axios, 'get').mockImplementation(async (url: string, config?: { params?: Record<string, unknown> }) => {
     await Promise.resolve();
     if (url === `${API_BASE}/me/calendar`) {
-      return { data: makeView(String(config?.params?.month ?? '2027-02')) } as never;
+      const monthParam = config?.params?.month;
+      const month = typeof monthParam === 'string' ? monthParam : '2027-02';
+      return { data: makeView(month) } as never;
     }
     throw new Error(`unexpected GET ${url}`);
   });

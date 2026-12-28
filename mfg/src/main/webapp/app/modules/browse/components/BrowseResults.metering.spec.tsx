@@ -121,11 +121,11 @@ afterEach(() => {
 describe('BrowseResults map-session metering gate', () => {
   it('issues an anonymous identity before usage, then renders the map and remaining sessions when allowed', async () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
-    const postSpy = vi.spyOn(axios, 'post').mockImplementation(async (url: string) => {
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation((url: string) => {
       if (url === '/services/mfg/api/identity/anonymous') {
-        return { data: { userKey: 'anon:test' } } as never;
+        return Promise.resolve({ data: { userKey: 'anon:test' } } as never);
       }
-      return { data: makeUsage({ remaining: 42 }) } as never;
+      return Promise.resolve({ data: makeUsage({ remaining: 42 }) } as never);
     });
 
     renderResults();
@@ -142,11 +142,11 @@ describe('BrowseResults map-session metering gate', () => {
 
   it('degrades to the nearby cards grid with a quotaExhausted notice when denied', async () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
-    const postSpy = vi.spyOn(axios, 'post').mockImplementation(async (url: string) => {
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation((url: string) => {
       if (url === '/services/mfg/api/identity/anonymous') {
-        return { data: { userKey: 'anon:test' } } as never;
+        return Promise.resolve({ data: { userKey: 'anon:test' } } as never);
       }
-      return { data: makeUsage({ allowed: false, used: 120, remaining: 0 }) } as never;
+      return Promise.resolve({ data: makeUsage({ allowed: false, used: 120, remaining: 0 }) } as never);
     });
 
     renderResults();
@@ -165,11 +165,11 @@ describe('BrowseResults map-session metering gate', () => {
 
   it('degrades to cards with an unavailable notice when metering fails', async () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
-    vi.spyOn(axios, 'post').mockImplementation(async (url: string) => {
+    vi.spyOn(axios, 'post').mockImplementation((url: string) => {
       if (url === '/services/mfg/api/identity/anonymous') {
-        return { data: { userKey: 'anon:test' } } as never;
+        return Promise.resolve({ data: { userKey: 'anon:test' } } as never);
       }
-      throw new Error('network down');
+      return Promise.reject(new Error('network down'));
     });
 
     renderResults();
@@ -214,7 +214,7 @@ describe('BrowseResults map-session metering gate', () => {
 
   it('shows checking status and ignores stale completions when switching view mid-check', async () => {
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
-    const deferreds: Array<(value: { data: UsageResponse }) => void> = [];
+    const deferreds: ((value: { data: UsageResponse }) => void)[] = [];
     const postSpy = vi.spyOn(axios, 'post').mockImplementation((url: string) => {
       if (url === '/services/mfg/api/identity/anonymous') {
         return Promise.resolve({ data: { userKey: 'anon:test' } } as never);
