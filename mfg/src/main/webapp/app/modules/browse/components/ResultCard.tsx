@@ -1,7 +1,7 @@
 import React from 'react';
 import { translate } from 'react-jhipster';
 
-import type { EligibilityKind, OfferSummary } from '../api/types';
+import type { EligibilityKind, OfferCategory, OfferSummary } from '../api/types';
 import { displayLocalized } from '../display-text';
 
 export interface ResultCardProps {
@@ -40,7 +40,29 @@ const formatDistance = (metres: number): string => {
 
 const toDateOnly = (value?: string | null): string | null => (value ? value.slice(0, 10) : null);
 
+const translateCategory = (category: OfferCategory): string => {
+  const key = `mfgApp.OfferCategory.${category}`;
+  const translated = translate(key) as string | null | undefined;
+  if (typeof translated === 'string' && translated.trim() && translated !== key && !translated.includes('[translation-not-found')) {
+    return translated;
+  }
+  return category;
+};
+
+const hostnameOf = (url?: string | null): string => {
+  const value = (url ?? '').trim();
+  if (!value) {
+    return '';
+  }
+  try {
+    return new URL(value).hostname || value;
+  } catch {
+    return value;
+  }
+};
+
 export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
+  const [copied, setCopied] = React.useState(false);
   const title = displayLocalized(offer.titleEn, offer.titleAr, locale);
   const merchant = displayLocalized(offer.merchantNameEn, offer.merchantNameAr, locale);
   const eligibilityText = displayLocalized(offer.eligibilityTextEn, offer.eligibilityTextAr, locale);
@@ -54,12 +76,33 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
   const fromLabel = validFrom ? (translate('mfgBrowse.offer.validFrom', { date: validFrom }) as string) : null;
   const toLabel = validTo ? (translate('mfgBrowse.offer.validTo', { date: validTo }) as string) : null;
   const validRange = fromLabel && toLabel ? (translate('mfgBrowse.offer.validRange', { from: fromLabel, to: toLabel }) as string) : null;
+  const categoryLabel = translateCategory(offer.category);
+  const promoCode = (offer.promoCode ?? '').trim();
+  const sourceName = (offer.sourceName ?? '').trim();
+  const sourceUrl = (offer.sourceUrl ?? '').trim();
+  const sourceLabel = sourceName || hostnameOf(sourceUrl);
+  const showSource = Boolean(sourceUrl || sourceName);
+  const sourceCreditText = showSource ? (translate('mfgBrowse.offer.sourceCredit', { source: sourceLabel }) as string) : null;
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       onOpen(offer.id);
     }
+  };
+
+  const handleCopyCode = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    event.preventDefault();
+    try {
+      const writeResult = navigator.clipboard?.writeText(promoCode);
+      if (writeResult && typeof writeResult.catch === 'function') {
+        writeResult.catch(() => undefined);
+      }
+    } catch {
+      // Ignore clipboard failures; the card still reflects the copied state.
+    }
+    setCopied(true);
   };
 
   return (
@@ -95,6 +138,9 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
         ) : null}
 
         <div className="d-flex flex-wrap align-items-center gap-2">
+          <span className="badge text-bg-light browse-result-card__category" data-cy="offer-category">
+            {categoryLabel}
+          </span>
           {offer.price != null ? (
             <span className="fw-semibold browse-result-card__price">
               {translate('mfgBrowse.offer.price', { price: formatAmount(offer.price, offer.currency) })}
@@ -112,6 +158,30 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
           ) : null}
         </div>
 
+        {promoCode ? (
+          <div className="d-flex flex-wrap align-items-center gap-2" data-cy="offer-code-row">
+            <span className="small text-body-secondary">{translate('mfgBrowse.offer.codeLabel')}</span>
+            <span className="badge text-bg-info browse-result-card__code" data-cy="offer-code">
+              {promoCode}
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              data-cy="offer-code-copy"
+              aria-label={translate('mfgBrowse.offer.copyCodeAria', { code: promoCode }) as string}
+              onClick={handleCopyCode}
+              onKeyDown={event => event.stopPropagation()}
+            >
+              {translate('mfgBrowse.offer.copyCode')}
+            </button>
+            {copied ? (
+              <span className="small text-success" data-cy="offer-code-copied">
+                {translate('mfgBrowse.offer.copied')}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
         {unlockLabel || eligibilityText.text ? (
           <div className="small browse-result-card__eligibility">
             {unlockLabel ? <div data-cy="result-card-unlock">{translate(unlockLabel)}</div> : null}
@@ -125,6 +195,27 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
           {!validRange && toLabel ? <span>{toLabel}</span> : null}
           {!fromLabel && !toLabel ? <span>{translate('mfgBrowse.offer.unbounded')}</span> : null}
         </div>
+
+        {showSource ? (
+          <div className="small text-body-secondary browse-result-card__source">
+            {sourceUrl ? (
+              <a
+                href={sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-cy="offer-source-credit"
+                onClick={event => event.stopPropagation()}
+                onKeyDown={event => event.stopPropagation()}
+              >
+                {sourceCreditText}
+              </a>
+            ) : (
+              <span data-cy="offer-source-credit" onClick={event => event.stopPropagation()}>
+                {sourceCreditText}
+              </span>
+            )}
+          </div>
+        ) : null}
       </div>
     </div>
   );

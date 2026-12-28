@@ -99,7 +99,12 @@
       "validWindow": "Validity",
       "validFrom": "From {{date}}",
       "validTo": "Until {{date}}",
-      "unbounded": "No expiry"
+      "unbounded": "No expiry",
+      "codeLabel": "Offer code",
+      "copyCode": "Copy code",
+      "copyCodeAria": "Copy offer code {{code}}",
+      "copied": "Copied",
+      "sourceCredit": "Source: {{source}}"
     },
     "englishOnly": "This offer is only available in English.",
     "detail": {

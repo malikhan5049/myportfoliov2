@@ -74,6 +74,15 @@ export interface OfferSummary {
   eligibilityTextAr?: string | null;
   validFrom?: string | null;
   validTo?: string | null;
+  promoCode?: string | null;
+  benefitType?: string | null;
+  benefitValue?: number | null;
+  countryCode?: string | null;
+  marketScope?: string | null;
+  cityKey?: string | null;
+  sourceName?: string | null;
+  sourceLicense?: string | null;
+  sourceAttributionUrl?: string | null;
 }
 
 export interface NearbySearchResponse {
@@ -142,6 +151,15 @@ export interface OfferDetail {
   branchHours?: string | null;
   branchLatitude?: number | null;
   branchLongitude?: number | null;
+  promoCode?: string | null;
+  benefitType?: string | null;
+  benefitValue?: number | null;
+  countryCode?: string | null;
+  marketScope?: string | null;
+  cityKey?: string | null;
+  sourceName?: string | null;
+  sourceLicense?: string | null;
+  sourceAttributionUrl?: string | null;
   eligibility: EligibilityRuleView[];
   windows: OfferWindowView[];
 }

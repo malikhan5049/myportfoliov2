@@ -99,7 +99,12 @@
       "validWindow": "فترة الصلاحية",
       "validFrom": "من {{date}}",
       "validTo": "حتى {{date}}",
-      "unbounded": "بدون تاريخ انتهاء"
+      "unbounded": "بدون تاريخ انتهاء",
+      "codeLabel": "رمز العرض",
+      "copyCode": "نسخ الرمز",
+      "copyCodeAria": "نسخ رمز العرض {{code}}",
+      "copied": "تم النسخ",
+      "sourceCredit": "المصدر: {{source}}"
     },
     "englishOnly": "هذا العرض متوفر باللغة الإنجليزية فقط.",
     "detail": {
