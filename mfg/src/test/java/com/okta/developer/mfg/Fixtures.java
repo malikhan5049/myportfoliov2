@@ -121,10 +121,10 @@ public final class Fixtures {
         DatabaseClient.GenericExecuteSpec spec = db
             .sql(
                 "INSERT INTO offer (offer_key, title_en, title_ar, summary_en, summary_ar, channel, category, " +
-                    "condition, price, original_price, currency, status, source_tier, dataset_tier, source_url, " +
+                    "condition, price, original_price, currency, status, source_tier, source_id, dataset_tier, source_url, " +
                     "last_verified_at, confidence, deep_link, flyer_url, flyer_pages, merchant_id, branch_id) " +
                     "VALUES (:offerKey, :titleEn, :titleAr, :summaryEn, :summaryAr, :channel, :category, " +
-                    ":condition, :price, :originalPrice, :currency, :status, 'SEED', :datasetTier, :sourceUrl, " +
+                    ":condition, :price, :originalPrice, :currency, :status, 'SEED', 'SEED', :datasetTier, :sourceUrl, " +
                     ":lastVerifiedAt, :confidence, :deepLink, :flyerUrl, :flyerPages, :merchantId, :branchId) " +
                     "RETURNING id"
             )

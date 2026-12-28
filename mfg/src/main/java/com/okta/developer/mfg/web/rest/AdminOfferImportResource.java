@@ -54,9 +54,10 @@ public class AdminOfferImportResource {
             file
                 .transferTo(path)
                 .then(
-                    Mono.defer(() -> offerImportService.importOffers(new CsvOfferSourceAdapter(path)))
+                    Mono.defer(() -> offerImportService.importOffers(new CsvOfferSourceAdapter(path, "ADMIN_UPLOAD")))
                         // The adapter reads the spooled file synchronously; keeping that off the event loop is the
-                        // same choice the import service makes for its reference-data reads.
+                        // same choice the import service makes for its reference-data reads. Admin uploads form
+                        // their own source identity so they update their own offers rather than the seed's.
                         .subscribeOn(Schedulers.boundedElastic())
                 )
                 .doFinally(signal -> deleteQuietly(path))

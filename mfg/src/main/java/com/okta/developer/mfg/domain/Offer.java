@@ -147,7 +147,7 @@ public class Offer implements Serializable {
 
     @NotNull
     @Column("source_id")
-    private String sourceId;
+    private String sourceId = "LEGACY_MANUAL";
 
     @Column("source_name")
     private String sourceName;

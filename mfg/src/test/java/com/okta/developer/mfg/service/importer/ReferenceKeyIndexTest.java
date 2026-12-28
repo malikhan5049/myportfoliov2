@@ -81,6 +81,7 @@ class ReferenceKeyIndexTest {
     private static OfferImportService serviceWithMissingDirectory(ReferenceDataRepository reference) {
         return new OfferImportService(
             mock(BranchRegistryService.class),
+            CityRegistry.load(),
             reference,
             mock(OfferRepository.class),
             mock(EligibilityRuleRepository.class),

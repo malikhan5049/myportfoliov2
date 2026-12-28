@@ -107,7 +107,7 @@ public class OfferLifecycleService {
             return Mono.just(IngestionResult.skipped());
         }
         return ingestion
-            .ingest(new CsvOfferSourceAdapter(dropFiles.offersCsv()), "FILE_DROP_CSV")
+            .ingest(new CsvOfferSourceAdapter(dropFiles.offersCsv(), "FILE_DROP_CSV"), "FILE_DROP_CSV")
             .doOnNext(outcome -> metrics.recordIngestion(outcome.status().name(), outcome.report()))
             .flatMap(outcome -> {
                 if (outcome.status() == ImportRunStatus.SUCCEEDED) {

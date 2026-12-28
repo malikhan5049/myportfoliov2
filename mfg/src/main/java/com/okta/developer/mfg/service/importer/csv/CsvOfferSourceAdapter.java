@@ -11,6 +11,7 @@ import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.CityRegistry;
 import com.okta.developer.mfg.service.importer.OfferDraft;
 import com.okta.developer.mfg.service.importer.SourceAdapter;
+import com.okta.developer.mfg.service.importer.SourceDescriptor;
 import com.okta.developer.mfg.service.importer.SourceRow;
 import com.okta.developer.mfg.service.importer.SourceUrlPolicy;
 import com.okta.developer.mfg.service.importer.WarningCode;
@@ -42,7 +43,9 @@ import reactor.core.publisher.Flux;
  * offer content) reject a {@code CORE} row and only warn on a {@code BACKGROUND} row. Every column of the
  * legacy 44-column curated contract is required in the header, so a dropped or misspelled tier/flyer/scope
  * column can never silently downgrade a whole file into background rows. The source/market and benefit columns
- * are optional: parsed when the header contains them, null when omitted.
+ * are optional: parsed when the header contains them, null when omitted. The adapter's {@link #descriptor()}
+ * carries the configured source id (default {@code SEED}); the file-drop and admin callers configure
+ * {@code FILE_DROP_CSV} and {@code ADMIN_UPLOAD}.
  */
 public final class CsvOfferSourceAdapter implements SourceAdapter {
 
@@ -76,16 +79,38 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
         .filter(column -> !OPTIONAL_COLUMNS.contains(column))
         .toList();
 
+    /** The source id a plain CSV adapter reports unless the caller configures another one (seed/CLI path). */
+    public static final String DEFAULT_SOURCE_ID = "SEED";
+
     private final Path offersCsv;
     private final CityRegistry cities;
+    private final SourceDescriptor descriptor;
 
     public CsvOfferSourceAdapter(Path offersCsv) {
-        this(offersCsv, CityRegistry.load());
+        this(offersCsv, CityRegistry.load(), SourceDescriptor.seed());
+    }
+
+    public CsvOfferSourceAdapter(Path offersCsv, String sourceId) {
+        this(offersCsv, CityRegistry.load(), SourceDescriptor.forCsv(sourceId));
     }
 
     public CsvOfferSourceAdapter(Path offersCsv, CityRegistry cities) {
+        this(offersCsv, cities, SourceDescriptor.seed());
+    }
+
+    public CsvOfferSourceAdapter(Path offersCsv, CityRegistry cities, String sourceId) {
+        this(offersCsv, cities, SourceDescriptor.forCsv(sourceId));
+    }
+
+    private CsvOfferSourceAdapter(Path offersCsv, CityRegistry cities, SourceDescriptor descriptor) {
         this.offersCsv = offersCsv;
         this.cities = cities;
+        this.descriptor = descriptor;
+    }
+
+    @Override
+    public SourceDescriptor descriptor() {
+        return descriptor;
     }
 
     @Override
