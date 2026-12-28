@@ -17,7 +17,7 @@ export const registerPwa = ({ onNeedRefresh, onOfflineReady }: PwaCallbacks = {}
   }
 
   let disposed = false;
-  const cleanups: Array<() => void> = [];
+  const cleanups: (() => void)[] = [];
 
   const handleRegistration = (registration: ServiceWorkerRegistration) => {
     if (registration.waiting) {

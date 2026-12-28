@@ -8,7 +8,7 @@ import { CacheFirst, NetworkFirst } from 'workbox-strategies';
 import { isCacheableOfferSearch, isTileUrl } from './app/pwa/cache-policy';
 
 declare let self: ServiceWorkerGlobalScope & {
-  __WB_MANIFEST: Array<{ url: string; revision: string | null }>;
+  __WB_MANIFEST: { url: string; revision: string | null }[];
 };
 
 precacheAndRoute(self.__WB_MANIFEST);

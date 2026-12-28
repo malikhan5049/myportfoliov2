@@ -34,10 +34,12 @@
 ### Task 1: Manifest definitions and drift guard
 
 **Files:**
+
 - Create: `gateway/src/main/webapp/app/pwa/manifests.ts`
 - Test: `gateway/src/main/webapp/app/pwa/manifests.spec.ts`
 
 **Interfaces:**
+
 - Consumes: nothing.
 - Produces: `GATEWAY_MANIFEST_HREF = '/manifest.webmanifest'`, `MFG_MANIFEST_HREF = '/mfg/manifest.webmanifest'`, `type WebAppManifestIcon = { src: string; sizes: string; type: string }`, `type WebAppManifest = { id: string; name: string; short_name: string; description?: string; start_url: string; scope: string; display: 'standalone'; orientation: 'portrait'; theme_color: string; background_color: string; icons: WebAppManifestIcon[] }`, `GATEWAY_MANIFEST: WebAppManifest`, `MFG_MANIFEST: WebAppManifest`.
 
@@ -75,9 +77,7 @@ describe('route manifest definitions', () => {
       theme_color: '#000000',
       background_color: '#e0e0e0',
     });
-    expect(GATEWAY_MANIFEST.icons).toEqual(
-      ICONS.map(icon => ({ src: icon.src, sizes: icon.size, type: 'image/png' })),
-    );
+    expect(GATEWAY_MANIFEST.icons).toEqual(ICONS.map(icon => ({ src: icon.src, sizes: icon.size, type: 'image/png' })));
   });
 
   it('defines the mfg manifest scoped to /mfg', () => {
@@ -92,15 +92,11 @@ describe('route manifest definitions', () => {
       theme_color: '#000000',
       background_color: '#e0e0e0',
     });
-    expect(MFG_MANIFEST.icons).toEqual(
-      ICONS.map(icon => ({ src: icon.src, sizes: icon.size, type: 'image/png' })),
-    );
+    expect(MFG_MANIFEST.icons).toEqual(ICONS.map(icon => ({ src: icon.src, sizes: icon.size, type: 'image/png' })));
   });
 
   it('mirrors mfg/src/main/webapp/manifest.webapp metadata', () => {
-    const source = JSON.parse(
-      readFileSync(resolve(process.cwd(), '../mfg/src/main/webapp/manifest.webapp'), 'utf8'),
-    ) as {
+    const source = JSON.parse(readFileSync(resolve(process.cwd(), '../mfg/src/main/webapp/manifest.webapp'), 'utf8')) as {
       name: string;
       short_name: string;
       theme_color: string;
@@ -152,11 +148,13 @@ git commit -m "feat(gateway): define route-scoped PWA manifests"
 ### Task 2: Vite plugin to serve and emit manifests
 
 **Files:**
+
 - Create: `gateway/pwa/route-manifests-plugin.ts`
 - Test: `gateway/src/test/javascript/app/route-manifests-plugin.spec.ts`
 - Modify: `gateway/vite.config.ts` (VitePWA `manifest` + `injectManifest.globPatterns`, plugins array, imports)
 
 **Interfaces:**
+
 - Consumes: `GATEWAY_MANIFEST`, `GATEWAY_MANIFEST_HREF`, `MFG_MANIFEST`, `MFG_MANIFEST_HREF`, `WebAppManifest` from `../src/main/webapp/app/pwa/manifests` (plugin file), `./src/main/webapp/app/pwa/manifests` (vite config).
 - Produces: `type RouteManifestAsset = { href: string; fileName: string; manifest: WebAppManifest }`, `resolveRouteManifest(pathname: string): RouteManifestAsset | null`, `routeManifestsPlugin(): Plugin`.
 
@@ -221,6 +219,7 @@ Expected: PASS (plugin tests + existing PWA tests).
 
 Run: `npm run build --workspace gateway`
 Expected: exit 0. Then verify:
+
 - `gateway/build/generated/webapp/manifest.webmanifest` exists and contains `"id": "/"` and `"scope": "/"`.
 - `gateway/build/generated/webapp/mfg/manifest.webmanifest` exists and contains `"id": "/mfg"`, `"start_url": "/mfg"`, `"scope": "/mfg"`.
 - `gateway/build/generated/webapp/sw.js` exists and its precache list includes `manifest.webmanifest` and `mfg/manifest.webmanifest`.
@@ -237,10 +236,12 @@ git commit -m "feat(gateway): serve and emit route-scoped PWA manifests"
 ### Task 3: Inline manifest boot script
 
 **Files:**
+
 - Test: `gateway/src/test/javascript/app/manifest-boot.spec.ts`
 - Modify: `gateway/src/main/webapp/index.html` (add `<script id="manifest-boot">` after `<link rel="manifest" href="/manifest.webmanifest" />`)
 
 **Interfaces:**
+
 - Consumes: href literals `/mfg/manifest.webmanifest` and `/manifest.webmanifest` matching `GATEWAY_MANIFEST_HREF`/`MFG_MANIFEST_HREF`.
 - Produces: inline boot script behavior: after boot, `link[rel="manifest"]` href is `/mfg/manifest.webmanifest` when the first non-empty path segment is `mfg`, otherwise `/manifest.webmanifest`.
 
@@ -260,14 +261,9 @@ const script = scriptMatch?.[1] ?? '';
 
 function manifestHrefAfterBoot(pathname: string): string | null {
   const window = new Window({ url: `http://localhost:9000${pathname}` });
-  window.document.head.innerHTML =
-    '<link rel="manifest" href="/manifest.webmanifest" /><script id="manifest-boot">' +
-    script +
-    '</script>';
+  window.document.head.innerHTML = '<link rel="manifest" href="/manifest.webmanifest" /><script id="manifest-boot">' + script + '</script>';
   window.eval(script);
-  return window.document.head
-    .querySelector('link[rel="manifest"]')
-    ?.getAttribute('href') ?? null;
+  return window.document.head.querySelector('link[rel="manifest"]')?.getAttribute('href') ?? null;
 }
 
 describe('manifest boot script', () => {
@@ -331,15 +327,18 @@ git commit -m "feat(gateway): select PWA manifest per route at document boot"
 ### Task 4: Dev/preview verification and Issue trace update
 
 **Files:**
+
 - Modify: Issue #98 via `node scripts/sdlc/issue.mjs update --issue 98 --comment ...` (no source files)
 
 **Interfaces:**
+
 - Consumes: everything from Tasks 1–3.
 - Produces: recorded verification evidence in Issue #98.
 
 - [ ] **Step 1: Dev verification (`localhost:9000`)**
 
 Start backend (8080) and gateway Vite dev server (`npm run watch --workspace gateway` or `npm run backend:start --workspace gateway` + `npm run webapp:dev --workspace gateway`). In Chrome/Edge:
+
 - `http://localhost:9000/` → DevTools Application → Manifest shows gateway manifest with `id`/`start_url`/`scope` `/`, icons load (200), install icon offered.
 - `http://localhost:9000/mfg` → Manifest shows mfg manifest with `id`/`start_url`/`scope` `/mfg`, icons load (200), install icon offered.
 - Application → Service Workers: none registered in dev.
@@ -348,6 +347,7 @@ Start backend (8080) and gateway Vite dev server (`npm run watch --workspace gat
 - [ ] **Step 2: Production preview verification**
 
 Run `npm run build --workspace gateway`, start backend on 8080, then `npx --prefix gateway vite preview --port 9000`. Verify:
+
 - Both manifests and `/sw.js` are served; SW registers and precache lists both manifests.
 - Install from `/mfg` opens standalone at `/mfg`; install from `/` opens standalone at `/`.
 - Sign in through Keycloak in the installed `/mfg` app; record whether the OAuth redirect returns to the standalone window or escapes scope.
