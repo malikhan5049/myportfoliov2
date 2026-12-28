@@ -37,6 +37,7 @@ class TechnicalStructureTest {
             com.okta.developer.mfg.config.IdentityProperties.class,
             com.okta.developer.mfg.config.MeteringProperties.class,
             com.okta.developer.mfg.config.OfferLifecycleProperties.class,
+            com.okta.developer.mfg.config.OfferSourcesProperties.class,
             com.okta.developer.mfg.config.PublicRateLimitProperties.class,
             com.okta.developer.mfg.config.SecurityConfiguration.class
         ));
