@@ -52,6 +52,7 @@ Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a sys
 - Frontend unit tests use Vitest — not the outdated test runner named in upstream docs. e2e tests use Cypress.
 - i18n: every UI string gets a translation key in the JSON i18n files; never hardcode strings.
 - **Verify claims with commands:** before publishing a document, or stating a factual claim (test/command results, file contents, behaviour), run the relevant command and report what it actually output — never report from memory or inference.
+- **Verify document contracts structurally:** when a test or review checks a Markdown or skill document contract, assert inline code, relative links and state variants with deterministic tests instead of substring checks alone.
 - **Align every clock that ends a login:** when a login dies after idle time, measure the idle interval and align every clock that expires the same login — the gateway reactive session timeout and the IdP's `ssoSessionIdleTimeout` — before changing config; compose runs the prod profile at the 30-minute default while dev sets 4h.
 - If a generated-entity test fails validation, fix the test data — never the test architecture.
 - **Guard contracts on generated entities:** when a hand-written list mirrors what the entity generator produces — landing menu links, federation exposes, route lists — prefer deriving it from the generated source (`entities/menu.tsx`, `entities/routes.tsx`) rather than a frozen copy of the generator's output; add a test when the contract is non-obvious.
