@@ -84,13 +84,6 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
   const showSource = Boolean(sourceUrl || sourceName);
   const sourceCreditText = showSource ? (translate('mfgBrowse.offer.sourceCredit', { source: sourceLabel }) as string) : null;
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onOpen(offer.id);
-    }
-  };
-
   const handleCopyCode = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     event.preventDefault();
@@ -106,20 +99,22 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
   };
 
   return (
-    <div
-      className="card browse-result-card h-100"
-      role="button"
-      tabIndex={0}
-      data-cy="result-card"
-      onClick={() => onOpen(offer.id)}
-      onKeyDown={handleKeyDown}
-    >
+    <article className="card browse-result-card h-100" data-cy="result-card" onClick={() => onOpen(offer.id)}>
       <div className="card-body d-flex flex-column gap-2">
         <div className="d-flex justify-content-between align-items-start gap-2">
           <div>
             {merchant.text ? <div className="small text-body-secondary browse-result-card__merchant">{merchant.text}</div> : null}
             <h3 className="h5 mb-0 browse-result-card__title" data-cy="offer-title">
-              {title.text}
+              <button
+                type="button"
+                className="btn btn-link p-0 text-start text-reset browse-result-card__open"
+                onClick={event => {
+                  event.stopPropagation();
+                  onOpen(offer.id);
+                }}
+              >
+                {title.text}
+              </button>
             </h3>
           </div>
           {showDistance ? (
@@ -217,7 +212,7 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
           </div>
         ) : null}
       </div>
-    </div>
+    </article>
   );
 };
 
