@@ -7,11 +7,11 @@
 ### place-a-rule-where-its-topic-lives
 
 - **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
-- **Count:** 5 / threshold 2
+- **Count:** 6 / threshold 2
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Went well · `#dd8621` (open) · 2026-12-25 · Ad-hoc · fix-budget-gate-options · Went well · `#f21c3c` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; matched at the 2026-12-22 docs-harness-teaching-mode analysis, where the one-line AGENTS pointer joined existing Conventions bullets and the teaching contract stayed in one skill; matched at the 2026-12-25 fix-budget-gate-options analysis, where the budget-mode and verification-ownership rules joined the existing AGENTS.md workflow bullets; queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 5 open, 0 materialized
+- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Went well · `#dd8621` (open) · 2026-12-25 · Ad-hoc · fix-budget-gate-options · Went well · `#f21c3c` (open) · 2026-12-28 · Plan 31 · feat-mfg-plan-5 · Went well · `#4f14a1` (open)
+- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; matched at the 2026-12-22 docs-harness-teaching-mode analysis, where the one-line AGENTS pointer joined existing Conventions bullets and the teaching contract stayed in one skill; matched at the 2026-12-25 fix-budget-gate-options analysis, where the budget-mode and verification-ownership rules joined the existing AGENTS.md workflow bullets; matched at the 2026-12-28 feat-mfg-plan-5 analysis, where the budget/preset fit-check update edited the existing AGENTS.md workflow bullet in place and wrote the same gate into the sdlc-intake skill (bullet also matched write-the-convention-with-the-practice; linked by highest count); queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 6 open, 0 materialized
 
 ### write-the-convention-with-the-practice
 
@@ -31,7 +31,7 @@
 - **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2; deferred 2026-12-21 · owner decision at the PR #44 retro batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
-### check-checker-glob-before-formatting
+### verify-document-contracts-structurally
 
 - **Statement:** Verify a document contract's inline code, relative links and state variants with deterministic tests instead of substring checks alone.
 - **Count:** 2 / threshold 2
@@ -40,20 +40,14 @@
 - **Sources:** 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Continue · `#c44a9e` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Stop · `#3701d5` (open) · 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Stop · `#f40708` (open)
 - **Meta:** first_seen 2026-12-22 · implementation_ref — · notes new from the harness teaching mode branch: independent review caught a malformed escaped-backtick opening line and broken relative links in the skill/spec/rubric even though the substring verifier passed; the verifier gained structural link and inline-code tests; matched at the 2026-12-25 feat-sdlc-project-sync analysis, where Prettier rewrote escaped backticks inside a plan's inline code span into broken text and only the branch-end review caught it; ready 2026-12-25 · feat/sdlc-project-sync; queued 2026-12-25 · feat/sdlc-project-sync · links: 3 open, 0 materialized
 
-### route-plan-task-project-items-by-scope
+### mirror-spring-config-block-in-test-profile
 
-- **Statement:** Route plan-task project items by task scope — app projects only for app-only tasks, umbrella only for cross-cutting — instead of reusing slice targets.
+- **Statement:** When adding a Spring configuration block to an app's main `application.yml`, mirror it in the app's test-profile `application.yml` in the same change.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
-- **Target:** `docs/agentic-sdlc/projects.md`
-- **Sources:** 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Continue · `#fd2be3` (open)
-- **Meta:** first_seen 2026-12-25 · implementation_ref — · notes new from the SDLC project sync branch: plan task sub-issues initially reused slice targets and attached the umbrella to app-only tasks; the fix added resolveTaskTargets so app-only scopes target app projects only · links: 1 open, 0 materialized
-- **Statement:** Check a checker's configured file globs before treating an out-of-scope file as a failure to fix.
-- **Count:** 1 / threshold 2
-- **Status:** candidate
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-25 · Ad-hoc · fix-budget-gate-options · Continue · `#535f90` (open)
-- **Meta:** first_seen 2026-12-25 · implementation_ref — · notes new from the fix-budget-gate-options branch: repo `prettier:check` only matches `*.{md,json,yml,js,cjs,mjs,ts,cts,mts}`, so formatting the already-dirty mockup HTML with Prettier produced a 649-line reflow for a file the script never checks; the mockup was restored to HEAD instead · links: 1 open, 0 materialized
+- **Target:** `AGENTS.md` (repo root) — Build & test prerequisites
+- **Sources:** 2026-12-28 · Plan 31 · feat-mfg-plan-5 · Continue · `#43157c` (open)
+- **Meta:** first_seen 2026-12-28 · implementation_ref — · notes new from the feat-mfg-plan-5 branch: the new `mfg.metering` feature block was missing from `mfg/src/test/resources/config/application.yml`, whose test profile is standalone, so the fail-fast `MeteringProperties` constructor broke mfg CI tests until the block was copied in commit 8f04d17; target proposed for the root Build & test prerequisites section · links: 1 open, 0 materialized
 
 ## Materialized lessons
 
@@ -174,6 +168,26 @@
 - **Sources:** 2026-12-20 · Plan 14 · feat-mfg-lifecycle-defects · Continue · `#495d0c` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Continue · `#3f9e26` (materialized) · 2026-12-20 · Plan 15 · feat-mfg-offer-lifecycle · Stop · `#65e9af` (materialized)
 - **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Git & PR workflow — Resume an exhausted implementation subagent · notes new from the feat-mfg-lifecycle-defects branch: the child-replacement implementer exhausted its read budget before editing; resuming the same session with its recorded plan and a fresh budget applied the test and transaction fix without re-exploration; target proposed, not implemented; matched at the 2026-12-20 feat-mfg-offer-lifecycle analysis, where most implementation tasks and the final-review fix wave resumed the same session with their recorded plan and fresh budget; ready 2026-12-20 · feat/mfg-offer-lifecycle; queued 2026-12-20 · feat/mfg-offer-lifecycle; implemented 2026-12-21 · chore/retro-resume-exhausted-subagent-with-plan · links: 0 open, 3 materialized
 
+## 2026-12-28 · Plan 31 · feat-mfg-plan-5
+
+<!-- scanned: #7df21f -->
+
+**Headline:** Delivered Plan 5 (gateway PWA shell, mfg metering and map-session gate, share card, axe accessibility specs and route-scoped manifests) plus the budget/preset task-start gate, verified through targeted frontend/backend tests and CI fixes.
+
+**Went well:**
+
+- Shipped the gateway PWA shell with scoped anonymous-offer and tile caching, explicit update prompt and logout cache clearing, then added route-scoped `/` and `/mfg` manifests served in dev and build with a drift guard mirroring `mfg/src/main/webapp/manifest.webapp`.
+- Reused the existing `usage_event` table and `/api/me/**` identity flow for metering with a pure `QuotaPolicy`, entitlements/usage endpoints and a browse map-session gate that degrades to the cards list — no migration or security-pattern change.
+- Updated the existing `AGENTS.md` budget/preset bullet in place and wrote the same task-start gate into the `sdlc-intake` skill in that change.
+
+**Continue:**
+
+- Mirror a new `application.yml` configuration block in the app's `src/test/resources/config/application.yml` (the test profile is standalone), or a fail-fast binder breaks the test context.
+
+**Stop:**
+
+- Leaving a new service-worker TypeScript entry outside the ESLint project; the CI follow-up added `gateway/tsconfig.sw.json` to `parserOptions.project`.
+
 ## 2026-12-25 · Plan 30 · feat-sdlc-project-sync
 
 <!-- scanned: #bf542f -->
@@ -211,43 +225,3 @@
 **Stop:**
 
 - Reflowing a whole mockup HTML document with Prettier instead of restoring its pre-existing one-line typo edit.
-
-## 2026-12-23 · Plan 29 · feat-mfg-offer-data-readiness
-
-<!-- scanned: #4dcc3f -->
-
-**Headline:** Added the 23-city registry and honest nationwide seed foundation (verified Tamimi branches, documented KNOWN_GAPS) plus searchable city picker and national nearby IT coverage.
-
-**Went well:**
-
-- Derived the frontend city registry and labels from the shipped `cities.csv` with drift guards, and kept curated/shipped seed copies byte-identical.
-- Verified every added branch against the live official store locator and kept only documented, honest `KNOWN_GAPS` for unfilled cities rather than inventing data.
-
-**Continue:**
-
-- Verify factual claims and source rows with live fetches and command runs before committing branch-end docs.
-- Resume tool-budget-exhausted subagents with their recorded plan and a fresh budget.
-
-**Stop:**
-
-- Leaving a pre-existing two-city label map unnoticed in a shared detail component while adding new cities; localise through the derived registry and add a spec case.
-
-## 2026-12-23 · Plan 28 · feat-mfg-identity-ledger
-
-<!-- scanned: #9b34ee -->
-
-**Headline:** Delivered Plan 3b identity and ledger end to end (anonymous merge, `/api/me/**` profile/commitment/confirm/ledger APIs, social proof badge, plan/ledger frontend and gateway wiring) with an independent review-fix pass.
-
-**Went well:**
-
-- Ran the plan task by task with TDD, a running ledger, whole-branch backend/webapp suites, and a review-fix pass before opening the pull request.
-- Fixed the gateway edge allowlist and direct anonymous plan-load defect found by independent review with failing-then-passing tests.
-
-**Continue:**
-
-- Resume tool-budget-exhausted subagents with their recorded plan and a fresh budget instead of re-exploring from scratch.
-- Run the full backend suite for each touched app after security or routing changes, not only targeted classes.
-
-**Stop:**
-
-- Treating a branch as done while the Cypress e2e path is unexecuted because the local stack is unhealthy; report the blocker explicitly and keep it in the PR.

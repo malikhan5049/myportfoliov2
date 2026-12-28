@@ -2,6 +2,46 @@
 
 ## Archived retro entries
 
+## 2026-12-23 · Plan 29 · feat-mfg-offer-data-readiness
+
+<!-- scanned: #4dcc3f -->
+
+**Headline:** Added the 23-city registry and honest nationwide seed foundation (verified Tamimi branches, documented KNOWN_GAPS) plus searchable city picker and national nearby IT coverage.
+
+**Went well:**
+
+- Derived the frontend city registry and labels from the shipped `cities.csv` with drift guards, and kept curated/shipped seed copies byte-identical.
+- Verified every added branch against the live official store locator and kept only documented, honest `KNOWN_GAPS` for unfilled cities rather than inventing data.
+
+**Continue:**
+
+- Verify factual claims and source rows with live fetches and command runs before committing branch-end docs.
+- Resume tool-budget-exhausted subagents with their recorded plan and a fresh budget.
+
+**Stop:**
+
+- Leaving a pre-existing two-city label map unnoticed in a shared detail component while adding new cities; localise through the derived registry and add a spec case.
+
+## 2026-12-23 · Plan 28 · feat-mfg-identity-ledger
+
+<!-- scanned: #9b34ee -->
+
+**Headline:** Delivered Plan 3b identity and ledger end to end (anonymous merge, `/api/me/**` profile/commitment/confirm/ledger APIs, social proof badge, plan/ledger frontend and gateway wiring) with an independent review-fix pass.
+
+**Went well:**
+
+- Ran the plan task by task with TDD, a running ledger, whole-branch backend/webapp suites, and a review-fix pass before opening the pull request.
+- Fixed the gateway edge allowlist and direct anonymous plan-load defect found by independent review with failing-then-passing tests.
+
+**Continue:**
+
+- Resume tool-budget-exhausted subagents with their recorded plan and a fresh budget instead of re-exploring from scratch.
+- Run the full backend suite for each touched app after security or routing changes, not only targeted classes.
+
+**Stop:**
+
+- Treating a branch as done while the Cypress e2e path is unexecuted because the local stack is unhealthy; report the blocker explicitly and keep it in the PR.
+
 ## 2026-12-22 · Plan 27 · docs-harness-teaching-mode
 
 <!-- scanned: #c7f630 -->
@@ -1069,11 +1109,20 @@
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Went well · `#c575b7` (open) · 2026-11-30 · Ad-hoc · gateway-density-compact-selector · Stop · `#f562e0` (open) · 2026-12-21 · Ad-hoc · fix-mfg-khobar-nearby-toggle · Went well · `#36c452` (open)
 - **Meta:** first_seen 2026-11-30 · implementation_ref — · notes evicted at the 2026-12-03 orders-microservice analysis under the five-active-slot cap (count 1 tie, earliest first_seen); revived at the 2026-12-21 fix/mfg-khobar-nearby-toggle analysis where a dead Cards/Map toggle was traced through state, render guard, CSS and Khobar seed data before editing; ready 2026-12-21 · fix/mfg-khobar-nearby-toggle; deferred 2026-12-21 · owner decision at the fix/mfg-khobar-nearby-toggle branch-end batch, re-listed at the next branch end; evicted at the 2026-12-25 feat-sdlc-project-sync analysis under the five-active-slot cap (lowest-count deferred, count 2, earliest first_seen) · links: 3 open, 0 materialized
-### verify-document-contracts-structurally
+### check-checker-glob-before-formatting
 
-- **Statement:** Verify a document contract's inline code, relative links and state variants with deterministic tests instead of substring checks alone.
+- **Statement:** Check a checker's configured file globs before treating an out-of-scope file as a failure to fix.
 - **Count:** 1 / threshold 2
 - **Status:** archived
 - **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Continue · `#c44a9e` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Stop · `#3701d5` (open)
-- **Meta:** first_seen 2026-12-22 · implementation_ref — · notes new from the harness teaching mode branch: independent review caught a malformed escaped-backtick opening line and broken relative links in the skill/spec/rubric even though the substring verifier passed; the verifier gained structural link and inline-code tests; evicted at the 2026-12-25 fix-budget-gate-options analysis under the five-active-slot cap (lowest-count candidate, count 1) · links: 2 open, 0 materialized
+- **Sources:** 2026-12-25 · Ad-hoc · fix-budget-gate-options · Continue · `#535f90` (open)
+- **Meta:** first_seen 2026-12-25 · implementation_ref — · notes new from the fix-budget-gate-options branch: repo `prettier:check` only matches `*.{md,json,yml,js,cjs,mjs,ts,cts,mts}`, so formatting the already-dirty mockup HTML with Prettier produced a 649-line reflow for a file the script never checks; the mockup was restored to HEAD instead; evicted at the 2026-12-28 feat-mfg-plan-5 analysis under the five-active-slot cap (count 1 tie, earliest first_seen 2026-12-25, lexicographic slug) · links: 1 open, 0 materialized
+
+### route-plan-task-project-items-by-scope
+
+- **Statement:** Route plan-task project items by task scope — app projects only for app-only tasks, umbrella only for cross-cutting — instead of reusing slice targets.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `docs/agentic-sdlc/projects.md`
+- **Sources:** 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Continue · `#fd2be3` (open)
+- **Meta:** first_seen 2026-12-25 · implementation_ref — · notes new from the SDLC project sync branch: plan task sub-issues initially reused slice targets and attached the umbrella to app-only tasks; the fix added resolveTaskTargets so app-only scopes target app projects only; evicted at the 2026-12-28 feat-mfg-plan-5 analysis under the five-active-slot cap (count 1 tie, earliest first_seen 2026-12-25) · links: 1 open, 0 materialized
