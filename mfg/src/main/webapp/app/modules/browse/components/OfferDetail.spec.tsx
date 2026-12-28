@@ -498,6 +498,114 @@ describe('OfferDetail', () => {
     expect(byCy('branch-info').textContent).not.toContain('Al Ahsa');
   });
 
+  it('renders_promo_code_and_copies_it_to_the_clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail({ promoCode: ' SAVE25 ' }) } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('detail-promo-code')).toBeTruthy());
+    expect(byCy('detail-promo-code').textContent).toContain(translate('mfgBrowse.detail.promoCode'));
+    expect(byCy('detail-promo-code').textContent).toContain('SAVE25');
+    expect(document.querySelector('[data-cy="detail-promo-code-copied"]')).toBeNull();
+
+    fireEvent.click(byCy('detail-promo-code-copy'));
+
+    await waitFor(() => expect(byCy('detail-promo-code-copied')).toBeTruthy());
+    expect(writeText).toHaveBeenCalledWith('SAVE25');
+    expect(byCy('detail-promo-code-copied').textContent).toBe(translate('mfgBrowse.detail.copied'));
+  });
+
+  it('keeps_promo_code_without_copied_indicator_when_clipboard_write_fails', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail({ promoCode: 'SAVE25' }) } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('detail-promo-code')).toBeTruthy());
+    fireEvent.click(byCy('detail-promo-code-copy'));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('SAVE25'));
+    expect(byCy('detail-promo-code').textContent).toContain('SAVE25');
+    expect(document.querySelector('[data-cy="detail-promo-code-copied"]')).toBeNull();
+  });
+
+  it('renders_benefit_summary_for_percent', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail({ benefitType: 'PERCENT', benefitValue: 25 }) } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('detail-benefit')).toBeTruthy());
+    expect(byCy('detail-benefit').textContent).toBe(
+      translate('mfgBrowse.detail.benefit', { benefit: `${translate('mfgBrowse.benefit.PERCENT')} 25%` }),
+    );
+  });
+
+  it('renders_benefit_summary_for_fixed_amount', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail({ benefitType: 'FIXED_AMOUNT', benefitValue: 50 }) } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('detail-benefit')).toBeTruthy());
+    expect(byCy('detail-benefit').textContent).toBe(
+      translate('mfgBrowse.detail.benefit', {
+        benefit: `${translate('mfgBrowse.benefit.FIXED_AMOUNT')} ${translate('mfgBrowse.offer.priceValue', { amount: 50, currency: 'SAR' })}`,
+      }),
+    );
+  });
+
+  it('renders_source_name_license_attribution_and_region_context', async () => {
+    const detail = makeDetail({
+      sourceName: 'Official Flyer',
+      sourceLicense: 'CC BY 4.0',
+      sourceAttributionUrl: 'https://example.test/attribution',
+      countryCode: 'SA',
+      cityKey: 'riyadh',
+      marketScope: 'CITY',
+    });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('detail-source-name')).toBeTruthy());
+    expect(byCy('detail-source-name').textContent).toBe(translate('mfgBrowse.detail.sourceName', { name: 'Official Flyer' }));
+    expect(byCy('detail-source-license').textContent).toBe(translate('mfgBrowse.detail.license', { license: 'CC BY 4.0' }));
+    const attribution = byCy('detail-source-attribution') as HTMLAnchorElement;
+    expect(attribution.getAttribute('href')).toBe('https://example.test/attribution');
+    expect(attribution.getAttribute('target')).toBe('_blank');
+    expect(attribution.getAttribute('rel')).toContain('noopener');
+    expect(attribution.textContent).toBe(translate('mfgBrowse.detail.attribution'));
+
+    const separator = translate('mfgBrowse.detail.separator');
+    expect(byCy('detail-region').textContent).toBe(
+      translate('mfgBrowse.detail.region', { region: ['SA', 'riyadh', 'CITY'].join(separator) }),
+    );
+
+    // existing source link and verified age are preserved
+    expect(byCy('offer-source-link').getAttribute('href')).toBe('https://example.test/offer-42');
+    expect(byCy('offer-verified').textContent).toBe(translate('mfgBrowse.detail.verifiedToday'));
+  });
+
+  it('does_not_render_optional_sections_when_fields_are_absent', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    for (const cy of [
+      'detail-promo-code',
+      'detail-benefit',
+      'detail-source-name',
+      'detail-source-license',
+      'detail-source-attribution',
+      'detail-region',
+    ]) {
+      expect(document.querySelector(`[data-cy="${cy}"]`)).toBeNull();
+    }
+  });
+
   it('contains_no_hardcoded_english_chrome_literals_in_source', () => {
     const candidateBases = [
       'src/main/webapp/app/modules/browse/components',

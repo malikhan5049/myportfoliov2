@@ -47,6 +47,105 @@ const t: TranslateFn = (key, params) => translate(key, params) as string;
 const formatAmount = (amount: number, currency?: string | null): string =>
   currency ? t('mfgBrowse.offer.priceValue', { amount, currency }) : `${amount}`;
 
+const BENEFIT_TYPES: ReadonlySet<string> = new Set([
+  'PERCENT',
+  'FIXED_AMOUNT',
+  'BOGO',
+  'FREE_ITEM',
+  'FREE_DELIVERY',
+  'CASHBACK',
+  'POINTS',
+  'BUNDLE',
+  'UPGRADE',
+  'TRIAL',
+  'PROMO_PRICE',
+  'OTHER',
+]);
+
+const formatBenefitValue = (benefitType: string, value: number, currency?: string | null): string => {
+  if (benefitType === 'PERCENT') {
+    return `${value}%`;
+  }
+  if (benefitType === 'FIXED_AMOUNT') {
+    return formatAmount(value, currency);
+  }
+  return `${value}`;
+};
+
+const BenefitLine = ({ offer }: { offer: OfferDetailModel }) => {
+  const rawType = clean(offer.benefitType);
+  const benefitValue = offer.benefitValue;
+  const hasValue = benefitValue != null && Number.isFinite(benefitValue);
+  if (!rawType && !hasValue) {
+    return null;
+  }
+  const typeLabel = rawType ? (BENEFIT_TYPES.has(rawType) ? t(`mfgBrowse.benefit.${rawType}`) : rawType) : '';
+  const valueText = hasValue && benefitValue != null ? formatBenefitValue(rawType, benefitValue, offer.currency) : '';
+  const summary = [typeLabel, valueText].filter(Boolean).join(' ');
+  if (!summary) {
+    return null;
+  }
+  return (
+    <div className="browse-offer-detail__benefit mb-3" data-cy="detail-benefit">
+      {t('mfgBrowse.detail.benefit', { benefit: summary })}
+    </div>
+  );
+};
+
+const PromoCodeSection = ({ code }: { code: string }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+    if (!clipboard || typeof clipboard.writeText !== 'function') {
+      return;
+    }
+    try {
+      await clipboard.writeText(code);
+      setCopied(true);
+    } catch {
+      // Clipboard access can be denied by the browser; leave the copied indicator off.
+    }
+  };
+
+  return (
+    <section className="browse-offer-detail__promo-code mb-4" data-cy="detail-promo-code">
+      <div className="d-flex flex-wrap align-items-center gap-2">
+        <span className="fw-semibold">{translate('mfgBrowse.detail.promoCode')}</span>
+        <code data-cy="detail-promo-code-value">{code}</code>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-secondary"
+          data-cy="detail-promo-code-copy"
+          aria-label={t('mfgBrowse.detail.copyCodeAria', { code })}
+          onClick={handleCopy}
+        >
+          {translate('mfgBrowse.detail.copyCode')}
+        </button>
+        {copied ? (
+          <span className="badge text-bg-success" data-cy="detail-promo-code-copied">
+            {translate('mfgBrowse.detail.copied')}
+          </span>
+        ) : null}
+      </div>
+    </section>
+  );
+};
+
+const RegionLine = ({ offer }: { offer: OfferDetailModel }) => {
+  const parts = [clean(offer.countryCode), clean(offer.cityKey), clean(offer.marketScope)].filter(Boolean);
+  if (parts.length === 0) {
+    return null;
+  }
+  return (
+    <div className="small text-body-secondary browse-offer-detail__region mb-3" data-cy="detail-region">
+      {t('mfgBrowse.detail.region', { region: parts.join(translate('mfgBrowse.detail.separator') as string) })}
+    </div>
+  );
+};
+
 const EnglishOnlyBadge = () => (
   <span className="badge text-bg-warning" data-cy="english-only-badge">
     {translate('mfgBrowse.englishOnly')}
@@ -230,6 +329,10 @@ const OfferDetailContent = ({
   const windows = Array.isArray(offer.windows) ? offer.windows : [];
   const flyerUrl = clean(offer.flyerUrl);
   const sourceUrl = clean(offer.sourceUrl);
+  const sourceName = clean(offer.sourceName);
+  const sourceLicense = clean(offer.sourceLicense);
+  const sourceAttributionUrl = clean(offer.sourceAttributionUrl);
+  const promoCode = clean(offer.promoCode);
   const [now] = useState(() => new Date());
   const navigate = useNavigate();
   const location = useLocation();
@@ -255,6 +358,8 @@ const OfferDetailContent = ({
   return (
     <>
       <OfferHeader offer={offer} locale={locale} headingRef={headingRef} />
+
+      <BenefitLine offer={offer} />
 
       {socialProof?.visible ? (
         <div className="browse-offer-detail__social-proof d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -286,6 +391,8 @@ const OfferDetailContent = ({
         </section>
       ) : null}
 
+      {promoCode ? <PromoCodeSection code={promoCode} /> : null}
+
       <section className="browse-offer-detail__source mb-4" data-cy="offer-source">
         <div className="d-flex flex-wrap align-items-center gap-3">
           {sourceUrl ? (
@@ -293,11 +400,24 @@ const OfferDetailContent = ({
               {translate('mfgBrowse.detail.source')}
             </a>
           ) : null}
+          {sourceName ? <span data-cy="detail-source-name">{t('mfgBrowse.detail.sourceName', { name: sourceName })}</span> : null}
+          {sourceLicense ? (
+            <span className="small text-body-secondary" data-cy="detail-source-license">
+              {t('mfgBrowse.detail.license', { license: sourceLicense })}
+            </span>
+          ) : null}
+          {sourceAttributionUrl ? (
+            <a href={sourceAttributionUrl} target="_blank" rel="noopener noreferrer" data-cy="detail-source-attribution">
+              {translate('mfgBrowse.detail.attribution')}
+            </a>
+          ) : null}
           <span className="small text-body-secondary" data-cy="offer-verified">
             {formatVerifiedAge(offer.lastVerifiedAt, now, t)}
           </span>
         </div>
       </section>
+
+      <RegionLine offer={offer} />
 
       <BranchSection offer={offer} locale={locale} />
       <ContactSection offer={offer} />
