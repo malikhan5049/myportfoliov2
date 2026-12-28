@@ -78,7 +78,7 @@ Before starting any Superpowers task, work through this lightweight list. Goal f
 
 1. **Classify task** (from the request, no exploration): light (no `@medium`/`@heavy` dispatch — e.g. quick lookup, tiny doc edit) or medium/heavy. If ambiguous, treat as medium. If a light task grows into medium/heavy, run items 2–3 before continuing.
 2. **State scope and verification briefly** (medium/heavy): resolve genuine ambiguities (see `## Clarifying questions`) in the same prompt and state what "done" and its verification are; proceed once stated unless the decision is irreversible.
-3. **Budget and preset (task-start gate):** applies to every request/task, including info-only and non-Superpowers tasks (`sdlc-intake` applies it at session start). Before exploring, planning or implementing, analyze task complexity from the request alone and compare it with the current `/budget` mode and `/preset` from the router header. The router header reflects persisted global state, not an owner choice made this session — never skip the check because values appear active. If the budget mode and preset fit the task, proceed without asking. If they do not fit (for example `quality` + `myopencode-ms-top` for a very simple task, or `budget` + `myopencode-ms-base` for complex architecture/design), briefly state the mismatch, recommend the best-suited budget mode and preset from the lists below, and ask the owner to change them with `/budget <mode>` and `/preset <preset>` (or confirm keeping the current values). Wait for the owner's decision before continuing, then re-check the effective header values and proceed. The agent never runs `/budget` or `/preset` on the owner's behalf:
+3. **Budget and preset (task-start gate):** applies to every request/task, including info-only and non-Superpowers tasks (`sdlc-intake` applies it at session start). Before exploring, planning or implementing, analyze task complexity from the request alone and compare it with the current `/budget` mode and `/preset` from the router header. The router header reflects persisted global state, not an owner choice made this session — never skip the check because values appear active. If the budget mode and preset fit the task, proceed without asking. If they do not fit (for example `quality` + `myopencode-ms-top` for a very simple task, or `budget` + `myopencode-ms-base` for complex architecture/design), briefly state the mismatch, recommend the best-suited budget mode and preset from the lists below, and ask the owner to select the budget mode and preset (or confirm keeping the current values). Wait for the owner's decision before continuing. Once the owner selects or confirms values in-session, apply them yourself — never tell the owner to run `/budget` or `/preset` after they already chose: merge the selected `activeMode` and `activePreset` into `~/.config/opencode/opencode-model-router.state.json` (`%USERPROFILE%\.config\opencode\opencode-model-router.state.json` on Windows) as valid JSON while preserving existing keys, verify the file contains the chosen values, report them, and proceed (the router re-reads the state file per turn, so the new values apply from the next turn and override `opencode-model-router.overrides.jsonc` defaults — do not edit the overrides file for a session selection). Never change the budget mode or preset without the owner's explicit selection or confirmation; if applying the state fails or a selected name is undefined, tell the owner and ask them to run `/budget <mode>` and `/preset <preset>` instead:
    - Budget modes: `normal` (default `@medium`), `budget` (cheapest tier, escalate only when needed), `quality` (`@medium`/`@heavy` freely), `deep` (`@heavy`, high-risk/architecture/debug analysis).
    - Preset reference table:
 
@@ -92,14 +92,14 @@ Before starting any Superpowers task, work through this lightweight list. Goal f
    | Frontend alternative / top quota tight                 | `myopencode-fe-mid`         | minimax-m4 heavy-only, #2 webdev, rank 86, ≈790/5h; medium stays on deepseek-v4.1-flash        |
    | All ranked models exhausted/unavailable                | `myopencode-quota-fallback` | Automatic terminal fallback (free deepseek-v4.1-flash-free, rank 48; no Go allowance)          |
 
-4. **Workspace & environment pre-flight** (agent-side, before writes): confirm worktree isolation per `## Worktree policy`; only if the task needs Docker/Compose/Testcontainers/Keycloak, confirm those are ready.
+4. **Workspace & environment pre-flight** (agent-side, before writes): follow `## Worktree policy` for isolation — create a worktree only for substantial work and use a feature branch in the main checkout for small tasks; only if the task needs Docker/Compose/Testcontainers/Keycloak, confirm those are ready.
 
 ## Git & PR workflow
 
 - Default branch is `main`. **Never push directly to `main`** — every change, no matter how small, goes through a feature branch and a pull request. Enforcement lives in the GitHub repo settings (branch protection / rulesets), not in any file here.
 - **Task loop before integration:** self-review your diff and run targeted tests for changed code. Ask for independent review only for risky changes (DB migrations, auth/security, cross-service contracts) or when the user asks. Do not gate every task on a separate implement → review → fix pass.
 - **Resume an exhausted implementation subagent:** when an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
-- **Session isolation:** One branch and one worktree per _task_, not per session. Never edit files on `main`. Integrate finished work through a pull request from the feature branch; the main checkout stays on `main` and only fast-forwards via `git pull` after that PR merges — never merge into `main` locally and push it. Several sessions may deliberately share one worktree (for example one implementing, one reviewing); say so in your summary when you reuse one. Read-only sessions create nothing. The detection guard lives in `## Worktree policy` below; do not restate it here.
+- **Session isolation:** One branch per _task_, not per session. Never edit files on `main`; substantial tasks use their own worktree, while small/compact tasks work on a short-lived feature branch in the main checkout without a worktree (see `## Worktree policy`). Integrate finished work through a pull request from the feature branch; the main checkout returns to `main` and only fast-forwards via `git pull` after that PR merges — never merge into `main` locally and push it. Several sessions may deliberately share one worktree or feature branch (for example one implementing, one reviewing); say so in your summary when you reuse one. Read-only sessions create nothing. The detection guard lives in `## Worktree policy` below; do not restate it here.
 
 - Dependabot is pre-configured in `.github/dependabot.yml` (monthly, currently disabled via `open-pull-requests-limit: 0`); see the comments in that file to enable it.
 
@@ -114,7 +114,7 @@ Verification is minimal and targeted: run checks for what changed, at the cheape
 
 ## Worktree policy
 
-The Step 0 guard in the `using-git-worktrees` skill is authoritative for detection. This section records the repo-specific overrides: where the skill's defaults are wrong for this repo, and what to do in the states the skill leaves open.
+The Step 0 guard in the `using-git-worktrees` skill is authoritative for detection; this repo narrows when a worktree is created. A **worktree** is for **substantial work** (any `feature.yml`/Superpowers planning-lane task, multi-file or code change, architecture/design choice, risk flag such as auth/secrets/DB migration/module federation, or work spanning apps or sessions). A **small/compact task** (bounded single-file or docs-only edit with no design choice and no risk flag, including the compact `task.yml` lane) does **not** create a worktree — it uses a short-lived feature branch in the main checkout.
 
 **Pre-flight — run before the first write of any task:**
 
@@ -124,21 +124,22 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 
 **Decision — first matching row wins:**
 
-| Pre-flight result                                 | Action                                                                                                                                                           |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `git-dir` ≠ `common-dir`, no superproject         | **Already isolated. Reuse this worktree; do not create another.** Detached HEAD is normal here — `git switch -c <type>/<task>` in place when a branch is needed. |
-| `git-dir` == `common-dir`, working tree dirty     | **Stop and ask.** Never start a worktree from uncommitted work; stash or commit first.                                                                           |
-| `git-dir` == `common-dir`, on `main`              | Create exactly one with `opencode.worktree_create`, then work there.                                                                                             |
-| `git-dir` == `common-dir`, on a non-`main` branch | Reuse it when it is this task's branch; otherwise ask before switching or creating.                                                                              |
+| Pre-flight result                                      | Action                                                                                                                                                           |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git-dir` ≠ `common-dir`, no superproject              | **Already isolated. Reuse this worktree; do not create another.** Detached HEAD is normal here — `git switch -c <type>/<task>` in place when a branch is needed. |
+| `git-dir` == `common-dir`, working tree dirty          | **Stop and ask.** Never start a branch or worktree from uncommitted work; stash or commit first.                                                                 |
+| `git-dir` == `common-dir`, on `main`, substantial task | Create exactly one with `opencode.worktree_create`, then work there.                                                                                             |
+| `git-dir` == `common-dir`, on `main`, small task       | Create a feature branch in the main checkout (`git switch -c <type>/<task>`) and work there; do **not** create a worktree.                                       |
+| `git-dir` == `common-dir`, on a non-`main` branch      | Reuse it when it is this task's branch; otherwise ask before switching or creating.                                                                              |
 
 **Hard rules:**
 
-- Never edit files in the main checkout. The skill permits "work in place"; this repo does not.
+- Never edit files directly on `main` in any checkout. Small tasks edit the main checkout only on their own feature branch; substantial tasks work only in their worktree.
 - Never create a worktree when pre-flight says you are already in one — regardless of branch name or HEAD state. Branch state is not evidence of isolation; the two-path comparison is. Creating one while already isolated is a policy violation, not extra safety.
 - A worktree with uncommitted changes **is** the task's workspace. Reuse it; never start a fresh tree beside it.
 - Do not hand-roll worktrees with `git worktree add` unless the native tool is unavailable — and if you must, still place them in one of the two allowed locations above.
 
-**Bootstrap a new worktree — always:** immediately after a worktree is created, run `npm ci` and then `npm run build` from the repo root, before any other work in it. Both must succeed; a failing install or build is fixed first, never worked around.
+**Bootstrap a new worktree — always:** immediately after a worktree is created, run `npm ci` and then `npm run build` from the repo root, before any other work in it. Both must succeed; a failing install or build is fixed first, never worked around. Small tasks working on a branch in the main checkout skip the worktree bootstrap.
 
 ## Where rules live
 
