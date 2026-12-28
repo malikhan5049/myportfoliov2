@@ -54,6 +54,8 @@ Plan 5 made the gateway shell a production-only PWA (`gateway/vite.config.ts` `V
 
 The script runs before the app module boots, and it runs from the precached `index.html` when the production SW serves the offline fallback, so no server-side per-route HTML is needed.
 
+Because the React shell handles SPA navigation without reloading the document, a `RouteManifest` component in the React shell re-applies the same first-segment mapping to the `link[rel="manifest"]` href whenever the router pathname changes, so the linked manifest is not stale after client-side navigation; the inline `manifest-boot` script stays for first paint and the offline precached document.
+
 Rejected alternatives:
 
 - Server-side `transformIndexHtml`/per-route HTML injection: the precached `index.html` is identical for every route offline, so route-aware server HTML would break offline or need a separate SW strategy.

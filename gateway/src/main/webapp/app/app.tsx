@@ -11,6 +11,7 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { setTextDirection } from 'app/config/translation';
 import AppShell from 'app/modules/landing/landing-shell';
 import PwaUpdatePrompt from 'app/pwa/PwaUpdatePrompt';
+import RouteManifest from 'app/pwa/RouteManifest';
 import AppRoutes from 'app/routes';
 import { hasAnyAuthority } from 'app/shared/auth/private-route';
 import DocumentTitle from 'app/shared/document-title/document-title';
@@ -48,6 +49,7 @@ export const App = () => {
     <BrowserRouter basename={baseHref}>
       <ServiceScopeProvider>
         <DocumentTitle />
+        <RouteManifest />
         <div className="app-container">
           <ToastContainer position="top-right" className="toastify-container" toastClassName="toastify-toast" />
           <PwaUpdatePrompt />
