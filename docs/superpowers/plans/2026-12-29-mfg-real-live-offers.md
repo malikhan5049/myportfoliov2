@@ -179,12 +179,12 @@
 - `NearbyQuery` appends `String countryCode, Set<String> cityKeys` (old constructor defaults `""`/`Set.of()`); Service computes resolved country + registry cities within radius from `CityRegistry` (haversine; centroid from cities.csv) using `query.latitude/longitude/radiusMetres`.
 - `OfferSearchService` filters online empty when country unknown; passes enriched query to repository; merges `spatial.findCityScoped(query, ttl)` results into nearby (sets distance from city centroid and branchCity city name), dedupes/ranks by `(dedupeKey: sourcePriority asc, lastVerifiedAt desc, distance asc, id)` and applies limit; same ranking for online. Existing branch results unchanged otherwise.
 - `BranchSpatialRepository`:
-  - `findNearby`: no market filter (physical proximity only); channel `IN ('IN_STORE','BOTH')`; existing expiry/freshness/optional filters; keep branch query.
+  - `findNearby`: no market filter (physical proximity only); existing `channel <> 'ONLINE'` (IN_STORE + BOTH); existing expiry/freshness/optional filters; keep branch query.
   - `findCityScoped`: offers with `branch_id IS NULL`, `city_key = ANY(:cityKeys)`, `channel IN ('IN_STORE','BOTH')`, same status/CORE/expiry/freshness/optional filters; no market filter (proximity only, including border users).
-  - `findOnline`: market filter (`GLOBAL` OR (`COUNTRY` AND `country_code = :country`) OR `GCC` when country is GCC) + `channel IN ('ONLINE','BOTH')`; existing filters; no geo; skip query when country empty.
+  - `findOnline`: market filter (`GLOBAL` OR (`COUNTRY` AND `country_code = :country`) OR (`GCC` AND `:country` is one of SA/AE/KW/QA/BH/OM)) + `channel = 'ONLINE'`; existing filters; no geo; skip query when country empty.
   - Select new summary columns (`promo_code, benefit_type, benefit_value, country_code, market_scope, city_key, source_name, source_license, source_attribution_url, source_priority, dedupe_key`).
 - `OfferSummary`/`OfferDetail` add those fields; detail query returns them.
-- Tests: online market gating (SA coords see SA-scoped online, AE coords see AE-scoped online, London sees none), BOTH in both groups, city-scoped fallback near vs far city, border case (Bahrain coords within Khobar radius see the SA city-scoped in-store offer because in-store is proximity-gated), branch match preserved, dedupe keeps lower priority and reveals next after winner withdrawn, expiry/freshness still hide stale rows, anonymous nearby still 200.
+- Tests: online market gating (SA coords see SA-scoped online, AE coords see AE-scoped online, London sees none), BOTH stays in nearby only (online group stays `ONLINE`-only), city-scoped fallback near vs far city, border case (Bahrain coords within Khobar radius see the SA city-scoped in-store offer because in-store is proximity-gated), branch match preserved, dedupe keeps lower priority and reveals next after winner withdrawn, expiry/freshness still hide stale rows, anonymous nearby still 200.
 
 - [ ] **Step 1:** Write unit/IT tests above (with seeded/created offers using new fields) and verify failures.
 - [ ] **Step 2:** Implement resolver, query/service/repository/summary/detail changes.

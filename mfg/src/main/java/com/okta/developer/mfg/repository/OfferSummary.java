@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.repository;
 
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
+import com.okta.developer.mfg.domain.enumeration.OfferBenefitType;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
@@ -51,5 +52,16 @@ public record OfferSummary(
     LocalDate validFrom,
     LocalDate validTo,
     Double branchLatitude,
-    Double branchLongitude
+    Double branchLongitude,
+    String promoCode,
+    OfferBenefitType benefitType,
+    BigDecimal benefitValue,
+    String countryCode,
+    String marketScope,
+    String cityKey,
+    String sourceName,
+    String sourceLicense,
+    String sourceAttributionUrl,
+    Integer sourcePriority,
+    String dedupeKey
 ) {}
