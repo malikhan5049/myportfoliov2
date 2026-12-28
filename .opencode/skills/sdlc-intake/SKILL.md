@@ -33,10 +33,19 @@ mode and preset fit the task:
   simple task, or `budget` + `myopencode-ms-base` for complex
   architecture/design): briefly state the mismatch, recommend the best-suited
   budget mode and preset from the tables in root `AGENTS.md`, and ask the
-  owner to change them with `/budget <mode>` and `/preset <preset>` or confirm
-  keeping the current values. Wait for the owner's decision before continuing,
-  then re-check the effective header values and proceed.
-- The agent never runs `/budget` or `/preset` on the owner's behalf.
+  owner to select the budget mode and preset or confirm keeping the current
+  values. Wait for the owner's decision before continuing.
+- When the owner selects or confirms new values in-session, apply them
+  yourself: merge `activeMode` and `activePreset` into
+  `~/.config/opencode/opencode-model-router.state.json` as valid JSON while
+  preserving existing keys, verify the file, report the applied values, and
+  proceed. Never tell the owner to run `/budget` or `/preset` after they
+  already chose; the state file is re-read on the next turn and overrides
+  `opencode-model-router.overrides.jsonc` defaults (do not edit overrides for
+  a session selection).
+- Never change the budget mode or preset without the owner's explicit
+  selection or confirmation. If applying the state fails or a selected name is
+  undefined, ask the owner to run `/budget <mode>` and `/preset <preset>`.
 
 ## Classification
 
