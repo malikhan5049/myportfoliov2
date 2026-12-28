@@ -3,22 +3,28 @@ package com.okta.developer.mfg.service.lifecycle;
 import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.domain.enumeration.ImportRunStatus;
 import com.okta.developer.mfg.repository.LifecycleLockRepository;
+import com.okta.developer.mfg.service.importer.SourceAdapter;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
+import com.okta.developer.mfg.service.importer.live.SourceAdapterFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 /**
  * One lifecycle pass under the scheduler advisory lock: ingest {@code offers.csv} from the configured drop directory
- * once its {@code offers.csv.ready} marker exists, then reconcile expired and withdrawn offers. The lock is always
- * released - on success, error and cancellation - and a failed ingestion outcome, or an error thrown by ingestion,
- * never prevents reconciliation.
+ * once its {@code offers.csv.ready} marker exists, then run each enabled configured offer source sequentially, then
+ * reconcile expired and withdrawn offers. The lock is always released - on success, error and cancellation - and a
+ * failed ingestion outcome, or an error thrown by ingestion or one configured source, never prevents the remaining
+ * sources or reconciliation. The file-drop ingestion error still surfaces to the caller, while a configured source
+ * error is logged, recorded as a failed run and skipped.
  *
  * <p>File drops are handed off atomically: the writer stages {@code offers.csv} and only when it is complete creates
  * {@code offers.csv.ready}. The scheduler ingests only when both are regular files; a {@code SUCCEEDED} outcome
@@ -35,19 +41,22 @@ public class OfferLifecycleService {
     private final OfferIngestionService ingestion;
     private final OfferReconciliationService reconciliation;
     private final OfferLifecycleMetrics metrics;
+    private final SourceAdapterFactory sourceAdapterFactory;
 
     public OfferLifecycleService(
         OfferLifecycleProperties properties,
         LifecycleLockRepository locks,
         OfferIngestionService ingestion,
         OfferReconciliationService reconciliation,
-        OfferLifecycleMetrics metrics
+        OfferLifecycleMetrics metrics,
+        SourceAdapterFactory sourceAdapterFactory
     ) {
         this.properties = properties;
         this.locks = locks;
         this.ingestion = ingestion;
         this.reconciliation = reconciliation;
         this.metrics = metrics;
+        this.sourceAdapterFactory = sourceAdapterFactory;
     }
 
     /**
@@ -82,7 +91,32 @@ public class OfferLifecycleService {
                 metrics.recordIngestion("FAILED", null);
                 return Mono.just(IngestionResult.failed(error));
             })
-            .flatMap(result -> reconcileThen(now, result));
+            .flatMap(result -> ingestConfiguredSources().then(Mono.defer(() -> reconcileThen(now, result))));
+    }
+
+    /** Runs each enabled configured source in order; a failing source is logged and never stops the next one. */
+    private Mono<Void> ingestConfiguredSources() {
+        return Mono
+            .fromCallable(sourceAdapterFactory::enabledAdapters)
+            .onErrorResume(error -> {
+                LOG.warn("offer lifecycle: could not resolve configured sources", error);
+                return Mono.just(List.of());
+            })
+            .flatMapMany(Flux::fromIterable)
+            .concatMap(this::ingestConfiguredSource)
+            .then();
+    }
+
+    private Mono<Void> ingestConfiguredSource(SourceAdapter adapter) {
+        return Mono
+            .defer(() -> ingestion.ingest(adapter))
+            .doOnNext(outcome -> metrics.recordIngestion(outcome.status().name(), outcome.report()))
+            .onErrorResume(error -> {
+                LOG.warn("offer lifecycle: configured source {} failed", adapter.descriptor().sourceId(), error);
+                metrics.recordIngestion("FAILED", null);
+                return Mono.empty();
+            })
+            .then();
     }
 
     private Mono<LifecycleRunSummary> reconcileThen(Instant now, IngestionResult result) {
