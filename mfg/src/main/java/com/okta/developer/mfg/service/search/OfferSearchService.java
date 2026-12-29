@@ -4,35 +4,52 @@ import com.okta.developer.mfg.config.MfgFeatureProperties;
 import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.repository.AppliedFilters;
+import com.okta.developer.mfg.repository.BusinessPlace;
 import com.okta.developer.mfg.repository.FacetCounts;
+import com.okta.developer.mfg.repository.MatchAnchor;
 import com.okta.developer.mfg.repository.NearbyQuery;
 import com.okta.developer.mfg.repository.OfferCandidateRepository;
+import com.okta.developer.mfg.repository.OfferMatchProfile;
+import com.okta.developer.mfg.repository.OfferMatchRepository;
 import com.okta.developer.mfg.repository.OfferSummary;
 import com.okta.developer.mfg.repository.OfferTaxonomyView;
 import com.okta.developer.mfg.service.importer.CityRegistry;
+import com.okta.developer.mfg.service.matching.CityResolver;
+import com.okta.developer.mfg.service.matching.MatchContext;
+import com.okta.developer.mfg.service.matching.NearbyBusinessService;
+import com.okta.developer.mfg.service.matching.OfferMatchOutcome;
+import com.okta.developer.mfg.service.matching.OfferMatchService;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyClassifier;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
  * Runs one nearby search: resolves the market country and city scope from the centre, fetches every candidate from
  * the candidate repository, deduplicates, ranks, diversifies and pages one global stream, then partitions the page
- * into the {@code nearby} and {@code online} groups (the {@code unmatched} group stays empty until matching lands).
+ * into the {@code nearby}, {@code online} and {@code unmatched} groups.
  *
- * <p>Online offers are market-gated by the candidate SQL: when the centre resolves to no country only GLOBAL or
- * unscoped online offers survive (GCC/COUNTRY offers stay excluded), and the response reports the unresolved market.
- * Non-online rows are purely proximity-driven - branch-resolved rows are included directly, and city-scoped rows
- * (no branch inside the radius) are included only when their registry city lies within the radius and take their
- * distance and city name from the registry centroid. Rows with neither a branch nor a qualifying city scope are not
- * eligible.
+ * <p>With {@code mfg.features.nearby-business-matching.enabled=true} the flow evaluates every candidate with
+ * {@link OfferMatchService} against the nearby businesses and explicit city resolutions: ineligible offers
+ * (unsatisfied explicit branch or city restrictions) are dropped; anchored offers (including matched ONLINE offers)
+ * enter {@code nearby}; unmatched ONLINE offers enter {@code online}; unmatched non-online offers enter
+ * {@code unmatched}. The match outcome fills {@code match}, {@code anchorType}, {@code distanceMetres} and the
+ * anchor coordinates, while the offer profile supplies {@code brandKey}.
+ *
+ * <p>With the matching flag off the legacy two-group behaviour is kept: branch-nearby and city-scoped non-online
+ * offers form {@code nearby}, ONLINE offers form {@code online}, {@code unmatched} stays empty and every row keeps
+ * {@code match=null} and {@code anchorType="NONE"}.
  *
  * <p>The repository is asked for up to {@link #MAX_CANDIDATES} rows so ranking and pagination run over the full
  * candidate stream rather than a pre-limited window. When the taxonomy feature flag is on, the page offers are
@@ -50,12 +67,19 @@ public class OfferSearchService {
     private static final int MIN_OFFSET = 0;
     private static final int MAX_OFFSET = 2_000;
     private static final int TAXONOMY_VERSION_OFF = 0;
+    private static final String ANCHOR_TYPE_NONE = "NONE";
 
-    /** Lower source priority wins; ties break on freshness, closeness and id. Used to pick dedupe winners. */
+    /** Lower source priority wins; ties break on freshness, closeness and id. Used to pick legacy dedupe winners. */
     private static final Comparator<OfferSummary> RANK_ORDER = Comparator
         .comparingInt((OfferSummary offer) -> offer.sourcePriority() == null ? DEFAULT_SOURCE_PRIORITY : offer.sourcePriority())
         .thenComparing(OfferSummary::lastVerifiedAt, Comparator.nullsLast(Comparator.reverseOrder()))
         .thenComparing(OfferSummary::distanceMetres, Comparator.nullsLast(Comparator.naturalOrder()))
+        .thenComparing(OfferSummary::id, Comparator.nullsLast(Comparator.naturalOrder()));
+
+    /** Matching-flow dedupe winner order: source priority, then source id, then offer id. */
+    private static final Comparator<OfferSummary> MATCH_DEDUPE_ORDER = Comparator
+        .comparingInt((OfferSummary offer) -> offer.sourcePriority() == null ? DEFAULT_SOURCE_PRIORITY : offer.sourcePriority())
+        .thenComparing(OfferSummary::sourceId, Comparator.nullsLast(Comparator.naturalOrder()))
         .thenComparing(OfferSummary::id, Comparator.nullsLast(Comparator.naturalOrder()));
 
     private final OfferCandidateRepository candidates;
@@ -65,6 +89,12 @@ public class OfferSearchService {
     private final OfferRankingService ranking;
     private final MfgFeatureProperties features;
     private final OfferTaxonomyService taxonomy;
+    private final NearbyBusinessService nearbyBusiness;
+    private final OfferMatchService matchService;
+    private final OfferMatchRepository matchProfiles;
+    private final CityResolver cityResolver;
+    private final OfferSearchMetrics metrics;
+    private final Clock clock;
 
     public OfferSearchService(
         OfferCandidateRepository candidates,
@@ -73,7 +103,13 @@ public class OfferSearchService {
         OfferMarketPolicy marketPolicy,
         OfferRankingService ranking,
         MfgFeatureProperties features,
-        OfferTaxonomyService taxonomy
+        OfferTaxonomyService taxonomy,
+        NearbyBusinessService nearbyBusiness,
+        OfferMatchService matchService,
+        OfferMatchRepository matchProfiles,
+        CityResolver cityResolver,
+        OfferSearchMetrics metrics,
+        Clock clock
     ) {
         this.candidates = candidates;
         this.properties = properties;
@@ -82,6 +118,12 @@ public class OfferSearchService {
         this.ranking = ranking;
         this.features = features;
         this.taxonomy = taxonomy;
+        this.nearbyBusiness = nearbyBusiness;
+        this.matchService = matchService;
+        this.matchProfiles = matchProfiles;
+        this.cityResolver = cityResolver;
+        this.metrics = metrics;
+        this.clock = clock;
     }
 
     public Mono<NearbySearchResponse> search(NearbyQuery query) {
@@ -114,13 +156,37 @@ public class OfferSearchService {
         );
         int ttl = properties.freshnessTtlDays();
         boolean taxonomyEnabled = features.taxonomyEnabled();
-        return candidates
-            .findCandidates(effective, ttl, MAX_CANDIDATES)
-            .collectList()
-            .flatMap(rows -> buildResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled));
+        boolean matchingEnabled = features.nearbyBusinessMatchingEnabled();
+        Mono<Void> freshnessExcluded = candidates
+            .countFreshnessExcludedBySource(ttl)
+            .doOnNext(this::recordFreshnessExcluded)
+            .onErrorResume(error -> Mono.empty())
+            .then();
+        Mono<List<OfferSummary>> loaded = matchingEnabled
+            ? candidates.findMatchingCandidates(effective, ttl, MAX_CANDIDATES).collectList()
+            : candidates.findCandidates(effective, ttl, MAX_CANDIDATES).collectList();
+        return freshnessExcluded
+            .then(loaded)
+            .flatMap(rows -> {
+                if (matchingEnabled) {
+                    return buildMatchingResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
+                }
+                return buildLegacyResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
+            });
     }
 
-    private Mono<NearbySearchResponse> buildResponse(
+    private void recordFreshnessExcluded(Map<String, Long> counts) {
+        if (counts == null || counts.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, Long> entry : counts.entrySet()) {
+            if (entry.getKey() != null && !entry.getKey().isBlank() && entry.getValue() != null && entry.getValue() > 0) {
+                metrics.recordFreshnessExcluded(entry.getKey());
+            }
+        }
+    }
+
+    private Mono<NearbySearchResponse> buildLegacyResponse(
         NearbyQuery effective,
         List<OfferSummary> rows,
         OfferMarketPolicy.MarketResolution resolution,
@@ -143,27 +209,8 @@ public class OfferSearchService {
         List<OfferSummary> ranked = ranking.rank(eligible, effective.q());
         List<OfferSummary> diversified = ranking.diversify(ranked, limit);
         List<OfferSummary> page = ranking.page(diversified, offset, limit);
-
-        Mono<List<OfferSummary>> enrichedPage;
-        if (taxonomyEnabled && !page.isEmpty()) {
-            List<Long> pageIds = page.stream().map(OfferSummary::id).toList();
-            enrichedPage = taxonomy
-                .views(pageIds)
-                .map(views ->
-                    page
-                        .stream()
-                        .map(offer -> withTaxonomy(offer, views.getOrDefault(offer.id(), OfferTaxonomyView.empty())))
-                        .toList()
-                );
-        } else {
-            enrichedPage = Mono.just(page);
-        }
-        Mono<FacetCounts> facets = taxonomyEnabled
-            ? taxonomy.facets(effective, ttl)
-            : Mono.just(new FacetCounts(List.of(), List.of()));
-        int taxonomyVersion = taxonomyEnabled ? OfferTaxonomyClassifier.VERSION : TAXONOMY_VERSION_OFF;
         int total = eligible.size();
-        return Mono.zip(enrichedPage, facets).map(tuple -> {
+        return Mono.zip(enrichPage(page, taxonomyEnabled), facets(effective, ttl, taxonomyEnabled)).map(tuple -> {
             List<OfferSummary> enriched = tuple.getT1();
             List<OfferSummary> nearby = new ArrayList<>();
             List<OfferSummary> online = new ArrayList<>();
@@ -174,33 +221,264 @@ public class OfferSearchService {
                     nearby.add(offer);
                 }
             }
-            int returned = enriched.size();
-            boolean hasMore = offset + returned < total;
-            int nextOffset = offset + returned;
-            AppliedFilters applied = new AppliedFilters(
-                List.copyOf(effective.appliedCategoryCodes()),
-                List.copyOf(effective.appliedOfferTypeCodes()),
-                List.copyOf(effective.merchantIds()),
-                List.copyOf(effective.issuers())
-            );
-            return new NearbySearchResponse(
-                List.copyOf(nearby),
-                List.copyOf(online),
+            metrics.recordServable(total);
+            metrics.recordSourceDistribution(enriched);
+            return response(
+                effective,
+                resolution,
+                nearby,
+                online,
                 List.of(),
-                effective.latitude(),
-                effective.longitude(),
-                effective.radiusMetres(),
                 total,
-                returned,
-                hasMore,
-                nextOffset,
-                resolution.marketResolved(),
-                resolution.resolvedCountry(),
-                taxonomyVersion,
-                applied,
+                enriched.size(),
+                offset,
+                taxonomyEnabled,
                 tuple.getT2()
             );
         });
+    }
+
+    private Mono<NearbySearchResponse> buildMatchingResponse(
+        NearbyQuery effective,
+        List<OfferSummary> rows,
+        OfferMarketPolicy.MarketResolution resolution,
+        int limit,
+        int offset,
+        int ttl,
+        boolean taxonomyEnabled
+    ) {
+        List<Long> candidateIds = rows
+            .stream()
+            .map(OfferSummary::id)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        Set<String> explicitCityKeys = rows
+            .stream()
+            .map(OfferSummary::cityKey)
+            .filter(key -> key != null && !key.isBlank())
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+        Mono<Map<Long, OfferMatchProfile>> profiles = matchProfiles.findProfiles(candidateIds);
+        Mono<List<BusinessPlace>> places = nearbyBusiness
+            .findWithin(effective.latitude(), effective.longitude(), effective.radiusMetres())
+            .onErrorResume(error -> Mono.just(List.of()));
+        Mono<Map<String, CityResolver.CityResolution>> cityResolutions = resolveCities(
+            explicitCityKeys,
+            effective.latitude(),
+            effective.longitude()
+        );
+        return Mono.zip(profiles, places, cityResolutions).flatMap(tuple -> {
+            Map<Long, OfferMatchProfile> profileById = tuple.getT1();
+            MatchContext context = new MatchContext(
+                effective.latitude(),
+                effective.longitude(),
+                effective.radiusMetres(),
+                resolution.resolvedCountry(),
+                tuple.getT2(),
+                tuple.getT3()
+            );
+            List<OfferSummary> eligible = new ArrayList<>();
+            for (OfferSummary row : rows) {
+                OfferMatchProfile profile = profileById.get(row.id());
+                if (profile == null) {
+                    profile = new OfferMatchProfile(row.id(), null, null, null, List.of());
+                }
+                OfferMatchOutcome outcome = matchService.evaluate(row, profile, context);
+                if (outcome == null || !outcome.eligible()) {
+                    continue;
+                }
+                eligible.add(withMatch(row, profile, outcome));
+            }
+            return finishMatchingResponse(effective, eligible, resolution, limit, offset, ttl, taxonomyEnabled);
+        });
+    }
+
+    private Mono<NearbySearchResponse> finishMatchingResponse(
+        NearbyQuery effective,
+        List<OfferSummary> eligible,
+        OfferMarketPolicy.MarketResolution resolution,
+        int limit,
+        int offset,
+        int ttl,
+        boolean taxonomyEnabled
+    ) {
+        List<OfferSummary> deduped = dedupeByMatchRank(eligible);
+        List<OfferSummary> ranked = ranking.rank(deduped, effective.q());
+        List<OfferSummary> diversified = ranking.diversify(ranked, limit);
+        List<OfferSummary> page = ranking.page(diversified, offset, limit);
+        int total = deduped.size();
+        return Mono.zip(enrichPage(page, taxonomyEnabled), facets(effective, ttl, taxonomyEnabled)).map(tuple -> {
+            List<OfferSummary> enriched = tuple.getT1();
+            List<OfferSummary> nearby = new ArrayList<>();
+            List<OfferSummary> online = new ArrayList<>();
+            List<OfferSummary> unmatched = new ArrayList<>();
+            for (OfferSummary offer : enriched) {
+                boolean anchored = offer.match() != null && offer.match().anchor() != null;
+                if (anchored) {
+                    nearby.add(offer);
+                } else if (offer.channel() == OfferChannel.ONLINE) {
+                    online.add(offer);
+                } else {
+                    unmatched.add(offer);
+                }
+            }
+            metrics.recordServable(total);
+            metrics.recordSourceDistribution(enriched);
+            for (OfferSummary offer : enriched) {
+                boolean anchored = offer.match() != null && offer.match().anchor() != null;
+                if (offer.match() != null) {
+                    metrics.recordMatch(offer.match().method());
+                }
+                if (!anchored) {
+                    metrics.recordUnmatched(offer.channel() == null ? null : offer.channel().name());
+                }
+            }
+            return response(
+                effective,
+                resolution,
+                nearby,
+                online,
+                unmatched,
+                total,
+                enriched.size(),
+                offset,
+                taxonomyEnabled,
+                tuple.getT2()
+            );
+        });
+    }
+
+    private Mono<Map<String, CityResolver.CityResolution>> resolveCities(Set<String> cityKeys, double latitude, double longitude) {
+        if (cityKeys == null || cityKeys.isEmpty()) {
+            return Mono.just(Map.of());
+        }
+        return Flux
+            .fromIterable(cityKeys)
+            .concatMap(key -> cityResolver.resolve(key, latitude, longitude))
+            .filter(Objects::nonNull)
+            .collectMap(CityResolver.CityResolution::cityKey, resolution -> resolution);
+    }
+
+    private Mono<List<OfferSummary>> enrichPage(List<OfferSummary> page, boolean taxonomyEnabled) {
+        if (!taxonomyEnabled || page.isEmpty()) {
+            return Mono.just(page);
+        }
+        List<Long> pageIds = page.stream().map(OfferSummary::id).toList();
+        return taxonomy
+            .views(pageIds)
+            .map(views ->
+                page
+                    .stream()
+                    .map(offer -> withTaxonomy(offer, views.getOrDefault(offer.id(), OfferTaxonomyView.empty())))
+                    .toList()
+            );
+    }
+
+    private Mono<FacetCounts> facets(NearbyQuery effective, int ttl, boolean taxonomyEnabled) {
+        return taxonomyEnabled
+            ? taxonomy.facets(effective, ttl)
+            : Mono.just(new FacetCounts(List.of(), List.of()));
+    }
+
+    private NearbySearchResponse response(
+        NearbyQuery effective,
+        OfferMarketPolicy.MarketResolution resolution,
+        List<OfferSummary> nearby,
+        List<OfferSummary> online,
+        List<OfferSummary> unmatched,
+        int total,
+        int returned,
+        int offset,
+        boolean taxonomyEnabled,
+        FacetCounts facetCounts
+    ) {
+        int taxonomyVersion = taxonomyEnabled ? OfferTaxonomyClassifier.VERSION : TAXONOMY_VERSION_OFF;
+        boolean hasMore = offset + returned < total;
+        int nextOffset = offset + returned;
+        AppliedFilters applied = new AppliedFilters(
+            List.copyOf(effective.appliedCategoryCodes()),
+            List.copyOf(effective.appliedOfferTypeCodes()),
+            List.copyOf(effective.merchantIds()),
+            List.copyOf(effective.issuers())
+        );
+        return new NearbySearchResponse(
+            List.copyOf(nearby),
+            List.copyOf(online),
+            List.copyOf(unmatched),
+            effective.latitude(),
+            effective.longitude(),
+            effective.radiusMetres(),
+            total,
+            returned,
+            hasMore,
+            nextOffset,
+            resolution.marketResolved(),
+            resolution.resolvedCountry(),
+            taxonomyVersion,
+            applied,
+            facetCounts
+        );
+    }
+
+    private static OfferSummary withMatch(OfferSummary row, OfferMatchProfile profile, OfferMatchOutcome outcome) {
+        MatchAnchor anchor = outcome.match() == null ? null : outcome.match().anchor();
+        Double anchorLatitude = anchor == null ? null : anchor.latitude();
+        Double anchorLongitude = anchor == null ? null : anchor.longitude();
+        String brandKey = profile == null ? row.brandKey() : profile.brandKey();
+        String anchorType = outcome.anchorType() == null ? ANCHOR_TYPE_NONE : outcome.anchorType();
+        return new OfferSummary(
+            row.id(),
+            row.offerKey(),
+            row.titleEn(),
+            row.titleAr(),
+            row.summaryEn(),
+            row.summaryAr(),
+            row.category(),
+            row.channel(),
+            row.condition(),
+            row.price(),
+            row.originalPrice(),
+            row.currency(),
+            row.flyerUrl(),
+            row.flyerPages(),
+            row.merchantSlug(),
+            row.merchantNameEn(),
+            row.merchantNameAr(),
+            row.branchId(),
+            row.branchAddressEn(),
+            row.branchCity(),
+            outcome.distanceMetres(),
+            row.sourceUrl(),
+            row.lastVerifiedAt(),
+            row.confidence(),
+            row.deepLink(),
+            row.eligibilityKind(),
+            row.eligibilityTextEn(),
+            row.eligibilityTextAr(),
+            row.validFrom(),
+            row.validTo(),
+            anchorLatitude,
+            anchorLongitude,
+            row.promoCode(),
+            row.benefitType(),
+            row.benefitValue(),
+            row.countryCode(),
+            row.marketScope(),
+            row.cityKey(),
+            row.sourceName(),
+            row.sourceLicense(),
+            row.sourceAttributionUrl(),
+            row.sourcePriority(),
+            row.dedupeKey(),
+            row.lastObservedAt(),
+            row.sourceId(),
+            row.categoryPaths(),
+            row.categoryTerms(),
+            row.offerTypes(),
+            brandKey,
+            outcome.match(),
+            anchorType
+        );
     }
 
     private static OfferSummary withTaxonomy(OfferSummary row, OfferTaxonomyView view) {
@@ -334,12 +612,23 @@ public class OfferSearchService {
     }
 
     /**
-     * Picks one winner per serving dedupe key: the row that sorts first under {@link #RANK_ORDER}. Returns the
-     * winners as a mutable list so the pipeline can enrich and rank them deterministically.
+     * Picks one winner per serving dedupe key for the legacy flow: the row that sorts first under
+     * {@link #RANK_ORDER}.
      */
     private static List<OfferSummary> dedupeByRank(List<OfferSummary> rows) {
+        return dedupe(rows, RANK_ORDER);
+    }
+
+    /**
+     * Picks one winner per serving dedupe key for the matching flow: source priority, then source id, then offer id.
+     */
+    private static List<OfferSummary> dedupeByMatchRank(List<OfferSummary> rows) {
+        return dedupe(rows, MATCH_DEDUPE_ORDER);
+    }
+
+    private static List<OfferSummary> dedupe(List<OfferSummary> rows, Comparator<OfferSummary> winnerOrder) {
         List<OfferSummary> ranked = new ArrayList<>(rows);
-        ranked.sort(RANK_ORDER);
+        ranked.sort(winnerOrder);
         Map<String, OfferSummary> winners = new LinkedHashMap<>();
         for (OfferSummary row : ranked) {
             winners.putIfAbsent(OfferRankingService.servingDedupeKey(row), row);
