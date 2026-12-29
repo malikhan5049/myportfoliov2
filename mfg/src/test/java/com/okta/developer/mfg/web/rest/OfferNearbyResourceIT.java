@@ -76,6 +76,15 @@ class OfferNearbyResourceIT {
             .block();
     }
 
+    private Long merchantIdForOffer(String offerKey) {
+        return db
+            .sql("SELECT merchant_id FROM offer WHERE offer_key = :offerKey ORDER BY id LIMIT 1")
+            .bind("offerKey", offerKey)
+            .map((row, md) -> row.get(0, Long.class))
+            .one()
+            .block();
+    }
+
     @Test
     void anonymous_get_is_public() {
         webTestClient.get().uri(BASE).exchange().expectStatus().isOk();
@@ -84,7 +93,9 @@ class OfferNearbyResourceIT {
     @Test
     void returns_background_and_core_offers_with_defaults() {
         String json = getJson(BASE);
-        assertThat(strings(json, "$.nearby[*].offerKey")).contains(
+        List<String> nearby = strings(json, "$.nearby[*].offerKey");
+        List<String> online = strings(json, "$.online[*].offerKey");
+        assertThat(nearby).contains(
             "seed-tamimi-markets-weekly-flyer",
             "seed-tamimi-markets-sa-weekly-flyer",
             "seed-tamimi-markets-weekly-offers",
@@ -94,7 +105,7 @@ class OfferNearbyResourceIT {
             "entertainer-ksa-tgi-fridays-1",
             "seed-costa-coffee-20-off"
         );
-        assertThat(strings(json, "$.online[*].offerKey")).contains(
+        assertThat(online).contains(
             "seed-webook-riyad-15-off",
             "seed-tktah-up-to-70-off",
             "seed-stc-abla-roastery-alsalman",
@@ -104,6 +115,21 @@ class OfferNearbyResourceIT {
             "seed-panda-tamaraa-dates-nabtat-ali-1kg",
             "seed-panda-tamara-dates-sukkary-rutab-1kg"
         );
+        assertThat(strings(json, "$.unmatched[*].offerKey")).isEmpty();
+        int returned = JsonPath.read(json, "$.returned");
+        int total = JsonPath.read(json, "$.total");
+        assertThat(returned).isEqualTo(nearby.size() + online.size());
+        assertThat(total).isEqualTo(returned);
+        assertThat(JsonPath.<Boolean>read(json, "$.hasMore")).isFalse();
+        assertThat(JsonPath.<Integer>read(json, "$.nextOffset")).isEqualTo(returned);
+        assertThat(JsonPath.<Integer>read(json, "$.taxonomyVersion")).isZero();
+        assertThat(JsonPath.<Boolean>read(json, "$.marketResolved")).isTrue();
+        assertThat(JsonPath.<String>read(json, "$.resolvedCountry")).isEqualTo("SA");
+        assertThat(strings(json, "$.facets.domain[*]")).isEmpty();
+        assertThat(strings(json, "$.facets.offerType[*]")).isEmpty();
+        assertThat(strings(json, "$.applied.category[*]")).isEmpty();
+        assertThat(strings(json, "$.online[*].validTo")).contains("2027-01-01");
+        assertThat(strings(json, "$.online[*].eligibilityKind")).isNotEmpty();
         webTestClient
             .get()
             .uri(BASE)
@@ -118,11 +144,7 @@ class OfferNearbyResourceIT {
             .jsonPath("$.centreLongitude")
             .isEqualTo(46.6753)
             .jsonPath("$.nearby[0].distanceMetres")
-            .isNumber()
-            .jsonPath("$.online[0].eligibilityKind")
-            .isEqualTo("CARD")
-            .jsonPath("$.online[0].validTo")
-            .isEqualTo("2027-01-01");
+            .isNumber();
     }
 
     @Test
@@ -173,33 +195,27 @@ class OfferNearbyResourceIT {
     @Test
     void clamps_the_radius_and_the_limit() {
         // radius=1 clamps to 1000 m (online results ignore the radius); limit=1000 clamps to 200.
-        webTestClient
-            .get()
-            .uri(BASE + "&radius=1&limit=1000")
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .expectBody()
-            .jsonPath("$.radiusMetres")
-            .isEqualTo(1_000)
-            .jsonPath("$.nearby.length()")
-            .isEqualTo(0)
-            .jsonPath("$.online.length()")
-            .value(v -> assertThat(((Number) v).intValue()).isGreaterThanOrEqualTo(8));
-        // Default 10 km radius with limit=0 clamped to 1 returns the single nearest entry in each group.
-        webTestClient
-            .get()
-            .uri(BASE + "&limit=0")
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .expectBody()
-            .jsonPath("$.radiusMetres")
-            .isEqualTo(10_000)
-            .jsonPath("$.nearby.length()")
-            .isEqualTo(1)
-            .jsonPath("$.online.length()")
-            .isEqualTo(1);
+        String small = getJson(BASE + "&radius=1&limit=1000");
+        List<String> smallNearby = strings(small, "$.nearby[*].offerKey");
+        List<String> smallOnline = strings(small, "$.online[*].offerKey");
+        assertThat(JsonPath.<Integer>read(small, "$.radiusMetres")).isEqualTo(1_000);
+        assertThat(smallNearby).isEmpty();
+        assertThat(smallOnline.size()).isGreaterThanOrEqualTo(8);
+        assertThat(JsonPath.<Integer>read(small, "$.returned")).isEqualTo(smallNearby.size() + smallOnline.size());
+        assertThat(JsonPath.<Integer>read(small, "$.total")).isEqualTo(JsonPath.<Integer>read(small, "$.returned"));
+        assertThat(JsonPath.<Boolean>read(small, "$.hasMore")).isFalse();
+
+        // Default 10 km radius with limit=0 clamped to 1 returns the single best entry of the global stream.
+        String limited = getJson(BASE + "&limit=0");
+        int limitedReturned = JsonPath.read(limited, "$.returned");
+        assertThat(JsonPath.<Integer>read(limited, "$.radiusMetres")).isEqualTo(10_000);
+        assertThat(limitedReturned).isEqualTo(1);
+        assertThat(JsonPath.<Integer>read(limited, "$.total")).isGreaterThan(1);
+        assertThat(JsonPath.<Boolean>read(limited, "$.hasMore")).isTrue();
+        assertThat(JsonPath.<Integer>read(limited, "$.nextOffset")).isEqualTo(1);
+        assertThat(
+            strings(limited, "$.nearby[*].offerKey").size() + strings(limited, "$.online[*].offerKey").size()
+        ).isEqualTo(1);
     }
 
     @Test
@@ -223,6 +239,9 @@ class OfferNearbyResourceIT {
         String grocery = getJson(BASE + "&categories=GROCERY");
         assertThat(strings(grocery, "$.nearby[*].offerKey")).hasSize(3);
         assertThat(strings(grocery, "$.online[*].offerKey")).hasSize(5);
+        assertThat(JsonPath.<Integer>read(grocery, "$.total")).isEqualTo(8);
+        // The legacy `categories` enum filter is mirrored on rows only; `applied.category` echoes taxonomy codes.
+        assertThat(strings(grocery, "$.applied.category[*]")).isEmpty();
 
         String q = getJson(BASE + "&q=weekly");
         assertThat(strings(q, "$.nearby[*].offerKey"))
@@ -249,11 +268,64 @@ class OfferNearbyResourceIT {
     }
 
     @Test
+    void clamps_offset_and_accepts_merchant_ids_and_issuers_filters() {
+        String full = getJson(BASE);
+        List<String> fullNearby = strings(full, "$.nearby[*].offerKey");
+        List<String> fullOnline = strings(full, "$.online[*].offerKey");
+
+        String negativeOffset = getJson(BASE + "&offset=-25");
+        assertThat(strings(negativeOffset, "$.nearby[*].offerKey")).containsExactlyElementsOf(fullNearby);
+        assertThat(strings(negativeOffset, "$.online[*].offerKey")).containsExactlyElementsOf(fullOnline);
+        assertThat(JsonPath.<Integer>read(negativeOffset, "$.nextOffset")).isEqualTo(JsonPath.<Integer>read(full, "$.nextOffset"));
+
+        String clampedHigh = getJson(BASE + "&offset=99999&limit=10");
+        assertThat(strings(clampedHigh, "$.nearby[*].offerKey")).isEmpty();
+        assertThat(strings(clampedHigh, "$.online[*].offerKey")).isEmpty();
+        assertThat(JsonPath.<Integer>read(clampedHigh, "$.returned")).isZero();
+        assertThat(JsonPath.<Integer>read(clampedHigh, "$.nextOffset")).isEqualTo(2_000);
+        assertThat(JsonPath.<Boolean>read(clampedHigh, "$.hasMore")).isFalse();
+
+        Long tamimiId = merchantIdForOffer("seed-tamimi-markets-weekly-flyer");
+        String byMerchant = getJson(BASE + "&merchantIds=" + tamimiId);
+        assertThat(strings(byMerchant, "$.nearby[*].offerKey"))
+            .contains("seed-tamimi-markets-weekly-flyer")
+            .doesNotContain("entertainer-ksa-roka-1", "seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(strings(byMerchant, "$.online[*].offerKey"))
+            .doesNotContain("seed-webook-riyad-15-off", "seed-panda-tamara-sukkary-rutab-500g");
+        assertThat(strings(byMerchant, "$.applied.merchantIds[*]")).containsExactly(String.valueOf(tamimiId));
+
+        String byIssuer = webTestClient
+            .get()
+            .uri(builder ->
+                builder
+                    .path("/api/offers/nearby")
+                    .queryParam("lat", 24.7136)
+                    .queryParam("lon", 46.6753)
+                    .queryParam("issuers", "STC Bank")
+                    .build()
+            )
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+        assertThat(strings(byIssuer, "$.nearby[*].offerKey"))
+            .contains("seed-stc-sulalat-coffee-sulalat-coffee")
+            .doesNotContain("seed-tamimi-markets-weekly-flyer", "entertainer-ksa-roka-1");
+        assertThat(strings(byIssuer, "$.online[*].offerKey")).doesNotContain("seed-webook-riyad-15-off");
+        assertThat(strings(byIssuer, "$.applied.issuers[*]")).containsExactly("STC Bank");
+    }
+
+    @Test
     void rejects_invalid_browse_filters() {
         webTestClient.get().uri(BASE + "&categories=INVALID").exchange().expectStatus().isBadRequest();
         webTestClient.get().uri(BASE + "&categories=DINING,INVALID").exchange().expectStatus().isBadRequest();
         webTestClient.get().uri(BASE + "&eligibilityKind=INVALID").exchange().expectStatus().isBadRequest();
         webTestClient.get().uri(BASE + "&cardProductIds=abc").exchange().expectStatus().isBadRequest();
         webTestClient.get().uri(BASE + "&cardProductIds=1,abc").exchange().expectStatus().isBadRequest();
+        webTestClient.get().uri(BASE + "&merchantIds=abc").exchange().expectStatus().isBadRequest();
+        webTestClient.get().uri(BASE + "&countryCode=SAU").exchange().expectStatus().isBadRequest();
+        webTestClient.get().uri(BASE + "&countryCode=1").exchange().expectStatus().isBadRequest();
     }
 }

@@ -30,7 +30,7 @@ public class OfferDetailRepository {
     private static final String DETAIL_SQL = """
         SELECT o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
                o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
-               o.flyer_url, o.flyer_pages, o.source_url, o.last_verified_at, o.deep_link, o.confidence,
+               o.flyer_url, o.flyer_pages, o.source_url, o.last_verified_at, o.last_observed_at, o.deep_link, o.confidence,
                o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
                o.source_name, o.source_license, o.source_attribution_url,
                m.id AS merchant_id, m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
@@ -148,6 +148,7 @@ public class OfferDetailRepository {
         String confidence = row.get("confidence", String.class);
         String benefitTypeText = row.get("benefit_type", String.class);
         LocalDateTime verifiedAt = row.get("last_verified_at", LocalDateTime.class);
+        LocalDateTime observedAt = row.get("last_observed_at", LocalDateTime.class);
         return new OfferDetailRow(
             row.get("id", Long.class),
             row.get("offer_key", String.class),
@@ -190,7 +191,8 @@ public class OfferDetailRepository {
             row.get("city_key", String.class),
             row.get("source_name", String.class),
             row.get("source_license", String.class),
-            row.get("source_attribution_url", String.class)
+            row.get("source_attribution_url", String.class),
+            observedAt == null ? null : observedAt.toInstant(ZoneOffset.UTC)
         );
     }
 
@@ -236,7 +238,8 @@ public class OfferDetailRepository {
         String cityKey,
         String sourceName,
         String sourceLicense,
-        String sourceAttributionUrl
+        String sourceAttributionUrl,
+        java.time.Instant lastObservedAt
     ) {
         OfferDetail toDetail(List<EligibilityRuleView> rules, List<OfferWindowView> windows) {
             return new OfferDetail(
@@ -283,7 +286,15 @@ public class OfferDetailRepository {
                 cityKey,
                 sourceName,
                 sourceLicense,
-                sourceAttributionUrl
+                sourceAttributionUrl,
+                lastObservedAt,
+                List.of(),
+                List.of(),
+                List.of(),
+                null,
+                null,
+                "NONE",
+                null
             );
         }
     }

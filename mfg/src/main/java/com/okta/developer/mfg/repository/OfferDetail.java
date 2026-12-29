@@ -60,5 +60,13 @@ public record OfferDetail(
     String cityKey,
     String sourceName,
     String sourceLicense,
-    String sourceAttributionUrl
+    String sourceAttributionUrl,
+    Instant lastObservedAt,
+    List<List<String>> categoryPaths,
+    List<OfferCategoryTerm> categoryTerms,
+    List<String> offerTypes,
+    String brandKey,
+    OfferMatch match,
+    String anchorType,
+    Double distanceMetres
 ) {}
