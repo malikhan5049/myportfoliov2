@@ -515,7 +515,7 @@ class OfferEligibilityIT {
             Set.of("no-such-brand"),
             Set.of()
         );
-        assertThat(candidateKeys(ignoredTaxonomy)).contains("filter-plain", "filter-issuer-rule", "filter-card-product");
+        assertThat(candidateKeys(ignoredTaxonomy)).isEmpty();
     }
 
     private static LocalDateTime now() {

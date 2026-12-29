@@ -5,10 +5,14 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
@@ -59,6 +63,58 @@ public class TaxonomyRepository {
             .bind("dimension", dimension)
             .map((row, metadata) -> Boolean.TRUE.equals(row.get(0, Boolean.class)))
             .one();
+    }
+
+    /**
+     * Returns {@code codes} together with every active descendant reachable through {@code parent_code}. Seed codes
+     * are always kept; an empty set yields an empty set.
+     */
+    public Mono<Set<String>> expandWithDescendants(Set<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return Mono.just(Set.of());
+        }
+        String joined = codes
+            .stream()
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(code -> !code.isEmpty())
+            .collect(Collectors.joining(","));
+        if (joined.isEmpty()) {
+            return Mono.just(Set.of());
+        }
+        String sql =
+            "WITH RECURSIVE expanded AS (" +
+                " SELECT code FROM taxonomy_term WHERE code = ANY(string_to_array(:codes, ','))" +
+                " UNION" +
+                " SELECT t.code FROM taxonomy_term t JOIN expanded e ON t.parent_code = e.code WHERE t.active = true" +
+                ") SELECT code FROM expanded ORDER BY code";
+        return db
+            .sql(sql)
+            .bind("codes", joined)
+            .map((row, metadata) -> row.get("code", String.class))
+            .all()
+            .collectList()
+            .map(list -> Collections.unmodifiableSet(new LinkedHashSet<>(list)));
+    }
+
+    /**
+     * Completes {@code counts} with every active term of {@code dimension}, in catalogue order
+     * ({@code sort_order, code}), giving terms absent from {@code counts} a count of zero.
+     */
+    public Mono<List<FacetEntry>> fillZeroCounts(List<FacetEntry> counts, String dimension) {
+        Map<String, Long> byCode = new HashMap<>();
+        if (counts != null) {
+            for (FacetEntry entry : counts) {
+                byCode.merge(entry.code(), entry.count(), Long::sum);
+            }
+        }
+        return db
+            .sql("SELECT code FROM taxonomy_term WHERE dimension = :dimension AND active = true ORDER BY sort_order, code")
+            .bind("dimension", dimension)
+            .map((row, metadata) -> row.get("code", String.class))
+            .all()
+            .map(code -> new FacetEntry(code, byCode.getOrDefault(code, 0L)))
+            .collectList();
     }
 
     /**

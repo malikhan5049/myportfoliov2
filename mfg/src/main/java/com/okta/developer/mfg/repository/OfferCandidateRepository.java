@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * Candidate query for the ranked offer pipeline: every active, fresh, unexpired offer with a source URL is a
@@ -79,6 +80,26 @@ public class OfferCandidateRepository {
 
     private static final String CATEGORY_FILTER =
         "\n  AND o.category = ANY(string_to_array(:categories, ','))";
+
+    private static final String CATEGORY_CODES_FILTER = """
+
+      AND EXISTS (
+            SELECT 1
+            FROM offer_taxonomy_term ott
+            WHERE ott.offer_id = o.id
+              AND ott.term_code = ANY(string_to_array(:category_codes, ','))
+          )
+        """;
+
+    private static final String OFFER_TYPE_CODES_FILTER = """
+
+      AND EXISTS (
+            SELECT 1
+            FROM offer_taxonomy_term ott
+            WHERE ott.offer_id = o.id
+              AND ott.term_code = ANY(string_to_array(:offer_type_codes, ','))
+          )
+        """;
 
     private static final String MERCHANT_IDS_FILTER =
         "\n  AND o.merchant_id = ANY(string_to_array(:merchant_ids, ',')::bigint[])";
@@ -205,6 +226,49 @@ public class OfferCandidateRepository {
         LIMIT :max_candidates
         """;
 
+    private static final String DOMAIN_FACET_SQL = """
+        WITH RECURSIVE domain_terms AS (
+            SELECT ott.offer_id, ott.term_code AS code
+            FROM offer_taxonomy_term ott
+            JOIN taxonomy_term t ON t.code = ott.term_code AND t.dimension = 'DOMAIN'
+            UNION
+            SELECT dt.offer_id, p.code
+            FROM domain_terms dt
+            JOIN taxonomy_term child ON child.code = dt.code
+            JOIN taxonomy_term p ON p.code = child.parent_code
+        )
+        SELECT dt.code AS code, COUNT(DISTINCT dt.offer_id) AS offer_count
+        FROM domain_terms dt
+        JOIN offer o ON o.id = dt.offer_id
+        JOIN merchant m ON m.id = o.merchant_id
+        %s
+        WHERE o.status = 'ACTIVE'
+          AND o.source_url IS NOT NULL
+          AND (o.branch_id IS NULL OR nb.branch_id IS NOT NULL)
+          %s
+          %s
+          %s
+          %s
+        GROUP BY dt.code
+        """;
+
+    private static final String OFFER_TYPE_FACET_SQL = """
+        SELECT t.code AS code, COUNT(DISTINCT ott.offer_id) AS offer_count
+        FROM offer_taxonomy_term ott
+        JOIN taxonomy_term t ON t.code = ott.term_code AND t.dimension = 'OFFER_TYPE'
+        JOIN offer o ON o.id = ott.offer_id
+        JOIN merchant m ON m.id = o.merchant_id
+        %s
+        WHERE o.status = 'ACTIVE'
+          AND o.source_url IS NOT NULL
+          AND (o.branch_id IS NULL OR nb.branch_id IS NOT NULL)
+          %s
+          %s
+          %s
+          %s
+        GROUP BY t.code
+        """;
+
     private final DatabaseClient db;
 
     public OfferCandidateRepository(DatabaseClient db) {
@@ -229,7 +293,7 @@ public class OfferCandidateRepository {
                     BranchSpatialRepository.FRESHNESS_FILTER,
                     BranchSpatialRepository.EXPIRY_FILTER,
                     MARKET_FILTER,
-                    filters(query)
+                    filters(query, true, true)
                 )
             )
             .bind("lat", query.latitude())
@@ -242,11 +306,82 @@ public class OfferCandidateRepository {
             .bind("freshness_ttl_days", freshnessTtlDays)
             .bind("country", query.countryCode())
             .bind("max_candidates", maxCandidates);
-        spec = bindFilters(spec, query);
+        spec = bindFilters(spec, query, true, true);
         return spec.map((row, metadata) -> summary(row)).all();
     }
 
-    private static String filters(NearbyQuery query) {
+    /**
+     * Counts facet buckets over the same serving and filter predicate as {@link #findCandidates}: the domain facet
+     * ignores the query's category selection (applying the offer-type filter when {@code includeOfferTypeFilter} is
+     * true) and the offer-type facet ignores the query's offer-type selection (applying the category filter when
+     * {@code includeCategoryFilter} is true). Counts are distinct offers per term and ancestor; limit and offset are
+     * never applied.
+     */
+    public Mono<FacetCounts> computeFacets(
+        NearbyQuery query,
+        int freshnessTtlDays,
+        boolean includeCategoryFilter,
+        boolean includeOfferTypeFilter
+    ) {
+        GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
+        Flux<FacetEntry> domain = facetSpec(
+            DOMAIN_FACET_SQL.formatted(
+                NEAREST_BRANCH,
+                BranchSpatialRepository.EXPIRY_FILTER,
+                BranchSpatialRepository.FRESHNESS_FILTER,
+                MARKET_FILTER,
+                filters(query, false, includeOfferTypeFilter)
+            ),
+            query,
+            box,
+            freshnessTtlDays,
+            false,
+            includeOfferTypeFilter
+        )
+            .map((row, metadata) -> new FacetEntry(row.get("code", String.class), row.get("offer_count", Long.class)))
+            .all();
+        Flux<FacetEntry> offerType = facetSpec(
+            OFFER_TYPE_FACET_SQL.formatted(
+                NEAREST_BRANCH,
+                BranchSpatialRepository.EXPIRY_FILTER,
+                BranchSpatialRepository.FRESHNESS_FILTER,
+                MARKET_FILTER,
+                filters(query, includeCategoryFilter, false)
+            ),
+            query,
+            box,
+            freshnessTtlDays,
+            includeCategoryFilter,
+            false
+        )
+            .map((row, metadata) -> new FacetEntry(row.get("code", String.class), row.get("offer_count", Long.class)))
+            .all();
+        return Mono.zip(domain.collectList(), offerType.collectList()).map(tuple -> new FacetCounts(tuple.getT1(), tuple.getT2()));
+    }
+
+    private DatabaseClient.GenericExecuteSpec facetSpec(
+        String sql,
+        NearbyQuery query,
+        GeoBox box,
+        int freshnessTtlDays,
+        boolean includeCategoryFilter,
+        boolean includeOfferTypeFilter
+    ) {
+        DatabaseClient.GenericExecuteSpec spec = db
+            .sql(sql)
+            .bind("lat", query.latitude())
+            .bind("lon", query.longitude())
+            .bind("radius_m", query.radiusMetres())
+            .bind("minLon", box.minLon())
+            .bind("minLat", box.minLat())
+            .bind("maxLon", box.maxLon())
+            .bind("maxLat", box.maxLat())
+            .bind("freshness_ttl_days", freshnessTtlDays)
+            .bind("country", query.countryCode());
+        return bindFilters(spec, query, includeCategoryFilter, includeOfferTypeFilter);
+    }
+
+    private static String filters(NearbyQuery query, boolean includeCategoryFilter, boolean includeOfferTypeFilter) {
         StringBuilder sql = new StringBuilder();
         if (query.eligibilityKind() != null) {
             sql.append(KIND_FILTER);
@@ -256,6 +391,12 @@ public class OfferCandidateRepository {
         }
         if (!query.categories().isEmpty()) {
             sql.append(CATEGORY_FILTER);
+        }
+        if (includeCategoryFilter && !query.categoryCodes().isEmpty()) {
+            sql.append(CATEGORY_CODES_FILTER);
+        }
+        if (includeOfferTypeFilter && !query.offerTypeCodes().isEmpty()) {
+            sql.append(OFFER_TYPE_CODES_FILTER);
         }
         if (!query.merchantIds().isEmpty()) {
             sql.append(MERCHANT_IDS_FILTER);
@@ -271,7 +412,9 @@ public class OfferCandidateRepository {
 
     private static DatabaseClient.GenericExecuteSpec bindFilters(
         DatabaseClient.GenericExecuteSpec spec,
-        NearbyQuery query
+        NearbyQuery query,
+        boolean includeCategoryFilter,
+        boolean includeOfferTypeFilter
     ) {
         DatabaseClient.GenericExecuteSpec result = spec;
         if (query.eligibilityKind() != null) {
@@ -289,6 +432,12 @@ public class OfferCandidateRepository {
                 "categories",
                 query.categories().stream().map(OfferCategory::name).collect(Collectors.joining(","))
             );
+        }
+        if (includeCategoryFilter && !query.categoryCodes().isEmpty()) {
+            result = result.bind("category_codes", String.join(",", query.categoryCodes()));
+        }
+        if (includeOfferTypeFilter && !query.offerTypeCodes().isEmpty()) {
+            result = result.bind("offer_type_codes", String.join(",", query.offerTypeCodes()));
         }
         if (!query.merchantIds().isEmpty()) {
             result = result.bind(

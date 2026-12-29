@@ -1,28 +1,38 @@
 package com.okta.developer.mfg.service.taxonomy;
 
+import com.okta.developer.mfg.repository.FacetCounts;
+import com.okta.developer.mfg.repository.NearbyQuery;
+import com.okta.developer.mfg.repository.OfferCandidateRepository;
 import com.okta.developer.mfg.repository.OfferTaxonomyView;
 import com.okta.developer.mfg.repository.TaxonomyAssignment;
 import com.okta.developer.mfg.repository.TaxonomyRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 /**
- * Coordinates taxonomy classification and persistence for offers. {@link #recompute} classifies the input with the
- * v1 classifier and replaces the offer's stored taxonomy rows and version in one write; {@link #clear} removes rows
- * and leaves {@code offer.taxonomy_version} null (used when the taxonomy feature flag is off).
+ * Coordinates taxonomy classification, persistence and read models for offers. {@link #recompute} classifies the input
+ * with the v1 classifier and replaces the offer's stored taxonomy rows and version in one write; {@link #clear}
+ * removes rows and leaves {@code offer.taxonomy_version} null (used when the taxonomy feature flag is off).
  */
 @Service
 public class OfferTaxonomyService {
 
     private final TaxonomyRepository repository;
     private final OfferTaxonomyClassifier classifier;
+    private final OfferCandidateRepository candidates;
 
-    public OfferTaxonomyService(TaxonomyRepository repository, OfferTaxonomyClassifier classifier) {
+    public OfferTaxonomyService(
+        TaxonomyRepository repository,
+        OfferTaxonomyClassifier classifier,
+        OfferCandidateRepository candidates
+    ) {
         this.repository = repository;
         this.classifier = classifier;
+        this.candidates = candidates;
     }
 
     /** Classifies {@code input} with {@code derivedBy} and replaces the offer's taxonomy rows at v1. */
@@ -41,5 +51,26 @@ public class OfferTaxonomyService {
 
     public Mono<Map<Long, OfferTaxonomyView>> views(Collection<Long> offerIds) {
         return repository.findOfferTaxonomy(offerIds);
+    }
+
+    /** Expands every requested code to itself plus all of its active descendants. */
+    public Mono<Set<String>> expandCodes(Set<String> codes) {
+        return repository.expandWithDescendants(codes);
+    }
+
+    /**
+     * Counts facets for {@code query}: the domain facet ignores the category selection while applying the offer-type
+     * selection, and the offer-type facet ignores the offer-type selection while applying the category selection.
+     * Every active term of the dimension is present in the result, zero-count entries included, in catalogue order.
+     */
+    public Mono<FacetCounts> facets(NearbyQuery query, int freshnessTtlDays) {
+        return candidates
+            .computeFacets(query, freshnessTtlDays, true, true)
+            .flatMap(counts ->
+                Mono.zip(
+                    repository.fillZeroCounts(counts.domain(), "DOMAIN"),
+                    repository.fillZeroCounts(counts.offerType(), "OFFER_TYPE")
+                ).map(tuple -> new FacetCounts(tuple.getT1(), tuple.getT2()))
+            );
     }
 }
