@@ -175,7 +175,9 @@ public class OfferSearchService {
             row.sourceLicense(),
             row.sourceAttributionUrl(),
             row.sourcePriority(),
-            row.dedupeKey()
+            row.dedupeKey(),
+            row.lastObservedAt(),
+            row.sourceId()
         );
     }
 

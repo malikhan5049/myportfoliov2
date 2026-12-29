@@ -11,6 +11,10 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.r2dbc.core.DatabaseClient;
+import reactor.core.publisher.Flux;
 
 @IntegrationTest
 class OfferImportServiceIT {
@@ -628,6 +633,100 @@ class OfferImportServiceIT {
             countByKey("SELECT count(*) FROM offer WHERE offer_key = :key AND last_seen_at IS NOT NULL", "lifecycle-active-probe")
         ).isEqualTo(1);
         assertThat(stringByKey("SELECT status FROM offer WHERE offer_key = :key", "lifecycle-active-probe")).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void import_sets_last_observed_at_to_transaction_time_and_keeps_source_last_verified_at() throws Exception {
+        Instant before = Instant.now();
+        importRows("observation-time.csv", row("observation-time-probe").with("last_verified_at", "2026-11-01"));
+        Instant after = Instant.now();
+
+        LocalDateTime verified = db
+            .sql("SELECT last_verified_at FROM offer WHERE offer_key = :key")
+            .bind("key", "observation-time-probe")
+            .map((r, md) -> r.get(0, LocalDateTime.class))
+            .one()
+            .block();
+        LocalDateTime observed = db
+            .sql("SELECT last_observed_at FROM offer WHERE offer_key = :key")
+            .bind("key", "observation-time-probe")
+            .map((r, md) -> r.get(0, LocalDateTime.class))
+            .one()
+            .block();
+
+        assertThat(verified.toInstant(ZoneOffset.UTC)).isEqualTo(Instant.parse("2026-11-01T00:00:00Z"));
+        assertThat(observed).isNotNull();
+        assertThat(observed.toInstant(ZoneOffset.UTC)).isBetween(
+            before.minus(Duration.ofMinutes(5)),
+            after.plus(Duration.ofMinutes(5))
+        );
+        assertThat(stringByKey("SELECT dedupe_key_v2 FROM offer WHERE offer_key = :key", "observation-time-probe"))
+            .matches("[0-9a-f]{64}");
+    }
+
+    @Test
+    void failed_adapter_import_never_advances_last_observed_at() throws Exception {
+        importRows("observation-failed-first.csv", row("observation-failed-probe"));
+        LocalDateTime recorded = LocalDateTime.of(2026, 11, 1, 0, 0);
+        db.sql("UPDATE offer SET last_observed_at = :recorded WHERE offer_key = :key")
+            .bind("recorded", recorded)
+            .bind("key", "observation-failed-probe")
+            .fetch()
+            .rowsUpdated()
+            .block();
+
+        SourceAdapter failing = new SourceAdapter() {
+            @Override
+            public Flux<SourceRow> fetch() {
+                return Flux.error(new RuntimeException("boom"));
+            }
+        };
+        assertThatThrownBy(() -> offers.importOffers(failing).block()).hasMessageContaining("boom");
+
+        LocalDateTime after = db
+            .sql("SELECT last_observed_at FROM offer WHERE offer_key = :key")
+            .bind("key", "observation-failed-probe")
+            .map((r, md) -> r.get(0, LocalDateTime.class))
+            .one()
+            .block();
+        assertThat(after).isEqualTo(recorded);
+    }
+
+    @Test
+    void import_persists_distinct_dedupe_key_v2_for_different_titles_or_promos() throws Exception {
+        importRows(
+            "dedupe-v2.csv",
+            row("dedupe-v2-title-a")
+                .with("promo_code", "SAVE25")
+                .with("benefit_type", "PERCENT")
+                .with("benefit_value", "25")
+                .with("title_en", "25% off breakfast"),
+            row("dedupe-v2-title-b")
+                .with("promo_code", "SAVE25")
+                .with("benefit_type", "PERCENT")
+                .with("benefit_value", "25")
+                .with("title_en", "25% off lunch"),
+            row("dedupe-v2-promo-c")
+                .with("promo_code", "SAVE30")
+                .with("benefit_type", "PERCENT")
+                .with("benefit_value", "25")
+                .with("title_en", "25% off breakfast")
+        );
+
+        String keyA = stringByKey("SELECT dedupe_key_v2 FROM offer WHERE offer_key = :key", "dedupe-v2-title-a");
+        String keyB = stringByKey("SELECT dedupe_key_v2 FROM offer WHERE offer_key = :key", "dedupe-v2-title-b");
+        String keyC = stringByKey("SELECT dedupe_key_v2 FROM offer WHERE offer_key = :key", "dedupe-v2-promo-c");
+        assertThat(keyA).matches("[0-9a-f]{64}");
+        assertThat(keyB).matches("[0-9a-f]{64}");
+        assertThat(keyC).matches("[0-9a-f]{64}");
+        assertThat(keyA).isNotEqualTo(keyB).isNotEqualTo(keyC);
+        assertThat(keyB).isNotEqualTo(keyC);
+
+        // The legacy key drops the title when both a promo code and a benefit type are present, so the two titles
+        // share it while their v2 keys differ.
+        String legacyA = stringByKey("SELECT dedupe_key FROM offer WHERE offer_key = :key", "dedupe-v2-title-a");
+        String legacyB = stringByKey("SELECT dedupe_key FROM offer WHERE offer_key = :key", "dedupe-v2-title-b");
+        assertThat(legacyA).isEqualTo(legacyB);
     }
 
     @Test

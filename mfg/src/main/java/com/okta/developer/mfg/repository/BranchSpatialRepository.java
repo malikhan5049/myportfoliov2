@@ -128,12 +128,13 @@ public class BranchSpatialRepository {
               )""";
 
     /**
-     * Read-time freshness guard: {@code last_verified_at} is a naive UTC wall clock, so compare against
+     * Read-time freshness guard: the observation time ({@code last_observed_at}, with legacy rows falling back to
+     * {@code last_verified_at}) is a naive UTC wall clock, so compare against
      * {@code now() AT TIME ZONE 'UTC'} minus the configured TTL in days. Package-private so the offer-detail
      * repository applies character-for-character the same freshness semantics as the search.
      */
     static final String FRESHNESS_FILTER =
-        "AND o.last_verified_at >= (now() AT TIME ZONE 'UTC') - make_interval(days => CAST(:freshness_ttl_days AS integer))";
+        "AND COALESCE(o.last_observed_at, o.last_verified_at) >= (now() AT TIME ZONE 'UTC') - make_interval(days => CAST(:freshness_ttl_days AS integer))";
 
     /**
      * Online market gate: a {@code GLOBAL} offer is visible in every market, a {@code GCC} offer only when the query
@@ -189,9 +190,10 @@ public class BranchSpatialRepository {
                    o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
                    o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
                    o.flyer_url, o.flyer_pages,
-                   o.source_url, o.last_verified_at, o.confidence, o.deep_link,
+                   o.source_url, o.last_verified_at, o.last_observed_at, o.confidence, o.deep_link,
                    o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
-                   o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.dedupe_key,
+                   o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.source_id,
+                   COALESCE(o.dedupe_key_v2, o.dedupe_key) AS dedupe_key,
                    m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                    nb.branch_id, nb.address_en AS branch_address_en, nb.city AS branch_city,
                    nb.distance_m,
@@ -222,9 +224,10 @@ public class BranchSpatialRepository {
                o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
                o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
                o.flyer_url, o.flyer_pages,
-               o.source_url, o.last_verified_at, o.confidence, o.deep_link,
+               o.source_url, o.last_verified_at, o.last_observed_at, o.confidence, o.deep_link,
                o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
-               o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.dedupe_key,
+               o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.source_id,
+               COALESCE(o.dedupe_key_v2, o.dedupe_key) AS dedupe_key,
                m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                NULL::bigint AS branch_id, NULL::text AS branch_address_en, NULL::text AS branch_city,
                NULL::double precision AS distance_m,
@@ -255,9 +258,10 @@ public class BranchSpatialRepository {
                o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
                o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
                o.flyer_url, o.flyer_pages,
-               o.source_url, o.last_verified_at, o.confidence, o.deep_link,
+               o.source_url, o.last_verified_at, o.last_observed_at, o.confidence, o.deep_link,
                o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
-               o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.dedupe_key,
+               o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.source_id,
+               COALESCE(o.dedupe_key_v2, o.dedupe_key) AS dedupe_key,
                m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                NULL::bigint AS branch_id, NULL::text AS branch_address_en, NULL::text AS branch_city,
                NULL::double precision AS distance_m,
@@ -393,6 +397,7 @@ public class BranchSpatialRepository {
         String eligibilityKind = row.get("eligibility_kind", String.class);
         String benefitType = row.get("benefit_type", String.class);
         LocalDateTime verifiedAt = row.get("last_verified_at", LocalDateTime.class);
+        LocalDateTime observedAt = row.get("last_observed_at", LocalDateTime.class);
         return new OfferSummary(
             row.get("id", Long.class),
             row.get("offer_key", String.class),
@@ -436,7 +441,9 @@ public class BranchSpatialRepository {
             row.get("source_license", String.class),
             row.get("source_attribution_url", String.class),
             row.get("source_priority", Integer.class),
-            row.get("dedupe_key", String.class)
+            row.get("dedupe_key", String.class),
+            observedAt == null ? null : observedAt.toInstant(ZoneOffset.UTC),
+            row.get("source_id", String.class)
         );
     }
 }
