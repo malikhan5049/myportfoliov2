@@ -1,14 +1,26 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Button } from 'react-bootstrap';
 import { translate } from 'react-jhipster';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
 import type { OfferSummary } from '../api/types';
-import type { IntentChip } from '../intent';
-import { clearIntent, loadNearby, setGeolocationCoords, setIntentChips, setQueryText } from '../store/browse-slice';
-import IntentPanel from './IntentPanel';
+import { filtersFromSearchParams, filtersToSearchParams } from '../browse-filters';
+import { getLocalStorage, readLastLocation } from '../location';
+import {
+  clearAllFilters,
+  loadInsights,
+  loadMoreNearby,
+  loadNearby,
+  loadTaxonomy,
+  setFallbackLocation,
+  setFilters,
+  setGeolocationCoords,
+  setRadiusMetres,
+} from '../store/browse-slice';
+import LocationFallbackNotice from './LocationFallbackNotice';
+import RadiusSlider from './RadiusSlider';
 import ResultCard from './ResultCard';
 
 const GEOLOCATION_OPTIONS: PositionOptions = {
@@ -16,25 +28,59 @@ const GEOLOCATION_OPTIONS: PositionOptions = {
   maximumAge: 300000,
 };
 
+const SKELETON_COUNT = 6;
+
+type OfferGroup = 'nearby' | 'online' | 'unmatched';
+
+const GROUP_META: Record<OfferGroup, { titleKey: string; cy: string }> = {
+  nearby: { titleKey: 'mfgBrowse.results.nearbyHeading', cy: 'results-nearby' },
+  online: { titleKey: 'mfgBrowse.results.onlineHeading', cy: 'results-online' },
+  unmatched: { titleKey: 'mfgBrowse.results.unmatchedHeading', cy: 'results-unmatched' },
+};
+
+const offerForGroup = (offer: OfferSummary, group: OfferGroup): OfferSummary => {
+  const anchorMissing = !offer.anchorType || offer.anchorType === 'NONE';
+  if (group === 'unmatched' || (group === 'online' && anchorMissing)) {
+    return { ...offer, distanceMetres: null };
+  }
+  return offer;
+};
+
 export const BrowseResults = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const locationSource = useAppSelector(state => state.browse.locationSource);
-  const selectedChips = useAppSelector(state => state.browse.selectedChips);
-  const queryText = useAppSelector(state => state.browse.queryText);
+  const approximate = useAppSelector(state => state.browse.approximate);
+  const radiusMetres = useAppSelector(state => state.browse.radiusMetres);
+  const filters = useAppSelector(state => state.browse.filters);
   const nearby = useAppSelector(state => state.browse.nearby);
   const online = useAppSelector(state => state.browse.online);
+  const unmatched = useAppSelector(state => state.browse.unmatched);
+  const total = useAppSelector(state => state.browse.total);
+  const returned = useAppSelector(state => state.browse.returned);
+  const hasMore = useAppSelector(state => state.browse.hasMore);
   const loading = useAppSelector(state => state.browse.loading);
+  const loadingMore = useAppSelector(state => state.browse.loadingMore);
   const error = useAppSelector(state => state.browse.error);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
 
-  const [intentOpen, setIntentOpen] = useState(false);
   const mountedRef = useRef(false);
   const geolocationGenerationRef = useRef(0);
+  const urlSyncReadyRef = useRef(false);
 
-  const requestGeolocation = useCallback(() => {
+  const fallbackToDefaultLocation = useCallback(() => {
+    if (!mountedRef.current) {
+      return;
+    }
+    dispatch(setFallbackLocation());
+    dispatch(loadNearby());
+  }, [dispatch]);
+
+  const requestLocation = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      fallbackToDefaultLocation();
       return;
     }
     const generation = geolocationGenerationRef.current + 1;
@@ -47,17 +93,22 @@ export const BrowseResults = () => {
           }
           const { latitude, longitude } = position.coords;
           dispatch(setGeolocationCoords({ lat: latitude, lon: longitude }));
-          dispatch(loadNearby({ lat: latitude, lon: longitude }));
+          dispatch(loadNearby());
         },
         () => {
-          // Denied or unavailable: keep the default or fallback location.
+          if (!mountedRef.current || geolocationGenerationRef.current !== generation) {
+            return;
+          }
+          fallbackToDefaultLocation();
         },
         GEOLOCATION_OPTIONS,
       );
     } catch {
-      // Geolocation is optional; results remain usable with the default centre.
+      if (mountedRef.current && geolocationGenerationRef.current === generation) {
+        fallbackToDefaultLocation();
+      }
     }
-  }, [dispatch]);
+  }, [dispatch, fallbackToDefaultLocation]);
 
   useEffect(() => {
     if (mountedRef.current) {
@@ -65,8 +116,18 @@ export const BrowseResults = () => {
     }
     mountedRef.current = true;
 
-    dispatch(loadNearby());
-    requestGeolocation();
+    const initialFilters = filtersFromSearchParams(searchParams);
+    dispatch(setFilters(initialFilters));
+    dispatch(loadTaxonomy());
+    dispatch(loadInsights(undefined));
+
+    const storedLocation = readLastLocation(getLocalStorage());
+    if (storedLocation) {
+      dispatch(setGeolocationCoords(storedLocation));
+      dispatch(loadNearby());
+    } else {
+      requestLocation();
+    }
 
     return () => {
       mountedRef.current = false;
@@ -74,22 +135,24 @@ export const BrowseResults = () => {
     };
   }, []);
 
-  const locationLabel =
-    locationSource === 'default' ? (translate('mfgBrowse.location.fallback') as string) : (translate('mfgBrowse.title') as string);
+  useEffect(() => {
+    if (!urlSyncReadyRef.current) {
+      urlSyncReadyRef.current = true;
+      return;
+    }
+    const next = filtersToSearchParams(filters);
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [filters, searchParams, setSearchParams]);
 
-  const handleToggleChip = (chip: IntentChip) => {
-    const next = selectedChips.includes(chip) ? selectedChips.filter(item => item !== chip) : [...selectedChips, chip];
-    dispatch(setIntentChips(next));
+  const handleRadiusChange = (km: number) => {
+    dispatch(setRadiusMetres(km * 1000));
     dispatch(loadNearby());
   };
 
-  const handleApplyText = (text: string) => {
-    dispatch(setQueryText(text));
-    dispatch(loadNearby());
-  };
-
-  const handleClear = () => {
-    dispatch(clearIntent());
+  const handleClearFilters = () => {
+    dispatch(clearAllFilters());
     dispatch(loadNearby());
   };
 
@@ -97,103 +160,133 @@ export const BrowseResults = () => {
     navigate(`offers/${id}`);
   };
 
-  const nearbyOffers = useMemo<OfferSummary[]>(() => nearby, [nearby]);
-  const onlineOffers = useMemo<OfferSummary[]>(() => online, [online]);
+  const showSkeletons = loading && nearby.length === 0 && online.length === 0 && unmatched.length === 0;
+  const showEmpty = !loading && !error && total === 0;
+  const showFallbackNotice = approximate && locationSource === 'default';
 
-  const showEmpty = !loading && !error && nearbyOffers.length === 0 && onlineOffers.length === 0;
+  const renderGroup = (group: OfferGroup, offers: OfferSummary[]) => {
+    if (offers.length === 0) {
+      return null;
+    }
+    const { titleKey, cy } = GROUP_META[group];
+    const heading = translate(titleKey) as string;
+    return (
+      <section key={group} className="browse-results__section mb-4" data-cy={cy} aria-label={heading}>
+        <h2 className="h5 mb-3">{heading}</h2>
+        <div className="browse-card-list row g-3">
+          {offers.map(offer => (
+            <div className="col-12 col-md-6 col-xl-4" key={`${group}-${offer.id}`}>
+              <ResultCard offer={offerForGroup(offer, group)} locale={locale} onOpen={handleOpen} />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  };
 
   return (
     <div className="browse-results" data-testid="browse-results" data-cy="browse-results">
       <header className="browse-results__header d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
         <div>
           <h1 className="mb-1">{translate('mfgBrowse.title')}</h1>
-          <p className="text-body-secondary mb-0" data-cy="location-label">
-            {locationLabel}
-          </p>
+          {showFallbackNotice ? (
+            <LocationFallbackNotice onRetry={requestLocation} />
+          ) : (
+            <p className="text-body-secondary mb-0" data-cy="location-status">
+              {translate(locationSource === 'geolocation' ? 'mfgBrowse.location.active' : 'mfgBrowse.location.fallback')}
+            </p>
+          )}
+        </div>
+        <div className="browse-results__summary text-body-secondary" data-cy="results-total">
+          {translate('mfgBrowse.results.countAria', { total })}
         </div>
       </header>
 
-      <div className="browse-results__toolbar mb-3 d-flex flex-wrap align-items-center gap-2">
-        <Button
-          type="button"
-          variant={intentOpen ? 'primary' : 'outline-secondary'}
-          aria-expanded={intentOpen}
-          aria-controls="browse-intent-panel"
-          onClick={() => setIntentOpen(open => !open)}
-          data-cy="intent-button"
-        >
-          {translate('mfgBrowse.whatDoYouWant')}
-        </Button>
+      <div className="browse-results__radius mb-3">
+        <RadiusSlider valueKm={radiusMetres / 1000} onChange={handleRadiusChange} />
       </div>
 
-      <IntentPanel
-        open={intentOpen}
-        selectedChips={selectedChips}
-        queryText={queryText}
-        onToggleChip={handleToggleChip}
-        onApplyText={handleApplyText}
-        onClear={handleClear}
-        onClose={() => setIntentOpen(false)}
-      />
-
-      {loading ? (
-        <div className="browse-results__loading text-body-secondary mb-3" role="status" data-cy="browse-loading">
-          {translate('mfgBrowse.results.loading')}
-        </div>
-      ) : null}
-
-      {error ? (
-        <div
-          className="browse-results__error alert alert-danger d-flex flex-wrap align-items-center gap-3"
-          role="alert"
-          data-cy="browse-error"
+      <div className="browse-results__layout">
+        <aside
+          className="browse-results__rail"
+          data-testid="browse-filter-rail"
+          aria-label={translate('mfgBrowse.filters.title') as string}
         >
-          <span>{translate('mfgBrowse.results.error')}</span>
-          <Button type="button" size="sm" variant="outline-danger" onClick={() => dispatch(loadNearby())} data-cy="results-retry">
-            {translate('mfgBrowse.results.retry')}
-          </Button>
-        </div>
-      ) : null}
+          <h2 className="h6">{translate('mfgBrowse.filters.title')}</h2>
+          <div data-testid="browse-filter-slot" />
+        </aside>
 
-      {showEmpty ? (
-        <div className="browse-results__empty text-body-secondary" data-cy="results-empty">
-          {translate('mfgBrowse.results.empty')}
-        </div>
-      ) : null}
+        <div className="browse-results__main">
+          <div className="browse-results__chips" data-testid="browse-active-chips" />
 
-      {nearbyOffers.length > 0 ? (
-        <section
-          className="browse-results__section mb-4"
-          data-cy="results-nearby"
-          aria-label={translate('mfgBrowse.results.nearby') as string}
-        >
-          <h2 className="h5 mb-3">{translate('mfgBrowse.results.nearby')}</h2>
-          <div className="row g-3">
-            {nearbyOffers.map(offer => (
-              <div className="col-12 col-md-6 col-xl-4" key={offer.id}>
-                <ResultCard offer={offer} locale={locale} onOpen={handleOpen} />
+          <p className="browse-results__count text-body-secondary" aria-live="polite" aria-atomic="true" data-cy="results-count">
+            {translate('mfgBrowse.results.showing', { returned, total })}
+          </p>
+
+          {showSkeletons ? (
+            <div className="browse-results__skeletons" role="status" data-cy="browse-loading">
+              <span className="visually-hidden">{translate('mfgBrowse.results.loading')}</span>
+              <div className="browse-card-list row g-3" aria-hidden="true">
+                {Array.from({ length: SKELETON_COUNT }).map((_, index) => (
+                  <div className="col-12 col-md-6 col-xl-4" key={index}>
+                    <div className="card browse-result-card browse-skeleton" data-testid="offer-skeleton" data-cy="offer-skeleton">
+                      <div className="card-body">
+                        <div className="browse-skeleton__line browse-skeleton__line--title" />
+                        <div className="browse-skeleton__line" />
+                        <div className="browse-skeleton__line browse-skeleton__line--short" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+            </div>
+          ) : null}
 
-      {onlineOffers.length > 0 ? (
-        <section
-          className="browse-results__section mb-4"
-          data-cy="results-online"
-          aria-label={translate('mfgBrowse.results.online') as string}
-        >
-          <h2 className="h5 mb-3">{translate('mfgBrowse.results.online')}</h2>
-          <div className="row g-3">
-            {onlineOffers.map(offer => (
-              <div className="col-12 col-md-6 col-xl-4" key={offer.id}>
-                <ResultCard offer={offer} locale={locale} onOpen={handleOpen} />
+          {error ? (
+            <div
+              className="browse-results__error alert alert-danger d-flex flex-wrap align-items-center gap-3"
+              role="alert"
+              data-cy="browse-error"
+            >
+              <span>{translate('mfgBrowse.results.error')}</span>
+              <Button type="button" size="sm" variant="outline-danger" onClick={() => dispatch(loadNearby())} data-cy="results-retry">
+                {translate('mfgBrowse.results.retry')}
+              </Button>
+            </div>
+          ) : null}
+
+          {showEmpty ? (
+            <div className="browse-results__empty card" data-cy="results-empty">
+              <div className="card-body d-flex flex-column gap-2 align-items-start">
+                <h2 className="h5 mb-0">{translate('mfgBrowse.results.noOffersNearby')}</h2>
+                <p className="mb-0">{translate('mfgBrowse.results.widenRadiusHint')}</p>
+                <p className="mb-0">{translate('mfgBrowse.results.clearFiltersHint')}</p>
+                <Button type="button" size="sm" variant="outline-secondary" onClick={handleClearFilters} data-cy="results-clear-filters">
+                  {translate('mfgBrowse.results.clearFilters')}
+                </Button>
               </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+            </div>
+          ) : null}
+
+          {renderGroup('nearby', nearby)}
+          {renderGroup('online', online)}
+          {renderGroup('unmatched', unmatched)}
+
+          {hasMore ? (
+            <div className="browse-results__load-more d-flex justify-content-center mt-3">
+              <Button
+                type="button"
+                variant="outline-primary"
+                disabled={loadingMore}
+                onClick={() => dispatch(loadMoreNearby())}
+                data-cy="load-more"
+              >
+                {translate('mfgBrowse.results.loadMore')}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 };

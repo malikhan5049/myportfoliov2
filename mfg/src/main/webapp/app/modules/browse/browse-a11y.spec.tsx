@@ -4,7 +4,7 @@ import axios from 'axios';
 import { Provider } from 'react-redux';
 import { TranslatorContext } from 'react-jhipster';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import localeReducer from 'app/shared/reducers/locale';
@@ -18,18 +18,6 @@ import type { OfferDetail as OfferDetailModel, NearbySearchResponse, OfferSummar
 import browseReducer from './store/browse-slice';
 import BrowseResults from './components/BrowseResults';
 import OfferDetail from './components/OfferDetail';
-
-vi.mock('./components/OfferMap', async () => {
-  const ReactModule = await import('react');
-  const OfferMapMock = ({ offers, centre }: { offers: unknown[]; centre: { lat: number; lon: number } }) =>
-    ReactModule.createElement('div', {
-      'data-cy': 'offer-map-mock',
-      'data-offers': offers.length,
-      'data-lat': centre.lat,
-      'data-lon': centre.lon,
-    });
-  return { default: OfferMapMock };
-});
 
 const makeOffer = (overrides: Partial<OfferSummary> = {}): OfferSummary => ({
   id: 1,
@@ -60,10 +48,20 @@ const makeResponse = (overrides: Partial<NearbySearchResponse> = {}): NearbySear
       validTo: '2026-12-31T00:00:00',
     }),
   ],
-  online: [makeOffer({ id: 2, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: null })],
+  online: [makeOffer({ id: 2, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: null, anchorType: 'NONE' })],
+  unmatched: [],
   centreLatitude: 24.7136,
   centreLongitude: 46.6753,
   radiusMetres: 10000,
+  total: 2,
+  returned: 2,
+  hasMore: false,
+  nextOffset: 2,
+  marketResolved: true,
+  resolvedCountry: 'SA',
+  taxonomyVersion: 1,
+  applied: { category: [], offerTypes: [], merchantIds: [], issuers: [] },
+  facets: { domain: [], offerType: [] },
   ...overrides,
 });
 
@@ -181,11 +179,17 @@ const byCy = (cy: string): HTMLElement => {
   return element as HTMLElement;
 };
 
-const setupBrowseApi = () => {
+const setupBrowseApi = (nearbyResponse: NearbySearchResponse = makeResponse()) => {
   vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
     await Promise.resolve();
     if (url === '/services/mfg/api/offers/nearby') {
-      return { data: makeResponse() } as never;
+      return { data: nearbyResponse } as never;
+    }
+    if (url === '/services/mfg/api/public/offers/taxonomy') {
+      return { data: [] } as never;
+    }
+    if (url === '/services/mfg/api/offers/insights') {
+      return { data: null } as never;
     }
     if (url === '/services/mfg/api/public/offers/42') {
       return { data: makeDetail() } as never;
@@ -235,28 +239,30 @@ afterEach(() => {
 });
 
 describe('Browse accessibility', () => {
-  it('renders the browse results in cards view by default with zero axe violations', async () => {
+  it('renders the cards-only browse results with zero axe violations', async () => {
     setupBrowseApi();
 
     const { container } = renderResults();
 
     await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+    expect(byCy('results-online')).toBeTruthy();
     expect(document.querySelector('[data-cy="offer-view-toggle"]')).toBeNull();
     expect(document.querySelector('[data-cy="location-picker"]')).toBeNull();
+    expect(screen.getByRole('slider')).toBeTruthy();
+    expect(screen.getByTestId('browse-filter-rail')).toBeTruthy();
 
     const violations = await runAxe(container);
 
     expect(summarizeAxeViolations(violations)).toEqual([]);
   });
 
-  it('renders the browse results with intent controls open with zero axe violations', async () => {
-    setupBrowseApi();
+  it('renders the empty browse state with zero axe violations', async () => {
+    setupBrowseApi(makeResponse({ nearby: [], online: [], total: 0, returned: 0, nextOffset: 0 }));
 
     const { container } = renderResults();
-    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
 
-    fireEvent.click(byCy('intent-button'));
-    await waitFor(() => expect(byCy('intent-panel')).toBeTruthy());
+    await waitFor(() => expect(document.querySelector('[data-cy="results-empty"]')).not.toBeNull());
+    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
 
     const violations = await runAxe(container);
 
