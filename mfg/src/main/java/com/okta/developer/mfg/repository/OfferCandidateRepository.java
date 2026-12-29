@@ -104,6 +104,24 @@ public class OfferCandidateRepository {
     private static final String MERCHANT_IDS_FILTER =
         "\n  AND o.merchant_id = ANY(string_to_array(:merchant_ids, ',')::bigint[])";
 
+    private static final String BRAND_KEYS_FILTER = """
+
+        AND (
+              EXISTS (
+                  SELECT 1
+                  FROM offer_brand ob
+                  WHERE ob.offer_id = o.id
+                    AND ob.brand_key = ANY(string_to_array(:brand_keys, ','))
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM merchant mb
+                  WHERE mb.id = o.merchant_id
+                    AND mb.brand_key = ANY(string_to_array(:brand_keys, ','))
+              )
+            )
+        """;
+
     private static final String ISSUERS_FILTER = """
         
           AND EXISTS (
@@ -401,6 +419,9 @@ public class OfferCandidateRepository {
         if (!query.merchantIds().isEmpty()) {
             sql.append(MERCHANT_IDS_FILTER);
         }
+        if (!query.brandKeys().isEmpty()) {
+            sql.append(BRAND_KEYS_FILTER);
+        }
         if (!query.issuers().isEmpty()) {
             sql.append(ISSUERS_FILTER);
         }
@@ -444,6 +465,9 @@ public class OfferCandidateRepository {
                 "merchant_ids",
                 query.merchantIds().stream().map(String::valueOf).collect(Collectors.joining(","))
             );
+        }
+        if (!query.brandKeys().isEmpty()) {
+            result = result.bind("brand_keys", String.join(",", query.brandKeys()));
         }
         if (!query.issuers().isEmpty()) {
             result = result.bind("issuers", String.join(",", query.issuers()));

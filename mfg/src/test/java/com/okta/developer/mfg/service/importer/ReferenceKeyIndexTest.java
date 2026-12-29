@@ -90,6 +90,7 @@ class ReferenceKeyIndexTest {
             mock(LifecycleLockRepository.class),
             mock(OfferLifecycleRepository.class),
             mock(OfferTaxonomyService.class),
+            mock(com.okta.developer.mfg.service.matching.OfferMatchTermService.class),
             new MfgFeatureProperties(null, null, null),
             mock(R2dbcEntityTemplate.class),
             mock(TransactionalOperator.class),

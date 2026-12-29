@@ -12,6 +12,7 @@ import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
 import com.okta.developer.mfg.web.rest.errors.FeatureDisabledException;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -107,6 +108,7 @@ public class OfferNearbyResource {
         @RequestParam(name = "cardProductIds", required = false) List<Long> cardProductIds,
         @RequestParam(name = "merchantIds", required = false) List<Long> merchantIds,
         @RequestParam(name = "issuers", required = false) List<String> issuers,
+        @RequestParam(name = "brandKeys", required = false) List<String> brandKeys,
         @RequestParam(name = "countryCode", required = false) String countryCode
     ) {
         double latitude = require(lat, "lat");
@@ -131,6 +133,7 @@ public class OfferNearbyResource {
         }
         Set<OfferCategory> categorySet = categories == null ? Set.of() : new LinkedHashSet<>(categories);
         Set<Long> merchantIdSet = merchantIds == null ? Set.of() : new LinkedHashSet<>(merchantIds);
+        Set<String> brandKeySet = parseBrandKeys(brandKeys);
         Set<String> issuerSet = issuers == null
             ? Set.of()
             : issuers
@@ -173,7 +176,7 @@ public class OfferNearbyResource {
                         filterCategoryCodes,
                         requestedOfferTypeCodes,
                         merchantIdSet,
-                        Set.of(),
+                        brandKeySet,
                         issuerSet,
                         appliedCategoryCodes,
                         requestedOfferTypeCodes
@@ -224,6 +227,26 @@ public class OfferNearbyResource {
             codes.addAll(LEGACY_V1_TERMS.getOrDefault(category, List.of()));
         }
         return codes;
+    }
+
+    /** Canonical brand keys: comma-separated or repeated, trimmed and lowercased; blank tokens are dropped. */
+    private static Set<String> parseBrandKeys(List<String> values) {
+        Set<String> keys = new LinkedHashSet<>();
+        if (values == null) {
+            return keys;
+        }
+        for (String value : values) {
+            if (value == null) {
+                continue;
+            }
+            for (String token : value.split(",")) {
+                String key = token.trim().toLowerCase(Locale.ROOT);
+                if (!key.isEmpty()) {
+                    keys.add(key);
+                }
+            }
+        }
+        return keys;
     }
 
     private static double require(Double value, String field) {

@@ -7,6 +7,7 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.service.importer.BranchRegistryImportService;
 import com.okta.developer.mfg.service.importer.OfferImportService;
+import com.okta.developer.mfg.service.matching.BrandReferenceImportService;
 import com.okta.developer.mfg.service.importer.SeedFixture;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -28,6 +29,9 @@ class OfferNearbyResourceIT {
 
     @Autowired
     BranchRegistryImportService registry;
+
+    @Autowired
+    BrandReferenceImportService brands;
 
     @Autowired
     OfferImportService offers;
@@ -335,5 +339,37 @@ class OfferNearbyResourceIT {
         webTestClient.get().uri(BASE + "&merchantIds=abc").exchange().expectStatus().isBadRequest();
         webTestClient.get().uri(BASE + "&countryCode=SAU").exchange().expectStatus().isBadRequest();
         webTestClient.get().uri(BASE + "&countryCode=1").exchange().expectStatus().isBadRequest();
+    }
+
+    @Test
+    void brand_keys_filter_returns_only_offers_for_that_brand() {
+        brands.importBundled().block();
+        SeedFixture.ensureImported(registry, offers).block();
+
+        String tamimi = getJson(BASE + "&brandKeys=tamimi");
+        assertThat(strings(tamimi, "$.nearby[*].offerKey"))
+            .containsExactlyInAnyOrder(
+                "seed-tamimi-markets-weekly-flyer",
+                "seed-tamimi-markets-sa-weekly-flyer",
+                "seed-tamimi-markets-weekly-offers"
+            );
+        assertThat(strings(tamimi, "$.online[*].offerKey")).isEmpty();
+
+        String both = getJson(BASE + "&brandKeys=PANDA,tamimi");
+        assertThat(strings(both, "$.nearby[*].offerKey"))
+            .containsExactlyInAnyOrder(
+                "seed-tamimi-markets-weekly-flyer",
+                "seed-tamimi-markets-sa-weekly-flyer",
+                "seed-tamimi-markets-weekly-offers"
+            );
+        assertThat(strings(both, "$.online[*].offerKey")).hasSize(5).allMatch(key -> key.startsWith("seed-panda-"));
+
+        String unknown = getJson(BASE + "&brandKeys=not-a-brand");
+        assertThat(strings(unknown, "$.nearby[*].offerKey")).isEmpty();
+        assertThat(strings(unknown, "$.online[*].offerKey")).isEmpty();
+        assertThat(JsonPath.<Integer>read(unknown, "$.total")).isZero();
+
+        String blankAndKnown = getJson(BASE + "&brandKeys=,tamimi");
+        assertThat(strings(blankAndKnown, "$.nearby[*].offerKey")).hasSize(3);
     }
 }

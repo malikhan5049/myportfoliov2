@@ -12,6 +12,8 @@ import com.okta.developer.mfg.repository.LifecycleLockRepository;
 import com.okta.developer.mfg.repository.OfferLifecycleRepository;
 import com.okta.developer.mfg.repository.OfferRepository;
 import com.okta.developer.mfg.repository.ReferenceDataRepository;
+import com.okta.developer.mfg.service.matching.MatchDerivationInput;
+import com.okta.developer.mfg.service.matching.OfferMatchTermService;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyClassifier;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
 import java.nio.file.Path;
@@ -70,6 +72,7 @@ public class OfferImportService {
     private final LifecycleLockRepository locks;
     private final OfferLifecycleRepository lifecycle;
     private final OfferTaxonomyService taxonomy;
+    private final OfferMatchTermService matchTerms;
     private final MfgFeatureProperties features;
     private final DatabaseClient db;
     private final TransactionalOperator tx;
@@ -84,6 +87,7 @@ public class OfferImportService {
         LifecycleLockRepository locks,
         OfferLifecycleRepository lifecycle,
         OfferTaxonomyService taxonomy,
+        OfferMatchTermService matchTerms,
         MfgFeatureProperties features,
         R2dbcEntityTemplate template,
         TransactionalOperator tx,
@@ -97,6 +101,7 @@ public class OfferImportService {
         this.locks = locks;
         this.lifecycle = lifecycle;
         this.taxonomy = taxonomy;
+        this.matchTerms = matchTerms;
         this.features = features;
         this.db = template.getDatabaseClient();
         this.tx = tx;
@@ -276,9 +281,9 @@ public class OfferImportService {
                         // new offer behind and keeps an existing offer's previous window and rule intact.
                         .transactional(
                             upsert(draft, merchantId, branchId.orElse(null), verifiedAt, seenAt, run, descriptor).flatMap(offer ->
-                                replaceChildren(offer, draft, resolved, adapterWarnings, run).then(
-                                    recomputeTaxonomy(offer, draft, resolved)
-                                )
+                                replaceChildren(offer, draft, resolved, adapterWarnings, run)
+                                    .then(recomputeTaxonomy(offer, draft, resolved))
+                                    .then(matchTerms.refresh(offer.getId(), merchantId, matchDerivationInput(offer, draft)))
                             )
                         )
                 )
@@ -502,6 +507,27 @@ public class OfferImportService {
             return taxonomy.clear(offer.getId());
         }
         return taxonomy.recompute(offer.getId(), taxonomyInput(draft, resolved), "RULES");
+    }
+
+    private static MatchDerivationInput matchDerivationInput(Offer offer, OfferDraft draft) {
+        return new MatchDerivationInput(
+            offer.getId(),
+            offer.getMerchantId(),
+            draft.category(),
+            draft.channel(),
+            draft.titleEn(),
+            draft.titleAr(),
+            draft.summaryEn(),
+            draft.summaryAr(),
+            draft.promoCode(),
+            draft.benefitType(),
+            draft.merchantSlug(),
+            draft.merchantNameEn(),
+            draft.merchantNameAr(),
+            draft.website(),
+            offer.getCountryCode(),
+            offer.getCityKey()
+        );
     }
 
     private static OfferTaxonomyClassifier.TaxonomyInput taxonomyInput(OfferDraft draft, Resolved resolved) {
