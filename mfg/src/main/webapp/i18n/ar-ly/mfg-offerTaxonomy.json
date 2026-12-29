@@ -1,0 +1,96 @@
+{
+  "mfgApp": {
+    "OfferTaxonomy": {
+      "food_drink": {
+        "label": "الطعام والشراب",
+        "dining": "المطاعم",
+        "cafe": "المقاهي",
+        "bakery": "المخابز",
+        "grocery": "البقالة"
+      },
+      "shopping": {
+        "label": "التسوق",
+        "fashion": "الأزياء",
+        "electronics": "الإلكترونيات",
+        "marketplace": "المتاجر الإلكترونية",
+        "home_goods": "مستلزمات المنزل",
+        "kids_products": "منتجات الأطفال",
+        "general": "تسوق عام"
+      },
+      "education_family": {
+        "label": "التعليم والأسرة",
+        "schools": "المدارس",
+        "classes": "الدورات",
+        "kids_activities": "أنشطة الأطفال",
+        "family_services": "خدمات الأسرة"
+      },
+      "automotive": {
+        "label": "السيارات",
+        "car_deals": "عروض السيارات",
+        "maintenance": "الصيانة",
+        "fuel": "الوقود",
+        "general": "سيارات عام"
+      },
+      "travel": {
+        "label": "السفر",
+        "flights": "الطيران",
+        "hotels": "الفنادق",
+        "experiences": "التجارب",
+        "general": "سفر عام"
+      },
+      "health_beauty": {
+        "label": "الصحة والجمال",
+        "pharmacy": "الصيدليات",
+        "fitness": "اللياقة",
+        "personal_care": "العناية الشخصية",
+        "general": "صحة عامة"
+      },
+      "entertainment": {
+        "label": "الترفيه",
+        "cinema": "السينما",
+        "events": "الفعاليات",
+        "attractions": "المعالم",
+        "general": "ترفيه عام"
+      },
+      "telecom": {
+        "label": "الاتصالات",
+        "mobile": "الجوال",
+        "internet": "الإنترنت",
+        "bundles": "الباقات",
+        "general": "اتصالات عامة"
+      },
+      "finance": {
+        "label": "المالية",
+        "banking": "الخدمات المصرفية",
+        "cards": "البطاقات",
+        "payments": "المدفوعات",
+        "general": "ماليه عامة"
+      },
+      "home_services": {
+        "label": "خدمات المنزل",
+        "home": "المنزل",
+        "maintenance": "الصيانة",
+        "cleaning": "التنظيف",
+        "utilities": "الخدمات",
+        "general": "خدمات عامة"
+      },
+      "other": {
+        "label": "أخرى",
+        "general": "عام"
+      },
+      "card_offer": "عرض بطاقة",
+      "membership": "عضوية",
+      "coupon_code": "كود خصم",
+      "discount": "خصم",
+      "cashback": "استرداد نقدي",
+      "free_delivery": "توصيل مجاني",
+      "bogo": "اشترِ واحداً واحصل على واحد",
+      "free_item": "منتج مجاني",
+      "bundle": "باقة",
+      "upgrade": "ترقية",
+      "trial": "تجربة",
+      "points": "نقاط",
+      "other_offer": "أخرى"
+    }
+  }
+}
