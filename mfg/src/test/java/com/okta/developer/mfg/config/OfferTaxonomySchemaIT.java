@@ -3,8 +3,10 @@ package com.okta.developer.mfg.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.okta.developer.mfg.IntegrationTest;
+import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyClassifier;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -47,6 +49,20 @@ class OfferTaxonomySchemaIT {
             "SELECT count(*) FROM taxonomy_term WHERE label_en IS NULL OR trim(label_en) = '' OR label_ar IS NULL OR trim(label_ar) = ''"
         );
         assertThat(missingLabels).isZero();
+    }
+
+    @Test
+    void every_classifier_emitted_code_exists_in_seeded_taxonomy() {
+        Set<String> seedCodes = db
+            .sql("SELECT code FROM taxonomy_term")
+            .map((row, md) -> row.get(0, String.class))
+            .all()
+            .collectList()
+            .map(Set::copyOf)
+            .block();
+        Set<String> emittedCodes = OfferTaxonomyClassifier.emittedCodes();
+        assertThat(emittedCodes).contains("other.general", "other_offer", "food_drink.grocery", "coupon_code");
+        assertThat(seedCodes).hasSize(68).containsAll(emittedCodes);
     }
 
     @Test
