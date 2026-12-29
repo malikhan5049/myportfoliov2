@@ -224,6 +224,8 @@ jhipster:
 # ===================================================================
 
 mfg:
+  # Feed redirects may only target public http/https hosts; keep false unless a controlled environment needs loopback.
+  allow-private-redirect-targets: false
   rate-limit:
     enabled: true
     capacity: 60

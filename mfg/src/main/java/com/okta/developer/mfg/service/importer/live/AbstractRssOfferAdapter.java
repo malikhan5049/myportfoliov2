@@ -195,7 +195,7 @@ public abstract class AbstractRssOfferAdapter implements SourceAdapter {
     public Flux<SourceRow> fetch() {
         return Flux.defer(() ->
             http
-                .getText(config.getUrl(), config.getTimeout(), config.effectiveMaxBytes())
+                .getText(sourceId, config.getUrl(), config.getTimeout(), config.effectiveMaxBytes())
                 .flatMapMany(body -> Flux.fromIterable(mapItems(RssFeedParser.parse(body))))
         );
     }

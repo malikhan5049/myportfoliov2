@@ -16,7 +16,21 @@ public class OfferSourcesProperties {
 
     public static final int DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 
+    private boolean allowPrivateRedirectTargets = false;
+
     private Map<String, SourceConfig> sources = new LinkedHashMap<>();
+
+    /**
+     * When true, live feed redirects may target private/loopback/link-local hosts. Off by default so redirects
+     * cannot be used as an SSRF vector; the local HTTP test servers use the explicit test constructor instead.
+     */
+    public boolean isAllowPrivateRedirectTargets() {
+        return allowPrivateRedirectTargets;
+    }
+
+    public void setAllowPrivateRedirectTargets(boolean allowPrivateRedirectTargets) {
+        this.allowPrivateRedirectTargets = allowPrivateRedirectTargets;
+    }
 
     public Map<String, SourceConfig> getSources() {
         return sources;
