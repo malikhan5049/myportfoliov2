@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
+import java.util.List;
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -92,6 +93,25 @@ public class NearbyBusinessRepository {
         expires_at = EXCLUDED.expires_at
     """;
 
+    private static final String UPSERT_GRID_CELL_SQL = """
+    INSERT INTO nearby_grid_cell (grid_x, grid_y, provider, status, fetched_at, expires_at, result_count, last_error_code)
+    VALUES (:gridX, :gridY, :provider, :status, :fetchedAt, :expiresAt, :resultCount, :lastErrorCode)
+    ON CONFLICT (grid_x, grid_y, provider) DO UPDATE SET
+        status = EXCLUDED.status,
+        fetched_at = EXCLUDED.fetched_at,
+        expires_at = EXCLUDED.expires_at,
+        result_count = EXCLUDED.result_count,
+        last_error_code = EXCLUDED.last_error_code
+    """;
+
+    private static final String DELETE_EXPIRED_PLACES_SQL = """
+    DELETE FROM business_place WHERE source = 'OSM' AND expires_at < :now
+    """;
+
+    private static final String DELETE_EXPIRED_GRID_CELLS_SQL = """
+    DELETE FROM nearby_grid_cell WHERE expires_at < :now
+    """;
+
     private final DatabaseClient db;
 
     public NearbyBusinessRepository(R2dbcEntityTemplate template) {
@@ -167,6 +187,106 @@ public class NearbyBusinessRepository {
         spec = bindNullable(spec, "latitude", place.latitude(), Double.class);
         spec = bindNullable(spec, "longitude", place.longitude(), Double.class);
         return spec.then();
+    }
+
+    /** Cached grid cells for {@code provider} intersecting the requested cells. Missing cells are simply absent. */
+    public Flux<NearbyGridCell> findCells(String provider, Collection<? extends GridCoordinate> cells) {
+        if (cells == null || cells.isEmpty()) {
+            return Flux.empty();
+        }
+        List<GridCoordinate> requested = List.copyOf(cells);
+        StringBuilder sql = new StringBuilder(
+            "SELECT grid_x, grid_y, provider, status, fetched_at, expires_at, result_count, last_error_code " +
+                "FROM nearby_grid_cell WHERE provider = :provider AND (grid_x, grid_y) IN ("
+        );
+        for (int i = 0; i < requested.size(); i++) {
+            if (i > 0) {
+                sql.append(", ");
+            }
+            sql.append("(:x").append(i).append(", :y").append(i).append(')');
+        }
+        sql.append(") ORDER BY grid_x, grid_y");
+        DatabaseClient.GenericExecuteSpec spec = db.sql(sql.toString()).bind("provider", provider);
+        for (int i = 0; i < requested.size(); i++) {
+            spec = spec.bind("x" + i, requested.get(i).gridX()).bind("y" + i, requested.get(i).gridY());
+        }
+        return spec
+            .map((row, metadata) ->
+                new NearbyGridCell(
+                    intValue(row.get("grid_x", Integer.class)),
+                    intValue(row.get("grid_y", Integer.class)),
+                    row.get("provider", String.class),
+                    row.get("status", String.class),
+                    instant(row.get("fetched_at", LocalDateTime.class)),
+                    instant(row.get("expires_at", LocalDateTime.class)),
+                    intValue(row.get("result_count", Integer.class)),
+                    row.get("last_error_code", String.class)
+                )
+            )
+            .all();
+    }
+
+    /**
+     * Upserts one cached grid cell row per requested cell for {@code provider}, refreshing the status and freshness
+     * window. Cells are written sequentially so one batch cannot collide with itself.
+     */
+    public Mono<Void> upsertCells(
+        String provider,
+        Collection<? extends GridCoordinate> cells,
+        String status,
+        Instant fetchedAt,
+        Instant expiresAt,
+        int resultCount,
+        String lastErrorCode
+    ) {
+        if (cells == null || cells.isEmpty()) {
+            return Mono.empty();
+        }
+        LocalDateTime fetched = fetchedAt == null ? null : utc(fetchedAt);
+        LocalDateTime expires = expiresAt == null ? null : utc(expiresAt);
+        return Flux.fromIterable(cells)
+            .concatMap(cell -> {
+                DatabaseClient.GenericExecuteSpec spec = db
+                    .sql(UPSERT_GRID_CELL_SQL)
+                    .bind("gridX", cell.gridX())
+                    .bind("gridY", cell.gridY())
+                    .bind("provider", provider)
+                    .bind("resultCount", resultCount);
+                spec = bindNullable(spec, "status", status, String.class);
+                spec = bindNullable(spec, "fetchedAt", fetched, LocalDateTime.class);
+                spec = bindNullable(spec, "expiresAt", expires, LocalDateTime.class);
+                spec = bindNullable(spec, "lastErrorCode", lastErrorCode, String.class);
+                return spec.then();
+            })
+            .then();
+    }
+
+    /**
+     * Deletes expired OSM places (whose stale retention window has elapsed) and expired grid cell rows. Returns the
+     * total number of deleted rows.
+     */
+    public Mono<Long> deleteExpiredPlaces(Instant now) {
+        LocalDateTime cutoff = utc(now);
+        return db
+            .sql(DELETE_EXPIRED_PLACES_SQL)
+            .bind("now", cutoff)
+            .fetch()
+            .rowsUpdated()
+            .flatMap(placesDeleted ->
+                db.sql(DELETE_EXPIRED_GRID_CELLS_SQL)
+                    .bind("now", cutoff)
+                    .fetch()
+                    .rowsUpdated()
+                    .map(gridDeleted -> placesDeleted + gridDeleted)
+            );
+    }
+
+    private static int intValue(Integer value) {
+        return value == null ? 0 : value;
+    }
+
+    private static Instant instant(LocalDateTime value) {
+        return value == null ? null : value.toInstant(ZoneOffset.UTC);
     }
 
     private static BusinessPlace internalPlace(Row row) {

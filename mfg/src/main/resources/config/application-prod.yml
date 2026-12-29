@@ -110,6 +110,9 @@ jhipster:
 # Live offer sources run in the hourly lifecycle pass by default in prod; set a source's
 # MFG_SOURCES_<KEY>_ENABLED env var to false to turn it into a kill switch.
 mfg:
+  nearby:
+    overpass:
+      enabled: ${MFG_NEARBY_OVERPASS_ENABLED:false}
   sources:
     couponsradar:
       enabled: ${MFG_SOURCES_COUPONSRADAR_ENABLED:true}
