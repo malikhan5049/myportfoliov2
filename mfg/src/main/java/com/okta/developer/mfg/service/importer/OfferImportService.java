@@ -328,6 +328,9 @@ public class OfferImportService {
                 }
                 applyDraft(offer, draft, descriptor, merchantId, branchId, verifiedAt);
                 offer.setLastSeenAt(seenAt);
+                // The observation time is the import's transaction time, not the source's stated verified date:
+                // only an accepted row reaches upsert, so a failed source never advances it.
+                offer.setLastObservedAt(seenAt);
                 // An accepted row is live again: any earlier withdrawal or expiry stamp no longer applies.
                 offer.setExpiredAt(null);
                 offer.setWithdrawnAt(null);
@@ -411,6 +414,60 @@ public class OfferImportService {
                 draft.titleEn()
             )
         );
+        offer.setDedupeKeyV2(
+            OfferDedupeKeyV2.compute(
+                new OfferDedupeKeyV2.Inputs(
+                    draft.merchantSlug(),
+                    draft.merchantNameEn(),
+                    null,
+                    draft.channel(),
+                    marketScope,
+                    countryCode,
+                    cityKey,
+                    draft.titleEn(),
+                    draft.titleAr(),
+                    draft.benefitType(),
+                    draft.benefitValue(),
+                    draft.promoCode(),
+                    draft.validFrom(),
+                    draft.validTo(),
+                    joinPipeList(draft.daysOfWeek()),
+                    draft.startTime(),
+                    draft.endTime(),
+                    draft.eligibilityKind(),
+                    eligibilityFingerprint(draft),
+                    draft.programmeKey(),
+                    draft.eligibilityTextEn(),
+                    draft.eligibilityTextAr()
+                )
+            )
+        );
+    }
+
+    /**
+     * Deterministic fingerprint of the draft's card scope: each card list is trimmed, lowercased and sorted, and the
+     * groups are joined with {@code |} - empty string when the draft declares no card keys, issuers, networks or
+     * types.
+     */
+    private static String eligibilityFingerprint(OfferDraft draft) {
+        List<String> tokens = new ArrayList<>();
+        addSortedTokens(tokens, draft.cardKeys());
+        addSortedTokens(tokens, draft.cardIssuers());
+        addSortedTokens(tokens, draft.cardNetworks());
+        addSortedTokens(tokens, draft.cardTypes());
+        return String.join("|", tokens);
+    }
+
+    private static void addSortedTokens(List<String> tokens, List<String> values) {
+        if (values == null) {
+            return;
+        }
+        values
+            .stream()
+            .filter(value -> value != null && !value.isBlank())
+            .map(value -> value.trim().toLowerCase(Locale.ROOT))
+            .sorted()
+            .forEach(tokens::add);
     }
 
     /** Derives the registry city key for a valid {@code city} name; blank or unknown cities carry no key. */

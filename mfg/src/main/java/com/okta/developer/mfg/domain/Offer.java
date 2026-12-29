@@ -184,6 +184,12 @@ public class Offer implements Serializable {
     @Column("dedupe_key")
     private String dedupeKey;
 
+    @Column("last_observed_at")
+    private Instant lastObservedAt;
+
+    @Column("dedupe_key_v2")
+    private String dedupeKeyV2;
+
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
     public Long getId() {
@@ -835,6 +841,32 @@ public class Offer implements Serializable {
         this.dedupeKey = dedupeKey;
     }
 
+    public Instant getLastObservedAt() {
+        return this.lastObservedAt;
+    }
+
+    public Offer lastObservedAt(Instant lastObservedAt) {
+        this.setLastObservedAt(lastObservedAt);
+        return this;
+    }
+
+    public void setLastObservedAt(Instant lastObservedAt) {
+        this.lastObservedAt = lastObservedAt;
+    }
+
+    public String getDedupeKeyV2() {
+        return this.dedupeKeyV2;
+    }
+
+    public Offer dedupeKeyV2(String dedupeKeyV2) {
+        this.setDedupeKeyV2(dedupeKeyV2);
+        return this;
+    }
+
+    public void setDedupeKeyV2(String dedupeKeyV2) {
+        this.dedupeKeyV2 = dedupeKeyV2;
+    }
+
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here
 
     @Override
@@ -895,6 +927,8 @@ public class Offer implements Serializable {
             ", benefitType='" + getBenefitType() + "'" +
             ", benefitValue=" + getBenefitValue() +
             ", dedupeKey='" + getDedupeKey() + "'" +
+            ", lastObservedAt='" + getLastObservedAt() + "'" +
+            ", dedupeKeyV2='" + getDedupeKeyV2() + "'" +
             "}";
     }
 }

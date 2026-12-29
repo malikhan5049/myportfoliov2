@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261229120000-1" author="mfg">
+        <addColumn tableName="offer">
+            <column name="last_observed_at" type="timestamp">
+                <constraints nullable="true"/>
+            </column>
+            <column name="dedupe_key_v2" type="varchar(64)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <sql>UPDATE offer SET last_observed_at = last_verified_at WHERE last_observed_at IS NULL</sql>
+        <createIndex tableName="offer" indexName="ix_offer__serving">
+            <column name="status"/>
+            <column name="last_observed_at"/>
+            <column name="market_scope"/>
+            <column name="country_code"/>
+        </createIndex>
+        <createIndex tableName="offer" indexName="ix_offer__dedupe_v2">
+            <column name="dedupe_key_v2"/>
+        </createIndex>
+        <createIndex tableName="offer" indexName="ix_offer__merchant">
+            <column name="merchant_id"/>
+        </createIndex>
+        <sql>CREATE INDEX ix_offer__source_freshness ON offer (source_id, last_observed_at DESC)</sql>
+        <rollback>
+            <sql>DROP INDEX IF EXISTS ix_offer__source_freshness</sql>
+            <dropIndex tableName="offer" indexName="ix_offer__merchant"/>
+            <dropIndex tableName="offer" indexName="ix_offer__dedupe_v2"/>
+            <dropIndex tableName="offer" indexName="ix_offer__serving"/>
+            <dropColumn tableName="offer" columnName="dedupe_key_v2"/>
+            <dropColumn tableName="offer" columnName="last_observed_at"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

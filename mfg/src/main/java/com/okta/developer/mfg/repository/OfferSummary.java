@@ -63,5 +63,7 @@ public record OfferSummary(
     String sourceLicense,
     String sourceAttributionUrl,
     Integer sourcePriority,
-    String dedupeKey
+    String dedupeKey,
+    Instant lastObservedAt,
+    String sourceId
 ) {}
