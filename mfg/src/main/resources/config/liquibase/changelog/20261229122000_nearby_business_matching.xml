@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261229122000-1" author="mfg">
+        <sql splitStatements="true">
+            CREATE TABLE brand_registry (
+                brand_key varchar(64) NOT NULL,
+                canonical_name_en varchar(160) NOT NULL,
+                canonical_name_ar varchar(160),
+                category_code varchar(64),
+                active boolean NOT NULL DEFAULT true,
+                CONSTRAINT pk_brand_registry PRIMARY KEY (brand_key)
+            );
+            CREATE TABLE brand_alias (
+                brand_key varchar(64) NOT NULL,
+                alias_norm varchar(160) NOT NULL,
+                locale varchar(8) NOT NULL,
+                match_type varchar(16),
+                priority integer,
+                CONSTRAINT pk_brand_alias PRIMARY KEY (brand_key, alias_norm, locale),
+                CONSTRAINT fk_brand_alias__brand_key FOREIGN KEY (brand_key) REFERENCES brand_registry (brand_key)
+            );
+            CREATE INDEX ix_brand_alias__norm ON brand_alias (alias_norm, locale);
+        </sql>
+        <rollback>
+            <sql>
+                DROP INDEX IF EXISTS ix_brand_alias__norm;
+                DROP TABLE IF EXISTS brand_alias;
+                DROP TABLE IF EXISTS brand_registry;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261229122000-2" author="mfg">
+        <sql splitStatements="true">
+            ALTER TABLE merchant ADD COLUMN brand_key varchar(64);
+            ALTER TABLE merchant ADD CONSTRAINT fk_merchant__brand_key FOREIGN KEY (brand_key) REFERENCES brand_registry (brand_key);
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE merchant DROP CONSTRAINT IF EXISTS fk_merchant__brand_key;
+                ALTER TABLE merchant DROP COLUMN IF EXISTS brand_key;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261229122000-3" author="mfg">
+        <sql splitStatements="true">
+            CREATE TABLE offer_brand (
+                offer_id bigint NOT NULL,
+                brand_key varchar(64) NOT NULL,
+                evidence varchar(24),
+                confidence numeric(4,3),
+                CONSTRAINT pk_offer_brand PRIMARY KEY (offer_id, brand_key),
+                CONSTRAINT fk_offer_brand__offer FOREIGN KEY (offer_id) REFERENCES offer (id),
+                CONSTRAINT fk_offer_brand__brand_key FOREIGN KEY (brand_key) REFERENCES brand_registry (brand_key)
+            );
+            CREATE INDEX ix_offer_brand__brand ON offer_brand (brand_key, offer_id);
+            CREATE TABLE offer_match_term (
+                offer_id bigint NOT NULL,
+                term_norm varchar(120) NOT NULL,
+                term_type varchar(16) NOT NULL,
+                weight integer,
+                source_field varchar(32),
+                CONSTRAINT pk_offer_match_term PRIMARY KEY (offer_id, term_norm, term_type),
+                CONSTRAINT fk_offer_match_term__offer FOREIGN KEY (offer_id) REFERENCES offer (id)
+            );
+            CREATE INDEX ix_offer_match_term__term ON offer_match_term (term_norm, term_type);
+        </sql>
+        <rollback>
+            <sql>
+                DROP INDEX IF EXISTS ix_offer_match_term__term;
+                DROP TABLE IF EXISTS offer_match_term;
+                DROP INDEX IF EXISTS ix_offer_brand__brand;
+                DROP TABLE IF EXISTS offer_brand;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261229122000-4" author="mfg">
+        <sql splitStatements="true">
+            CREATE TABLE business_place (
+                id bigserial NOT NULL,
+                branch_id bigint,
+                osm_type char(1),
+                osm_id bigint,
+                name_en varchar(255),
+                name_ar varchar(255),
+                normalized_name varchar(255),
+                brand_key varchar(64),
+                category_code varchar(64),
+                website_host varchar(255),
+                address_text varchar(512),
+                city_key varchar(64),
+                latitude double precision,
+                longitude double precision,
+                geom geography(Point,4326),
+                source varchar(16),
+                first_seen_at timestamp,
+                last_seen_at timestamp,
+                expires_at timestamp,
+                CONSTRAINT pk_business_place PRIMARY KEY (id),
+                CONSTRAINT ux_business_place__branch UNIQUE (branch_id),
+                CONSTRAINT ux_business_place__source_osm UNIQUE (source, osm_type, osm_id),
+                CONSTRAINT fk_business_place__branch FOREIGN KEY (branch_id) REFERENCES branch (id),
+                CONSTRAINT fk_business_place__brand_key FOREIGN KEY (brand_key) REFERENCES brand_registry (brand_key)
+            );
+            CREATE INDEX ix_business_place__geom ON business_place USING GIST (geom);
+            CREATE INDEX ix_business_place__brand ON business_place (brand_key);
+            CREATE INDEX ix_business_place__city ON business_place (city_key);
+            CREATE INDEX ix_business_place__expiry ON business_place (expires_at);
+        </sql>
+        <rollback>
+            <sql>
+                DROP INDEX IF EXISTS ix_business_place__expiry;
+                DROP INDEX IF EXISTS ix_business_place__city;
+                DROP INDEX IF EXISTS ix_business_place__brand;
+                DROP INDEX IF EXISTS ix_business_place__geom;
+                DROP TABLE IF EXISTS business_place;
+            </sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20261229122000-5" author="mfg">
+        <sql splitStatements="true">
+            CREATE TABLE nearby_grid_cell (
+                grid_x integer NOT NULL,
+                grid_y integer NOT NULL,
+                provider varchar(16) NOT NULL,
+                status varchar(16),
+                fetched_at timestamp,
+                expires_at timestamp,
+                result_count integer,
+                last_error_code varchar(64),
+                CONSTRAINT pk_nearby_grid_cell PRIMARY KEY (grid_x, grid_y, provider)
+            );
+            CREATE INDEX ix_nearby_grid_cell__expiry ON nearby_grid_cell (expires_at);
+            CREATE TABLE city_boundary (
+                city_key varchar(64) NOT NULL,
+                boundary geography(MultiPolygon,4326),
+                source varchar(32),
+                fetched_at timestamp,
+                CONSTRAINT pk_city_boundary PRIMARY KEY (city_key)
+            );
+            CREATE INDEX ix_city_boundary__boundary ON city_boundary USING GIST (boundary);
+        </sql>
+        <rollback>
+            <sql>
+                DROP INDEX IF EXISTS ix_city_boundary__boundary;
+                DROP TABLE IF EXISTS city_boundary;
+                DROP INDEX IF EXISTS ix_nearby_grid_cell__expiry;
+                DROP TABLE IF EXISTS nearby_grid_cell;
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
