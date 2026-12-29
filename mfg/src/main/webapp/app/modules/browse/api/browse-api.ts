@@ -2,9 +2,25 @@ import axios from 'axios';
 
 import { DEFAULT_RADIUS_M } from '../location';
 
-import type { CardProductView, NearbyQueryParams, NearbySearchResponse, OfferDetail, SocialProof, TimingAnswerView } from './types';
+import type {
+  CardProductView,
+  NearbyQueryParams,
+  NearbySearchResponse,
+  OfferDetail,
+  OfferDetailContext,
+  OfferInsights,
+  SocialProof,
+  TaxonomyTerm,
+  TimingAnswerView,
+} from './types';
 
 export const API_BASE = '/services/mfg/api';
+
+const appendCommaList = (serialized: Record<string, string | number>, key: string, values?: (string | number)[]): void => {
+  if (values && values.length > 0) {
+    serialized[key] = values.join(',');
+  }
+};
 
 export const serializeNearbyParams = (params: NearbyQueryParams): Record<string, string | number> => {
   const serialized: Record<string, string | number> = {
@@ -17,17 +33,25 @@ export const serializeNearbyParams = (params: NearbyQueryParams): Record<string,
     serialized.limit = params.limit;
   }
 
-  if (params.categories && params.categories.length > 0) {
-    serialized.categories = params.categories.join(',');
+  if (params.offset !== undefined && params.offset > 0) {
+    serialized.offset = params.offset;
   }
+
+  appendCommaList(serialized, 'category', params.category);
+  appendCommaList(serialized, 'offerTypes', params.offerTypes);
+  appendCommaList(serialized, 'cardProductIds', params.cardProductIds);
+  appendCommaList(serialized, 'merchantIds', params.merchantIds);
+  appendCommaList(serialized, 'brandKeys', params.brandKeys);
+  appendCommaList(serialized, 'issuers', params.issuers);
 
   const q = params.q?.trim();
   if (q) {
     serialized.q = q;
   }
 
-  if (params.cardProductIds && params.cardProductIds.length > 0) {
-    serialized.cardProductIds = params.cardProductIds.join(',');
+  const countryCode = params.countryCode?.trim();
+  if (countryCode) {
+    serialized.countryCode = countryCode;
   }
 
   return serialized;
@@ -40,8 +64,24 @@ export const fetchNearby = async (params: NearbyQueryParams): Promise<NearbySear
   return response.data;
 };
 
-export const fetchOfferDetail = async (id: number): Promise<OfferDetail> => {
-  const response = await axios.get<OfferDetail>(`${API_BASE}/public/offers/${id}`);
+export const fetchTaxonomy = async (): Promise<TaxonomyTerm[]> => {
+  const response = await axios.get<TaxonomyTerm[]>(`${API_BASE}/public/offers/taxonomy`);
+  return response.data;
+};
+
+export const fetchInsights = async (countryCode?: string): Promise<OfferInsights> => {
+  const url = `${API_BASE}/offers/insights`;
+  const response = countryCode ? await axios.get<OfferInsights>(url, { params: { countryCode } }) : await axios.get<OfferInsights>(url);
+  return response.data;
+};
+
+export const fetchOfferDetail = async (id: number, context?: OfferDetailContext): Promise<OfferDetail> => {
+  const url = `${API_BASE}/public/offers/${id}`;
+  const response = context
+    ? await axios.get<OfferDetail>(url, {
+        params: { lat: context.lat, lon: context.lon, radius: context.radius ?? DEFAULT_RADIUS_M },
+      })
+    : await axios.get<OfferDetail>(url);
   return response.data;
 };
 

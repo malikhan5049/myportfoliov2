@@ -31,14 +31,103 @@ export interface Coordinates {
   lon: number;
 }
 
+export type TaxonomyDimension = 'DOMAIN' | 'OFFER_TYPE';
+
+export interface TaxonomyTerm {
+  code: string;
+  dimension: TaxonomyDimension;
+  parentCode?: string | null;
+  labelEn: string;
+  labelAr: string;
+  sortOrder: number;
+  active?: boolean;
+}
+
+export interface OfferCategoryTerm {
+  code: string;
+  dimension: TaxonomyDimension;
+  confidence: number;
+  isPrimary: boolean;
+}
+
+export interface MatchAnchor {
+  type: 'BRANCH' | 'BUSINESS' | 'CITY';
+  businessPlaceId?: number | null;
+  nameEn?: string | null;
+  nameAr?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  source: 'INTERNAL' | 'OSM' | 'CITY';
+}
+
+export interface OfferMatch {
+  method: 'BRANCH' | 'CITY' | 'BRAND' | 'PRODUCT_EXACT' | 'WEBSITE' | 'PRODUCT_CATEGORY' | 'KEYWORD' | 'NONE';
+  reasonCode: string;
+  confidence: number;
+  restriction: 'NONE' | 'BRANCH' | 'CITY' | 'BRANCH_AND_CITY';
+  restrictionMatch?: string | null;
+  anchor?: MatchAnchor | null;
+  distanceMetres?: number | null;
+}
+
+export interface FacetEntry {
+  code: string;
+  count: number;
+}
+
+export interface FacetCounts {
+  domain: FacetEntry[];
+  offerType: FacetEntry[];
+}
+
+export interface AppliedFilters {
+  category: string[];
+  offerTypes: string[];
+  merchantIds: number[];
+  issuers: string[];
+}
+
+export interface OfferInsights {
+  scope: 'ALL_ACTIVE';
+  asOf: string;
+  totalOffers: number;
+  totalStores: number;
+  totalIssuers: number;
+  banks: { issuer: string; offerCount: number; cardCount: number }[];
+  stores: {
+    merchantId: number;
+    merchantSlug?: string | null;
+    brandKey?: string | null;
+    nameEn?: string | null;
+    nameAr?: string | null;
+    offerCount: number;
+  }[];
+  categories: { code: string; offerCount: number }[];
+  offerTypes: { code: string; offerCount: number }[];
+}
+
+export type OfferInsightsResponse = OfferInsights;
+
+export interface OfferDetailContext {
+  lat: number;
+  lon: number;
+  radius?: number;
+}
+
 export interface NearbyQueryParams {
   lat: number;
   lon: number;
   radius?: number;
   limit?: number;
-  categories?: OfferCategory[];
+  offset?: number;
+  category?: string[];
+  offerTypes?: string[];
   q?: string;
   cardProductIds?: number[];
+  merchantIds?: number[];
+  brandKeys?: string[];
+  issuers?: string[];
+  countryCode?: string;
 }
 
 export interface OfferSummary {
@@ -65,6 +154,14 @@ export interface OfferSummary {
   branchLatitude?: number | null;
   branchLongitude?: number | null;
   distanceMetres?: number | null;
+  lastObservedAt?: string | null;
+  sourceId?: string | null;
+  categoryPaths?: string[][];
+  categoryTerms?: OfferCategoryTerm[];
+  offerTypes?: string[];
+  brandKey?: string | null;
+  match?: OfferMatch | null;
+  anchorType?: 'BRANCH' | 'BUSINESS' | 'CITY' | 'NONE';
   sourceUrl: string;
   lastVerifiedAt: string;
   confidence?: string | null;
@@ -88,9 +185,19 @@ export interface OfferSummary {
 export interface NearbySearchResponse {
   nearby: OfferSummary[];
   online: OfferSummary[];
+  unmatched: OfferSummary[];
   centreLatitude: number;
   centreLongitude: number;
   radiusMetres: number;
+  total: number;
+  returned: number;
+  hasMore: boolean;
+  nextOffset: number;
+  marketResolved: boolean;
+  resolvedCountry?: string | null;
+  taxonomyVersion: number;
+  applied: AppliedFilters;
+  facets: FacetCounts;
 }
 
 export interface EligibilityRuleView {
@@ -134,6 +241,14 @@ export interface OfferDetail {
   flyerPages?: number | null;
   sourceUrl: string;
   lastVerifiedAt: string;
+  lastObservedAt?: string | null;
+  categoryPaths?: string[][];
+  categoryTerms?: OfferCategoryTerm[];
+  offerTypes?: string[];
+  brandKey?: string | null;
+  match?: OfferMatch | null;
+  anchorType?: 'BRANCH' | 'BUSINESS' | 'CITY' | 'NONE';
+  distanceMetres?: number | null;
   deepLink?: string | null;
   confidence?: string | null;
   merchantId?: number | null;

@@ -7,9 +7,7 @@ import {
   LAST_LOCATION_STORAGE_KEY,
   MAX_RADIUS_KM,
   MAX_RADIUS_M,
-  readLastCity,
   readLastLocation,
-  writeLastCity,
   writeLastLocation,
 } from './location';
 
@@ -97,22 +95,11 @@ describe('last location preference', () => {
     expect(() => writeLastLocation(storage, { lat: 24.69, lon: 46.72 })).not.toThrow();
   });
 
-  it('handles null and undefined storage for location and city preferences', () => {
+  it('handles null and undefined storage for location preferences', () => {
     expect(readLastLocation(null)).toBeNull();
     expect(readLastLocation(undefined)).toBeNull();
     expect(() => writeLastLocation(null, { lat: 24.69, lon: 46.72 })).not.toThrow();
     expect(() => writeLastLocation(undefined, { lat: 24.69, lon: 46.72 })).not.toThrow();
-    expect(readLastCity(null)).toBe('RIYADH');
-    expect(() => writeLastCity(undefined, 'KHOBAR')).not.toThrow();
-  });
-});
-
-describe('last city preference', () => {
-  it('round-trips a city key such as TAIF through localStorage', () => {
-    const storage = memoryStorage();
-    writeLastCity(storage, 'TAIF');
-    expect(storage.getItem('mfg.browse.city')).toBe('TAIF');
-    expect(readLastCity(storage)).toBe('TAIF');
   });
 });
 

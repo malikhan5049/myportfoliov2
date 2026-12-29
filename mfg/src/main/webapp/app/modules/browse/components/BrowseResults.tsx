@@ -5,11 +5,9 @@ import { useNavigate } from 'react-router';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
-import type { CityKey, OfferSummary } from '../api/types';
+import type { OfferSummary } from '../api/types';
 import type { IntentChip } from '../intent';
-import { cityLabelKey } from '../cities';
-import { getLocalStorage, readLastCity } from '../location';
-import { clearIntent, loadNearby, setCity, setGeolocationCoords, setQueryText, toggleChip } from '../store/browse-slice';
+import { clearIntent, loadNearby, setGeolocationCoords, setIntentChips, setQueryText } from '../store/browse-slice';
 import IntentPanel from './IntentPanel';
 import ResultCard from './ResultCard';
 
@@ -22,7 +20,6 @@ export const BrowseResults = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const city = useAppSelector(state => state.browse.city);
   const locationSource = useAppSelector(state => state.browse.locationSource);
   const selectedChips = useAppSelector(state => state.browse.selectedChips);
   const queryText = useAppSelector(state => state.browse.queryText);
@@ -53,12 +50,12 @@ export const BrowseResults = () => {
           dispatch(loadNearby({ lat: latitude, lon: longitude }));
         },
         () => {
-          // Denied or unavailable: keep the default or manually chosen city.
+          // Denied or unavailable: keep the default or fallback location.
         },
         GEOLOCATION_OPTIONS,
       );
     } catch {
-      // Geolocation is optional; results remain usable with the city centre.
+      // Geolocation is optional; results remain usable with the default centre.
     }
   }, [dispatch]);
 
@@ -68,12 +65,7 @@ export const BrowseResults = () => {
     }
     mountedRef.current = true;
 
-    const storedCity: CityKey = readLastCity(getLocalStorage());
-
-    if (storedCity !== city) {
-      dispatch(setCity(storedCity));
-    }
-    dispatch(loadNearby({ city: storedCity }));
+    dispatch(loadNearby());
     requestGeolocation();
 
     return () => {
@@ -83,12 +75,11 @@ export const BrowseResults = () => {
   }, []);
 
   const locationLabel =
-    locationSource === 'default'
-      ? (translate('mfgBrowse.nearCitySetLocation', { city: translate(cityLabelKey(city)) }) as string)
-      : (translate(cityLabelKey(city)) as string);
+    locationSource === 'default' ? (translate('mfgBrowse.location.fallback') as string) : (translate('mfgBrowse.title') as string);
 
   const handleToggleChip = (chip: IntentChip) => {
-    dispatch(toggleChip(chip));
+    const next = selectedChips.includes(chip) ? selectedChips.filter(item => item !== chip) : [...selectedChips, chip];
+    dispatch(setIntentChips(next));
     dispatch(loadNearby());
   };
 
