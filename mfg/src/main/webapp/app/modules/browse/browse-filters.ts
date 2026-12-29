@@ -164,9 +164,9 @@ export const applyInsightFilter = (filters: BrowseFilters, kind: InsightFilterKi
     case 'store': {
       const brandKey = item.brandKey?.trim();
       if (brandKey) {
-        return { ...filters, brandKeys: [brandKey] };
+        return { ...filters, brandKeys: [brandKey], merchantIds: [] };
       }
-      return item.merchantId !== undefined ? { ...filters, merchantIds: [item.merchantId] } : filters;
+      return item.merchantId !== undefined ? { ...filters, merchantIds: [item.merchantId], brandKeys: [] } : filters;
     }
     case 'category': {
       const code = item.code?.trim();
