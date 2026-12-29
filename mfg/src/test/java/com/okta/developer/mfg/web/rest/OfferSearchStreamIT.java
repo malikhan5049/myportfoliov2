@@ -287,11 +287,32 @@ class OfferSearchStreamIT {
         assertThat(pagedOnline).containsExactlyInAnyOrderElementsOf(onlineKeys);
     }
 
+    private void setMarketScope(String offerKey, String scope, String countryCode) {
+        DatabaseClient.GenericExecuteSpec spec = db
+            .sql("UPDATE offer SET market_scope = :scope, country_code = :countryCode WHERE offer_key = :offerKey")
+            .bind("scope", scope)
+            .bind("offerKey", offerKey);
+        spec = countryCode == null ? spec.bindNull("countryCode", String.class) : spec.bind("countryCode", countryCode);
+        spec.fetch().rowsUpdated().block();
+    }
+
     @Test
     void market_resolved_and_resolved_country_are_reported() {
+        Long merchantId = Fixtures.insertMerchant(db, "stream-market-merchant", "Stream Market Merchant", null, "DINING", null, null, null, null);
+        LocalDateTime observed = LocalDateTime.now(ZoneOffset.UTC);
+        insertStreamOffer("stream-market-global", OfferChannel.ONLINE, merchantId, null, 10, "source-g", observed, "dm-global");
+        insertStreamOffer("stream-market-sa", OfferChannel.ONLINE, merchantId, null, 11, "source-s", observed, "dm-sa");
+        insertStreamOffer("stream-market-gcc", OfferChannel.ONLINE, merchantId, null, 12, "source-c", observed, "dm-gcc");
+        setMarketScope("stream-market-sa", "COUNTRY", "SA");
+        setMarketScope("stream-market-gcc", "GCC", null);
+
         Map<String, Object> riyadh = getMap(BASE);
         assertThat(riyadh.get("marketResolved")).isEqualTo(true);
         assertThat(riyadh.get("resolvedCountry")).isEqualTo("SA");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> riyadhOnline = (List<Map<String, Object>>) riyadh.get("online");
+        assertThat(riyadhOnline.stream().map(row -> row.get("offerKey")).toList())
+            .containsExactly("stream-market-global", "stream-market-sa", "stream-market-gcc");
         assertThat(riyadh.get("taxonomyVersion")).isEqualTo(0);
         assertThat((List<?>) riyadh.get("unmatched")).isEmpty();
         @SuppressWarnings("unchecked")
@@ -308,7 +329,11 @@ class OfferSearchStreamIT {
         Map<String, Object> london = getMap(LONDON);
         assertThat(london.get("marketResolved")).isEqualTo(false);
         assertThat(london.get("resolvedCountry")).isNull();
-        assertThat((List<?>) london.get("online")).isEmpty();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> londonOnline = (List<Map<String, Object>>) london.get("online");
+        assertThat(londonOnline.stream().map(row -> row.get("offerKey")).toList())
+            .containsExactly("stream-market-global")
+            .doesNotContain("stream-market-sa", "stream-market-gcc");
     }
 
     @Test

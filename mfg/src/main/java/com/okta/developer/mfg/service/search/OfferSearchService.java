@@ -23,7 +23,8 @@ import reactor.core.publisher.Mono;
  * the candidate repository, deduplicates, ranks, diversifies and pages one global stream, then partitions the page
  * into the {@code nearby} and {@code online} groups (the {@code unmatched} group stays empty until matching lands).
  *
- * <p>Online offers are market-gated: when the centre resolves to no country the online group contributes no rows.
+ * <p>Online offers are market-gated by the candidate SQL: when the centre resolves to no country only GLOBAL or
+ * unscoped online offers survive (GCC/COUNTRY offers stay excluded), and the response reports the unresolved market.
  * Non-online rows are purely proximity-driven - branch-resolved rows are included directly, and city-scoped rows
  * (no branch inside the radius) are included only when their registry city lies within the radius and take their
  * distance and city name from the registry centroid. Rows with neither a branch nor a qualifying city scope are not
@@ -115,9 +116,7 @@ public class OfferSearchService {
         List<OfferSummary> eligible = new ArrayList<>(deduped.size());
         for (OfferSummary row : deduped) {
             if (row.channel() == OfferChannel.ONLINE) {
-                if (resolution.resolvedCountry() != null) {
-                    eligible.add(row);
-                }
+                eligible.add(row);
             } else if (row.branchId() != null) {
                 eligible.add(row);
             } else if (row.cityKey() != null && effective.cityKeys().contains(row.cityKey())) {

@@ -84,8 +84,12 @@ class OfferSearchMarketIT {
             .containsExactlyInAnyOrder("market-it-online-ae", "market-it-online-gcc", "market-it-online-global");
         assertThat(keys(dubai.online())).doesNotContain("market-it-online-sa");
 
+        // Unresolved market: only GLOBAL/unscoped online offers survive the SQL market filter.
         NearbySearchResponse london = search(LONDON_LAT, LONDON_LON, TEN_KM);
-        assertThat(london.online()).isEmpty();
+        assertThat(london.marketResolved()).isFalse();
+        assertThat(london.resolvedCountry()).isNull();
+        assertThat(keys(london.online())).containsExactly("market-it-online-global");
+        assertThat(keys(london.online())).doesNotContain("market-it-online-sa", "market-it-online-ae", "market-it-online-gcc");
     }
 
     @Test
