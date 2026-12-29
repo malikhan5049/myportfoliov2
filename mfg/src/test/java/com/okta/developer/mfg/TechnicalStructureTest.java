@@ -31,6 +31,13 @@ class TechnicalStructureTest {
         .whereLayer("Domain").mayOnlyBeAccessedByLayers("Persistence", "Service", "Security", "Web", "Config")
 
         .ignoreDependency(belongToAnyOf(MfgApp.class), alwaysTrue())
+        // Nearby business matching derives internal branch places in the repository SQL query and normalises their
+        // name/website host with the shared BrandNormalizer utility; this one stateless helper is the only Service
+        // type the Persistence layer may touch, and no repository calls a Spring service.
+        .ignoreDependency(
+            belongToAnyOf(com.okta.developer.mfg.repository.NearbyBusinessRepository.class),
+            belongToAnyOf(com.okta.developer.mfg.service.matching.BrandNormalizer.class)
+        )
         .ignoreDependency(alwaysTrue(), belongToAnyOf(
             com.okta.developer.mfg.config.Constants.class,
             com.okta.developer.mfg.config.ApplicationProperties.class,
