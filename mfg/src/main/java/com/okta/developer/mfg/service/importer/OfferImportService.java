@@ -1,5 +1,6 @@
 package com.okta.developer.mfg.service.importer;
 
+import com.okta.developer.mfg.config.MfgFeatureProperties;
 import com.okta.developer.mfg.domain.EligibilityRule;
 import com.okta.developer.mfg.domain.Offer;
 import com.okta.developer.mfg.domain.enumeration.DatasetTier;
@@ -11,6 +12,8 @@ import com.okta.developer.mfg.repository.LifecycleLockRepository;
 import com.okta.developer.mfg.repository.OfferLifecycleRepository;
 import com.okta.developer.mfg.repository.OfferRepository;
 import com.okta.developer.mfg.repository.ReferenceDataRepository;
+import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyClassifier;
+import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -66,6 +69,8 @@ public class OfferImportService {
     private final EligibilityRuleRepository rules;
     private final LifecycleLockRepository locks;
     private final OfferLifecycleRepository lifecycle;
+    private final OfferTaxonomyService taxonomy;
+    private final MfgFeatureProperties features;
     private final DatabaseClient db;
     private final TransactionalOperator tx;
     private final Path referenceDirectory;
@@ -78,6 +83,8 @@ public class OfferImportService {
         EligibilityRuleRepository rules,
         LifecycleLockRepository locks,
         OfferLifecycleRepository lifecycle,
+        OfferTaxonomyService taxonomy,
+        MfgFeatureProperties features,
         R2dbcEntityTemplate template,
         TransactionalOperator tx,
         @Value("${mfg.import.dir:}") String importDirectory
@@ -89,6 +96,8 @@ public class OfferImportService {
         this.rules = rules;
         this.locks = locks;
         this.lifecycle = lifecycle;
+        this.taxonomy = taxonomy;
+        this.features = features;
         this.db = template.getDatabaseClient();
         this.tx = tx;
         // Null means "unset": the key index then comes from the classpath copy of the same CSVs, so a packaged
@@ -161,20 +170,14 @@ public class OfferImportService {
         }
         boolean core = draft.datasetTier() == DatasetTier.CORE;
         List<String> cardKeys = draft.cardKeys() == null ? List.of() : draft.cardKeys();
-        return Flux
-            .fromIterable(cardKeys)
+        return Flux.fromIterable(cardKeys)
             .concatMap(cardKey -> resolveCardProduct(cardKey, index, core, reasons, warnings))
             .collectList()
             .flatMap(cardProductIds ->
                 resolveProgramme(draft, index, core, reasons, warnings)
                     .map(Optional::of)
                     .defaultIfEmpty(Optional.empty())
-                    .map(programmeId -> new Resolved(
-                        cardProductIds,
-                        programmeId.orElse(null),
-                        List.copyOf(reasons),
-                        List.copyOf(warnings)
-                    ))
+                    .map(programmeId -> new Resolved(cardProductIds, programmeId.orElse(null), List.copyOf(reasons), List.copyOf(warnings)))
             );
     }
 
@@ -193,12 +196,12 @@ public class OfferImportService {
         }
         // Only resolve when the key and the row it names resolve: the registry importer keeps the two in step, so
         // an unreachable row means the file names a product the database does not have.
-        return reference
-            .findCardProductIdByIssuerAndName(ref.issuer(), ref.name())
-            .switchIfEmpty(Mono.defer(() -> {
+        return reference.findCardProductIdByIssuerAndName(ref.issuer(), ref.name()).switchIfEmpty(
+            Mono.defer(() -> {
                 unresolvedCardKey(core, reason, reasons, warnings);
                 return Mono.empty();
-            }));
+            })
+        );
     }
 
     private static void unresolvedCardKey(boolean core, String reason, List<String> reasons, List<WarningCode> warnings) {
@@ -229,12 +232,12 @@ public class OfferImportService {
             unresolvedProgrammeKey(core, reason, reasons, warnings);
             return Mono.empty();
         }
-        return reference
-            .findProgrammeIdByName(name)
-            .switchIfEmpty(Mono.defer(() -> {
+        return reference.findProgrammeIdByName(name).switchIfEmpty(
+            Mono.defer(() -> {
                 unresolvedProgrammeKey(core, reason, reasons, warnings);
                 return Mono.empty();
-            }));
+            })
+        );
     }
 
     private static void unresolvedProgrammeKey(boolean core, String reason, List<String> reasons, List<WarningCode> warnings) {
@@ -263,21 +266,23 @@ public class OfferImportService {
             draft.website(),
             draft.appUrl()
         );
-        return registry
-            .upsertMerchant(merchant)
-            .flatMap(merchantId ->
-                resolveBranch(draft, merchantId, verifiedAt)
-                    .map(Optional::of)
-                    .defaultIfEmpty(Optional.empty())
-                    .flatMap(branchId ->
+        return registry.upsertMerchant(merchant).flatMap(merchantId ->
+            resolveBranch(draft, merchantId, verifiedAt)
+                .map(Optional::of)
+                .defaultIfEmpty(Optional.empty())
+                .flatMap(branchId ->
+                    tx
                         // The offer upsert and its child replacement are one unit: a failure in either leaves no
                         // new offer behind and keeps an existing offer's previous window and rule intact.
-                        tx.transactional(
-                            upsert(draft, merchantId, branchId.orElse(null), verifiedAt, seenAt, run, descriptor)
-                                .flatMap(offer -> replaceChildren(offer, draft, resolved, adapterWarnings, run))
+                        .transactional(
+                            upsert(draft, merchantId, branchId.orElse(null), verifiedAt, seenAt, run, descriptor).flatMap(offer ->
+                                replaceChildren(offer, draft, resolved, adapterWarnings, run).then(
+                                    recomputeTaxonomy(offer, draft, resolved)
+                                )
+                            )
                         )
-                    )
-            );
+                )
+        );
     }
 
     /** A row without coordinates is merchant-wide: it has no branch, and no branch means it serves no radius. */
@@ -347,13 +352,7 @@ public class OfferImportService {
             return Mono.just(saved);
         }
         return lifecycle
-            .appendStatusHistory(
-                saved.getId(),
-                previousStatus,
-                OfferStatus.ACTIVE,
-                OfferLifecycleRepository.REASON_IMPORT,
-                seenAt
-            )
+            .appendStatusHistory(saved.getId(), previousStatus, OfferStatus.ACTIVE, OfferLifecycleRepository.REASON_IMPORT, seenAt)
             .thenReturn(saved);
     }
 
@@ -478,13 +477,7 @@ public class OfferImportService {
         return cities.byNameEn(city).map(CityRegistry.City::key).orElse(null);
     }
 
-    private Mono<Void> replaceChildren(
-        Offer offer,
-        OfferDraft draft,
-        Resolved resolved,
-        List<WarningCode> adapterWarnings,
-        Run run
-    ) {
+    private Mono<Void> replaceChildren(Offer offer, OfferDraft draft, Resolved resolved, List<WarningCode> adapterWarnings, Run run) {
         // Runs inside the per-offer transaction opened in persist: deleting the old children and inserting the new
         // ones rolls back with the offer upsert, so a failure never leaves the offer with no window (which
         // EXPIRY_FILTER would read as always valid).
@@ -497,6 +490,58 @@ public class OfferImportService {
             .then(insertWindow(offer, draft))
             .then(insertEligibilityRule(offer, draft, resolved))
             .then(Mono.<Void>fromRunnable(() -> run.warn(draft, resolved, adapterWarnings)));
+    }
+
+    /**
+     * Recomputes the offer's taxonomy inside the per-offer transaction after its children are replaced, so the
+     * offer, its window/rule and its taxonomy rows commit or roll back together. When the taxonomy flag is off,
+     * imports do not classify: any prior taxonomy rows are cleared and {@code taxonomy_version} stays null.
+     */
+    private Mono<Void> recomputeTaxonomy(Offer offer, OfferDraft draft, Resolved resolved) {
+        if (!features.taxonomyEnabled()) {
+            return taxonomy.clear(offer.getId());
+        }
+        return taxonomy.recompute(offer.getId(), taxonomyInput(draft, resolved), "RULES");
+    }
+
+    private static OfferTaxonomyClassifier.TaxonomyInput taxonomyInput(OfferDraft draft, Resolved resolved) {
+        boolean hasCardProduct =
+            !resolved.cardProductIds().isEmpty() ||
+            hasValues(draft.cardKeys()) ||
+            hasValues(draft.cardIssuers()) ||
+            hasValues(draft.cardNetworks()) ||
+            hasValues(draft.cardTypes());
+        boolean hasProgramme = resolved.programmeId() != null || !isBlank(draft.programmeKey());
+        String categoryText = String.join(
+            " ",
+            nullToEmpty(draft.titleEn()),
+            nullToEmpty(draft.titleAr()),
+            nullToEmpty(draft.summaryEn()),
+            nullToEmpty(draft.summaryAr())
+        );
+        return new OfferTaxonomyClassifier.TaxonomyInput(
+            draft.category(),
+            draft.channel(),
+            draft.titleEn(),
+            draft.titleAr(),
+            draft.summaryEn(),
+            draft.summaryAr(),
+            draft.eligibilityKind(),
+            hasCardProduct,
+            hasProgramme,
+            draft.promoCode(),
+            draft.benefitType(),
+            null,
+            categoryText
+        );
+    }
+
+    private static boolean hasValues(List<String> values) {
+        return values != null && !values.isEmpty();
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     // `valid_from`/`valid_to` are `timestamp without time zone`, and Spring renders an `Instant` through the JVM
