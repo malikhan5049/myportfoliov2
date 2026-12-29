@@ -424,7 +424,37 @@ class OfferTaxonomyClassifierTest {
         assertThat(primary(assignments).termCode()).isEqualTo("other.general");
         assertThat(primary(assignments).confidence()).isEqualByComparingTo(new BigDecimal("0.400"));
         assertThat(offerTypes(assignments)).extracting(TaxonomyAssignment::termCode).containsExactly("other_offer");
+        assertThat(offerTypes(assignments).get(0).confidence()).isEqualByComparingTo(new BigDecimal("0.600"));
         assertThat(assignments).hasSize(2);
+    }
+
+    @Test
+    void other_benefit_with_promo_code_yields_coupon_code_and_other_offer() {
+        OfferTaxonomyClassifier.TaxonomyInput input = new OfferTaxonomyClassifier.TaxonomyInput(
+            OfferCategory.OTHER,
+            OfferChannel.ONLINE,
+            "Something",
+            null,
+            null,
+            null,
+            EligibilityKind.NONE,
+            false,
+            false,
+            "SAVE5",
+            OfferBenefitType.OTHER,
+            null,
+            null
+        );
+        List<TaxonomyAssignment> assignments = classifier.classify(input, RULES);
+        assertThat(offerTypes(assignments)).extracting(TaxonomyAssignment::termCode).containsExactlyInAnyOrder("coupon_code", "other_offer");
+        assertThat(offerTypes(assignments).stream().filter(a -> a.termCode().equals("coupon_code")).findFirst().orElseThrow().confidence()).isEqualByComparingTo(
+            new BigDecimal("0.950")
+        );
+        assertThat(offerTypes(assignments).stream().filter(a -> a.termCode().equals("other_offer")).findFirst().orElseThrow().confidence()).isEqualByComparingTo(
+            new BigDecimal("0.900")
+        );
+        assertThat(assignments.stream().filter(TaxonomyAssignment::primary)).hasSize(1);
+        assertThat(offerTypes(assignments)).allSatisfy(a -> assertThat(a.primary()).isFalse());
     }
 
     private static OfferTaxonomyClassifier.TaxonomyInput input(OfferCategory category, String titleEn, String titleAr, String summaryEn, String summaryAr) {

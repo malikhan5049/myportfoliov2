@@ -10,6 +10,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -159,6 +160,21 @@ public class OfferTaxonomyClassifier {
     /** Classifies with {@code derivedBy = "RULES"}, the value import-time recomputation records. */
     public List<TaxonomyAssignment> classify(TaxonomyInput input) {
         return classify(input, "RULES");
+    }
+
+    /**
+     * Every taxonomy code the classifier can emit: the DOMAIN/OFFER_TYPE catalogue orders (used by legacy defaults,
+     * explicit-category mapping, benefit mapping and fallback selection), every lexicon key and both fallback codes.
+     * The schema guard test asserts all of them exist in the seeded {@code taxonomy_term} table.
+     */
+    public static Set<String> emittedCodes() {
+        Set<String> codes = new LinkedHashSet<>(DOMAIN_ORDER);
+        codes.addAll(OFFER_TYPE_ORDER);
+        codes.addAll(DOMAIN_KEYWORDS.keySet());
+        codes.addAll(OFFER_TYPE_KEYWORDS.keySet());
+        codes.add(FALLBACK_DOMAIN);
+        codes.add(FALLBACK_OFFER_TYPE);
+        return Set.copyOf(codes);
     }
 
     /** Classifies the input and stamps every returned assignment with {@code derivedBy} and {@link #VERSION}. */
