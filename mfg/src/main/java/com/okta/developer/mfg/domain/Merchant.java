@@ -52,6 +52,9 @@ public class Merchant implements Serializable {
     @Column("app_url")
     private String appUrl;
 
+    @Column("brand_key")
+    private String brandKey;
+
     @org.springframework.data.annotation.Transient
     @JsonIgnoreProperties(value = { "merchant", "offerses" }, allowSetters = true)
     private Set<Branch> brancheses = new HashSet<>();
@@ -186,6 +189,19 @@ public class Merchant implements Serializable {
         this.appUrl = appUrl;
     }
 
+    public String getBrandKey() {
+        return this.brandKey;
+    }
+
+    public Merchant brandKey(String brandKey) {
+        this.setBrandKey(brandKey);
+        return this;
+    }
+
+    public void setBrandKey(String brandKey) {
+        this.brandKey = brandKey;
+    }
+
     public Set<Branch> getBrancheses() {
         return this.brancheses;
     }
@@ -311,6 +327,7 @@ public class Merchant implements Serializable {
             ", website='" + getWebsite() + "'" +
             ", phone='" + getPhone() + "'" +
             ", appUrl='" + getAppUrl() + "'" +
+            ", brandKey='" + getBrandKey() + "'" +
             "}";
     }
 }

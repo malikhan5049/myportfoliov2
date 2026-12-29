@@ -50,5 +50,6 @@
     <include file="config/liquibase/changelog/20261229090000_added_offer_source_market_columns.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229120000_offer_observation_and_dedupe.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229121000_offer_taxonomy.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229122000_nearby_business_matching.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>
