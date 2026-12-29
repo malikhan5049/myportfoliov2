@@ -4,6 +4,8 @@ import com.okta.developer.mfg.config.ApplicationProperties;
 import com.okta.developer.mfg.config.CRLFLogConverter;
 import com.okta.developer.mfg.config.IdentityProperties;
 import com.okta.developer.mfg.config.MeteringProperties;
+import com.okta.developer.mfg.config.MfgFeatureProperties;
+import com.okta.developer.mfg.config.NearbyProperties;
 import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.config.OfferSourcesProperties;
 import com.okta.developer.mfg.config.PublicRateLimitProperties;
@@ -33,6 +35,8 @@ import tech.jhipster.config.JHipsterConstants;
     OfferSourcesProperties.class,
     IdentityProperties.class,
     MeteringProperties.class,
+    MfgFeatureProperties.class,
+    NearbyProperties.class,
 })
 public class MfgApp {
 

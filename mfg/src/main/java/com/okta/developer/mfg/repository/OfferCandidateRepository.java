@@ -1,0 +1,369 @@
+package com.okta.developer.mfg.repository;
+
+import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
+import com.okta.developer.mfg.domain.enumeration.OfferBenefitType;
+import com.okta.developer.mfg.domain.enumeration.OfferCategory;
+import com.okta.developer.mfg.domain.enumeration.OfferChannel;
+import com.okta.developer.mfg.domain.enumeration.OfferCondition;
+import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
+import io.r2dbc.spi.Row;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
+
+/**
+ * Candidate query for the ranked offer pipeline: every active, fresh, unexpired offer with a source URL is a
+ * candidate regardless of dataset tier, channel, category or eligibility kind, unless an explicit market restriction
+ * or branch restriction excludes it.
+ *
+ * <p>Branch anchoring uses a lateral nearest branch of the same merchant inside the query radius. A branch-specific
+ * offer ({@code offer.branch_id IS NOT NULL}) only matches that exact branch, so a sibling branch of the same brand
+ * inside the radius cannot satisfy a branch-specific offer that belongs to a branch outside it. A merchant-wide or
+ * branchless offer resolves through the nearest merchant branch inside the radius, or carries null branch fields when
+ * none is in range.
+ *
+ * <p>{@code categoryCodes}, {@code offerTypeCodes} and {@code brandKeys} are accepted on the query but ignored here
+ * until the taxonomy tables and filters land in later tasks.
+ */
+@Repository
+public class OfferCandidateRepository {
+
+    private static final String KIND_FILTER =
+        "\n  AND EXISTS (SELECT 1 FROM eligibility_rule er WHERE er.offer_id = o.id AND er.kind = :eligibility_kind)";
+
+    private static final String CARD_IDS_FILTER = """
+        
+          AND EXISTS (
+                SELECT 1
+                FROM eligibility_rule er
+                JOIN card_product cp ON cp.id = ANY(string_to_array(:card_ids, ',')::bigint[])
+                WHERE er.offer_id = o.id
+                  AND er.kind = 'CARD'
+                  AND (
+                        er.card_product_id = cp.id
+                        OR (
+                              er.card_product_id IS NULL
+                              AND (er.card_issuer IS NOT NULL OR er.card_network IS NOT NULL OR er.card_type IS NOT NULL)
+                              AND (
+                                    er.card_issuer IS NULL
+                                    OR EXISTS (
+                                         SELECT 1 FROM unnest(string_to_array(er.card_issuer, '|')) AS t(tok)
+                                         WHERE lower(trim(t.tok)) = lower(trim(cp.issuer))
+                                       )
+                                  )
+                              AND (
+                                    er.card_network IS NULL
+                                    OR EXISTS (
+                                         SELECT 1 FROM unnest(string_to_array(er.card_network, '|')) AS t(tok)
+                                         WHERE lower(trim(t.tok)) = lower(trim(cp.network))
+                                       )
+                                  )
+                              AND (
+                                    er.card_type IS NULL
+                                    OR EXISTS (
+                                         SELECT 1 FROM unnest(string_to_array(er.card_type, '|')) AS t(tok)
+                                         WHERE lower(trim(t.tok)) = lower(trim(cp.type))
+                                       )
+                                  )
+                            )
+                      )
+              )
+        """;
+
+    private static final String CATEGORY_FILTER =
+        "\n  AND o.category = ANY(string_to_array(:categories, ','))";
+
+    private static final String MERCHANT_IDS_FILTER =
+        "\n  AND o.merchant_id = ANY(string_to_array(:merchant_ids, ',')::bigint[])";
+
+    private static final String ISSUERS_FILTER = """
+        
+          AND EXISTS (
+                SELECT 1
+                FROM eligibility_rule er
+                LEFT JOIN card_product cp ON cp.id = er.card_product_id
+                WHERE er.offer_id = o.id
+                  AND er.kind = 'CARD'
+                  AND (
+                        (
+                              er.card_issuer IS NOT NULL
+                              AND EXISTS (
+                                    SELECT 1
+                                    FROM unnest(string_to_array(er.card_issuer, '|')) AS t(tok)
+                                    JOIN unnest(string_to_array(:issuers, ',')) AS q(tok)
+                                      ON lower(trim(t.tok)) = lower(trim(q.tok))
+                              )
+                        )
+                        OR (
+                              cp.issuer IS NOT NULL
+                              AND EXISTS (
+                                    SELECT 1
+                                    FROM unnest(string_to_array(:issuers, ',')) AS q(tok)
+                                    WHERE lower(trim(q.tok)) = lower(trim(cp.issuer))
+                              )
+                        )
+                  )
+              )
+        """;
+
+    private static final String Q_FILTER = """
+        
+          AND (
+                lower(o.title_en) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(o.title_ar, '')) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(o.summary_en, '')) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(o.summary_ar, '')) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(m.name_en, '')) LIKE :q_pattern ESCAPE '\\'
+                OR lower(coalesce(m.name_ar, '')) LIKE :q_pattern ESCAPE '\\'
+              )
+        """;
+
+    private static final String MARKET_FILTER = """
+        
+          AND (
+                o.market_scope IS NULL
+                OR o.market_scope = 'GLOBAL'
+                OR (o.market_scope = 'GCC' AND :country IN ('SA', 'AE', 'KW', 'QA', 'BH', 'OM'))
+                OR (o.market_scope = 'COUNTRY' AND o.country_code = :country)
+              )""";
+
+    private static final String PRIMARY_RULE_JOIN = """
+        LEFT JOIN LATERAL (
+            SELECT er.kind, er.text_en, er.text_ar
+            FROM eligibility_rule er
+            WHERE er.offer_id = o.id
+            ORDER BY CASE er.kind WHEN 'CARD' THEN 0 WHEN 'PROGRAMME' THEN 1 ELSE 2 END, er.id
+            LIMIT 1
+        ) pe ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT MIN(w.valid_from)::date AS valid_from, MAX(w.valid_to)::date AS valid_to
+            FROM offer_window w
+            WHERE w.offer_id = o.id
+        ) wr ON TRUE
+        """;
+
+    private static final String NEAREST_BRANCH = """
+        LEFT JOIN LATERAL (
+            SELECT b.id AS branch_id,
+                   b.address_en AS branch_address_en,
+                   b.city AS branch_city,
+                   b.latitude AS branch_latitude,
+                   b.longitude AS branch_longitude,
+                   ST_Distance(
+                       ST_SetSRID(ST_MakePoint(b.longitude, b.latitude), 4326)::geography,
+                       ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography
+                   ) AS distance_m
+            FROM branch b
+            WHERE b.merchant_id = o.merchant_id
+              AND ST_SetSRID(ST_MakePoint(b.longitude, b.latitude), 4326)
+                  && ST_MakeEnvelope(:minLon, :minLat, :maxLon, :maxLat, 4326)
+              AND ST_DWithin(
+                      ST_SetSRID(ST_MakePoint(b.longitude, b.latitude), 4326)::geography,
+                      ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography,
+                      :radius_m
+                  )
+              AND (o.branch_id IS NULL OR b.id = o.branch_id)
+            ORDER BY distance_m
+            LIMIT 1
+        ) nb ON TRUE
+        """;
+
+    private static final String CANDIDATE_SQL = """
+        SELECT
+               o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
+               o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
+               o.flyer_url, o.flyer_pages,
+               o.source_url, o.last_verified_at, o.last_observed_at, o.confidence, o.deep_link,
+               o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
+               o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.source_id,
+               COALESCE(o.dedupe_key_v2, o.dedupe_key) AS dedupe_key,
+               m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
+               nb.branch_id, nb.branch_address_en, nb.branch_city,
+               nb.distance_m,
+               nb.branch_latitude, nb.branch_longitude,
+               pe.kind AS eligibility_kind, pe.text_en AS eligibility_text_en, pe.text_ar AS eligibility_text_ar,
+               wr.valid_from, wr.valid_to
+        FROM offer o
+        JOIN merchant m ON m.id = o.merchant_id
+        %s
+        %s
+        WHERE o.status = 'ACTIVE'
+          AND o.source_url IS NOT NULL
+          AND (o.branch_id IS NULL OR nb.branch_id IS NOT NULL)
+          %s
+          %s
+          %s
+          %s
+        ORDER BY o.id
+        LIMIT :max_candidates
+        """;
+
+    private final DatabaseClient db;
+
+    public OfferCandidateRepository(DatabaseClient db) {
+        this.db = db;
+    }
+
+    /**
+     * Returns up to {@code maxCandidates} servable candidates for {@code query}. The query's taxonomy fields
+     * ({@code categoryCodes}, {@code offerTypeCodes}, {@code brandKeys}) and offset are accepted but not applied in
+     * this task.
+     */
+    public Flux<OfferSummary> findCandidates(NearbyQuery query, int freshnessTtlDays, int maxCandidates) {
+        if (maxCandidates <= 0) {
+            return Flux.empty();
+        }
+        GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
+        DatabaseClient.GenericExecuteSpec spec = db
+            .sql(
+                CANDIDATE_SQL.formatted(
+                    PRIMARY_RULE_JOIN,
+                    NEAREST_BRANCH,
+                    BranchSpatialRepository.FRESHNESS_FILTER,
+                    BranchSpatialRepository.EXPIRY_FILTER,
+                    MARKET_FILTER,
+                    filters(query)
+                )
+            )
+            .bind("lat", query.latitude())
+            .bind("lon", query.longitude())
+            .bind("radius_m", query.radiusMetres())
+            .bind("minLon", box.minLon())
+            .bind("minLat", box.minLat())
+            .bind("maxLon", box.maxLon())
+            .bind("maxLat", box.maxLat())
+            .bind("freshness_ttl_days", freshnessTtlDays)
+            .bind("country", query.countryCode())
+            .bind("max_candidates", maxCandidates);
+        spec = bindFilters(spec, query);
+        return spec.map((row, metadata) -> summary(row)).all();
+    }
+
+    private static String filters(NearbyQuery query) {
+        StringBuilder sql = new StringBuilder();
+        if (query.eligibilityKind() != null) {
+            sql.append(KIND_FILTER);
+        }
+        if (!query.effectiveCardProductIds().isEmpty()) {
+            sql.append(CARD_IDS_FILTER);
+        }
+        if (!query.categories().isEmpty()) {
+            sql.append(CATEGORY_FILTER);
+        }
+        if (!query.merchantIds().isEmpty()) {
+            sql.append(MERCHANT_IDS_FILTER);
+        }
+        if (!query.issuers().isEmpty()) {
+            sql.append(ISSUERS_FILTER);
+        }
+        if (query.q() != null) {
+            sql.append(Q_FILTER);
+        }
+        return sql.toString();
+    }
+
+    private static DatabaseClient.GenericExecuteSpec bindFilters(
+        DatabaseClient.GenericExecuteSpec spec,
+        NearbyQuery query
+    ) {
+        DatabaseClient.GenericExecuteSpec result = spec;
+        if (query.eligibilityKind() != null) {
+            result = result.bind("eligibility_kind", query.eligibilityKind().name());
+        }
+        List<Long> cardIds = query.effectiveCardProductIds();
+        if (!cardIds.isEmpty()) {
+            result = result.bind(
+                "card_ids",
+                cardIds.stream().map(String::valueOf).collect(Collectors.joining(","))
+            );
+        }
+        if (!query.categories().isEmpty()) {
+            result = result.bind(
+                "categories",
+                query.categories().stream().map(OfferCategory::name).collect(Collectors.joining(","))
+            );
+        }
+        if (!query.merchantIds().isEmpty()) {
+            result = result.bind(
+                "merchant_ids",
+                query.merchantIds().stream().map(String::valueOf).collect(Collectors.joining(","))
+            );
+        }
+        if (!query.issuers().isEmpty()) {
+            result = result.bind("issuers", String.join(",", query.issuers()));
+        }
+        if (query.q() != null) {
+            result = result.bind("q_pattern", "%" + escapeLike(query.q().toLowerCase(Locale.ROOT)) + "%");
+        }
+        return result;
+    }
+
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private static OfferSummary summary(Row row) {
+        String category = row.get("category", String.class);
+        String channel = row.get("channel", String.class);
+        String condition = row.get("condition", String.class);
+        String confidence = row.get("confidence", String.class);
+        String eligibilityKind = row.get("eligibility_kind", String.class);
+        String benefitType = row.get("benefit_type", String.class);
+        LocalDateTime verifiedAt = row.get("last_verified_at", LocalDateTime.class);
+        LocalDateTime observedAt = row.get("last_observed_at", LocalDateTime.class);
+        return new OfferSummary(
+            row.get("id", Long.class),
+            row.get("offer_key", String.class),
+            row.get("title_en", String.class),
+            row.get("title_ar", String.class),
+            row.get("summary_en", String.class),
+            row.get("summary_ar", String.class),
+            category == null ? null : OfferCategory.valueOf(category),
+            channel == null ? null : OfferChannel.valueOf(channel),
+            condition == null ? null : OfferCondition.valueOf(condition),
+            row.get("price", BigDecimal.class),
+            row.get("original_price", BigDecimal.class),
+            row.get("currency", String.class),
+            row.get("flyer_url", String.class),
+            row.get("flyer_pages", Integer.class),
+            row.get("merchant_slug", String.class),
+            row.get("merchant_name_en", String.class),
+            row.get("merchant_name_ar", String.class),
+            row.get("branch_id", Long.class),
+            row.get("branch_address_en", String.class),
+            row.get("branch_city", String.class),
+            row.get("distance_m", Double.class),
+            row.get("source_url", String.class),
+            verifiedAt == null ? null : verifiedAt.toInstant(ZoneOffset.UTC),
+            confidence == null ? null : OfferConfidence.valueOf(confidence),
+            row.get("deep_link", String.class),
+            eligibilityKind == null ? null : EligibilityKind.valueOf(eligibilityKind),
+            row.get("eligibility_text_en", String.class),
+            row.get("eligibility_text_ar", String.class),
+            row.get("valid_from", LocalDate.class),
+            row.get("valid_to", LocalDate.class),
+            row.get("branch_latitude", Double.class),
+            row.get("branch_longitude", Double.class),
+            row.get("promo_code", String.class),
+            benefitType == null || benefitType.isBlank() ? null : OfferBenefitType.valueOf(benefitType.trim()),
+            row.get("benefit_value", BigDecimal.class),
+            row.get("country_code", String.class),
+            row.get("market_scope", String.class),
+            row.get("city_key", String.class),
+            row.get("source_name", String.class),
+            row.get("source_license", String.class),
+            row.get("source_attribution_url", String.class),
+            row.get("source_priority", Integer.class),
+            row.get("dedupe_key", String.class),
+            observedAt == null ? null : observedAt.toInstant(ZoneOffset.UTC),
+            row.get("source_id", String.class)
+        );
+    }
+}

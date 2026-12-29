@@ -21,8 +21,10 @@ import reactor.core.publisher.Flux;
 
 /**
  * The spatial side of the offer search: a bounding-box prefilter on {@code branch}, an exact metre radius with
- * {@code ST_DWithin}, then offer resolution through the merchant's branches. Only servable {@code CORE} offers are
- * ever returned; a BACKGROUND row matching every other predicate is still hidden.
+ * {@code ST_DWithin}, then offer resolution through the merchant's branches. These are the legacy group queries used
+ * when matching is off: every active, fresh, unexpired offer with a source URL is servable regardless of dataset tier
+ * or eligibility kind, while channel keeps the group shape (branch-nearby, online, city-scoped non-online) and the
+ * market restriction is applied to every group.
  *
  * <p>Three properties of the SQL are load-bearing and must not be "tidied":
  *
@@ -114,7 +116,8 @@ public class BranchSpatialRepository {
      * started and not yet ended. A window with a future {@code valid_from} is stored but not yet servable, so both
      * bounds are consulted; checking {@code valid_to} alone would serve a 2027 offer today.
      *
-     * <p>Package-private so the offer-detail repository applies character-for-character the same expiry semantics.
+     * <p>Package-private so the offer-detail and candidate repositories apply character-for-character the same
+     * expiry semantics.
      */
     static final String EXPIRY_FILTER = """
           AND (
@@ -130,21 +133,23 @@ public class BranchSpatialRepository {
     /**
      * Read-time freshness guard: the observation time ({@code last_observed_at}, with legacy rows falling back to
      * {@code last_verified_at}) is a naive UTC wall clock, so compare against
-     * {@code now() AT TIME ZONE 'UTC'} minus the configured TTL in days. Package-private so the offer-detail
-     * repository applies character-for-character the same freshness semantics as the search.
+     * {@code now() AT TIME ZONE 'UTC'} minus the configured TTL in days. Package-private so the offer-detail and
+     * candidate repositories apply character-for-character the same freshness semantics as the search.
      */
     static final String FRESHNESS_FILTER =
         "AND COALESCE(o.last_observed_at, o.last_verified_at) >= (now() AT TIME ZONE 'UTC') - make_interval(days => CAST(:freshness_ttl_days AS integer))";
 
     /**
-     * Online market gate: a {@code GLOBAL} offer is visible in every market, a {@code GCC} offer only when the query
-     * centre resolved to a GCC country, and a {@code COUNTRY} offer only when the resolved country matches. An
-     * unresolved country (empty string) therefore sees only {@code GLOBAL} online offers.
+     * Explicit market gate applied to every group: a {@code GLOBAL} (or missing) scope is visible in every market,
+     * a {@code GCC} scope only when the query centre resolved to a GCC country, and a {@code COUNTRY} scope only
+     * when the resolved country matches. An unresolved country (empty string) therefore sees only {@code GLOBAL}
+     * offers.
      */
     private static final String MARKET_FILTER = """
 
           AND (
-                o.market_scope = 'GLOBAL'
+                o.market_scope IS NULL
+                OR o.market_scope = 'GLOBAL'
                 OR (o.market_scope = 'GCC' AND :country IN ('SA', 'AE', 'KW', 'QA', 'BH', 'OM'))
                 OR (o.market_scope = 'COUNTRY' AND o.country_code = :country)
               )""";
@@ -207,8 +212,9 @@ public class BranchSpatialRepository {
             JOIN merchant m ON m.id = o.merchant_id
             %s
             WHERE o.status = 'ACTIVE'
-              AND o.dataset_tier = 'CORE'
+              AND o.source_url IS NOT NULL
               AND o.channel <> 'ONLINE'
+            %s
             %s
             %s
             %s
@@ -238,7 +244,7 @@ public class BranchSpatialRepository {
         JOIN merchant m ON m.id = o.merchant_id
         %s
         WHERE o.status = 'ACTIVE'
-          AND o.dataset_tier = 'CORE'
+          AND o.source_url IS NOT NULL
           AND o.channel = 'ONLINE'
         %s
         %s
@@ -250,8 +256,8 @@ public class BranchSpatialRepository {
 
     /**
      * City-scoped fallback: a branch-less in-store offer tagged with a {@code city_key} within the query radius is
-     * served to a nearby user even though it has no branch row to measure distance from. Proximity-gated only - no
-     * market filter - so a user across a border sees the nearest city-scoped offer.
+     * served to a nearby user even though it has no branch row to measure distance from. Proximity-gated and
+     * market-gated like every other group.
      */
     private static final String CITY_SCOPED_SQL = """
         SELECT
@@ -272,10 +278,11 @@ public class BranchSpatialRepository {
         JOIN merchant m ON m.id = o.merchant_id
         %s
         WHERE o.status = 'ACTIVE'
-          AND o.dataset_tier = 'CORE'
+          AND o.source_url IS NOT NULL
           AND o.channel <> 'ONLINE'
           AND o.branch_id IS NULL
           AND o.city_key = ANY(string_to_array(:city_keys, ','))
+        %s
         %s
         %s
         %s
@@ -292,7 +299,15 @@ public class BranchSpatialRepository {
     public Flux<OfferSummary> findNearby(NearbyQuery query, int freshnessTtlDays) {
         GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(NEARBY_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query), FRESHNESS_FILTER))
+            .sql(
+                NEARBY_SQL.formatted(
+                    PRIMARY_RULE_JOIN,
+                    EXPIRY_FILTER,
+                    MARKET_FILTER,
+                    filters(query),
+                    FRESHNESS_FILTER
+                )
+            )
             .bind("lat", query.latitude())
             .bind("lon", query.longitude())
             .bind("radius_m", query.radiusMetres())
@@ -300,6 +315,7 @@ public class BranchSpatialRepository {
             .bind("minLat", box.minLat())
             .bind("maxLon", box.maxLon())
             .bind("maxLat", box.maxLat())
+            .bind("country", query.countryCode())
             .bind("freshness_ttl_days", freshnessTtlDays)
             .bind("limit", query.limit());
         spec = bindFilters(spec, query);
@@ -329,8 +345,17 @@ public class BranchSpatialRepository {
             return Flux.empty();
         }
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(CITY_SCOPED_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query), FRESHNESS_FILTER))
+            .sql(
+                CITY_SCOPED_SQL.formatted(
+                    PRIMARY_RULE_JOIN,
+                    EXPIRY_FILTER,
+                    MARKET_FILTER,
+                    filters(query),
+                    FRESHNESS_FILTER
+                )
+            )
             .bind("city_keys", String.join(",", query.cityKeys()))
+            .bind("country", query.countryCode())
             .bind("freshness_ttl_days", freshnessTtlDays)
             .bind("limit", query.limit());
         spec = bindFilters(spec, query);

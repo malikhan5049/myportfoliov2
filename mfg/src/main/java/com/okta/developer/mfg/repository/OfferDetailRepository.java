@@ -19,9 +19,10 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * Read-only query for the public offer detail endpoint: one offer that is {@code CORE}, {@code ACTIVE} and inside
- * its validity window (the same {@link BranchSpatialRepository#EXPIRY_FILTER} the search applies), joined with its
- * merchant and optional branch, plus its eligibility rules and windows.
+ * Read-only query for the public offer detail endpoint: one offer that is {@code ACTIVE}, has a source URL, is
+ * fresh under the shared freshness predicate and inside its validity window (the same
+ * {@link BranchSpatialRepository#EXPIRY_FILTER} the search applies), joined with its merchant and optional branch,
+ * plus its eligibility rules and windows. Dataset tier and channel are not eligibility gates.
  */
 @Repository
 public class OfferDetailRepository {
@@ -42,8 +43,8 @@ public class OfferDetailRepository {
         JOIN merchant m ON m.id = o.merchant_id
         LEFT JOIN branch b ON b.id = o.branch_id
         WHERE o.id = :id
-          AND o.dataset_tier = 'CORE'
           AND o.status = 'ACTIVE'
+          AND o.source_url IS NOT NULL
         %s
         %s
         """;
@@ -76,8 +77,8 @@ public class OfferDetailRepository {
     }
 
     /**
-     * Returns the servable detail for {@code id}, or empty when the offer is missing, BACKGROUND, not ACTIVE, stale
-     * under the shared freshness predicate, or expired / not yet valid under the shared window predicate.
+     * Returns the servable detail for {@code id}, or empty when the offer is missing, not ACTIVE, has no source URL,
+     * stale under the shared freshness predicate, or expired / not yet valid under the shared window predicate.
      */
     public Mono<OfferDetail> findServableById(Long id, int freshnessTtlDays) {
         return db

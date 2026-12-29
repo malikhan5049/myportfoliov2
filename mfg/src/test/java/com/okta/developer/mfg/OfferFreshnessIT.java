@@ -99,7 +99,7 @@ class OfferFreshnessIT {
         Long id = Fixtures.insertOffer(
             db,
             offerKey,
-            DatasetTier.CORE,
+            DatasetTier.BACKGROUND,
             OfferStatus.ACTIVE,
             "Probe " + offerKey,
             null,
@@ -140,8 +140,7 @@ class OfferFreshnessIT {
     @Test
     void old_source_date_with_current_observation_is_servable() {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
-        // Dataset tier stays CORE here: dropping the CORE serving gate is a later task; this task only changes
-        // the freshness predicate to prefer the observation time over the source's verified date.
+        // BACKGROUND rows use the same freshness predicate as CORE rows: dataset tier is not a serving gate.
         Long observedId = insertOffer(
             "freshness-observed-old-source-date",
             OfferChannel.ONLINE,
