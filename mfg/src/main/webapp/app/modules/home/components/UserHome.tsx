@@ -20,20 +20,9 @@ import { fetchNearby } from '../../browse/api/browse-api';
 import type { Coordinates, OfferSummary } from '../../browse/api/types';
 import IntentPanel from '../../browse/components/IntentPanel';
 import { LazyOfferMap } from '../../browse/components/OfferMapLoader';
-import OfferViewToggle from '../../browse/components/OfferViewToggle';
 import ResultCard from '../../browse/components/ResultCard';
 import { categoriesForChips, type IntentChip } from '../../browse/intent';
-import {
-  clampRadiusKm,
-  DEFAULT_RADIUS_KM,
-  getLocalStorage,
-  MAX_RADIUS_KM,
-  MIN_RADIUS_KM,
-  RADIUS_STEP_KM,
-  radiusKmToMetres,
-  writeLastView,
-  type OfferView,
-} from '../../browse/location';
+import { clampRadiusKm, DEFAULT_RADIUS_KM, MAX_RADIUS_KM, MIN_RADIUS_KM, RADIUS_STEP_KM, radiusKmToMetres } from '../../browse/location';
 
 import '../home.scss';
 
@@ -93,8 +82,8 @@ export const UserHome = () => {
   const account = useAppSelector(state => state.authentication?.account);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
 
-  // The landing always opens on the map; a previously persisted view only applies elsewhere.
-  const [view, setView] = useState<OfferView>('map');
+  // The landing keeps the map as its view; the view toggle was removed and Task 25 completes the redesign.
+  const [view] = useState<'map' | 'cards'>('map');
   const [coords, setCoords] = useState<Coordinates | null>(null);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>('locating');
   const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_RADIUS_KM);
@@ -197,11 +186,6 @@ export const UserHome = () => {
     };
   }, [coords, radiusKm, selectedChips, queryText, reloadKey]);
 
-  const handleViewChange = useCallback((next: OfferView) => {
-    setView(next);
-    writeLastView(getLocalStorage(), next);
-  }, []);
-
   const handleRadiusChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     setRadiusKm(clampRadiusKm(Number(event.target.value)));
   }, []);
@@ -285,7 +269,6 @@ export const UserHome = () => {
         <div className="mfg-user-home__section-head">
           <h2 id="mfg-user-nearby-heading">{translate('home.user.nearbyOffers')}</h2>
           <div className="d-flex flex-wrap align-items-center gap-2">
-            {locationKnown ? <OfferViewToggle view={view} onChange={handleViewChange} /> : null}
             <Link to="browse" className="mfg-user-home__link" data-cy="landing-browse-all">
               {translate('home.user.browseAll')}
               <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
@@ -310,7 +293,7 @@ export const UserHome = () => {
             <div className="mfg-user-home__radius" data-cy="landing-radius-control">
               <div className="mfg-user-home__radius-head">
                 <label className="mfg-user-home__radius-label" htmlFor="mfg-user-home-radius">
-                  {translate('mfgBrowse.radius.label')}
+                  {translate('mfgBrowse.radius.label', { km: radiusKm })}
                 </label>
                 <span className="mfg-user-home__radius-value" data-cy="radius-value">
                   {translate('mfgBrowse.radius.value', { km: radiusKm })}
@@ -325,7 +308,8 @@ export const UserHome = () => {
                 step={RADIUS_STEP_KM}
                 value={radiusKm}
                 data-cy="radius-slider"
-                aria-valuetext={translate('mfgBrowse.radius.value', { km: radiusKm }) as string}
+                aria-label={translate('mfgBrowse.radius.ariaLabel') as string}
+                aria-valuetext={translate('mfgBrowse.radius.label', { km: radiusKm }) as string}
                 style={{ '--mfg-radius-progress': `${radiusProgress}%` } as React.CSSProperties}
                 onChange={handleRadiusChange}
               />

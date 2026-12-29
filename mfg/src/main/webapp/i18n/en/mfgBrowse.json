@@ -14,6 +14,7 @@
       "close": "Close"
     },
     "location": {
+      "fallback": "Approximate area — showing offers near Riyadh",
       "geolocationNeeded": "Location access needed",
       "geolocationHint": "Allow location access in your browser to see offers near you.",
       "retry": "Try again",
@@ -60,7 +61,8 @@
       "retry": "Retry"
     },
     "radius": {
-      "label": "Search radius",
+      "label": "Within {{km}} km",
+      "ariaLabel": "Search radius in kilometres",
       "value": "{{km}} km"
     },
     "view": {

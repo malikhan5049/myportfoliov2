@@ -4,7 +4,7 @@ import axios from 'axios';
 import { Provider } from 'react-redux';
 import { TranslatorContext, translate } from 'react-jhipster';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import localeReducer from 'app/shared/reducers/locale';
@@ -16,23 +16,11 @@ import browseReducer from '../store/browse-slice';
 import BrowseResults from './BrowseResults';
 import ResultCard from './ResultCard';
 
-vi.mock('./OfferMap', async () => {
-  const ReactModule = await import('react');
-  const OfferMapMock = ({ offers, centre }: { offers: unknown[]; centre: { lat: number; lon: number } }) =>
-    ReactModule.createElement('div', {
-      'data-cy': 'offer-map-mock',
-      'data-offers': offers.length,
-      'data-lat': centre.lat,
-      'data-lon': centre.lon,
-    });
-  return { default: OfferMapMock };
-});
-
 const makeOffer = (overrides: Partial<OfferSummary> = {}): OfferSummary => ({
   id: 1,
   offerKey: 'offer-1',
   titleEn: 'Coffee deal',
-  titleAr: 'عرض قهوة',
+  titleAr: '??? ????',
   category: 'DINING',
   channel: 'IN_STORE',
   sourceUrl: 'https://example.test/offer-1',
@@ -106,25 +94,6 @@ beforeEach(() => {
   TranslatorContext.registerTranslations('ar-ly', arBrowse);
   TranslatorContext.setLocale('en');
   installGeolocation(undefined);
-  vi.spyOn(axios, 'post').mockImplementation((url: string, body?: unknown) => {
-    if (url === '/services/mfg/api/identity/anonymous') {
-      return Promise.resolve({ data: { userKey: 'anon:test' } } as never);
-    }
-    const feature = (body as { feature?: string } | undefined)?.feature ?? 'map_session';
-    return Promise.resolve({
-      data: {
-        allowed: true,
-        feature,
-        costUnits: 1,
-        used: 1,
-        limit: 120,
-        earnedCredits: 0,
-        remaining: 119,
-        periodStart: '2026-12-01T00:00:00Z',
-        periodEnd: '2027-01-01T00:00:00Z',
-      },
-    } as never);
-  });
 });
 
 afterEach(() => {
@@ -139,19 +108,22 @@ afterEach(() => {
 });
 
 describe('BrowseResults', () => {
-  it('paints_results_without_a_gate_and_shows_default_city_label', async () => {
+  it('renders cards by default with the default city label and without picker or view toggle', async () => {
     const response = makeResponse({ nearby: [makeOffer({ id: 1, distanceMetres: 800 })] });
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: response } as never);
 
     renderResults();
 
     expect(byCy('browse-results')).toBeTruthy();
-    expect(screen.getByRole('button', { name: translate('mfgBrowse.city.riyadh') })).toBeTruthy();
-    expect(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') })).toBeTruthy();
-    expect(screen.getByRole('button', { name: translate('mfgBrowse.location.useMyLocation') })).toBeTruthy();
+    expect(document.querySelector('[data-cy="location-picker"]')).toBeNull();
+    expect(document.querySelector('[data-cy="city-search"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-view-toggle"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-view-cards"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-view-map"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: translate('mfgBrowse.location.useMyLocation') as string })).toBeNull();
 
-    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
+    expect(byCy('results-nearby')).toBeTruthy();
 
     const params = nearbyParams(getSpy);
     expect(params.length).toBe(1);
@@ -159,7 +131,7 @@ describe('BrowseResults', () => {
     expect(byCy('location-label').textContent).toBe(nearCityLabel('riyadh'));
   });
 
-  it('uses_last_chosen_city_and_labels_it', async () => {
+  it('uses last chosen city and labels it', async () => {
     localStorage.setItem('mfg.browse.city', 'KHOBAR');
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
 
@@ -171,7 +143,7 @@ describe('BrowseResults', () => {
     expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.khobar'));
   });
 
-  it('geolocation_refines_and_removes_default_label', async () => {
+  it('geolocation refines and removes the default label', async () => {
     const getSpy = vi
       .spyOn(axios, 'get')
       .mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 3, distanceMetres: 500 })] }) } as never);
@@ -194,16 +166,14 @@ describe('BrowseResults', () => {
     const label = byCy('location-label').textContent;
     expect(label).not.toBe(nearCityLabel('riyadh'));
     expect(label).toBe(translate('mfgBrowse.city.riyadh'));
-    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('result-card')).toBeTruthy());
   });
 
-  it('geolocation_denied_keeps_default_city_label_without_blocking_results', async () => {
+  it('geolocation denied keeps the default city label without blocking results', async () => {
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 5 })] }) } as never);
     installGeolocation((_success, error) => error?.({ code: 1, message: 'denied' }));
 
     renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
 
     await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
     expect(byCy('location-label').textContent).toBe(nearCityLabel('riyadh'));
@@ -211,60 +181,39 @@ describe('BrowseResults', () => {
     expect(byCy('result-card')).toBeTruthy();
   });
 
-  it('manual_city_picker_updates_centre_and_persists', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
+  it('renders cards by default and ignores a stored map view preference without persisting it', async () => {
+    localStorage.setItem('mfg.browse.view', 'map');
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 81 })] }) } as never);
 
     renderResults();
-    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
 
-    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') }));
-
-    await waitFor(() => {
-      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971, radius: 10000 }));
-    });
-    expect(localStorage.getItem('mfg.browse.city')).toBe('KHOBAR');
-    expect(byCy('location-label').textContent).toBe(translate('mfgBrowse.city.khobar'));
-
-    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.city.riyadh') }));
-
-    await waitFor(() => {
-      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 24.7136, lon: 46.6753 }));
-    });
-    expect(localStorage.getItem('mfg.browse.city')).toBe('RIYADH');
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+    expect(screen.getByText('Coffee deal')).toBeTruthy();
+    expect(document.querySelector('[data-cy="results-map"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-view-toggle"]')).toBeNull();
+    expect(localStorage.getItem('mfg.browse.view')).toBe('map');
   });
 
-  it('manual_city_selection_ignores_late_geolocation_response', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
-    let resolvePosition: ((position: { coords: { latitude: number; longitude: number } }) => void) | undefined;
-    installGeolocation(success => {
-      resolvePosition = success;
+  it('renders cards without crashing when accessing window.localStorage throws', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 89 })] }) } as never);
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('storage blocked');
+      },
     });
 
     renderResults();
-    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
-    expect(resolvePosition).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') }));
-    await waitFor(() => {
-      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971, radius: 10000 }));
-    });
-    const callsAfterManual = nearbyParams(getSpy).length;
-
-    act(() => {
-      resolvePosition?.({ coords: { latitude: 24.69, longitude: 46.72 } });
-    });
-
-    expect(nearbyParams(getSpy).length).toBe(callsAfterManual);
-    expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971 }));
-    expect(byCy('location-label').textContent).toBe(translate('mfgBrowse.city.khobar'));
-    expect(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') }).getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+    expect(screen.getByText('Coffee deal')).toBeTruthy();
+    expect(document.querySelector('[data-cy="offer-view-toggle"]')).toBeNull();
   });
 
-  it('what_do_you_want_opens_intent_panel_above_results', async () => {
+  it('what do you want opens intent panel above results', async () => {
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
 
     renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('result-card')).toBeTruthy());
     const callsBefore = nearbyParams(getSpy).length;
 
@@ -281,11 +230,10 @@ describe('BrowseResults', () => {
     expect(nearbyParams(getSpy).length).toBe(callsBefore);
   });
 
-  it('chips_narrow_via_categories_mapping', async () => {
+  it('chips narrow via categories mapping', async () => {
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
 
     renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('result-card')).toBeTruthy());
     fireEvent.click(byCy('intent-button'));
     const panel = byCy('intent-panel');
@@ -313,11 +261,10 @@ describe('BrowseResults', () => {
     });
   });
 
-  it('free_text_applies_query_and_clear_resets_intent', async () => {
+  it('free text applies query and clear resets intent', async () => {
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
 
     renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('result-card')).toBeTruthy());
     fireEvent.click(byCy('intent-button'));
     const panel = byCy('intent-panel');
@@ -336,13 +283,12 @@ describe('BrowseResults', () => {
     expect((input as HTMLInputElement).value).toBe('');
   });
 
-  it('online_offers_render_in_online_group_without_distance', async () => {
+  it('online offers render in online group without distance', async () => {
     const nearbyOffer = makeOffer({ id: 11, titleEn: 'Nearby coffee', distanceMetres: 1200, channel: 'IN_STORE' });
     const onlineOffer = makeOffer({ id: 12, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: null });
     vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [nearbyOffer], online: [onlineOffer] }) } as never);
 
     renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
 
     await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
     const nearbySection = byCy('results-nearby');
@@ -355,7 +301,7 @@ describe('BrowseResults', () => {
     expect(onlineSection.querySelector('[data-cy="result-card-distance"]')).toBeNull();
   });
 
-  it('card_shows_price_original_condition_unlock_valid_window', () => {
+  it('card shows price original condition unlock valid window', () => {
     const onOpen = vi.fn();
     const fullOffer = makeOffer({
       id: 7,
@@ -434,131 +380,16 @@ describe('BrowseResults', () => {
     expect(cardsCount(container)).toBe(4);
   });
 
-  it('defaults_to_map_view_with_cards_hidden', async () => {
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 81 })] }) } as never);
-
-    renderResults();
-
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('false');
-    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
-    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
-    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
-  });
-
-  it('defaults to map and toggles without crashing when accessing window.localStorage throws', async () => {
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 89 })] }) } as never);
-    Object.defineProperty(window, 'localStorage', {
-      configurable: true,
-      get() {
-        throw new Error('storage blocked');
-      },
-    });
-
-    renderResults();
-
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('false');
-
-    fireEvent.click(byCy('offer-view-cards'));
-    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
-
-    fireEvent.click(byCy('offer-view-map'));
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-  });
-
-  it('toggles_map_view_with_nearby_offers_and_city_centre_while_keeping_online', async () => {
-    const nearbyOffers = [
-      makeOffer({ id: 91, titleEn: 'Nearby coffee', channel: 'IN_STORE' }),
-      makeOffer({ id: 92, titleEn: 'Nearby brunch', channel: 'IN_STORE' }),
-    ];
-    const onlineOffer = makeOffer({ id: 93, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: null });
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: nearbyOffers, online: [onlineOffer] }) } as never);
-
-    renderResults();
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-
-    expect(localStorage.getItem('mfg.browse.view')).toBeNull();
-    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('2');
-    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
-    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
-    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('results-online').textContent).toContain('Online flight');
-
-    fireEvent.click(byCy('offer-view-cards'));
-
-    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
-    expect(localStorage.getItem('mfg.browse.view')).toBe('cards');
-    expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeNull();
-    expect(document.querySelector('[data-cy="results-map"]')).toBeNull();
-    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('results-online')).toBeTruthy();
-
-    fireEvent.click(byCy('offer-view-map'));
-
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-    expect(localStorage.getItem('mfg.browse.view')).toBe('map');
-    expect(byCy('results-map')).toBeTruthy();
-    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
-  });
-
-  it('renders_the_map_initially_when_the_remembered_view_is_map', async () => {
-    localStorage.setItem('mfg.browse.view', 'map');
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 94 })] }) } as never);
-
-    renderResults();
-
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('1');
-    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
-    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
-    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
-  });
-
-  it('centres_the_map_on_geolocation_coordinates_when_available', async () => {
-    localStorage.setItem('mfg.browse.view', 'map');
-    installGeolocation(success => success({ coords: { latitude: 24.69, longitude: 46.72 } }));
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 95 })] }) } as never);
-
-    renderResults();
-
-    await waitFor(() => expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.69'));
-    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.72');
-    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('1');
-  });
-
-  it('selects_a_new_registry_city_and_requests_its_centre', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
-
-    renderResults();
-    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
-
-    fireEvent.change(byCy('city-search'), { target: { value: 'mecca' } });
-    fireEvent.click(byCy('city-option-mecca'));
-
-    await waitFor(() => {
-      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 21.3891, lon: 39.8579, radius: 10000 }));
-    });
-    expect(localStorage.getItem('mfg.browse.city')).toBe('MECCA');
-    expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.mecca'));
-  });
-
-  it('gap_city_shows_honest_empty_state_without_hiding_city', async () => {
+  it('gap city shows honest empty state without hiding city', async () => {
+    localStorage.setItem('mfg.browse.city', 'ARAR');
     const emptySpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
 
     const emptyView = renderResults();
     await waitFor(() => expect(byCy('results-empty')).toBeTruthy());
-
-    fireEvent.change(byCy('city-search'), { target: { value: 'arar' } });
-    fireEvent.click(byCy('city-option-arar'));
-
     await waitFor(() => {
       expect(lastNearbyParams(emptySpy)).toEqual(expect.objectContaining({ lat: 30.9754, lon: 41.0381, radius: 10000 }));
     });
     expect(byCy('results-empty').textContent).toBe(translate('mfgBrowse.results.empty'));
-    expect(byCy('city-option-arar').getAttribute('aria-pressed')).toBe('true');
     expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.arar'));
     emptyView.unmount();
     vi.restoreAllMocks();
@@ -572,16 +403,13 @@ describe('BrowseResults', () => {
     renderResults();
     await waitFor(() => expect(byCy('results-online')).toBeTruthy());
 
-    fireEvent.change(byCy('city-search'), { target: { value: 'arar' } });
-    fireEvent.click(byCy('city-option-arar'));
-
-    await waitFor(() => expect(byCy('results-online').textContent).toContain('Online flight'));
+    expect(byCy('results-online').textContent).toContain('Online flight');
     expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
     expect(document.querySelector('[data-cy="results-empty"]')).toBeNull();
     expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.arar'));
   });
 
-  it('loading_empty_and_error_states', async () => {
+  it('loading empty and error states', async () => {
     const pending = new Promise(() => undefined);
     const loadingSpy = vi.spyOn(axios, 'get').mockImplementation(() => pending as never);
     const loadingView = renderResults();
@@ -600,7 +428,6 @@ describe('BrowseResults', () => {
       .mockRejectedValueOnce(new Error('network down'))
       .mockResolvedValueOnce({ data: makeResponse({ nearby: [makeOffer({ id: 21 })] }) } as never);
     renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
 
     await waitFor(() => expect(screen.getByText(translate('mfgBrowse.results.error'))).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.retry') }));

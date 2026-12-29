@@ -235,25 +235,24 @@ afterEach(() => {
 });
 
 describe('Browse accessibility', () => {
-  it('renders the browse results in map view with zero axe violations', async () => {
+  it('renders the browse results in cards view by default with zero axe violations', async () => {
     setupBrowseApi();
 
     const { container } = renderResults();
 
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+    expect(document.querySelector('[data-cy="offer-view-toggle"]')).toBeNull();
+    expect(document.querySelector('[data-cy="location-picker"]')).toBeNull();
 
     const violations = await runAxe(container);
 
     expect(summarizeAxeViolations(violations)).toEqual([]);
   });
 
-  it('renders the browse results in cards view with intent controls with zero axe violations', async () => {
+  it('renders the browse results with intent controls open with zero axe violations', async () => {
     setupBrowseApi();
 
     const { container } = renderResults();
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-
-    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
 
     fireEvent.click(byCy('intent-button'));

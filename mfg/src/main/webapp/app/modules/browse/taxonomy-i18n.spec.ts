@@ -142,4 +142,15 @@ describe('taxonomy i18n bundles', () => {
     expect(taxonomyLabelKey('other.general', 'DOMAIN')).toBe('mfgApp.OfferTaxonomy.other.general');
     expect(taxonomyLabelKey('other_offer', 'OFFER_TYPE')).toBe('mfgApp.OfferTaxonomy.other_offer');
   });
+
+  it('is included in the locale translation bundles loaded by registerTranslations', async () => {
+    const enBundle = (await import('../../../i18n/en/en.js')).default as Record<string, unknown>;
+    const arBundle = (await import('../../../i18n/ar-ly/ar-ly.js')).default as Record<string, unknown>;
+
+    for (const key of PINNED_KEYS) {
+      expect(resolveKey(enBundle, key), `en bundle missing ${key}`).toBe(resolveKey(enTaxonomy, key));
+      expect(resolveKey(arBundle, key), `ar-ly bundle missing ${key}`).toBe(resolveKey(arTaxonomy, key));
+      expect(resolveKey(enBundle, key)).toBeTruthy();
+    }
+  });
 });
