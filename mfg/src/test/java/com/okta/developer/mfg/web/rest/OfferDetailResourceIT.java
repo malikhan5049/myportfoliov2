@@ -150,7 +150,15 @@ class OfferDetailResourceIT {
             .jsonPath("$.eligibility[0].textEn")
             .isEqualTo("Requires an ENTERTAINER membership")
             .jsonPath("$.windows.length()")
-            .isEqualTo(0);
+            .isEqualTo(0)
+            .jsonPath("$.categoryPaths.length()")
+            .isEqualTo(0)
+            .jsonPath("$.categoryTerms.length()")
+            .isEqualTo(0)
+            .jsonPath("$.offerTypes.length()")
+            .isEqualTo(0)
+            .jsonPath("$.brandKey")
+            .doesNotExist();
     }
 
     @Test

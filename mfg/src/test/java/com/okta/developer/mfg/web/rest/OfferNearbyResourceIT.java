@@ -144,7 +144,15 @@ class OfferNearbyResourceIT {
             .jsonPath("$.centreLongitude")
             .isEqualTo(46.6753)
             .jsonPath("$.nearby[0].distanceMetres")
-            .isNumber();
+            .isNumber()
+            .jsonPath("$.nearby[0].categoryPaths.length()")
+            .isEqualTo(0)
+            .jsonPath("$.nearby[0].categoryTerms.length()")
+            .isEqualTo(0)
+            .jsonPath("$.nearby[0].offerTypes.length()")
+            .isEqualTo(0)
+            .jsonPath("$.nearby[0].brandKey")
+            .doesNotExist();
     }
 
     @Test

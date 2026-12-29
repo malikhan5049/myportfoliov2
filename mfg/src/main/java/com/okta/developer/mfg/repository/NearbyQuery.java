@@ -41,8 +41,53 @@ public record NearbyQuery(
     Set<String> offerTypeCodes,
     Set<Long> merchantIds,
     Set<String> brandKeys,
-    Set<String> issuers
+    Set<String> issuers,
+    Set<String> appliedCategoryCodes,
+    Set<String> appliedOfferTypeCodes
 ) {
+    /** Compatibility constructor: the echoed applied filters mirror the filter codes until Task 7 supplies them. */
+    public NearbyQuery(
+        double latitude,
+        double longitude,
+        int radiusMetres,
+        EligibilityKind eligibilityKind,
+        Long cardProductId,
+        int limit,
+        Set<OfferCategory> categories,
+        String q,
+        List<Long> cardProductIds,
+        String countryCode,
+        Set<String> cityKeys,
+        int offset,
+        Set<String> categoryCodes,
+        Set<String> offerTypeCodes,
+        Set<Long> merchantIds,
+        Set<String> brandKeys,
+        Set<String> issuers
+    ) {
+        this(
+            latitude,
+            longitude,
+            radiusMetres,
+            eligibilityKind,
+            cardProductId,
+            limit,
+            categories,
+            q,
+            cardProductIds,
+            countryCode,
+            cityKeys,
+            offset,
+            categoryCodes,
+            offerTypeCodes,
+            merchantIds,
+            brandKeys,
+            issuers,
+            categoryCodes,
+            offerTypeCodes
+        );
+    }
+
     /** Compatibility constructor for the pre-market browse shape: no country or city scope. */
     public NearbyQuery(
         double latitude,
@@ -142,6 +187,8 @@ public record NearbyQuery(
         merchantIds = merchantIds == null ? Set.of() : Set.copyOf(merchantIds);
         brandKeys = brandKeys == null ? Set.of() : Set.copyOf(brandKeys);
         issuers = issuers == null ? Set.of() : Set.copyOf(issuers);
+        appliedCategoryCodes = appliedCategoryCodes == null ? Set.copyOf(categoryCodes) : Set.copyOf(appliedCategoryCodes);
+        appliedOfferTypeCodes = appliedOfferTypeCodes == null ? Set.copyOf(offerTypeCodes) : Set.copyOf(appliedOfferTypeCodes);
     }
 
     /**
@@ -175,7 +222,9 @@ public record NearbyQuery(
             offerTypeCodes,
             merchantIds,
             brandKeys,
-            issuers
+            issuers,
+            appliedCategoryCodes,
+            appliedOfferTypeCodes
         );
     }
 
@@ -198,7 +247,9 @@ public record NearbyQuery(
             offerTypeCodes,
             merchantIds,
             brandKeys,
-            issuers
+            issuers,
+            appliedCategoryCodes,
+            appliedOfferTypeCodes
         );
     }
 }
