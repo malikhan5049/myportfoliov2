@@ -1,8 +1,11 @@
 package com.okta.developer.mfg.service.search;
 
 import com.okta.developer.mfg.config.OfferLifecycleProperties;
-import com.okta.developer.mfg.repository.BranchSpatialRepository;
+import com.okta.developer.mfg.domain.enumeration.OfferChannel;
+import com.okta.developer.mfg.repository.AppliedFilters;
+import com.okta.developer.mfg.repository.FacetCounts;
 import com.okta.developer.mfg.repository.NearbyQuery;
+import com.okta.developer.mfg.repository.OfferCandidateRepository;
 import com.okta.developer.mfg.repository.OfferSummary;
 import com.okta.developer.mfg.service.importer.CityRegistry;
 import java.util.ArrayList;
@@ -13,98 +16,154 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * Runs one nearby search: resolves the market country and city scope from the centre, queries branch-matched,
- * city-scoped and online offers, then dedupes, ranks and limits each group.
+ * Runs one nearby search: resolves the market country and city scope from the centre, fetches every candidate from
+ * the candidate repository, deduplicates, ranks, diversifies and pages one global stream, then partitions the page
+ * into the {@code nearby} and {@code online} groups (the {@code unmatched} group stays empty until matching lands).
  *
- * <p>Online offers are market-gated: when the centre resolves to no GCC country the online group is empty. Nearby
- * offers are purely proximity-driven - branch-matched and city-scoped rows are not market-filtered, so a user near a
- * border still sees the closest in-store offers. City-scoped rows have no branch coordinates, so their distance and
- * city name are taken from the registry city centroid.
+ * <p>Online offers are market-gated: when the centre resolves to no country the online group contributes no rows.
+ * Non-online rows are purely proximity-driven - branch-resolved rows are included directly, and city-scoped rows
+ * (no branch inside the radius) are included only when their registry city lies within the radius and take their
+ * distance and city name from the registry centroid. Rows with neither a branch nor a qualifying city scope are not
+ * eligible.
  *
- * <p>The repository is over-fetched (up to three times the requested limit, capped at 600) so dedupe and ranking can
- * drop duplicates without starving the final list.
+ * <p>The repository is asked for up to {@link #MAX_CANDIDATES} rows so ranking and pagination run over the full
+ * candidate stream rather than a pre-limited window.
  */
 @Service
 public class OfferSearchService {
 
     private static final double EARTH_RADIUS_METRES = 6_371_000d;
     private static final int DEFAULT_SOURCE_PRIORITY = 100;
-    private static final int MAX_WIDENED_LIMIT = 600;
+    private static final int MAX_CANDIDATES = 2_000;
+    private static final int MIN_LIMIT = 1;
+    private static final int MAX_LIMIT = 200;
+    private static final int MIN_OFFSET = 0;
+    private static final int MAX_OFFSET = 2_000;
+    private static final int TAXONOMY_VERSION_OFF = 0;
 
-    /** Lower source priority wins; ties break on freshness, closeness and id. */
+    /** Lower source priority wins; ties break on freshness, closeness and id. Used to pick dedupe winners. */
     private static final Comparator<OfferSummary> RANK_ORDER = Comparator
         .comparingInt((OfferSummary offer) -> offer.sourcePriority() == null ? DEFAULT_SOURCE_PRIORITY : offer.sourcePriority())
         .thenComparing(OfferSummary::lastVerifiedAt, Comparator.nullsLast(Comparator.reverseOrder()))
         .thenComparing(OfferSummary::distanceMetres, Comparator.nullsLast(Comparator.naturalOrder()))
         .thenComparing(OfferSummary::id, Comparator.nullsLast(Comparator.naturalOrder()));
 
-    private static final Comparator<OfferSummary> NEARBY_ORDER = Comparator
-        .comparing(OfferSummary::distanceMetres, Comparator.nullsLast(Comparator.naturalOrder()))
-        .thenComparing(OfferSummary::id, Comparator.nullsLast(Comparator.naturalOrder()));
-
-    private static final Comparator<OfferSummary> ONLINE_ORDER = Comparator
-        .comparing(OfferSummary::lastVerifiedAt, Comparator.nullsLast(Comparator.reverseOrder()))
-        .thenComparing(OfferSummary::id, Comparator.nullsLast(Comparator.naturalOrder()));
-
-    private final BranchSpatialRepository spatial;
+    private final OfferCandidateRepository candidates;
     private final OfferLifecycleProperties properties;
-    private final GeoMarketResolver marketResolver;
     private final CityRegistry cityRegistry;
+    private final OfferMarketPolicy marketPolicy;
+    private final OfferRankingService ranking;
 
     public OfferSearchService(
-        BranchSpatialRepository spatial,
+        OfferCandidateRepository candidates,
         OfferLifecycleProperties properties,
-        GeoMarketResolver marketResolver,
-        CityRegistry cityRegistry
+        CityRegistry cityRegistry,
+        OfferMarketPolicy marketPolicy,
+        OfferRankingService ranking
     ) {
-        this.spatial = spatial;
+        this.candidates = candidates;
         this.properties = properties;
-        this.marketResolver = marketResolver;
         this.cityRegistry = cityRegistry;
+        this.marketPolicy = marketPolicy;
+        this.ranking = ranking;
     }
 
     public Mono<NearbySearchResponse> search(NearbyQuery query) {
-        String country = marketResolver.resolveCountry(query.latitude(), query.longitude()).orElse("");
+        OfferMarketPolicy.MarketResolution resolution =
+            marketPolicy.resolve(query.latitude(), query.longitude(), query.countryCode());
+        String country = resolution.resolvedCountry() == null ? "" : resolution.resolvedCountry();
         Set<String> cityKeys = cityKeysWithin(query);
-        NearbyQuery enriched = new NearbyQuery(
+        int limit = clamp(query.limit(), MIN_LIMIT, MAX_LIMIT);
+        int offset = clamp(query.offset(), MIN_OFFSET, MAX_OFFSET);
+        NearbyQuery effective = new NearbyQuery(
             query.latitude(),
             query.longitude(),
             query.radiusMetres(),
             query.eligibilityKind(),
             query.cardProductId(),
-            query.limit(),
+            limit,
             query.categories(),
             query.q(),
             query.cardProductIds(),
             country,
-            cityKeys
+            cityKeys,
+            offset,
+            query.categoryCodes(),
+            query.offerTypeCodes(),
+            query.merchantIds(),
+            query.brandKeys(),
+            query.issuers()
         );
-        NearbyQuery widened = enriched.withLimit(widenedLimit(query.limit()));
         int ttl = properties.freshnessTtlDays();
-        int limit = query.limit();
-
-        Flux<OfferSummary> branch = spatial.findNearby(widened, ttl);
-        Flux<OfferSummary> cityScoped = cityKeys.isEmpty()
-            ? Flux.empty()
-            : spatial.findCityScoped(widened, ttl).map(row -> withCityScope(row, query));
-        Mono<List<OfferSummary>> nearbyMono = branch
-            .concatWith(cityScoped)
+        return candidates
+            .findCandidates(effective, ttl, MAX_CANDIDATES)
             .collectList()
-            .map(list -> finalizeNearby(list, limit));
+            .map(rows -> buildResponse(effective, rows, resolution, limit, offset));
+    }
 
-        Mono<List<OfferSummary>> onlineMono = country.isBlank()
-            ? Mono.just(List.of())
-            : spatial.findOnline(widened, ttl).collectList().map(list -> finalizeOnline(list, limit));
+    private NearbySearchResponse buildResponse(
+        NearbyQuery effective,
+        List<OfferSummary> rows,
+        OfferMarketPolicy.MarketResolution resolution,
+        int limit,
+        int offset
+    ) {
+        List<OfferSummary> deduped = dedupeByRank(rows);
+        List<OfferSummary> eligible = new ArrayList<>(deduped.size());
+        for (OfferSummary row : deduped) {
+            if (row.channel() == OfferChannel.ONLINE) {
+                if (resolution.resolvedCountry() != null) {
+                    eligible.add(row);
+                }
+            } else if (row.branchId() != null) {
+                eligible.add(row);
+            } else if (row.cityKey() != null && effective.cityKeys().contains(row.cityKey())) {
+                eligible.add(withCityScope(row, effective));
+            }
+        }
+        List<OfferSummary> ranked = ranking.rank(eligible, effective.q());
+        List<OfferSummary> diversified = ranking.diversify(ranked, limit);
+        List<OfferSummary> page = ranking.page(diversified, offset, limit);
 
-        return Mono.zip(
-            nearbyMono,
-            onlineMono,
-            (nearby, online) ->
-                new NearbySearchResponse(nearby, online, query.latitude(), query.longitude(), query.radiusMetres())
+        List<OfferSummary> nearby = new ArrayList<>();
+        List<OfferSummary> online = new ArrayList<>();
+        for (OfferSummary offer : page) {
+            if (offer.channel() == OfferChannel.ONLINE) {
+                online.add(offer);
+            } else {
+                nearby.add(offer);
+            }
+        }
+
+        int total = eligible.size();
+        int returned = page.size();
+        boolean hasMore = offset + returned < total;
+        int nextOffset = offset + returned;
+        AppliedFilters applied = new AppliedFilters(
+            List.copyOf(effective.categoryCodes()),
+            List.copyOf(effective.offerTypeCodes()),
+            List.copyOf(effective.merchantIds()),
+            List.copyOf(effective.issuers())
+        );
+        return new NearbySearchResponse(
+            List.copyOf(nearby),
+            List.copyOf(online),
+            List.of(),
+            effective.latitude(),
+            effective.longitude(),
+            effective.radiusMetres(),
+            total,
+            returned,
+            hasMore,
+            nextOffset,
+            resolution.marketResolved(),
+            resolution.resolvedCountry(),
+            TAXONOMY_VERSION_OFF,
+            applied,
+            new FacetCounts(List.of(), List.of())
         );
     }
 
@@ -119,11 +178,6 @@ public class OfferSearchService {
             }
         }
         return keys;
-    }
-
-    private static int widenedLimit(int limit) {
-        long widened = Math.max((long) limit, (long) limit * 3L);
-        return (int) Math.min(MAX_WIDENED_LIMIT, widened);
     }
 
     private OfferSummary withCityScope(OfferSummary row, NearbyQuery query) {
@@ -177,49 +231,32 @@ public class OfferSearchService {
             row.sourcePriority(),
             row.dedupeKey(),
             row.lastObservedAt(),
-            row.sourceId()
+            row.sourceId(),
+            row.categoryPaths(),
+            row.categoryTerms(),
+            row.offerTypes(),
+            row.brandKey(),
+            row.match(),
+            row.anchorType()
         );
     }
 
-    private static List<OfferSummary> finalizeNearby(List<OfferSummary> rows, int limit) {
-        List<OfferSummary> deduped = dedupeByRank(rows);
-        deduped.sort(NEARBY_ORDER);
-        return limit(deduped, limit);
-    }
-
-    private static List<OfferSummary> finalizeOnline(List<OfferSummary> rows, int limit) {
-        List<OfferSummary> deduped = dedupeByRank(rows);
-        deduped.sort(ONLINE_ORDER);
-        return limit(deduped, limit);
-    }
-
     /**
-     * Picks one winner per dedupe key: the row that sorts first under {@link #RANK_ORDER}. Returns the winners as a
-     * mutable list for the caller's final ordering; the caller sorts them deterministically.
+     * Picks one winner per serving dedupe key: the row that sorts first under {@link #RANK_ORDER}. Returns the
+     * winners as a mutable list so the pipeline can enrich and rank them deterministically.
      */
     private static List<OfferSummary> dedupeByRank(List<OfferSummary> rows) {
         List<OfferSummary> ranked = new ArrayList<>(rows);
         ranked.sort(RANK_ORDER);
         Map<String, OfferSummary> winners = new LinkedHashMap<>();
         for (OfferSummary row : ranked) {
-            winners.putIfAbsent(dedupeKey(row), row);
+            winners.putIfAbsent(OfferRankingService.servingDedupeKey(row), row);
         }
         return new ArrayList<>(winners.values());
     }
 
-    private static List<OfferSummary> limit(List<OfferSummary> rows, int limit) {
-        if (limit >= 0 && rows.size() > limit) {
-            return List.copyOf(rows.subList(0, limit));
-        }
-        return List.copyOf(rows);
-    }
-
-    private static String dedupeKey(OfferSummary offer) {
-        String key = offer.dedupeKey();
-        if (key != null && !key.isBlank()) {
-            return key.trim();
-        }
-        return "id:" + offer.id();
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private static double haversineMetres(double lat1, double lon1, double lat2, double lon2) {

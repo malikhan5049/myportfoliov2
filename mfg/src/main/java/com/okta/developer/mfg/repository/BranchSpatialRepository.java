@@ -468,7 +468,13 @@ public class BranchSpatialRepository {
             row.get("source_priority", Integer.class),
             row.get("dedupe_key", String.class),
             observedAt == null ? null : observedAt.toInstant(ZoneOffset.UTC),
-            row.get("source_id", String.class)
+            row.get("source_id", String.class),
+            List.of(),
+            List.of(),
+            List.of(),
+            null,
+            null,
+            "NONE"
         );
     }
 }
