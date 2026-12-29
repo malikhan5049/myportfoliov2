@@ -268,6 +268,7 @@ describe('location helpers', () => {
 
   it('converts radius kilometres to metres and clamps to the slider bounds', () => {
     expect(radiusKmToMetres(10)).toBe(10000);
+    expect(radiusKmToMetres(1)).toBe(1000);
     expect(radiusKmToMetres(50)).toBe(50000);
     expect(clampRadiusKm(0)).toBe(1);
     expect(clampRadiusKm(60)).toBe(50);

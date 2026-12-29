@@ -123,10 +123,25 @@ describe('browse filters', () => {
   it('applies insights click-through filters while keeping text and other dimensions', () => {
     const base = { ...emptyFilters(), category: ['food_drink'], issuers: ['OLD'], q: 'coffee' };
 
+    const storeBase = { ...base, brandKeys: ['old-brand'], merchantIds: [99] };
     expect(applyInsightFilter(base, 'bank', { issuer: 'SAIB' })).toEqual({ ...base, issuers: ['SAIB'] });
-    expect(applyInsightFilter(base, 'store', { merchantId: 42, brandKey: 'lulu' })).toEqual({ ...base, brandKeys: ['lulu'] });
-    expect(applyInsightFilter(base, 'store', { merchantId: 42, brandKey: '  ' })).toEqual({ ...base, merchantIds: [42] });
-    expect(applyInsightFilter(base, 'store', { merchantId: 42, brandKey: null })).toEqual({ ...base, merchantIds: [42] });
+    expect(applyInsightFilter(base, 'store', { merchantId: 42, brandKey: 'lulu' })).toEqual({
+      ...base,
+      brandKeys: ['lulu'],
+      merchantIds: [],
+    });
+    expect(applyInsightFilter(storeBase, 'store', { merchantId: 42, brandKey: 'lulu' })).toEqual({
+      ...storeBase,
+      brandKeys: ['lulu'],
+      merchantIds: [],
+    });
+    expect(applyInsightFilter(base, 'store', { merchantId: 42, brandKey: '  ' })).toEqual({ ...base, merchantIds: [42], brandKeys: [] });
+    expect(applyInsightFilter(storeBase, 'store', { merchantId: 42, brandKey: '  ' })).toEqual({
+      ...storeBase,
+      merchantIds: [42],
+      brandKeys: [],
+    });
+    expect(applyInsightFilter(base, 'store', { merchantId: 42, brandKey: null })).toEqual({ ...base, merchantIds: [42], brandKeys: [] });
     expect(applyInsightFilter(base, 'category', { code: 'shopping.fashion' })).toEqual({ ...base, category: ['shopping.fashion'] });
     expect(applyInsightFilter(base, 'offerType', { code: 'coupon_code' })).toEqual({ ...base, offerTypes: ['coupon_code'] });
   });
