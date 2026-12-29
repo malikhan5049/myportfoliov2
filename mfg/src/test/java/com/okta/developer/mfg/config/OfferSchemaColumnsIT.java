@@ -27,7 +27,8 @@ class OfferSchemaColumnsIT {
         "benefit_value",
         "dedupe_key",
         "last_observed_at",
-        "dedupe_key_v2"
+        "dedupe_key_v2",
+        "taxonomy_version"
     );
 
     @Autowired
@@ -80,6 +81,7 @@ class OfferSchemaColumnsIT {
         assertColumn(columns, "dedupe_key", "character", 64, null, null, "YES", null);
         assertColumn(columns, "last_observed_at", "timestamp without time zone", null, null, null, "YES", null);
         assertColumn(columns, "dedupe_key_v2", "character varying", 64, null, null, "YES", null);
+        assertColumn(columns, "taxonomy_version", "integer", null, 32, 0, "YES", null);
     }
 
     @Test
