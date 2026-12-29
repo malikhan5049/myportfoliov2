@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import com.okta.developer.mfg.Fixtures;
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
-import com.okta.developer.mfg.service.matching.BrandNormalizer;
+import com.okta.developer.mfg.util.BrandNormalizer;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;

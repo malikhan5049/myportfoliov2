@@ -6,6 +6,7 @@ import com.okta.developer.mfg.repository.BrandRow;
 import com.okta.developer.mfg.repository.TaxonomyRepository;
 import com.okta.developer.mfg.service.importer.csv.CsvRow;
 import com.okta.developer.mfg.service.importer.csv.CsvTable;
+import com.okta.developer.mfg.util.BrandNormalizer;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;

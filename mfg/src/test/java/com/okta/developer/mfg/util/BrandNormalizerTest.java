@@ -1,4 +1,4 @@
-package com.okta.developer.mfg.service.matching;
+package com.okta.developer.mfg.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
