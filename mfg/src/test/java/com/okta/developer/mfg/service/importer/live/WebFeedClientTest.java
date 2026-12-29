@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.Exceptions;
+import reactor.core.publisher.Mono;
 
 class WebFeedClientTest {
 
@@ -131,6 +132,19 @@ class WebFeedClientTest {
             .counter();
         assertThat(counter).isNotNull();
         assertThat(counter.count()).isEqualTo(1.0);
+    }
+
+    @Test
+    void returned_mono_is_resubscribable_across_redirects() {
+        WebFeedClient redirectClient = new WebFeedClient(WebClient.builder(), true);
+        server.createContext("/repeat-old", exchange -> redirect(exchange, 301, "/repeat-feed"));
+        server.createContext("/repeat-feed", exchange -> respond(exchange, 200, "ok".getBytes(StandardCharsets.UTF_8)));
+        server.start();
+
+        Mono<String> fetch = redirectClient.getText(url("/repeat-old"), Duration.ofSeconds(5), 1024);
+
+        assertThat(fetch.block()).isEqualTo("ok");
+        assertThat(fetch.block()).isEqualTo("ok");
     }
 
     @Test
