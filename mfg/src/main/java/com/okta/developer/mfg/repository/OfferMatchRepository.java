@@ -86,11 +86,11 @@ public class OfferMatchRepository {
     private Flux<BaseRow> loadBases(List<Long> ids) {
         StringBuilder sql = new StringBuilder(
             "SELECT o.id AS offer_id, m.website AS merchant_website, " +
-                "COALESCE(ob.brand_key, m.brand_key) AS brand_key, br.category_code AS brand_category_code " +
+                "ob.brand_key AS brand_key, br.category_code AS brand_category_code " +
                 "FROM offer o JOIN merchant m ON m.id = o.merchant_id " +
                 "LEFT JOIN LATERAL (SELECT ob.brand_key FROM offer_brand ob WHERE ob.offer_id = o.id " +
                 "ORDER BY ob.confidence DESC NULLS LAST, ob.brand_key ASC LIMIT 1) ob ON TRUE " +
-                "LEFT JOIN brand_registry br ON br.brand_key = COALESCE(ob.brand_key, m.brand_key) WHERE o.id IN ("
+                "LEFT JOIN brand_registry br ON br.brand_key = ob.brand_key WHERE o.id IN ("
         );
         appendPlaceholders(sql, ids);
         sql.append(")");
