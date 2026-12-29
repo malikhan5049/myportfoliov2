@@ -214,4 +214,25 @@ class OfferMatchDerivationIT {
         assertThat(after.stream().map(term -> term.termNorm() + "|" + term.termType()).distinct().count())
             .isEqualTo(after.size());
     }
+
+    @Test
+    void reimport_without_brand_clears_offer_brand_and_profile_brand_but_keeps_merchant_brand_key() {
+        importDraft(draft(OFFER_KEY, "LuLu weekend groceries", null, null, null, null));
+        OfferFacts offer = facts(OFFER_KEY);
+        assertThat(brandRows(offer.offerId())).singleElement().satisfies(brand -> assertThat(brand.brandKey()).isEqualTo("lulu"));
+        assertThat(merchantBrandKey(offer.merchantId())).isEqualTo("lulu");
+        assertThat(matchRepository.findProfile(offer.offerId()).block().brandKey()).isEqualTo("lulu");
+
+        ImportReport second = importDraft(draft(OFFER_KEY, "Fresh milk and rice", null, null, null, null));
+        assertThat(second.updated()).isEqualTo(1);
+        assertThat(brandRows(offer.offerId())).isEmpty();
+        assertThat(termNorms(termRows(offer.offerId()), "BRAND")).isEmpty();
+        assertThat(termNorms(termRows(offer.offerId()), "PRODUCT")).contains("fresh", "milk", "rice");
+        OfferMatchProfile profile = matchRepository.findProfile(offer.offerId()).block();
+        assertThat(profile.brandKey()).isNull();
+        assertThat(profile.brandCategoryCode()).isNull();
+        assertThat(profile.merchantWebsiteHost()).isNull();
+        // Brief contract: merchant.brand_key is updated only when a brand is found, so the old value remains.
+        assertThat(merchantBrandKey(offer.merchantId())).isEqualTo("lulu");
+    }
 }
