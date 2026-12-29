@@ -6,10 +6,15 @@ import com.okta.developer.mfg.repository.OfferCandidateRepository;
 import com.okta.developer.mfg.repository.OfferTaxonomyView;
 import com.okta.developer.mfg.repository.TaxonomyAssignment;
 import com.okta.developer.mfg.repository.TaxonomyRepository;
+import com.okta.developer.mfg.repository.TaxonomyTerm;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -21,19 +26,53 @@ import reactor.core.publisher.Mono;
 @Service
 public class OfferTaxonomyService {
 
+    private static final Duration ACTIVE_TERMS_CACHE_TTL = Duration.ofSeconds(60);
+
     private final TaxonomyRepository repository;
     private final OfferTaxonomyClassifier classifier;
     private final OfferCandidateRepository candidates;
+    private final Clock clock;
 
-    public OfferTaxonomyService(
+    private volatile CachedTerms activeTermsCache;
+
+    @Autowired
+    public OfferTaxonomyService(TaxonomyRepository repository, OfferTaxonomyClassifier classifier, OfferCandidateRepository candidates) {
+        this(repository, classifier, candidates, Clock.systemUTC());
+    }
+
+    OfferTaxonomyService(
         TaxonomyRepository repository,
         OfferTaxonomyClassifier classifier,
-        OfferCandidateRepository candidates
+        OfferCandidateRepository candidates,
+        Clock clock
     ) {
         this.repository = repository;
         this.classifier = classifier;
         this.candidates = candidates;
+        this.clock = clock;
     }
+
+    /**
+     * Active catalogue terms ordered {@code dimension, sort_order, code}. The list is cached for 60 seconds so repeated
+     * metadata reads do not re-query the catalogue.
+     */
+    public Mono<List<TaxonomyTerm>> activeTerms() {
+        Instant now = clock.instant();
+        CachedTerms cached = activeTermsCache;
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            return Mono.just(cached.terms());
+        }
+        return repository
+            .findActiveTerms()
+            .collectList()
+            .map(terms -> {
+                List<TaxonomyTerm> copy = List.copyOf(terms);
+                activeTermsCache = new CachedTerms(copy, now.plus(ACTIVE_TERMS_CACHE_TTL));
+                return copy;
+            });
+    }
+
+    private record CachedTerms(List<TaxonomyTerm> terms, Instant expiresAt) {}
 
     /** Classifies {@code input} with {@code derivedBy} and replaces the offer's taxonomy rows at v1. */
     public Mono<Void> recompute(Long offerId, OfferTaxonomyClassifier.TaxonomyInput input, String derivedBy) {
