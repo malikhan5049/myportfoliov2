@@ -19,7 +19,6 @@ import {
   MIN_RADIUS_KM,
   RADIUS_STEP_KM,
   radiusKmToMetres,
-  locationLabelKey,
   readLastCity,
   writeLastCity,
 } from './location';
@@ -172,9 +171,9 @@ describe('location helpers', () => {
     expect(Object.keys(CITY_CENTRES)).toHaveLength(23);
     expect(DEFAULT_CITY).toBe('RIYADH');
     expect(DEFAULT_RADIUS_M).toBe(10000);
-    expect(MAX_RADIUS_M).toBe(100000);
+    expect(MAX_RADIUS_M).toBe(50000);
     expect(MIN_RADIUS_KM).toBe(1);
-    expect(MAX_RADIUS_KM).toBe(100);
+    expect(MAX_RADIUS_KM).toBe(50);
     expect(DEFAULT_RADIUS_KM).toBe(10);
     expect(RADIUS_STEP_KM).toBe(1);
   });
@@ -182,9 +181,9 @@ describe('location helpers', () => {
   it('converts radius kilometres to metres and clamps to the slider bounds', () => {
     expect(radiusKmToMetres(10)).toBe(10000);
     expect(radiusKmToMetres(1)).toBe(1000);
-    expect(radiusKmToMetres(100)).toBe(100000);
+    expect(radiusKmToMetres(50)).toBe(50000);
     expect(clampRadiusKm(0)).toBe(1);
-    expect(clampRadiusKm(150)).toBe(100);
+    expect(clampRadiusKm(60)).toBe(50);
     expect(clampRadiusKm(Number.NaN)).toBe(10);
     expect(clampRadiusKm(25)).toBe(25);
   });
@@ -214,15 +213,6 @@ describe('location helpers', () => {
 
     expect(setSpy).toHaveBeenCalledWith('mfg.browse.city', 'KHOBAR');
     expect(readLastCity(storage)).toBe('KHOBAR');
-  });
-
-  it('returns the near-city label key for the default source and the city key otherwise', () => {
-    expect(locationLabelKey('RIYADH', 'default')).toBe('mfgBrowse.nearCitySetLocation');
-    expect(locationLabelKey('KHOBAR', 'default')).toBe('mfgBrowse.nearCitySetLocation');
-    expect(locationLabelKey('RIYADH', 'manual')).toBe('mfgBrowse.city.riyadh');
-    expect(locationLabelKey('KHOBAR', 'manual')).toBe('mfgBrowse.city.khobar');
-    expect(locationLabelKey('MECCA', 'manual')).toBe('mfgBrowse.city.mecca');
-    expect(locationLabelKey('KHOBAR', 'geolocation')).toBe('mfgBrowse.city.khobar');
   });
 });
 
@@ -491,6 +481,10 @@ describe('mfgBrowse i18n bundles', () => {
     'mfgBrowse.location.searchCitiesLabel',
     'mfgBrowse.location.searchCitiesPlaceholder',
     'mfgBrowse.location.noCitiesMatch',
+    'mfgBrowse.location.fallback',
+    'mfgBrowse.radius.label',
+    'mfgBrowse.radius.ariaLabel',
+    'mfgBrowse.radius.value',
     'mfgBrowse.city.riyadh',
     'mfgBrowse.city.khobar',
     'mfgBrowse.results.nearby',
