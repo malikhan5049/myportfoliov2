@@ -14,10 +14,13 @@ import com.okta.developer.mfg.config.NearbyProperties;
 import com.okta.developer.mfg.repository.BrandRepository;
 import com.okta.developer.mfg.repository.BusinessPlace;
 import com.okta.developer.mfg.repository.NearbyBusinessRepository;
+import com.okta.developer.mfg.repository.OsmPlaceRow;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
@@ -104,6 +107,59 @@ class OverpassPlaceServiceTest {
         breaker.recordSuccess();
         assertThatCode(() -> limiter.acquire().block()).as("limiter permit released on cancel").doesNotThrowAnyException();
         limiter.release().block();
+    }
+
+    @Test
+    void late_joiner_on_cancelled_in_flight_completes_empty_within_timeout() {
+        ConcurrentHashMap<String, OverpassPlaceService.InFlight> registry = new ConcurrentHashMap<>();
+        OverpassPlaceService.InFlight flight = new OverpassPlaceService.InFlight("box-key", registry);
+        registry.put("box-key", flight);
+
+        Disposable leader = flight.join(Mono.never()).subscribe();
+        assertThat(registry).containsKey("box-key");
+
+        leader.dispose();
+
+        assertThat(registry).doesNotContainKey("box-key");
+        List<OsmPlaceRow> follower = flight.join(Mono.never()).block(Duration.ofSeconds(2));
+        assertThat(follower).isNotNull().isEmpty();
+    }
+
+    @Test
+    void follower_subscribing_just_after_leader_cancellation_completes_within_timeout() {
+        MutableClock clock = new MutableClock(BASE);
+        OverpassRateLimiter limiter = new OverpassRateLimiter(overpassEnabled(), clock);
+        OverpassCircuitBreaker breaker = new OverpassCircuitBreaker(clock);
+        OverpassClient client = mock(OverpassClient.class);
+        AtomicInteger fetches = new AtomicInteger();
+        when(client.fetch(any())).thenAnswer(invocation ->
+            fetches.getAndIncrement() == 0
+                ? Mono.never()
+                : Mono.error(new OverpassClient.OverpassException(504, null))
+        );
+        NearbyBusinessRepository repository = mock(NearbyBusinessRepository.class);
+        when(repository.findCells(any(), anyCollection())).thenReturn(Flux.empty());
+        when(repository.findOsmPlacesInBox(any(), any())).thenReturn(Flux.empty());
+        when(repository.upsertCells(any(), anyCollection(), any(), any(), any(), anyInt(), any())).thenReturn(Mono.empty());
+        BrandRepository brands = mock(BrandRepository.class);
+        OverpassPlaceService service = new OverpassPlaceService(
+            client,
+            repository,
+            limiter,
+            breaker,
+            brands,
+            overpassEnabled(),
+            new SimpleMeterRegistry(),
+            clock
+        );
+
+        Disposable leader = service.findPlaces(LAT, LON, 3_000).subscribe();
+        leader.dispose();
+
+        List<BusinessPlace> follower = service.findPlaces(LAT, LON, 3_000).block(Duration.ofSeconds(2));
+
+        assertThat(follower).isNotNull().isEmpty();
+        assertThat(fetches.get()).isEqualTo(2);
     }
 
     @Test

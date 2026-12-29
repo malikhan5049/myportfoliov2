@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -120,13 +121,9 @@ public class OverpassPlaceService {
     private Mono<List<BusinessPlace>> fetchShared(GeoBox box, List<NearbyGrid.GridCell> cells, Instant now) {
         String key = boxKey(box);
         return Mono.defer(() -> {
-            InFlight flight = inFlight.computeIfAbsent(key, k -> {
-                InFlight started = new InFlight(k);
-                started.start(performFetch(box, cells, now));
-                return started;
-            });
+            InFlight flight = inFlight.computeIfAbsent(key, k -> new InFlight(k, inFlight));
             return flight
-                .join()
+                .join(performFetch(box, cells, now))
                 .then(Mono.defer(() -> loadPlaces(box, clock.instant())))
                 .onErrorResume(error -> loadPlaces(box, clock.instant()));
         });
@@ -302,41 +299,73 @@ public class OverpassPlaceService {
      * One in-flight provider fetch shared by concurrent callers for the same snapped box. Unlike {@code Mono.cache()},
      * the upstream fetch is cancelled when every joined subscriber cancels, so a cancelled half-open probe releases
      * both the circuit-breaker probe slot and the rate-limiter permit instead of leaving them wedged.
+     *
+     * <p>A cancelled flight is removed from the registry before the upstream is disposed and its sink is completed
+     * with an empty list, so any caller that already holds the flight completes promptly instead of waiting on a
+     * sink that can never receive a provider signal. The upstream fetch is started in {@link #join} (outside the
+     * registry's compute lock) rather than in the registry mapping function.
      */
-    private final class InFlight {
+    static final class InFlight {
 
         private final String key;
+        private final ConcurrentHashMap<String, InFlight> registry;
         private final Sinks.One<List<OsmPlaceRow>> sink = Sinks.one();
         private final AtomicInteger activeSubscribers = new AtomicInteger();
+        private final AtomicBoolean started = new AtomicBoolean();
+        private final AtomicBoolean cancelled = new AtomicBoolean();
         private volatile Disposable upstream;
 
-        private InFlight(String key) {
+        InFlight(String key, ConcurrentHashMap<String, InFlight> registry) {
             this.key = key;
+            this.registry = registry;
         }
 
-        private void start(Mono<List<OsmPlaceRow>> source) {
-            upstream =
-                source.subscribe(
-                    rows -> sink.tryEmitValue(rows),
-                    error -> sink.tryEmitError(error),
-                    () -> sink.tryEmitValue(List.of())
-                );
-        }
-
-        private Mono<List<OsmPlaceRow>> join() {
+        Mono<List<OsmPlaceRow>> join(Mono<List<OsmPlaceRow>> source) {
             return Mono.defer(() -> {
+                if (cancelled.get()) {
+                    return Mono.just(List.of());
+                }
                 activeSubscribers.incrementAndGet();
+                startIfNeeded(source);
+                if (cancelled.get()) {
+                    activeSubscribers.decrementAndGet();
+                    return Mono.just(List.of());
+                }
                 return sink
                     .asMono()
                     .doFinally(signal -> {
                         if (activeSubscribers.decrementAndGet() == 0) {
+                            registry.remove(key, this);
                             if (signal == SignalType.CANCEL) {
-                                upstream.dispose();
+                                cancelled.set(true);
+                                Disposable current = upstream;
+                                if (current != null) {
+                                    current.dispose();
+                                }
+                                sink.tryEmitValue(List.of());
                             }
-                            inFlight.remove(key, this);
                         }
                     });
             });
+        }
+
+        private void startIfNeeded(Mono<List<OsmPlaceRow>> source) {
+            if (!started.compareAndSet(false, true)) {
+                return;
+            }
+            if (cancelled.get()) {
+                sink.tryEmitValue(List.of());
+                return;
+            }
+            Disposable subscription = source.subscribe(
+                rows -> sink.tryEmitValue(rows),
+                error -> sink.tryEmitError(error),
+                () -> sink.tryEmitValue(List.of())
+            );
+            upstream = subscription;
+            if (cancelled.get()) {
+                subscription.dispose();
+            }
         }
     }
 }
