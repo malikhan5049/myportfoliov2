@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import com.okta.developer.mfg.Fixtures;
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
+import com.okta.developer.mfg.service.matching.NearbyGrid;
 import com.okta.developer.mfg.util.BrandNormalizer;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -234,5 +235,61 @@ class NearbyBusinessRepositoryIT {
         assertThat(place.distanceMetres()).isNull();
         assertThat(place.latitude()).isEqualTo(RIYADH_LAT);
         assertThat(place.longitude()).isEqualTo(RIYADH_LON);
+    }
+
+    @Test
+    void upserts_and_finds_grid_cells_per_provider() {
+        Instant now = Instant.parse("2026-12-29T10:00:00Z");
+        List<NearbyGrid.GridCell> cells = List.of(new NearbyGrid.GridCell(933, 494), new NearbyGrid.GridCell(934, 494));
+
+        repository.upsertCells("OSM", cells, "FRESH", now, now.plus(24, ChronoUnit.HOURS), 3, null).block();
+
+        List<NearbyGridCell> found = repository.findCells("OSM", cells).collectList().block();
+        assertThat(found).hasSize(2);
+        assertThat(found).allSatisfy(cell -> {
+            assertThat(cell.provider()).isEqualTo("OSM");
+            assertThat(cell.status()).isEqualTo("FRESH");
+            assertThat(cell.fetchedAt()).isEqualTo(now);
+            assertThat(cell.expiresAt()).isEqualTo(now.plus(24, ChronoUnit.HOURS));
+            assertThat(cell.resultCount()).isEqualTo(3);
+            assertThat(cell.lastErrorCode()).isNull();
+        });
+
+        repository.upsertCells("OSM", List.of(new NearbyGrid.GridCell(933, 494)), "ERROR", now, now, 0, "http_504").block();
+
+        NearbyGridCell updated = repository.findCells("OSM", List.of(new NearbyGrid.GridCell(933, 494))).collectList().block().get(0);
+        assertThat(updated.status()).isEqualTo("ERROR");
+        assertThat(updated.lastErrorCode()).isEqualTo("http_504");
+        assertThat(repository.findCells("OTHER", cells).collectList().block()).isEmpty();
+    }
+
+    @Test
+    void deletes_expired_osm_places_and_expired_grid_cells() {
+        seedBrand("lulu", "LuLu", "food_drink.grocery");
+        Instant now = Instant.parse("2026-12-29T10:00:00Z");
+        Instant seen = now.minus(8, ChronoUnit.DAYS);
+
+        BusinessPlace expiredPlace = osmPlace("N", 9201L, "Expired Cafe", RIYADH_LAT, RIYADH_LON);
+        BusinessPlace livePlace = osmPlace("N", 9202L, "Live Cafe", RIYADH_LAT, RIYADH_LON);
+        repository.upsertOsmPlaces(List.of(expiredPlace), seen, seen, now.minus(1, ChronoUnit.HOURS)).block();
+        repository.upsertOsmPlaces(List.of(livePlace), seen, seen, now.plus(1, ChronoUnit.HOURS)).block();
+        repository.upsertCells("OSM", List.of(new NearbyGrid.GridCell(933, 494)), "FRESH", seen, now.minus(1, ChronoUnit.HOURS), 1, null).block();
+        repository.upsertCells("OSM", List.of(new NearbyGrid.GridCell(934, 494)), "FRESH", now, now.plus(1, ChronoUnit.HOURS), 1, null).block();
+
+        Long deleted = repository.deleteExpiredPlaces(now).block();
+
+        assertThat(deleted).isEqualTo(2L);
+        Long placesLeft = db
+            .sql("SELECT count(*) FROM business_place WHERE source = 'OSM'")
+            .map((row, md) -> row.get(0, Long.class))
+            .one()
+            .block();
+        Long gridsLeft = db
+            .sql("SELECT count(*) FROM nearby_grid_cell")
+            .map((row, md) -> row.get(0, Long.class))
+            .one()
+            .block();
+        assertThat(placesLeft).isEqualTo(1L);
+        assertThat(gridsLeft).isEqualTo(1L);
     }
 }
