@@ -162,7 +162,7 @@ export const UserHome = () => {
       lon: coords.lon,
       radius: radiusKmToMetres(radiusKm),
       limit: PREVIEW_LIMIT,
-      categories: categoriesForChips(selectedChips),
+      category: categoriesForChips(selectedChips),
       q: queryText.trim() || undefined,
     })
       .then(res => {

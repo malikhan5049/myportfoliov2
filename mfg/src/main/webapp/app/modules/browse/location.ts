@@ -5,7 +5,7 @@ import type { CityKey } from './cities';
 export type { CityKey };
 export { isCityKey };
 
-export type LocationSource = 'default' | 'manual' | 'geolocation';
+export type LocationSource = 'default' | 'geolocation';
 
 export const CITY_CENTRES = CITY_REGISTRY.reduce(
   (centres, city) => {
@@ -23,7 +23,6 @@ export const MAX_RADIUS_KM = 50;
 export const DEFAULT_RADIUS_KM = DEFAULT_RADIUS_M / 1000;
 export const RADIUS_STEP_KM = 1;
 export const MAX_RADIUS_M = MAX_RADIUS_KM * 1000;
-export const LAST_CITY_STORAGE_KEY = 'mfg.browse.city';
 export const LAST_LOCATION_STORAGE_KEY = 'mfg.browse.location';
 
 export const getLocalStorage = (): Storage | null => {
@@ -85,34 +84,5 @@ export const writeLastLocation = (storage: Storage | null | undefined, coords: C
     storage.setItem(LAST_LOCATION_STORAGE_KEY, JSON.stringify({ lat: coords.lat, lon: coords.lon }));
   } catch {
     // storage unavailable - location stays in memory only
-  }
-};
-
-export const readLastCity = (storage: Storage | null | undefined): CityKey => {
-  if (!storage) {
-    return DEFAULT_CITY;
-  }
-  try {
-    const stored = storage.getItem(LAST_CITY_STORAGE_KEY);
-    if (stored) {
-      const normalized = stored.trim().toUpperCase();
-      if (isCityKey(normalized)) {
-        return normalized;
-      }
-    }
-  } catch {
-    // storage unavailable - fall back to the default city
-  }
-  return DEFAULT_CITY;
-};
-
-export const writeLastCity = (storage: Storage | null | undefined, city: CityKey): void => {
-  if (!storage) {
-    return;
-  }
-  try {
-    storage.setItem(LAST_CITY_STORAGE_KEY, city);
-  } catch {
-    // storage unavailable - city stays in memory only
   }
 };

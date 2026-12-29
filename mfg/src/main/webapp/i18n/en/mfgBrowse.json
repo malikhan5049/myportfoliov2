@@ -50,6 +50,7 @@
       "arar": "Arar"
     },
     "results": {
+      "showing": "Showing {{count}} of {{total}}",
       "noOffersNearby": "No offers nearby",
       "widenRadiusHint": "Try widening the search radius to find more offers.",
       "nearby": "Nearby offers",
@@ -59,6 +60,12 @@
       "nearbyEmpty": "No nearby offers in this city",
       "error": "Could not load offers",
       "retry": "Retry"
+    },
+    "filters": {
+      "title": "Filters",
+      "domain": "Category",
+      "offerType": "Offer type",
+      "clearAll": "Clear all"
     },
     "radius": {
       "label": "Within {{km}} km",
