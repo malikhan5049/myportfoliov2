@@ -276,20 +276,98 @@ class BranchSpatialRepositoryIT {
 
     @Test
     void eligibility_filters_are_applied_in_sql() {
-        assertThat(nearbyKeys(query(EligibilityKind.CARD, null))).contains("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(nearbyKeys(query(EligibilityKind.CARD, null)))
+            .contains("seed-stc-sulalat-coffee-sulalat-coffee")
+            .doesNotContain(
+                "entertainer-ksa-roka-1",
+                "entertainer-ksa-black-tap-1",
+                "seed-tamimi-markets-weekly-flyer",
+                "seed-tamimi-markets-sa-weekly-flyer",
+                "seed-tamimi-markets-weekly-offers"
+            );
         assertThat(nearbyKeys(query(EligibilityKind.PROGRAMME, null)))
-            .contains("entertainer-ksa-roka-1", "entertainer-ksa-black-tap-1");
+            .contains("entertainer-ksa-roka-1", "entertainer-ksa-black-tap-1")
+            .doesNotContain(
+                "seed-stc-sulalat-coffee-sulalat-coffee",
+                "seed-tamimi-markets-weekly-flyer",
+                "seed-tamimi-markets-sa-weekly-flyer",
+                "seed-tamimi-markets-weekly-offers"
+            );
         assertThat(nearbyKeys(query(EligibilityKind.NONE, null)))
             .contains(
                 "seed-tamimi-markets-weekly-flyer",
                 "seed-tamimi-markets-sa-weekly-flyer",
                 "seed-tamimi-markets-weekly-offers"
+            )
+            .doesNotContain(
+                "seed-stc-sulalat-coffee-sulalat-coffee",
+                "entertainer-ksa-roka-1",
+                "entertainer-ksa-black-tap-1"
             );
         assertThat(spatial.findNearby(query(null, 999_999L), TTL_DAYS).collectList().block()).isEmpty();
 
         Long stcCard = Fixtures.cardProductId(db, "STC Bank", "Platinum Credit Card");
-        assertThat(nearbyKeys(query(null, stcCard))).contains("seed-stc-sulalat-coffee-sulalat-coffee");
-        assertThat(onlineKeys(query(null, stcCard))).isEmpty();
+        assertThat(nearbyKeys(query(null, stcCard)))
+            .contains("seed-stc-sulalat-coffee-sulalat-coffee")
+            .doesNotContain(
+                "seed-tamimi-markets-weekly-flyer",
+                "entertainer-ksa-roka-1",
+                "entertainer-ksa-black-tap-1",
+                "entertainer-ksa-tgi-fridays-1"
+            );
+
+        Long cardProbeMerchant = insertProbeMerchant("online-card-probe-merchant");
+        Long matchingCardOffer = insertProbeOffer(
+            "online-card-stc-probe",
+            DatasetTier.CORE,
+            OfferStatus.ACTIVE,
+            OfferCategory.DINING,
+            OfferChannel.ONLINE,
+            cardProbeMerchant,
+            null
+        );
+        Fixtures.insertRule(
+            db,
+            matchingCardOffer,
+            EligibilityKind.CARD,
+            stcCard,
+            null,
+            null,
+            null,
+            null,
+            "STC card rule",
+            null
+        );
+        Long otherCardOffer = insertProbeOffer(
+            "online-card-other-probe",
+            DatasetTier.CORE,
+            OfferStatus.ACTIVE,
+            OfferCategory.DINING,
+            OfferChannel.ONLINE,
+            cardProbeMerchant,
+            null
+        );
+        Fixtures.insertRule(
+            db,
+            otherCardOffer,
+            EligibilityKind.CARD,
+            null,
+            "Riyad Bank",
+            null,
+            null,
+            null,
+            "Other card rule",
+            null
+        );
+
+        assertThat(onlineKeys(query(null, null))).contains("online-card-stc-probe", "online-card-other-probe");
+        assertThat(onlineKeys(query(null, stcCard)))
+            .contains("online-card-stc-probe")
+            .doesNotContain(
+                "online-card-other-probe",
+                "seed-webook-riyad-15-off",
+                "seed-panda-tamara-sukkary-rutab-500g"
+            );
     }
 
     @Test

@@ -149,11 +149,13 @@ class OfferSearchBrowseIT {
             "seed-panda-tamaraa-dates-nabtat-ali-1kg",
             "seed-panda-tamara-dates-sukkary-rutab-1kg"
         );
-        // A BACKGROUND offer (not in CORE_KEYS) with a source URL is now served.
-        assertThat(nearby).contains("entertainer-ksa-tgi-fridays-1");
-        assertThat(CORE_KEYS).doesNotContain("entertainer-ksa-tgi-fridays-1", "seed-costa-coffee-20-off");
+        // Expired and unplaceable seed rows stay excluded by the serving predicate and group shape.
+        assertThat(nearby).doesNotContain("seed-stc-grintahub-grintahub", "seed-equal-cafe-10-off", "seed-bed-quarter-30-off");
+        assertThat(online).doesNotContain("seed-stc-grintahub-grintahub", "seed-equal-cafe-10-off", "seed-bed-quarter-30-off");
+        assertThat(nearby).doesNotContainAnyElementsOf(online);
         assertThat(strings(json, "$.nearby[*].sourceUrl")).allMatch(url -> url != null && !url.isBlank());
         assertThat(strings(json, "$.online[*].sourceUrl")).allMatch(url -> url != null && !url.isBlank());
+        assertThat(nearby).allMatch(key -> key.startsWith("seed-") || key.startsWith("entertainer-"));
     }
 
     @Test
@@ -194,9 +196,13 @@ class OfferSearchBrowseIT {
         assertThat(strings(repeated, "$.nearby[*].category")).allMatch(c -> c.equals("DINING") || c.equals("GROCERY"));
 
         String entertainment = getJson(BASE + "&categories=ENTERTAINMENT");
-        assertThat(keys(entertainment, "online")).contains("seed-webook-riyad-15-off", "seed-tktah-up-to-70-off");
+        assertThat(keys(entertainment, "online"))
+            .contains("seed-webook-riyad-15-off", "seed-tktah-up-to-70-off")
+            .doesNotContain("seed-panda-tamara-sukkary-rutab-500g", "seed-stc-abla-roastery-alsalman");
+        assertThat(keys(entertainment, "nearby"))
+            .doesNotContain("seed-tamimi-markets-weekly-flyer", "entertainer-ksa-roka-1");
         assertThat(strings(entertainment, "$.nearby[*].category")).allMatch("ENTERTAINMENT"::equals);
-        assertThat(strings(entertainment, "$.online[*].category")).allMatch("ENTERTAINMENT"::equals);
+        assertThat(strings(entertainment, "$.online[*].category")).isNotEmpty().allMatch("ENTERTAINMENT"::equals);
     }
 
     @Test
@@ -303,20 +309,38 @@ class OfferSearchBrowseIT {
         Long alRajhi = cardProductId("Al Rajhi Bank", "Platinum Credit Card");
 
         String stcOnly = getJson(BASE + "&cardProductIds=" + stc);
-        assertThat(keys(stcOnly, "nearby")).contains("seed-stc-sulalat-coffee-sulalat-coffee");
-        assertThat(keys(stcOnly, "nearby")).doesNotContain("seed-tamimi-markets-weekly-flyer");
+        assertThat(keys(stcOnly, "nearby"))
+            .contains("seed-stc-sulalat-coffee-sulalat-coffee")
+            .doesNotContain("seed-tamimi-markets-weekly-flyer", "entertainer-ksa-roka-1", "entertainer-ksa-tgi-fridays-1");
+        assertThat(keys(stcOnly, "online"))
+            .doesNotContain("seed-webook-riyad-15-off", "seed-stc-abla-roastery-alsalman", "seed-panda-tamara-sukkary-rutab-500g");
 
         String comma = getJson(BASE + "&cardProductIds=" + stc + "," + alRajhi);
-        assertThat(keys(comma, "nearby")).contains("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(keys(comma, "nearby"))
+            .contains("seed-stc-sulalat-coffee-sulalat-coffee")
+            .doesNotContain("seed-tamimi-markets-weekly-flyer", "entertainer-ksa-roka-1");
+        assertThat(keys(comma, "online"))
+            .doesNotContain("seed-webook-riyad-15-off", "seed-stc-abla-roastery-alsalman", "seed-panda-tamara-sukkary-rutab-500g");
 
         String repeated = getJson(BASE + "&cardProductIds=" + stc + "&cardProductIds=" + alRajhi);
-        assertThat(keys(repeated, "nearby")).contains("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(keys(repeated, "nearby"))
+            .contains("seed-stc-sulalat-coffee-sulalat-coffee")
+            .doesNotContain("seed-tamimi-markets-weekly-flyer", "entertainer-ksa-roka-1");
+        assertThat(keys(repeated, "online"))
+            .doesNotContain("seed-webook-riyad-15-off", "seed-stc-abla-roastery-alsalman", "seed-panda-tamara-sukkary-rutab-500g");
 
         String unrelated = getJson(BASE + "&cardProductIds=" + alRajhi);
-        assertThat(keys(unrelated, "nearby")).doesNotContain("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(keys(unrelated, "nearby"))
+            .doesNotContain("seed-stc-sulalat-coffee-sulalat-coffee", "seed-tamimi-markets-weekly-flyer");
+        assertThat(keys(unrelated, "online"))
+            .doesNotContain("seed-webook-riyad-15-off", "seed-stc-abla-roastery-alsalman", "seed-panda-tamara-sukkary-rutab-500g");
 
         String legacy = getJson(BASE + "&cardProductId=" + stc);
-        assertThat(keys(legacy, "nearby")).contains("seed-stc-sulalat-coffee-sulalat-coffee");
+        assertThat(keys(legacy, "nearby"))
+            .contains("seed-stc-sulalat-coffee-sulalat-coffee")
+            .doesNotContain("seed-tamimi-markets-weekly-flyer", "entertainer-ksa-roka-1");
+        assertThat(keys(legacy, "online"))
+            .doesNotContain("seed-webook-riyad-15-off", "seed-stc-abla-roastery-alsalman", "seed-panda-tamara-sukkary-rutab-500g");
     }
 
     @Test

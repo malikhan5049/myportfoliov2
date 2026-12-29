@@ -206,7 +206,15 @@ class OfferNearbyResourceIT {
     void filters_by_eligibility_kind() {
         String json = getJson(BASE + "&eligibilityKind=PROGRAMME");
         assertThat(strings(json, "$.nearby[*].offerKey"))
-            .contains("entertainer-ksa-roka-1", "entertainer-ksa-black-tap-1");
+            .contains("entertainer-ksa-roka-1", "entertainer-ksa-black-tap-1")
+            .doesNotContain(
+                "seed-stc-sulalat-coffee-sulalat-coffee",
+                "seed-tamimi-markets-weekly-flyer",
+                "seed-tamimi-markets-sa-weekly-flyer",
+                "seed-tamimi-markets-weekly-offers"
+            );
+        assertThat(strings(json, "$.nearby[*].eligibilityKind")).isNotEmpty().allMatch("PROGRAMME"::equals);
+        assertThat(strings(json, "$.online[*].eligibilityKind")).allMatch("PROGRAMME"::equals);
         assertThat(strings(json, "$.online[*].offerKey")).doesNotContain("seed-webook-riyad-15-off", "seed-stc-abla-roastery-alsalman");
     }
 

@@ -51,6 +51,7 @@ class OfferNearbyNationalIT {
     private static CityRegistry registry;
     private static List<OfferDraft> coreDrafts;
     private static Set<String> coreKeys;
+    private static Map<String, OfferDraft> allDraftsByKey;
     private static List<CsvRow> branchRows;
 
     @Autowired
@@ -100,6 +101,7 @@ class OfferNearbyNationalIT {
             })
             .toList();
         coreKeys = Set.copyOf(coreKeySet);
+        allDraftsByKey = Map.copyOf(validByKey);
         branchRows = CsvTable.read(SeedPaths.DIR.resolve("branches.csv")).rows();
     }
 
@@ -125,10 +127,26 @@ class OfferNearbyNationalIT {
             List<String> onlineKeys = strings(json, "$.online[*].offerKey");
             List<String> expectedPhysical = placeableKeys(city);
             List<String> expectedOnline = onlineKeys();
+            List<String> allNonExpiredOnline = allDraftsByKey.values().stream()
+                .filter(draft -> draft.channel() == OfferChannel.ONLINE)
+                .filter(draft -> !isExpired(draft))
+                .map(OfferDraft::offerKey)
+                .toList();
+            List<String> allNonExpiredNonOnline = allDraftsByKey.values().stream()
+                .filter(draft -> draft.channel() != OfferChannel.ONLINE)
+                .filter(draft -> !isExpired(draft))
+                .map(OfferDraft::offerKey)
+                .toList();
 
             assertThat(onlineKeys)
                 .as("%s online lists the national ONLINE CORE offers", cityKey)
                 .containsAll(expectedOnline);
+            assertThat(allNonExpiredOnline)
+                .as("%s online keys are a subset of eligible ONLINE seed offers", cityKey)
+                .containsAll(onlineKeys);
+            assertThat(allNonExpiredNonOnline)
+                .as("%s nearby keys are a subset of eligible non-ONLINE seed offers", cityKey)
+                .containsAll(nearbyKeys);
             assertThat(nearbyKeys)
                 .as("%s every placeable physical CORE offer appears nearby", cityKey)
                 .containsAll(expectedPhysical);
@@ -136,7 +154,7 @@ class OfferNearbyNationalIT {
             if (expectedPhysical.isEmpty()) {
                 // Documented gap city (see CoreSeedContractTest.KNOWN_GAPS): there is no verified branch/placeable
                 // physical CORE row, so the honest partial response is national ONLINE CORE offers and no nearby rows.
-                // Background offers may also be served for a gap city under the serving contract.
+                assertThat(nearbyKeys).as("%s gap city must not fabricate nearby offers", cityKey).isEmpty();
                 assertThat(onlineKeys).as("%s gap city still serves national ONLINE CORE offers", cityKey).isNotEmpty();
             } else {
                 assertThat(nearbyKeys).as("%s has placeable physical CORE offers", cityKey).isNotEmpty();
@@ -223,6 +241,15 @@ class OfferNearbyNationalIT {
             .as("%s nearby contains at least one CORE physical offer that counts for the city", city.key())
             .containsAnyElementsOf(expectedPhysical);
 
+        List<String> allNonExpiredNonOnline = allDraftsByKey.values().stream()
+            .filter(draft -> draft.channel() != OfferChannel.ONLINE)
+            .filter(draft -> !isExpired(draft))
+            .map(OfferDraft::offerKey)
+            .toList();
+        assertThat(allNonExpiredNonOnline)
+            .as("%s nearby keys are a subset of eligible non-ONLINE seed offers", city.key())
+            .containsAll(nearbyKeys);
+
         Map<String, OfferDraft> byKey = coreDrafts.stream().collect(Collectors.toMap(OfferDraft::offerKey, draft -> draft));
         assertThat(nearbyKeys)
             .as("%s every returned CORE nearby offer counts for the queried city under SeedPlacement", city.key())
@@ -260,13 +287,27 @@ class OfferNearbyNationalIT {
         List<String> expectedOnline = coreDrafts
             .stream()
             .filter(draft -> draft.channel() == OfferChannel.ONLINE)
-            .filter(draft -> !"seed-stc-grintahub-grintahub".equals(draft.offerKey()))
+            .filter(draft -> !isExpired(draft))
             .filter(predicate)
             .map(OfferDraft::offerKey)
             .toList();
 
+        List<String> allMatchingNonExpiredNearby = allDraftsByKey.values().stream()
+            .filter(draft -> draft.channel() != OfferChannel.ONLINE)
+            .filter(draft -> !isExpired(draft))
+            .filter(predicate)
+            .map(OfferDraft::offerKey)
+            .toList();
+        List<String> allMatchingNonExpiredOnline = allDraftsByKey.values().stream()
+            .filter(draft -> draft.channel() == OfferChannel.ONLINE)
+            .filter(draft -> !isExpired(draft))
+            .filter(predicate)
+            .map(OfferDraft::offerKey)
+            .toList();
         assertThat(nearbyKeys).as("%s filtered nearby result must be expected placeable CORE rows", city.key()).containsAll(expectedNearby);
         assertThat(onlineKeys).as("%s filtered online result must be expected ONLINE CORE rows", city.key()).containsAll(expectedOnline);
+        assertThat(allMatchingNonExpiredNearby).as("%s filtered nearby keys are a subset of matching seed offers", city.key()).containsAll(nearbyKeys);
+        assertThat(allMatchingNonExpiredOnline).as("%s filtered online keys are a subset of matching seed offers", city.key()).containsAll(onlineKeys);
         assertThat(strings(json, "$.nearby[*]." + field)).allMatch(expectedValue::equals);
         assertThat(strings(json, "$.online[*]." + field)).allMatch(expectedValue::equals);
     }
@@ -283,11 +324,15 @@ class OfferNearbyNationalIT {
             .toList();
     }
 
+    private static boolean isExpired(OfferDraft draft) {
+        return draft.validTo() != null && draft.validTo().isBefore(java.time.LocalDate.now(java.time.ZoneOffset.UTC));
+    }
+
     private static List<String> onlineKeys() {
         return coreDrafts
             .stream()
             .filter(draft -> draft.channel() == OfferChannel.ONLINE)
-            .filter(draft -> !"seed-stc-grintahub-grintahub".equals(draft.offerKey()))
+            .filter(draft -> !isExpired(draft))
             .map(OfferDraft::offerKey)
             .toList();
     }
