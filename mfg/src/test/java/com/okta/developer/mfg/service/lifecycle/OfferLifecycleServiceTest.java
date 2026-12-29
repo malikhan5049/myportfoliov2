@@ -21,6 +21,8 @@ import com.okta.developer.mfg.service.importer.ImportReport;
 import com.okta.developer.mfg.service.importer.SourceAdapter;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
 import com.okta.developer.mfg.service.importer.live.SourceAdapterFactory;
+import com.okta.developer.mfg.service.matching.ReferenceDataMaintenanceReport;
+import com.okta.developer.mfg.service.matching.ReferenceDataMaintenanceService;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,6 +50,7 @@ class OfferLifecycleServiceTest {
     private final OfferReconciliationService reconciliation = mock(OfferReconciliationService.class);
     private final OfferLifecycleMetrics metrics = mock(OfferLifecycleMetrics.class);
     private final SourceAdapterFactory sourceAdapterFactory = mock(SourceAdapterFactory.class);
+    private final ReferenceDataMaintenanceService referenceData = mock(ReferenceDataMaintenanceService.class);
 
     private LifecycleLockRepository.LockHandle handle;
     private OfferLifecycleService service;
@@ -61,6 +64,7 @@ class OfferLifecycleServiceTest {
         when(locks.release(handle)).thenReturn(Mono.empty());
         when(reconciliation.reconcile(any())).thenReturn(Mono.just(new ReconciliationReport(2, 1)));
         when(sourceAdapterFactory.enabledAdapters()).thenReturn(List.of());
+        when(referenceData.refresh()).thenReturn(Mono.just(new ReferenceDataMaintenanceReport(20, 42, 8)));
         OfferLifecycleProperties properties = new OfferLifecycleProperties(
             true,
             "0 0 * * * *",
@@ -69,7 +73,7 @@ class OfferLifecycleServiceTest {
             3,
             Duration.ofSeconds(30)
         );
-        service = new OfferLifecycleService(properties, locks, ingestion, reconciliation, metrics, sourceAdapterFactory);
+        service = new OfferLifecycleService(properties, locks, ingestion, reconciliation, metrics, sourceAdapterFactory, referenceData);
     }
 
     private static ImportReport report() {
@@ -288,6 +292,51 @@ class OfferLifecycleServiceTest {
         verify(metrics).recordReconciliation(new ReconciliationReport(2, 1));
         verify(locks).release(handle);
         assertThat(Files.exists(dir.resolve("offers.csv.ready"))).isFalse();
+    }
+
+    @Test
+    void reference_data_refresh_runs_before_sources() {
+        ImportRunOutcome outcome = new ImportRunOutcome(51L, ImportRunStatus.SUCCEEDED, 1, report(), null);
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.just(outcome));
+
+        LifecycleRunSummary summary = service.runOnce(NOW).block();
+
+        assertThat(summary).isNotNull();
+        assertThat(summary.acquiredLock()).isTrue();
+        InOrder order = inOrder(referenceData, locks, ingestion, reconciliation);
+        order.verify(locks).tryAcquire(LifecycleLockRepository.SCHEDULER_LOCK_KEY);
+        order.verify(referenceData).refresh();
+        order.verify(ingestion).ingest(any(SourceAdapter.class), eq("FILE_DROP_CSV"));
+        order.verify(reconciliation).reconcile(NOW);
+        order.verify(locks).release(handle);
+    }
+
+    @Test
+    void reference_data_refresh_failure_does_not_block_ingestion_or_reconciliation() {
+        ImportRunOutcome outcome = new ImportRunOutcome(52L, ImportRunStatus.SUCCEEDED, 1, report(), null);
+        when(referenceData.refresh()).thenReturn(Mono.error(new IllegalStateException("reference refresh boom")));
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.just(outcome));
+
+        LifecycleRunSummary summary = service.runOnce(NOW).block();
+
+        assertThat(summary).isNotNull();
+        assertThat(summary.acquiredLock()).isTrue();
+        assertThat(summary.ingestionRan()).isTrue();
+        assertThat(summary.ingestion()).isEqualTo(outcome);
+        assertThat(summary.reconciliation()).isEqualTo(new ReconciliationReport(2, 1));
+        verify(referenceData).refresh();
+        verify(ingestion).ingest(any(SourceAdapter.class), eq("FILE_DROP_CSV"));
+        verify(reconciliation).reconcile(NOW);
+        verify(locks).release(handle);
+    }
+
+    @Test
+    void reference_data_refresh_is_not_called_when_the_lock_is_held() {
+        when(locks.tryAcquire(LifecycleLockRepository.SCHEDULER_LOCK_KEY)).thenReturn(Mono.empty());
+
+        service.runOnce(NOW).block();
+
+        verifyNoInteractions(referenceData);
     }
 
     @Test
