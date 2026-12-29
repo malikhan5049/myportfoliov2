@@ -158,6 +158,33 @@ class TaxonomyRepositoryIT {
     }
 
     @Test
+    void replaceOfferTerms_stamps_rows_with_the_passed_taxonomy_version() {
+        // Assignments carry taxonomyVersion 1; the method parameter (7) must win on both the rows and the offer header.
+        taxonomy
+            .replaceOfferTerms(
+                offerId,
+                List.of(
+                    new TaxonomyAssignment("food_drink.grocery", HIGH, "RULES", 1, true),
+                    new TaxonomyAssignment("coupon_code", HIGH, "RULES", 1, false)
+                ),
+                7
+            )
+            .block();
+
+        assertThat(offerTaxonomyVersion()).isEqualTo(7);
+        assertThat(rowTaxonomyVersion("food_drink.grocery")).isEqualTo(7);
+        assertThat(rowTaxonomyVersion("coupon_code")).isEqualTo(7);
+        List<Integer> rowVersions = db
+            .sql("SELECT COALESCE(CAST(taxonomy_version AS varchar), '') FROM offer_taxonomy_term WHERE offer_id = :id ORDER BY term_code")
+            .bind("id", offerId)
+            .map((row, md) -> Integer.valueOf(row.get(0, String.class)))
+            .all()
+            .collectList()
+            .block();
+        assertThat(rowVersions).containsExactly(7, 7);
+    }
+
+    @Test
     void findOfferTaxonomy_builds_root_to_leaf_paths_and_primary_first_terms() {
         taxonomy
             .replaceOfferTerms(
