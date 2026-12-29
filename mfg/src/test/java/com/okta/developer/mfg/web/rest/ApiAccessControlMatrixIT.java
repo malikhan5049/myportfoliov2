@@ -65,7 +65,8 @@ class ApiAccessControlMatrixIT {
         "OfferTimingResource",
         "MeOccasionResource",
         "MeCalendarResource",
-        "TaxonomyResource"
+        "TaxonomyResource",
+        "OfferInsightsResource"
     );
 
     /** Custom POST endpoints explicitly permitted without authentication. */
@@ -106,6 +107,7 @@ class ApiAccessControlMatrixIT {
             .as("the public GET allowlist must be exactly the enumerated paths")
             .containsExactly(
                 "/api/offers/nearby",
+                "/api/offers/insights",
                 "/api/public/offers/{id}",
                 "/api/public/offers/{id}/social-proof",
                 "/api/public/offers/{id}/timing",
