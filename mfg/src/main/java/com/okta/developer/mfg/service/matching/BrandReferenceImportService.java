@@ -74,7 +74,6 @@ public class BrandReferenceImportService {
             Set<String> categoryCodes = brandRows
                 .stream()
                 .map(BrandRow::categoryCode)
-                .filter(code -> code != null && !code.isBlank())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
             return validateCategoryCodes(categoryCodes).then(
                 Mono.defer(() -> {
@@ -97,11 +96,14 @@ public class BrandReferenceImportService {
         }
         return Flux
             .fromIterable(categoryCodes)
-            .concatMap(code ->
-                taxonomy
+            .concatMap(code -> {
+                if (code == null || code.isBlank()) {
+                    return Mono.just(new CategoryCheck("(blank)", false));
+                }
+                return taxonomy
                     .existsActiveCode(code, DOMAIN_DIMENSION)
-                    .map(valid -> new CategoryCheck(code, Boolean.TRUE.equals(valid)))
-            )
+                    .map(valid -> new CategoryCheck(code, Boolean.TRUE.equals(valid)));
+            })
             .filter(check -> !check.valid())
             .map(CategoryCheck::code)
             .collectList()
@@ -128,7 +130,7 @@ public class BrandReferenceImportService {
             }
             String nameEn = required("brands.csv", row, "canonical_name_en");
             String nameAr = optional(row, "canonical_name_ar");
-            String categoryCode = optional(row, "category_code");
+            String categoryCode = required("brands.csv", row, "category_code");
             boolean active = parseActive(row);
             rows.add(new BrandRow(key, nameEn, nameAr, categoryCode, active));
         }

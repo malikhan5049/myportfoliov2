@@ -1,7 +1,7 @@
 {
   "type": "FeatureCollection",
-  "attribution": "© OpenStreetMap contributors — ODbL",
-  "description": "Simplified OSM-derived administrative boundary subset for Saudi city resolution. Data © OpenStreetMap contributors, available under the Open Database License (ODbL). Cities without a feature fall back to the nearest-centre radius rule.",
+  "attribution": "Coarse placeholder city extents for initial development — NOT OSM-derived; no ODbL data or attribution is claimed for these geometries. Replace with real OpenStreetMap administrative polygons (© OpenStreetMap contributors — ODbL) before production.",
+  "description": "Coarse placeholder bounding boxes approximating city extents for initial development. These geometries are NOT OSM-derived and are not authoritative administrative boundaries; replace them with real OSM administrative polygons (with ODbL attribution) before production. Cities without a feature fall back to the nearest-centre radius rule.",
   "features": [
     {
       "type": "Feature",
