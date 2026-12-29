@@ -16,9 +16,11 @@ import reactor.core.publisher.Mono;
  * merchant makes every later insert fail, while the importer suites leave reference data and offers behind.
  *
  * <p>The delete order is the foreign-key order, read from the constraint changelogs - a table appears only after
- * every table it points at. There are fifteen foreign keys in {@code src/main/resources/config/liquibase/changelog}:
+ * every table it points at. There are eighteen foreign keys in {@code src/main/resources/config/liquibase/changelog}:
  *
  * <ul>
+ *   <li>{@code offer_taxonomy_term} -> {@code offer}, {@code taxonomy_term}</li>
+ *   <li>{@code taxonomy_term} -> {@code taxonomy_term} (self, {@code parent_code})</li>
  *   <li>{@code savings_event} -> {@code commitment_item}, {@code offer}</li>
  *   <li>{@code commitment_item} -> {@code commitment}, {@code offer}</li>
  *   <li>{@code offer_status_history} -> {@code offer}</li>
@@ -50,7 +52,9 @@ public class TestDataCleaner {
         "preference_signal",
         "user_card",
         "offer_status_history",
+        "offer_taxonomy_term",
         "offer",
+        "taxonomy_term",
         "branch",
         "merchant",
         "card_product",

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261229121000-1" author="mfg">
+        <addColumn tableName="offer">
+            <column name="taxonomy_version" type="integer">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <createTable tableName="taxonomy_term">
+            <column name="code" type="varchar(64)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="dimension" type="varchar(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="parent_code" type="varchar(64)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="label_en" type="varchar(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="label_ar" type="varchar(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sort_order" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="active" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="taxonomy_term" columnNames="dimension, parent_code, code" constraintName="ux_taxonomy_term__dimension_parent_code"/>
+        <addForeignKeyConstraint baseTableName="taxonomy_term" baseColumnNames="parent_code" constraintName="fk_taxonomy_term__parent_code" referencedTableName="taxonomy_term" referencedColumnNames="code"/>
+        <createTable tableName="offer_taxonomy_term">
+            <column name="offer_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="term_code" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="confidence" type="numeric(4,3)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="derived_by" type="varchar(24)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="taxonomy_version" type="integer">
+                <constraints nullable="true"/>
+            </column>
+            <column name="is_primary" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="offer_taxonomy_term" columnNames="offer_id, term_code" constraintName="pk_offer_taxonomy_term"/>
+        <addForeignKeyConstraint baseTableName="offer_taxonomy_term" baseColumnNames="offer_id" constraintName="fk_offer_taxonomy_term__offer" referencedTableName="offer" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="offer_taxonomy_term" baseColumnNames="term_code" constraintName="fk_offer_taxonomy_term__term" referencedTableName="taxonomy_term" referencedColumnNames="code"/>
+        <createIndex tableName="offer_taxonomy_term" indexName="ix_offer_taxonomy_term__term">
+            <column name="term_code"/>
+            <column name="offer_id"/>
+        </createIndex>
+        <createIndex tableName="offer_taxonomy_term" indexName="ix_offer_taxonomy_term__offer">
+            <column name="offer_id"/>
+        </createIndex>
+        <sql splitStatements="false">
+            INSERT INTO taxonomy_term (code, dimension, parent_code, label_en, label_ar, sort_order, active) VALUES
+            ('food_drink', 'DOMAIN', NULL, 'Food &amp; drink', 'الطعام والشراب', 10, true),
+            ('food_drink.dining', 'DOMAIN', 'food_drink', 'Dining', 'المطاعم', 10, true),
+            ('food_drink.cafe', 'DOMAIN', 'food_drink', 'Cafes', 'المقاهي', 20, true),
+            ('food_drink.bakery', 'DOMAIN', 'food_drink', 'Bakeries', 'المخابز', 30, true),
+            ('food_drink.grocery', 'DOMAIN', 'food_drink', 'Groceries', 'البقالة', 40, true),
+            ('shopping', 'DOMAIN', NULL, 'Shopping', 'التسوق', 20, true),
+            ('shopping.fashion', 'DOMAIN', 'shopping', 'Fashion', 'الأزياء', 10, true),
+            ('shopping.electronics', 'DOMAIN', 'shopping', 'Electronics', 'الإلكترونيات', 20, true),
+            ('shopping.marketplace', 'DOMAIN', 'shopping', 'Marketplaces', 'المتاجر الإلكترونية', 30, true),
+            ('shopping.home_goods', 'DOMAIN', 'shopping', 'Home goods', 'مستلزمات المنزل', 40, true),
+            ('shopping.kids_products', 'DOMAIN', 'shopping', 'Kids products', 'منتجات الأطفال', 50, true),
+            ('shopping.general', 'DOMAIN', 'shopping', 'General shopping', 'تسوق عام', 60, true),
+            ('education_family', 'DOMAIN', NULL, 'Education &amp; family', 'التعليم والأسرة', 30, true),
+            ('education_family.schools', 'DOMAIN', 'education_family', 'Schools', 'المدارس', 10, true),
+            ('education_family.classes', 'DOMAIN', 'education_family', 'Classes', 'الدورات', 20, true),
+            ('education_family.kids_activities', 'DOMAIN', 'education_family', 'Kids activities', 'أنشطة الأطفال', 30, true),
+            ('education_family.family_services', 'DOMAIN', 'education_family', 'Family services', 'خدمات الأسرة', 40, true),
+            ('automotive', 'DOMAIN', NULL, 'Automotive', 'السيارات', 40, true),
+            ('automotive.car_deals', 'DOMAIN', 'automotive', 'Car offers', 'عروض السيارات', 10, true),
+            ('automotive.maintenance', 'DOMAIN', 'automotive', 'Maintenance', 'الصيانة', 20, true),
+            ('automotive.fuel', 'DOMAIN', 'automotive', 'Fuel', 'الوقود', 30, true),
+            ('automotive.general', 'DOMAIN', 'automotive', 'General automotive', 'سيارات عام', 40, true),
+            ('travel', 'DOMAIN', NULL, 'Travel', 'السفر', 50, true),
+            ('travel.flights', 'DOMAIN', 'travel', 'Flights', 'الطيران', 10, true),
+            ('travel.hotels', 'DOMAIN', 'travel', 'Hotels', 'الفنادق', 20, true),
+            ('travel.experiences', 'DOMAIN', 'travel', 'Experiences', 'التجارب', 30, true),
+            ('travel.general', 'DOMAIN', 'travel', 'General travel', 'سفر عام', 40, true),
+            ('health_beauty', 'DOMAIN', NULL, 'Health &amp; beauty', 'الصحة والجمال', 60, true),
+            ('health_beauty.pharmacy', 'DOMAIN', 'health_beauty', 'Pharmacy', 'الصيدليات', 10, true),
+            ('health_beauty.fitness', 'DOMAIN', 'health_beauty', 'Fitness', 'اللياقة', 20, true),
+            ('health_beauty.personal_care', 'DOMAIN', 'health_beauty', 'Personal care', 'العناية الشخصية', 30, true),
+            ('health_beauty.general', 'DOMAIN', 'health_beauty', 'General health', 'صحة عامة', 40, true),
+            ('entertainment', 'DOMAIN', NULL, 'Entertainment', 'الترفيه', 70, true),
+            ('entertainment.cinema', 'DOMAIN', 'entertainment', 'Cinema', 'السينما', 10, true),
+            ('entertainment.events', 'DOMAIN', 'entertainment', 'Events', 'الفعاليات', 20, true),
+            ('entertainment.attractions', 'DOMAIN', 'entertainment', 'Attractions', 'المعالم', 30, true),
+            ('entertainment.general', 'DOMAIN', 'entertainment', 'General entertainment', 'ترفيه عام', 40, true),
+            ('telecom', 'DOMAIN', NULL, 'Telecom', 'الاتصالات', 80, true),
+            ('telecom.mobile', 'DOMAIN', 'telecom', 'Mobile', 'الجوال', 10, true),
+            ('telecom.internet', 'DOMAIN', 'telecom', 'Internet', 'الإنترنت', 20, true),
+            ('telecom.bundles', 'DOMAIN', 'telecom', 'Bundles', 'الباقات', 30, true),
+            ('telecom.general', 'DOMAIN', 'telecom', 'General telecom', 'اتصالات عامة', 40, true),
+            ('finance', 'DOMAIN', NULL, 'Finance', 'المالية', 90, true),
+            ('finance.banking', 'DOMAIN', 'finance', 'Banking', 'الخدمات المصرفية', 10, true),
+            ('finance.cards', 'DOMAIN', 'finance', 'Cards', 'البطاقات', 20, true),
+            ('finance.payments', 'DOMAIN', 'finance', 'Payments', 'المدفوعات', 30, true),
+            ('finance.general', 'DOMAIN', 'finance', 'General finance', 'ماليه عامة', 40, true),
+            ('home_services', 'DOMAIN', NULL, 'Home services', 'خدمات المنزل', 100, true),
+            ('home_services.home', 'DOMAIN', 'home_services', 'Home', 'المنزل', 10, true),
+            ('home_services.maintenance', 'DOMAIN', 'home_services', 'Maintenance', 'الصيانة', 20, true),
+            ('home_services.cleaning', 'DOMAIN', 'home_services', 'Cleaning', 'التنظيف', 30, true),
+            ('home_services.utilities', 'DOMAIN', 'home_services', 'Utilities', 'الخدمات', 40, true),
+            ('home_services.general', 'DOMAIN', 'home_services', 'General services', 'خدمات عامة', 50, true),
+            ('other', 'DOMAIN', NULL, 'Other', 'أخرى', 110, true),
+            ('other.general', 'DOMAIN', 'other', 'General', 'عام', 10, true),
+            ('card_offer', 'OFFER_TYPE', NULL, 'Card offer', 'عرض بطاقة', 10, true),
+            ('membership', 'OFFER_TYPE', NULL, 'Membership', 'عضوية', 20, true),
+            ('coupon_code', 'OFFER_TYPE', NULL, 'Coupon code', 'كود خصم', 30, true),
+            ('discount', 'OFFER_TYPE', NULL, 'Discount', 'خصم', 40, true),
+            ('cashback', 'OFFER_TYPE', NULL, 'Cashback', 'استرداد نقدي', 50, true),
+            ('free_delivery', 'OFFER_TYPE', NULL, 'Free delivery', 'توصيل مجاني', 60, true),
+            ('bogo', 'OFFER_TYPE', NULL, 'Buy one get one', 'اشترِ واحداً واحصل على واحد', 70, true),
+            ('free_item', 'OFFER_TYPE', NULL, 'Free item', 'منتج مجاني', 80, true),
+            ('bundle', 'OFFER_TYPE', NULL, 'Bundle', 'باقة', 90, true),
+            ('upgrade', 'OFFER_TYPE', NULL, 'Upgrade', 'ترقية', 100, true),
+            ('trial', 'OFFER_TYPE', NULL, 'Trial', 'تجربة', 110, true),
+            ('points', 'OFFER_TYPE', NULL, 'Points', 'نقاط', 120, true),
+            ('other_offer', 'OFFER_TYPE', NULL, 'Other', 'أخرى', 130, true);
+        </sql>
+        <rollback>
+            <dropTable tableName="offer_taxonomy_term"/>
+            <dropTable tableName="taxonomy_term"/>
+            <dropColumn tableName="offer" columnName="taxonomy_version"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
