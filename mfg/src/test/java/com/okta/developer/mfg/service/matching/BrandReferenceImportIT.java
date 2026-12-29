@@ -167,4 +167,42 @@ class BrandReferenceImportIT {
             .hasMessageContaining("missing-brand");
         assertThat(brands.findBrand("probe").block()).isEmpty();
     }
+
+    @Test
+    void import_rejects_blank_category_code_without_writing() throws IOException {
+        CsvTable brandsTable = CsvTable.read(
+            new StringReader("brand_key,canonical_name_en,canonical_name_ar,category_code,active\nprobe,Probe,بروب,,true\n")
+        );
+        CsvTable aliasesTable = CsvTable.read(
+            new StringReader("brand_key,alias,locale,match_type,priority\nprobe,Probe,en,EXACT,10\n")
+        );
+
+        assertThatThrownBy(() -> service.importTables(brandsTable, aliasesTable).block())
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("category_code")
+            .hasMessageContaining("row 1");
+        assertThat(brands.findBrand("probe").block()).isEmpty();
+    }
+
+    @Test
+    void import_rejects_blank_category_code_on_a_later_row_and_reports_its_row_number() throws IOException {
+        CsvTable brandsTable = CsvTable.read(
+            new StringReader(
+                "brand_key,canonical_name_en,canonical_name_ar,category_code,active\n" +
+                    "first,First,الأول,food_drink.grocery,true\n" +
+                    "second,Second,الثاني,,true\n"
+            )
+        );
+        CsvTable aliasesTable = CsvTable.read(
+            new StringReader("brand_key,alias,locale,match_type,priority\nfirst,First,en,EXACT,10\nsecond,Second,en,EXACT,10\n")
+        );
+
+        assertThatThrownBy(() -> service.importTables(brandsTable, aliasesTable).block())
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("category_code")
+            .hasMessageContaining("row 2");
+        assertThat(brands.findBrand("first").block()).isEmpty();
+        assertThat(brands.findBrand("second").block()).isEmpty();
+        assertThat(brands.findAllBrands().collectList().block()).isEmpty();
+    }
 }

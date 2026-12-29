@@ -106,6 +106,12 @@ class CityBoundaryIT {
         assertThat(bundled).isNotNull().isGreaterThanOrEqualTo(1);
         assertThat(boundaries.findCityKeysWithBoundary().collectList().block()).contains("RIYADH");
         assertThat(boundaries.isInsideCity("RIYADH", 24.7136, 46.6753).block()).isTrue();
+        String bundledSource = db
+            .sql("SELECT source FROM city_boundary WHERE city_key = 'RIYADH'")
+            .map((row, md) -> row.get("source", String.class))
+            .one()
+            .block();
+        assertThat(bundledSource).isEqualTo("BUNDLED_PLACEHOLDER");
 
         cleaner.purgeAll().block();
 

@@ -21,16 +21,18 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Loads simplified OpenStreetMap-derived city boundaries from the bundled {@code reference/city-boundaries.geojson}
- * FeatureCollection. Features whose {@code properties.city_key} is not a known {@link CityRegistry} city or whose
- * geometry is not a Polygon/MultiPolygon are skipped; single Polygons are wrapped as MultiPolygons before upsert.
+ * Loads the bundled coarse city boundary placeholders from {@code reference/city-boundaries.geojson} FeatureCollection.
+ * The bundled rectangles approximate city extents for initial development and are NOT OSM-derived; they are labelled
+ * with {@code source = "BUNDLED_PLACEHOLDER"} and must be replaced with real OSM administrative polygons (ODbL
+ * attribution) before production. Features whose {@code properties.city_key} is not a known {@link CityRegistry} city
+ * or whose geometry is not a Polygon/MultiPolygon are skipped; single Polygons are wrapped as MultiPolygons before upsert.
  */
 @Service
 public class CityBoundaryLoader {
 
     private static final Logger LOG = LoggerFactory.getLogger(CityBoundaryLoader.class);
     private static final String BUNDLED_RESOURCE = "/reference/city-boundaries.geojson";
-    private static final String SOURCE = "OSM_ODBL";
+    private static final String SOURCE = "BUNDLED_PLACEHOLDER";
 
     private final CityBoundaryRepository boundaries;
     private final CityRegistry cities;

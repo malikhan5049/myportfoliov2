@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "attribution": "© OpenStreetMap contributors — ODbL",
+  "attribution": "Synthetic test fixture — coarse placeholder polygon, not OSM-derived",
   "features": [
     {
       "type": "Feature",
