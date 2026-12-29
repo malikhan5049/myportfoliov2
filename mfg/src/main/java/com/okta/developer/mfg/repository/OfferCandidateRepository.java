@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -224,7 +226,7 @@ public class OfferCandidateRepository {
                o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.source_id,
                COALESCE(o.dedupe_key_v2, o.dedupe_key) AS dedupe_key,
                m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
-               nb.branch_id, nb.branch_address_en, nb.branch_city,
+               %s, nb.branch_address_en, nb.branch_city,
                nb.distance_m,
                nb.branch_latitude, nb.branch_longitude,
                pe.kind AS eligibility_kind, pe.text_en AS eligibility_text_en, pe.text_ar AS eligibility_text_ar,
@@ -299,6 +301,26 @@ public class OfferCandidateRepository {
      * this task.
      */
     public Flux<OfferSummary> findCandidates(NearbyQuery query, int freshnessTtlDays, int maxCandidates) {
+        // Legacy grouping uses the lateral-resolved nearest branch (nb.branch_id) for branch-nearby rows.
+        return candidateQuery(query, freshnessTtlDays, maxCandidates, "nb.branch_id");
+    }
+
+    /**
+     * Matching-flow candidate read: identical SQL and filters to {@link #findCandidates}, except {@code branch_id}
+     * is the offer's own explicit {@code offer.branch_id} rather than the lateral-resolved nearest merchant branch.
+     * A merchant-wide or branchless offer therefore carries a null branch and is evaluated by brand/product/website/
+     * category matching instead of being mistaken for an explicit branch restriction.
+     */
+    public Flux<OfferSummary> findMatchingCandidates(NearbyQuery query, int freshnessTtlDays, int maxCandidates) {
+        return candidateQuery(query, freshnessTtlDays, maxCandidates, "o.branch_id AS branch_id");
+    }
+
+    private Flux<OfferSummary> candidateQuery(
+        NearbyQuery query,
+        int freshnessTtlDays,
+        int maxCandidates,
+        String branchIdSelect
+    ) {
         if (maxCandidates <= 0) {
             return Flux.empty();
         }
@@ -306,6 +328,7 @@ public class OfferCandidateRepository {
         DatabaseClient.GenericExecuteSpec spec = db
             .sql(
                 CANDIDATE_SQL.formatted(
+                    branchIdSelect,
                     PRIMARY_RULE_JOIN,
                     NEAREST_BRANCH,
                     BranchSpatialRepository.FRESHNESS_FILTER,
@@ -375,6 +398,34 @@ public class OfferCandidateRepository {
             .map((row, metadata) -> new FacetEntry(row.get("code", String.class), row.get("offer_count", Long.class)))
             .all();
         return Mono.zip(domain.collectList(), offerType.collectList()).map(tuple -> new FacetCounts(tuple.getT1(), tuple.getT2()));
+    }
+
+    /**
+     * Counts active offers excluded by the serving freshness predicate, grouped by source. Uses the exact same
+     * freshness expression as the serving query (the {@code last_observed_at} fallback to {@code last_verified_at}
+     * compared against UTC now minus the TTL) and the same status, source-url and expiry context.
+     */
+    public Mono<Map<String, Long>> countFreshnessExcludedBySource(int freshnessTtlDays) {
+        String sql =
+            "SELECT o.source_id AS source_id, count(*) AS excluded " +
+            "FROM offer o " +
+            "WHERE o.status = 'ACTIVE' " +
+            "  AND o.source_url IS NOT NULL " +
+            "  AND o.source_id IS NOT NULL " +
+            "  AND COALESCE(o.last_observed_at, o.last_verified_at) < (now() AT TIME ZONE 'UTC') - make_interval(days => CAST(:freshness_ttl_days AS integer))\n" +
+            BranchSpatialRepository.EXPIRY_FILTER +
+            "\nGROUP BY o.source_id";
+        return db
+            .sql(sql)
+            .bind("freshness_ttl_days", freshnessTtlDays)
+            .map((row, metadata) -> {
+                String sourceId = row.get("source_id", String.class);
+                Long excluded = row.get("excluded", Long.class);
+                return sourceId == null ? null : Map.entry(sourceId, excluded == null ? 0L : excluded);
+            })
+            .all()
+            .filter(Objects::nonNull)
+            .collectMap(Map.Entry::getKey, Map.Entry::getValue);
     }
 
     private DatabaseClient.GenericExecuteSpec facetSpec(

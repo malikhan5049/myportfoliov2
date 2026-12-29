@@ -45,7 +45,7 @@ public class CityBoundaryLoader {
         this(boundaries, cities, mapper, clock, BUNDLED_RESOURCE);
     }
 
-    CityBoundaryLoader(
+    public CityBoundaryLoader(
         CityBoundaryRepository boundaries,
         CityRegistry cities,
         ObjectMapper mapper,
