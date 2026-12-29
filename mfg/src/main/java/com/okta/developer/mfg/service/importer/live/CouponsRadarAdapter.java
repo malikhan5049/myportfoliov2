@@ -80,7 +80,7 @@ public class CouponsRadarAdapter implements SourceAdapter {
     public Flux<SourceRow> fetch() {
         return Flux.defer(() ->
             http
-                .getText(config.getUrl(), config.getTimeout(), config.effectiveMaxBytes())
+                .getText(SOURCE_ID, config.getUrl(), config.getTimeout(), config.effectiveMaxBytes())
                 .flatMapMany(body -> Flux.fromIterable(parse(body, clock)))
         );
     }

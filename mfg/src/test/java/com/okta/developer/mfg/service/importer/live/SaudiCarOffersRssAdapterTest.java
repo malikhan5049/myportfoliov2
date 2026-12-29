@@ -47,6 +47,15 @@ class SaudiCarOffersRssAdapterTest {
         }
     }
 
+    private static String redirectFixture() {
+        try (InputStream in = SaudiCarOffersRssAdapterTest.class.getResourceAsStream("/fixtures/offers/saudicar-redirect.rss")) {
+            assertThat(in).as("saudicar-redirect fixture on classpath").isNotNull();
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     private static FeedHttpClient stub(String body) {
         return (url, timeout, maxBytes) -> Mono.just(body);
     }
@@ -140,6 +149,24 @@ class SaudiCarOffersRssAdapterTest {
         assertThat(polestarDraft.lastVerifiedAt()).isEqualTo(LocalDate.of(2026, 12, 26));
         assertThat(polestarDraft.datasetTier()).isEqualTo(DatasetTier.CORE);
         assertThat(polestar.warnings()).contains(WarningCode.MISSING_ARABIC);
+    }
+
+    @Test
+    void maps_recorded_301_then_200_body_fixture() {
+        List<SourceRow> rows = adapter(stub(redirectFixture())).fetch().collectList().block();
+
+        assertThat(rows).hasSize(2);
+        assertThat(rows).allMatch(SourceRow.Valid.class::isInstance);
+        List<OfferDraft> drafts = rows.stream().map(row -> ((SourceRow.Valid) row).draft()).toList();
+        assertThat(drafts).allSatisfy(draft -> {
+            assertThat(draft.sourceUrl()).isNotNull();
+            assertThat(draft.sourceUrl().toString()).isNotBlank();
+            assertThat(draft.titleEn()).isNotBlank();
+        });
+        assertThat(drafts.get(0).sourceUrl()).isEqualTo(URI.create("https://saudicaroffers.com/li-auto-l9-offer-in-saudi-arabia/"));
+        assertThat(drafts.get(0).titleEn()).isEqualTo("Li Auto L9 Offer in Saudi Arabia");
+        assertThat(drafts.get(1).sourceUrl()).isEqualTo(URI.create("https://saudicaroffers.com/polestar-4-offer-in-saudi-arabia/"));
+        assertThat(drafts.get(1).titleEn()).isEqualTo("Polestar 4 Offer in Saudi Arabia");
     }
 
     @Test
