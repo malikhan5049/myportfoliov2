@@ -98,11 +98,13 @@ public class WebFeedClient implements FeedHttpClient {
             return Mono.error(new IllegalArgumentException("Feed URL must be absolute: " + url));
         }
         String effectiveSourceId = sourceId == null || sourceId.isBlank() ? UNKNOWN_SOURCE_ID : sourceId;
-        Set<URI> visited = new HashSet<>();
-        visited.add(start);
-        List<String> chain = new ArrayList<>();
-        chain.add(FeedRedirectPolicy.sanitize(start));
-        return fetch(effectiveSourceId, start, timeout, maxBytes, visited, 0, chain);
+        return Mono.defer(() -> {
+            Set<URI> visited = new HashSet<>();
+            visited.add(start);
+            List<String> chain = new ArrayList<>();
+            chain.add(FeedRedirectPolicy.sanitize(start));
+            return fetch(effectiveSourceId, start, timeout, maxBytes, visited, 0, chain);
+        });
     }
 
     private Mono<String> fetch(
