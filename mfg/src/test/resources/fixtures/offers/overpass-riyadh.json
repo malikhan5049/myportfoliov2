@@ -1,0 +1,175 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62 (synthetic recorded-style fixture for offline tests; Riyadh bbox)",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-20T10:00:00Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 1001,
+      "lat": 24.7136,
+      "lon": 46.6753,
+      "tags": {
+        "name": "Lulu Hypermarket",
+        "name:en": "Lulu Hypermarket",
+        "name:ar": "لولو هايبرماركت",
+        "shop": "supermarket",
+        "website": "https://www.luluhypermarket.com",
+        "addr:street": "King Fahd Road",
+        "addr:housenumber": "12",
+        "addr:city": "Riyadh"
+      }
+    },
+    {
+      "type": "way",
+      "id": 2001,
+      "center": {
+        "lat": 24.72,
+        "lon": 46.68
+      },
+      "tags": {
+        "name": "Al Baik",
+        "amenity": "restaurant",
+        "contact:website": "https://albaik.com",
+        "addr:full": "Olaya Street, Riyadh"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1002,
+      "lat": 24.73,
+      "lon": 46.69,
+      "tags": {
+        "name": "Cafe Bateel",
+        "name:en": "Cafe Bateel",
+        "name:ar": "كافيه باتيل",
+        "amenity": "cafe",
+        "website": "https://bateel.com/cafe"
+      }
+    },
+    {
+      "type": "way",
+      "id": 2002,
+      "center": {
+        "lat": 24.74,
+        "lon": 46.70
+      },
+      "tags": {
+        "name": "Jarir Bookstore",
+        "shop": "electronics",
+        "website": "https://www.jarir.com",
+        "contact:website": "https://ignored.example.com"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 3001,
+      "center": {
+        "lat": 24.75,
+        "lon": 46.71
+      },
+      "tags": {
+        "name": "Riyadh International School",
+        "name:en": "Riyadh International School",
+        "amenity": "school"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1003,
+      "lat": 24.76,
+      "lon": 46.72,
+      "tags": {
+        "name": "Al Nahdi Pharmacy",
+        "amenity": "pharmacy",
+        "addr:street": "Tahlia Street",
+        "addr:city": "Riyadh"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1004,
+      "lat": 24.77,
+      "lon": 46.73,
+      "tags": {
+        "name": "Al Tawil Car Repair",
+        "shop": "car_repair"
+      }
+    },
+    {
+      "type": "way",
+      "id": 2003,
+      "center": {
+        "lat": 24.78,
+        "lon": 46.74
+      },
+      "tags": {
+        "name": "Zara",
+        "shop": "clothes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1005,
+      "lat": 24.79,
+      "lon": 46.75,
+      "tags": {
+        "name": "Riyadh Mall",
+        "shop": "mall"
+      }
+    },
+    {
+      "type": "way",
+      "id": 2004,
+      "tags": {
+        "name": "Way Without Center Bakery",
+        "shop": "bakery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1006,
+      "lat": 24.711,
+      "lon": 46.671
+    },
+    {
+      "type": "node",
+      "id": 1007,
+      "lat": 24.712,
+      "lon": 46.672,
+      "tags": {
+        "amenity": "cafe"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1008,
+      "tags": {
+        "name": "Node Missing Geometry",
+        "shop": "bakery"
+      }
+    },
+    {
+      "type": "area",
+      "id": 4001,
+      "center": {
+        "lat": 24.705,
+        "lon": 46.665
+      },
+      "tags": {
+        "name": "Unknown Element Type Market",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 3002,
+      "tags": {
+        "name": "Relation Without Center",
+        "amenity": "school"
+      }
+    }
+  ]
+}
