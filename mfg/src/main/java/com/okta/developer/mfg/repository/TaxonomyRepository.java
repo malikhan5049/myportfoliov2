@@ -63,12 +63,14 @@ public class TaxonomyRepository {
 
     /**
      * Replaces the offer's taxonomy rows with {@code assignments} and stamps the offer's {@code taxonomy_version}.
-     * Runs inside the caller's transaction.
+     * {@code taxonomyVersion} is written to both every row's {@code taxonomy_version} column and
+     * {@code offer.taxonomy_version}, so the rows and the offer header can never diverge. Runs inside the caller's
+     * transaction.
      */
     public Mono<Void> replaceOfferTerms(Long offerId, List<TaxonomyAssignment> assignments, int taxonomyVersion) {
         List<TaxonomyAssignment> rows = assignments == null ? List.of() : assignments;
         return deleteOfferTerms(offerId)
-            .thenMany(Flux.fromIterable(rows).concatMap(assignment -> insertOfferTerm(offerId, assignment)))
+            .thenMany(Flux.fromIterable(rows).concatMap(assignment -> insertOfferTerm(offerId, assignment, taxonomyVersion)))
             .then(
                 db
                     .sql("UPDATE offer SET taxonomy_version = :version WHERE id = :offerId")
@@ -116,7 +118,7 @@ public class TaxonomyRepository {
         return db.sql("DELETE FROM offer_taxonomy_term WHERE offer_id = :offerId").bind("offerId", offerId).fetch().rowsUpdated().then();
     }
 
-    private Mono<Void> insertOfferTerm(Long offerId, TaxonomyAssignment assignment) {
+    private Mono<Void> insertOfferTerm(Long offerId, TaxonomyAssignment assignment, int taxonomyVersion) {
         DatabaseClient.GenericExecuteSpec spec = db
             .sql(
                 "INSERT INTO offer_taxonomy_term (offer_id, term_code, confidence, derived_by, taxonomy_version, is_primary) " +
@@ -124,7 +126,7 @@ public class TaxonomyRepository {
             )
             .bind("offerId", offerId)
             .bind("termCode", assignment.termCode())
-            .bind("taxonomyVersion", assignment.taxonomyVersion())
+            .bind("taxonomyVersion", taxonomyVersion)
             .bind("isPrimary", assignment.primary());
         spec =
             assignment.confidence() == null
