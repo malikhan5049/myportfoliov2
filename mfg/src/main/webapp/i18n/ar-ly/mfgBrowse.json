@@ -14,6 +14,7 @@
       "close": "إغلاق"
     },
     "location": {
+      "active": "يتم استخدام موقعك الحالي",
       "fallback": "منطقة تقريبية — يتم عرض العروض القريبة من الرياض",
       "geolocationNeeded": "مطلوب الوصول إلى الموقع",
       "geolocationHint": "اسمح بالوصول إلى موقعك في المتصفح لعرض العروض القريبة منك.",
@@ -50,7 +51,14 @@
       "arar": "عرعر"
     },
     "results": {
-      "showing": "عرض {{count}} من {{total}}",
+      "showing": "عرض {{returned}} من {{total}} عرض",
+      "clearFiltersHint": "حاول مسح الفلاتر لعرض جميع العروض.",
+      "clearFilters": "مسح الفلاتر",
+      "nearbyHeading": "عروض قريبة",
+      "onlineHeading": "عروض عبر الإنترنت",
+      "unmatchedHeading": "عروض أخرى",
+      "loadMore": "تحميل المزيد",
+      "countAria": "تم العثور على {{total}} عرض",
       "noOffersNearby": "لا توجد عروض قريبة",
       "widenRadiusHint": "جرّب توسيع نطاق البحث للعثور على المزيد من العروض.",
       "nearby": "عروض قريبة",
@@ -62,6 +70,8 @@
       "retry": "إعادة المحاولة"
     },
     "filters": {
+      "open": "الفلاتر",
+      "close": "إغلاق",
       "title": "التصفية",
       "domain": "الفئة",
       "offerType": "نوع العرض",

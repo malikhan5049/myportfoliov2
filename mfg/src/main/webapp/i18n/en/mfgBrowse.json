@@ -14,6 +14,7 @@
       "close": "Close"
     },
     "location": {
+      "active": "Using your current location",
       "fallback": "Approximate area — showing offers near Riyadh",
       "geolocationNeeded": "Location access needed",
       "geolocationHint": "Allow location access in your browser to see offers near you.",
@@ -50,11 +51,18 @@
       "arar": "Arar"
     },
     "results": {
-      "showing": "Showing {{count}} of {{total}}",
+      "showing": "Showing {{returned}} of {{total}} offers",
       "noOffersNearby": "No offers nearby",
       "widenRadiusHint": "Try widening the search radius to find more offers.",
+      "clearFiltersHint": "Try clearing your filters to see all offers.",
+      "clearFilters": "Clear filters",
       "nearby": "Nearby offers",
       "online": "Online offers",
+      "nearbyHeading": "Nearby offers",
+      "onlineHeading": "Online offers",
+      "unmatchedHeading": "Other offers",
+      "loadMore": "Load more",
+      "countAria": "{{total}} offers found",
       "loading": "Loading…",
       "empty": "No offers found",
       "nearbyEmpty": "No nearby offers in this city",
@@ -63,6 +71,8 @@
     },
     "filters": {
       "title": "Filters",
+      "open": "Filters",
+      "close": "Close",
       "domain": "Category",
       "offerType": "Offer type",
       "clearAll": "Clear all"
