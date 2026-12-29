@@ -22,10 +22,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import reactor.core.Disposable;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.SignalType;
+import reactor.core.publisher.Sinks;
 
 /**
  * Overpass-backed nearby place lookup with a 0.05 degree grid cache, single-flight per snapped bounding box and
@@ -53,7 +57,7 @@ public class OverpassPlaceService {
     private final Counter cacheHits;
     private final Counter cacheMisses;
     private final Timer requestTimer;
-    private final ConcurrentHashMap<String, Mono<List<OsmPlaceRow>>> inFlight = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, InFlight> inFlight = new ConcurrentHashMap<>();
 
     public OverpassPlaceService(
         OverpassClient client,
@@ -116,11 +120,13 @@ public class OverpassPlaceService {
     private Mono<List<BusinessPlace>> fetchShared(GeoBox box, List<NearbyGrid.GridCell> cells, Instant now) {
         String key = boxKey(box);
         return Mono.defer(() -> {
-            Mono<List<OsmPlaceRow>> candidate = performFetch(box, cells, now).cache();
-            Mono<List<OsmPlaceRow>> existing = inFlight.putIfAbsent(key, candidate);
-            Mono<List<OsmPlaceRow>> shared = existing != null ? existing : candidate;
-            return shared
-                .doFinally(signal -> inFlight.remove(key, shared))
+            InFlight flight = inFlight.computeIfAbsent(key, k -> {
+                InFlight started = new InFlight(k);
+                started.start(performFetch(box, cells, now));
+                return started;
+            });
+            return flight
+                .join()
                 .then(Mono.defer(() -> loadPlaces(box, clock.instant())))
                 .onErrorResume(error -> loadPlaces(box, clock.instant()));
         });
@@ -138,6 +144,11 @@ public class OverpassPlaceService {
                 .onErrorResume(OverpassBusyException.class, busy -> {
                     breaker.abandonProbe();
                     return failCells(cells, now, "rate_limited").then(Mono.error(busy));
+                })
+                .doFinally(signal -> {
+                    if (signal == SignalType.CANCEL) {
+                        breaker.abandonProbe();
+                    }
                 });
         });
     }
@@ -285,5 +296,47 @@ public class OverpassPlaceService {
 
     private static String boxKey(GeoBox box) {
         return String.format(Locale.ROOT, "%.4f:%.4f:%.4f:%.4f", box.minLat(), box.minLon(), box.maxLat(), box.maxLon());
+    }
+
+    /**
+     * One in-flight provider fetch shared by concurrent callers for the same snapped box. Unlike {@code Mono.cache()},
+     * the upstream fetch is cancelled when every joined subscriber cancels, so a cancelled half-open probe releases
+     * both the circuit-breaker probe slot and the rate-limiter permit instead of leaving them wedged.
+     */
+    private final class InFlight {
+
+        private final String key;
+        private final Sinks.One<List<OsmPlaceRow>> sink = Sinks.one();
+        private final AtomicInteger activeSubscribers = new AtomicInteger();
+        private volatile Disposable upstream;
+
+        private InFlight(String key) {
+            this.key = key;
+        }
+
+        private void start(Mono<List<OsmPlaceRow>> source) {
+            upstream =
+                source.subscribe(
+                    rows -> sink.tryEmitValue(rows),
+                    error -> sink.tryEmitError(error),
+                    () -> sink.tryEmitValue(List.of())
+                );
+        }
+
+        private Mono<List<OsmPlaceRow>> join() {
+            return Mono.defer(() -> {
+                activeSubscribers.incrementAndGet();
+                return sink
+                    .asMono()
+                    .doFinally(signal -> {
+                        if (activeSubscribers.decrementAndGet() == 0) {
+                            if (signal == SignalType.CANCEL) {
+                                upstream.dispose();
+                            }
+                            inFlight.remove(key, this);
+                        }
+                    });
+            });
+        }
     }
 }

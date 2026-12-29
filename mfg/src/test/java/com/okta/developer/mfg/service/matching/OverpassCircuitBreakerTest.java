@@ -65,6 +65,29 @@ class OverpassCircuitBreakerTest {
     }
 
     @Test
+    void abandoned_half_open_probe_can_be_reclaimed() {
+        MutableClock clock = new MutableClock(BASE);
+        OverpassCircuitBreaker breaker = new OverpassCircuitBreaker(clock);
+
+        for (int i = 0; i < 5; i++) {
+            breaker.recordFailure();
+        }
+        clock.advance(Duration.ofSeconds(60));
+        assertThat(breaker.allowRequest()).as("first half-open probe").isTrue();
+        assertThat(breaker.allowRequest()).as("second probe blocked while first in flight").isFalse();
+
+        breaker.abandonProbe();
+
+        assertThat(breaker.stateCode()).isEqualTo(1);
+        assertThat(breaker.allowRequest()).as("abandoned probe is re-claimable").isTrue();
+        assertThat(breaker.allowRequest()).as("re-claimed probe blocks another").isFalse();
+
+        breaker.recordSuccess();
+        assertThat(breaker.isOpen()).isFalse();
+        assertThat(breaker.stateCode()).isZero();
+    }
+
+    @Test
     void failures_older_than_five_minutes_do_not_open_the_circuit() {
         MutableClock clock = new MutableClock(BASE);
         OverpassCircuitBreaker breaker = new OverpassCircuitBreaker(clock);
