@@ -9,6 +9,7 @@ import com.okta.developer.mfg.repository.BrandAliasRow;
 import com.okta.developer.mfg.repository.BrandRepository;
 import com.okta.developer.mfg.repository.BrandRow;
 import com.okta.developer.mfg.service.importer.csv.CsvTable;
+import com.okta.developer.mfg.util.BrandNormalizer;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.Comparator;

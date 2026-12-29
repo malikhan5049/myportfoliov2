@@ -1,6 +1,6 @@
 package com.okta.developer.mfg.repository;
 
-import com.okta.developer.mfg.service.matching.BrandNormalizer;
+import com.okta.developer.mfg.util.BrandNormalizer;
 import io.r2dbc.spi.Row;
 import java.time.Instant;
 import java.time.LocalDateTime;
