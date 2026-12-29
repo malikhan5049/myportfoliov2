@@ -1,0 +1,43 @@
+{
+  "type": "FeatureCollection",
+  "attribution": "© OpenStreetMap contributors — ODbL",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "city_key": "RIYADH", "name": "Riyadh test box" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [46.6553, 24.6936],
+            [46.6953, 24.6936],
+            [46.6953, 24.7336],
+            [46.6553, 24.7336],
+            [46.6553, 24.6936]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "city_key": "UNKNOWN_CITY" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [46.0, 24.0],
+            [46.1, 24.0],
+            [46.1, 24.1],
+            [46.0, 24.1],
+            [46.0, 24.0]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {},
+      "geometry": { "type": "Polygon", "coordinates": [] }
+    }
+  ]
+}

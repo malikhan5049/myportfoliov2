@@ -6,6 +6,7 @@ import com.okta.developer.mfg.repository.LifecycleLockRepository;
 import com.okta.developer.mfg.service.importer.SourceAdapter;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
 import com.okta.developer.mfg.service.importer.live.SourceAdapterFactory;
+import com.okta.developer.mfg.service.matching.ReferenceDataMaintenanceService;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -30,6 +31,9 @@ import reactor.core.scheduler.Schedulers;
  * {@code offers.csv.ready}. The scheduler ingests only when both are regular files; a {@code SUCCEEDED} outcome
  * deletes the ready marker (keeping {@code offers.csv}) so the same file is not imported hourly, while a
  * {@code FAILED} outcome or an ingestion error keeps the marker in place for the next retry.
+ *
+ * <p>Before ingestion each locked pass refreshes the bundled reference data through
+ * {@link ReferenceDataMaintenanceService}; a refresh failure is logged and never blocks ingestion or reconciliation.
  */
 @Service
 public class OfferLifecycleService {
@@ -42,6 +46,7 @@ public class OfferLifecycleService {
     private final OfferReconciliationService reconciliation;
     private final OfferLifecycleMetrics metrics;
     private final SourceAdapterFactory sourceAdapterFactory;
+    private final ReferenceDataMaintenanceService referenceData;
 
     public OfferLifecycleService(
         OfferLifecycleProperties properties,
@@ -49,7 +54,8 @@ public class OfferLifecycleService {
         OfferIngestionService ingestion,
         OfferReconciliationService reconciliation,
         OfferLifecycleMetrics metrics,
-        SourceAdapterFactory sourceAdapterFactory
+        SourceAdapterFactory sourceAdapterFactory,
+        ReferenceDataMaintenanceService referenceData
     ) {
         this.properties = properties;
         this.locks = locks;
@@ -57,6 +63,7 @@ public class OfferLifecycleService {
         this.reconciliation = reconciliation;
         this.metrics = metrics;
         this.sourceAdapterFactory = sourceAdapterFactory;
+        this.referenceData = referenceData;
     }
 
     /**
@@ -86,12 +93,24 @@ public class OfferLifecycleService {
     }
 
     private Mono<LifecycleRunSummary> runLocked(Instant now) {
-        return ingestIfPresent()
+        return refreshReferenceData()
+            .then(Mono.defer(this::ingestIfPresent))
             .onErrorResume(error -> {
                 metrics.recordIngestion("FAILED", null);
                 return Mono.just(IngestionResult.failed(error));
             })
             .flatMap(result -> ingestConfiguredSources().then(Mono.defer(() -> reconcileThen(now, result))));
+    }
+
+    /** Refreshes bundled reference data first; any error is logged and never blocks the rest of the pass. */
+    private Mono<Void> refreshReferenceData() {
+        return Mono
+            .defer(referenceData::refresh)
+            .onErrorResume(error -> {
+                LOG.warn("offer lifecycle: reference data refresh failed", error);
+                return Mono.empty();
+            })
+            .then();
     }
 
     /** Runs each enabled configured source in order; a failing source is logged and never stops the next one. */

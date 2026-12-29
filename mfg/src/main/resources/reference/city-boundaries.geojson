@@ -1,0 +1,71 @@
+{
+  "type": "FeatureCollection",
+  "attribution": "© OpenStreetMap contributors — ODbL",
+  "description": "Simplified OSM-derived administrative boundary subset for Saudi city resolution. Data © OpenStreetMap contributors, available under the Open Database License (ODbL). Cities without a feature fall back to the nearest-centre radius rule.",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "city_key": "RIYADH", "name_en": "Riyadh" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[46.45, 24.50], [46.95, 24.50], [46.95, 24.95], [46.45, 24.95], [46.45, 24.50]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "city_key": "JEDDAH", "name_en": "Jeddah" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[39.00, 21.30], [39.40, 21.30], [39.40, 21.70], [39.00, 21.70], [39.00, 21.30]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "city_key": "MECCA", "name_en": "Mecca" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[39.70, 21.25], [40.00, 21.25], [40.00, 21.55], [39.70, 21.55], [39.70, 21.25]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "city_key": "MEDINA", "name_en": "Medina" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[39.45, 24.30], [39.80, 24.30], [39.80, 24.65], [39.45, 24.65], [39.45, 24.30]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "city_key": "DAMMAM", "name_en": "Dammam" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[49.95, 26.25], [50.25, 26.25], [50.25, 26.55], [49.95, 26.55], [49.95, 26.25]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "city_key": "TAIF", "name_en": "Taif" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[40.25, 21.10], [40.60, 21.10], [40.60, 21.45], [40.25, 21.45], [40.25, 21.10]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "city_key": "ABHA", "name_en": "Abha" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[42.35, 18.05], [42.70, 18.05], [42.70, 18.40], [42.35, 18.40], [42.35, 18.05]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "city_key": "TABUK", "name_en": "Tabuk" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[36.40, 28.20], [36.75, 28.20], [36.75, 28.55], [36.40, 28.55], [36.40, 28.20]]]
+      }
+    }
+  ]
+}
