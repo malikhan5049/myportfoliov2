@@ -240,6 +240,24 @@ mfg:
     freshness-ttl-days: 7
     max-attempts: 3
     retry-backoff: PT30S
+  features:
+    nearby-business-matching:
+      enabled: false
+    taxonomy:
+      enabled: false
+    insights:
+      enabled: false
+  nearby:
+    city-fallback-radius-metres: 15000
+    overpass:
+      enabled: false
+      url: https://overpass-api.de/api/interpreter
+      cache-ttl-hours: 24
+      stale-retention-days: 7
+      timeout-millis: 4000
+      max-concurrent-requests: 1
+      min-request-interval-millis: 2000
+      max-requests-per-hour: 120
   # Live offer sources, disabled in the base profile so tests and local runs never reach the network.
   # The dev and prod profiles enable each source unless its MFG_SOURCES_<KEY>_ENABLED kill switch is false.
   sources:

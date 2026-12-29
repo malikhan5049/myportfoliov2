@@ -376,8 +376,17 @@ class OfferDetailResourceIT {
 
     @Test
     void non_servable_offers_and_unknown_ids_are_404_and_non_numeric_id_is_400() {
+        // BACKGROUND offers are servable under the serving contract.
         Long background = offerId("entertainer-ksa-tgi-fridays-1");
-        webTestClient.get().uri("/api/public/offers/{id}", background).exchange().expectStatus().isNotFound();
+        webTestClient
+            .get()
+            .uri("/api/public/offers/{id}", background)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .jsonPath("$.offerKey")
+            .isEqualTo("entertainer-ksa-tgi-fridays-1");
         webTestClient.get().uri("/api/public/offers/999999999").exchange().expectStatus().isNotFound();
 
         Long merchantId = Fixtures.insertMerchant(db, "detail-404-merchant", "Detail 404", null, "DINING", null, null, null, null);

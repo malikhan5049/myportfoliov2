@@ -109,7 +109,7 @@ class OfferSearchMarketIT {
         assertThat(row.distanceMetres()).isNotNull();
 
         NearbySearchResponse manama = search(MANAMA_LAT, MANAMA_LON, FIFTY_KM);
-        assertThat(keys(manama.nearby())).contains("market-it-city-khobar");
+        assertThat(keys(manama.nearby())).doesNotContain("market-it-city-khobar");
     }
 
     @Test
@@ -158,6 +158,27 @@ class OfferSearchMarketIT {
         NearbySearchResponse riyadh = search(RIYADH_LAT, RIYADH_LON, TEN_KM);
         assertThat(keys(riyadh.nearby())).contains("market-it-both-offer");
         assertThat(keys(riyadh.online())).doesNotContain("market-it-both-offer");
+    }
+
+    @Test
+    void non_online_market_gating_by_resolved_country() {
+        Long merchantId = insertMerchant("market-it-nearby-merchant");
+        Fixtures.insertBranch(db, merchantId, "Riyadh", null, null, null, RIYADH_LAT, RIYADH_LON);
+        Fixtures.insertBranch(db, merchantId, "Dubai", null, null, null, DUBAI_LAT, DUBAI_LON);
+        insertMarketOffer(merchantId, "market-it-instore-sa", OfferChannel.IN_STORE, null, "COUNTRY", "SA", 100, null, null);
+        insertMarketOffer(merchantId, "market-it-instore-ae", OfferChannel.IN_STORE, null, "COUNTRY", "AE", 100, null, null);
+        insertMarketOffer(merchantId, "market-it-instore-gcc", OfferChannel.IN_STORE, null, "GCC", null, 100, null, null);
+        insertMarketOffer(merchantId, "market-it-instore-global", OfferChannel.IN_STORE, null, "GLOBAL", null, 100, null, null);
+
+        NearbySearchResponse riyadh = search(RIYADH_LAT, RIYADH_LON, TEN_KM);
+        assertThat(keys(riyadh.nearby()))
+            .containsExactlyInAnyOrder("market-it-instore-sa", "market-it-instore-gcc", "market-it-instore-global");
+        assertThat(keys(riyadh.nearby())).doesNotContain("market-it-instore-ae");
+
+        NearbySearchResponse dubai = search(DUBAI_LAT, DUBAI_LON, TEN_KM);
+        assertThat(keys(dubai.nearby()))
+            .containsExactlyInAnyOrder("market-it-instore-ae", "market-it-instore-gcc", "market-it-instore-global");
+        assertThat(keys(dubai.nearby())).doesNotContain("market-it-instore-sa");
     }
 
     private NearbySearchResponse search(double latitude, double longitude, int radiusMetres) {
