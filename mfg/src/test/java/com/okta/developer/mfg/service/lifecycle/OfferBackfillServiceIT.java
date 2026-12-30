@@ -5,14 +5,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.okta.developer.mfg.Fixtures;
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
+import com.okta.developer.mfg.config.MfgFeatureProperties;
 import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
 import com.okta.developer.mfg.domain.enumeration.OfferStatus;
+import com.okta.developer.mfg.repository.OfferBackfillRepository;
 import com.okta.developer.mfg.service.importer.OfferDedupeKeyV2;
 import com.okta.developer.mfg.service.matching.BrandReferenceImportService;
+import com.okta.developer.mfg.service.matching.OfferMatchTermService;
+import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -36,6 +40,15 @@ class OfferBackfillServiceIT {
 
     @Autowired
     BrandReferenceImportService brandImport;
+
+    @Autowired
+    OfferBackfillRepository repository;
+
+    @Autowired
+    OfferTaxonomyService taxonomy;
+
+    @Autowired
+    OfferMatchTermService matchTerms;
 
     @Autowired
     DatabaseClient db;
@@ -88,13 +101,14 @@ class OfferBackfillServiceIT {
         Long staleId = seedOffer(merchantId, "backfill-tax-stale", "LuLu stale taxonomy offer");
         Long currentId = seedOffer(merchantId, "backfill-tax-current", "LuLu current taxonomy offer");
         setTaxonomyVersion(staleId, 0);
+        setDedupeKey(staleId, "import-key");
         setTaxonomyVersion(currentId, 1);
 
         OfferBackfillService.BackfillReport report = backfill.recomputeAll().block();
 
         assertThat(report).isNotNull();
         assertThat(report.offersScanned()).isEqualTo(2);
-        assertThat(report.dedupeUpdated()).isEqualTo(2);
+        assertThat(report.dedupeUpdated()).isEqualTo(1);
         assertThat(report.taxonomyUpdated()).isEqualTo(1);
         assertThat(report.matchTermsUpdated()).isEqualTo(2);
 
@@ -102,13 +116,71 @@ class OfferBackfillServiceIT {
         assertThat(backfillTermCount(staleId)).isGreaterThan(0L);
         assertThat(taxonomyVersion(currentId)).isEqualTo(1);
         assertThat(termCount(currentId)).isZero();
-        assertThat(dedupeKey(staleId)).isNotBlank();
+        assertThat(dedupeKey(staleId)).isEqualTo("import-key");
         assertThat(dedupeKey(currentId)).isNotBlank();
 
         OfferBackfillService.BackfillReport second = backfill.recomputeAll().block();
 
         assertThat(second).isNotNull();
         assertThat(second.offersScanned()).isZero();
+    }
+
+    @Test
+    void converges_for_unbranded_offers_by_refreshing_match_terms_once() {
+        Long unbrandedMerchantId = Fixtures.insertMerchant(db, "zzz-market", "Zzz Market", null, "DINING", null, null, null, null);
+        Long offerId = seedOffer(unbrandedMerchantId, "backfill-unbranded", "Fresh bread discount");
+
+        OfferBackfillService.BackfillReport first = backfill.recomputeAll().block();
+
+        assertThat(first).isNotNull();
+        assertThat(first.offersScanned()).isEqualTo(1);
+        assertThat(first.dedupeUpdated()).isEqualTo(1);
+        assertThat(first.taxonomyUpdated()).isEqualTo(1);
+        assertThat(first.matchTermsUpdated()).isEqualTo(1);
+        assertThat(taxonomyVersion(offerId)).isEqualTo(1);
+        assertThat(countForOffer("SELECT COUNT(*) FROM offer_brand WHERE offer_id = :id", offerId)).isZero();
+        assertThat(countForOffer("SELECT COUNT(*) FROM offer_match_term WHERE offer_id = :id", offerId)).isGreaterThan(0L);
+
+        OfferBackfillService.BackfillReport second = backfill.recomputeAll().block();
+
+        assertThat(second).isNotNull();
+        assertThat(second.offersScanned()).isZero();
+        assertThat(second.matchTermsUpdated()).isZero();
+    }
+
+    @Test
+    void taxonomy_off_and_matching_off_leave_null_version_and_missing_terms_unselected() {
+        OfferBackfillService flagsOff = new OfferBackfillService(
+            repository,
+            taxonomy,
+            matchTerms,
+            new MfgFeatureProperties(null, null, null)
+        );
+        Long merchantId = seedLuluMerchant();
+        Long fillableId = seedOffer(merchantId, "backfill-flags-off-null-key", "LuLu offer without key");
+        Long existingKeyId = seedOffer(merchantId, "backfill-flags-off-existing-key", "LuLu offer with key");
+        setDedupeKey(existingKeyId, "existing-key");
+
+        OfferBackfillService.BackfillReport first = flagsOff.recomputeAll().block();
+
+        assertThat(first).isNotNull();
+        assertThat(first.offersScanned()).isEqualTo(1);
+        assertThat(first.dedupeUpdated()).isEqualTo(1);
+        assertThat(first.taxonomyUpdated()).isZero();
+        assertThat(first.matchTermsUpdated()).isZero();
+        assertThat(dedupeKey(fillableId)).isNotBlank();
+        assertThat(taxonomyVersion(fillableId)).isNull();
+        assertThat(termCount(fillableId)).isZero();
+        assertThat(countForOffer("SELECT COUNT(*) FROM offer_match_term WHERE offer_id = :id", fillableId)).isZero();
+        assertThat(dedupeKey(existingKeyId)).isEqualTo("existing-key");
+        assertThat(taxonomyVersion(existingKeyId)).isNull();
+
+        OfferBackfillService.BackfillReport second = flagsOff.recomputeAll().block();
+
+        assertThat(second).isNotNull();
+        assertThat(second.offersScanned()).isZero();
+        assertThat(taxonomyVersion(fillableId)).isNull();
+        assertThat(taxonomyVersion(existingKeyId)).isNull();
     }
 
     @Test
@@ -136,7 +208,7 @@ class OfferBackfillServiceIT {
         assertThat(report.offersScanned()).isEqualTo(5);
         assertThat(report.dedupeUpdated()).isEqualTo(5);
         String baseKey = dedupeKey(baseId);
-        assertThat(baseKey).isNotBlank().isNotEqualTo("stale");
+        assertThat(baseKey).isNotBlank();
         assertThat(dedupeKey(titleId)).isNotBlank().isNotEqualTo(baseKey);
         assertThat(dedupeKey(windowId)).isNotBlank().isNotEqualTo(baseKey);
         assertThat(dedupeKey(promoId)).isNotBlank().isNotEqualTo(baseKey);
@@ -245,7 +317,7 @@ class OfferBackfillServiceIT {
         );
         Fixtures.insertWindow(db, offerId, validFrom, validTo, null, null, null, null);
         Fixtures.insertRule(db, offerId, EligibilityKind.CARD, null, cardIssuer, null, null, null, null, null);
-        db.sql("UPDATE offer SET promo_code = :promo, taxonomy_version = 0, dedupe_key_v2 = 'stale' WHERE id = :id")
+        db.sql("UPDATE offer SET promo_code = :promo, taxonomy_version = 0, dedupe_key_v2 = NULL WHERE id = :id")
             .bind("promo", promoCode)
             .bind("id", offerId)
             .fetch()
@@ -263,6 +335,24 @@ class OfferBackfillServiceIT {
             .block();
     }
 
+    private void setDedupeKey(Long offerId, String dedupeKeyV2) {
+        db.sql("UPDATE offer SET dedupe_key_v2 = :dedupeKey WHERE id = :id")
+            .bind("dedupeKey", dedupeKeyV2)
+            .bind("id", offerId)
+            .fetch()
+            .rowsUpdated()
+            .block();
+    }
+
+    private long countForOffer(String sql, Long offerId) {
+        return db
+            .sql(sql)
+            .bind("id", offerId)
+            .map((row, metadata) -> row.get(0, Long.class))
+            .one()
+            .block();
+    }
+
     private long count(String sql) {
         return db
             .sql(sql)
@@ -272,12 +362,13 @@ class OfferBackfillServiceIT {
     }
 
     private Integer taxonomyVersion(Long offerId) {
-        return db
-            .sql("SELECT taxonomy_version FROM offer WHERE id = :id")
+        Integer value = db
+            .sql("SELECT COALESCE(taxonomy_version, -1) FROM offer WHERE id = :id")
             .bind("id", offerId)
             .map((row, metadata) -> row.get(0, Integer.class))
             .one()
             .block();
+        return value == null || value == -1 ? null : value;
     }
 
     private String dedupeKey(Long offerId) {

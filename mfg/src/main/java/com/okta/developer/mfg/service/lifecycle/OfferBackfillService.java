@@ -14,11 +14,11 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * Converging backfill for stored offer derivations. Scans offers in ascending id batches, recomputes
- * {@code dedupe_key_v2} whenever it is missing or differs from the stored children's fingerprint, recomputes taxonomy
- * with {@code derived_by = "BACKFILL"} when the taxonomy flag is on and the stored version is stale or null, and
- * re-derives match terms when nearby matching is on. With a flag off that derivation is skipped and the selection
- * predicate omits its stale clause, so a repeated run scans zero rows.
+ * Converging backfill for stored offer derivations. Scans offers in ascending id batches, fills
+ * {@code dedupe_key_v2} only when the stored column is null (an existing key created at import is never overwritten),
+ * recomputes taxonomy with {@code derived_by = "BACKFILL"} when the taxonomy flag is on and the stored version is
+ * stale or null, and re-derives match terms when nearby matching is on. With a flag off that derivation is skipped
+ * and the selection predicate omits its stale clause, so a repeated run scans zero rows.
  */
 @Service
 public class OfferBackfillService {
@@ -80,11 +80,12 @@ public class OfferBackfillService {
     }
 
     private Mono<Totals> recomputeOffer(BackfillOffer offer) {
-        String computedKey = OfferDedupeKeyV2.compute(dedupeInputs(offer));
+        // Fill a missing dedupe key only; an existing non-null key was written at import from inputs the stored
+        // children cannot fully reconstruct (brand key, programme key, eligibility texts) and must never be overwritten.
         Mono<Integer> dedupeStep =
-            offer.dedupeKeyV2() != null && offer.dedupeKeyV2().equals(computedKey)
+            offer.dedupeKeyV2() != null
                 ? Mono.just(0)
-                : repository.updateDedupeKeyV2(offer.id(), computedKey).thenReturn(1);
+                : repository.updateDedupeKeyV2(offer.id(), OfferDedupeKeyV2.compute(dedupeInputs(offer))).thenReturn(1);
 
         boolean taxonomyStale = !Objects.equals(offer.taxonomyVersion(), OfferTaxonomyClassifier.VERSION);
         Mono<Integer> taxonomyStep =
