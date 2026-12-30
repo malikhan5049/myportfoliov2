@@ -1,0 +1,11 @@
+{
+  "mfgHome": {
+    "matchedOffers": "Matched offers",
+    "moreOffers": "More offers",
+    "offlineHint": "Offers without a nearby business anchor are listed below the map.",
+    "noMatchedTitle": "No nearby business matches yet",
+    "noMatchedHint": "Try increasing the radius or broadening your filters.",
+    "clusterPopupMore": "View all matching offers",
+    "clusterCount": "{{count}} offers"
+  }
+}
