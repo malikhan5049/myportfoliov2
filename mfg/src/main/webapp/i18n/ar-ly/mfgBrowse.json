@@ -1,5 +1,21 @@
 {
   "mfgBrowse": {
+    "insights": {
+      "title": "رؤى العروض",
+      "banks": "البنوك",
+      "stores": "المتاجر",
+      "categories": "الفئات",
+      "offerTypes": "أنواع العروض",
+      "other": "أخرى",
+      "totalOffers": "{{count}} عرض",
+      "collapse": "إخفاء رؤى العروض",
+      "expand": "عرض رؤى العروض",
+      "chartAria": "{{title}} حسب عدد العروض",
+      "tableCaption": "جدول بيانات {{title}}",
+      "columnLabel": "التسمية",
+      "columnCount": "العروض",
+      "empty": "لا توجد عروض بعد"
+    },
     "title": "تصفّح العروض",
     "nearCitySetLocation": "بالقرب من {{city}} — حدّد موقعك",
     "whatDoYouWant": "ماذا تريد أن تفعل؟",

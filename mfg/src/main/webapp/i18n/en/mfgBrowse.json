@@ -1,5 +1,21 @@
 {
   "mfgBrowse": {
+    "insights": {
+      "title": "Offer insights",
+      "banks": "Banks",
+      "stores": "Stores",
+      "categories": "Categories",
+      "offerTypes": "Offer types",
+      "other": "Other",
+      "totalOffers": "{{count}} offers",
+      "collapse": "Hide offer insights",
+      "expand": "Show offer insights",
+      "chartAria": "{{title}} by offer count",
+      "tableCaption": "{{title}} data table",
+      "columnLabel": "Label",
+      "columnCount": "Offers",
+      "empty": "No offers yet"
+    },
     "title": "Browse offers",
     "nearCitySetLocation": "Near {{city}} — set your location",
     "whatDoYouWant": "What do you want to do?",
