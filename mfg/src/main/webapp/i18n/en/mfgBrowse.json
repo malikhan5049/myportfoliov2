@@ -21,6 +21,7 @@
       "nearbyBrand": "{{name}} brand match",
       "nearbyPlace": "Nearby {{name}}",
       "nearbyProduct": "Product match at nearby store",
+      "keyword": "Possible keyword match",
       "cityOffer": "{{city}} city offer",
       "lowerConfidence": "Possible match based on category",
       "distance": "{{distance}} away",

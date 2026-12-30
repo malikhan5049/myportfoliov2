@@ -49,6 +49,9 @@ describe('MatchReason', () => {
       cleanup();
     }
 
+    expect(renderReason(makeMatch({ method: 'KEYWORD', confidence: 0.2, anchor: null }))).toBe('Possible keyword match');
+    cleanup();
+
     expect(
       renderReason(makeMatch({ method: 'CITY', restriction: 'CITY', anchor: { type: 'CITY', nameEn: 'Riyadh', source: 'CITY' } })),
     ).toBe('Riyadh city offer');
@@ -72,6 +75,11 @@ describe('MatchReason', () => {
     );
     expect(brandText).toBe(translate('mfgBrowse.match.nearbyBrand', { name: arabicName }));
     expect(brandText).not.toBe('Lulu brand match');
+    cleanup();
+
+    const keywordText = renderReason(makeMatch({ method: 'KEYWORD', confidence: 0.2, anchor: null }), 'ar-ly');
+    expect(keywordText).toBe(translate('mfgBrowse.match.keyword'));
+    expect(keywordText).not.toBe('Possible keyword match');
   });
 
   it('falls back to the product phrase when a brand/place anchor has no name and renders nothing for unmatched offers', () => {

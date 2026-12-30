@@ -21,6 +21,7 @@
       "nearbyBrand": "مطابقة علامة {{name}}",
       "nearbyPlace": "بالقرب من {{name}}",
       "nearbyProduct": "مطابقة المنتج في متجر قريب",
+      "keyword": "تطابق كلمات مفتاحية محتمل",
       "cityOffer": "عرض مدينة {{city}}",
       "lowerConfidence": "مطابقة محتملة حسب الفئة",
       "distance": "على بعد {{distance}}",

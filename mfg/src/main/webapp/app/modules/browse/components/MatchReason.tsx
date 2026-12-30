@@ -45,8 +45,9 @@ const reasonText = (match: OfferMatch, locale: string): string => {
     case 'PRODUCT_EXACT':
     case 'WEBSITE':
     case 'PRODUCT_CATEGORY':
-    case 'KEYWORD':
       return translate('mfgBrowse.match.nearbyProduct') as string;
+    case 'KEYWORD':
+      return translate('mfgBrowse.match.keyword') as string;
     default:
       return '';
   }
