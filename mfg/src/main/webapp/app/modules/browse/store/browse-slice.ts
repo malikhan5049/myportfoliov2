@@ -60,6 +60,8 @@ export interface BrowseState {
   taxonomyVersion: number;
   loading: boolean;
   loadingMore: boolean;
+  loadingMoreRequestId: string | null;
+  nearbyRequestSeq: number;
   error: string | null;
   insights: OfferInsights | null;
   insightsUnavailable: boolean;
@@ -124,12 +126,35 @@ const initialState: BrowseState = {
   taxonomyVersion: 0,
   loading: false,
   loadingMore: false,
+  loadingMoreRequestId: null,
+  nearbyRequestSeq: 0,
   error: null,
   insights: null,
   insightsUnavailable: false,
   detail: null,
   detailNotFound: false,
   socialProof: null,
+};
+
+const appendUniqueById = (existing: OfferSummary[], incoming?: OfferSummary[] | null): OfferSummary[] => {
+  const seen = new Set(existing.map(offer => offer.id));
+  const merged = [...existing];
+  for (const offer of incoming ?? []) {
+    if (offer && !seen.has(offer.id)) {
+      seen.add(offer.id);
+      merged.push(offer);
+    }
+  }
+  return merged;
+};
+
+const displayedCount = (state: BrowseState): number => state.nearby.length + state.online.length + state.unmatched.length;
+
+const resetPaging = (state: BrowseState): void => {
+  state.nextOffset = 0;
+  state.nearbyRequestSeq += 1;
+  state.loadingMore = false;
+  state.loadingMoreRequestId = null;
 };
 
 const buildNearbyQuery = (state: BrowseState, overrides: LoadNearbyOverrides = {}, offset = 0): NearbyQueryParams => {
@@ -176,11 +201,24 @@ export const loadNearby = createAsyncThunk<NearbySearchResponse, LoadNearbyOverr
   async (overrides = {}, { getState }) => fetchNearby(buildNearbyQuery(getState().browse, overrides, 0)),
 );
 
-export const loadMoreNearby = createAsyncThunk<NearbySearchResponse, void, { state: BrowseRootState }>(
+export interface LoadMoreNearbyResult {
+  response: NearbySearchResponse;
+  requestSeq: number;
+}
+
+export const loadMoreNearby = createAsyncThunk<LoadMoreNearbyResult, void, { state: BrowseRootState }>(
   'browse/loadMoreNearby',
   async (_: void, { getState }) => {
     const { browse } = getState();
-    return fetchNearby(buildNearbyQuery(browse, {}, browse.nextOffset));
+    const requestSeq = browse.nearbyRequestSeq;
+    const response = await fetchNearby(buildNearbyQuery(browse, {}, browse.nextOffset));
+    return { response, requestSeq };
+  },
+  {
+    condition(_: void, { getState }) {
+      const { browse } = getState();
+      return !browse.loadingMore && browse.hasMore;
+    },
   },
 );
 
@@ -221,7 +259,7 @@ const browseSlice = createSlice({
       state.coords = { lat, lon };
       state.locationSource = 'geolocation';
       state.approximate = false;
-      state.nextOffset = 0;
+      resetPaging(state);
       try {
         writeLastLocation(getLocalStorage(), state.coords);
       } catch {
@@ -232,31 +270,31 @@ const browseSlice = createSlice({
       state.coords = { ...CITY_CENTRES[DEFAULT_CITY] };
       state.locationSource = 'default';
       state.approximate = true;
-      state.nextOffset = 0;
+      resetPaging(state);
     },
     setRadiusMetres(state, action: PayloadAction<number>) {
       const requested = action.payload;
       state.radiusMetres = Number.isFinite(requested) ? Math.min(MAX_RADIUS_M, Math.max(MIN_RADIUS_M, requested)) : DEFAULT_RADIUS_M;
-      state.nextOffset = 0;
+      resetPaging(state);
     },
     setFilters(state, action: PayloadAction<BrowseFilters>) {
       state.filters = action.payload;
       state.queryText = action.payload.q;
-      state.nextOffset = 0;
+      resetPaging(state);
     },
     toggleDomainSelection(state, action: PayloadAction<string>) {
       state.filters = toggleCategory(state.filters, action.payload, state.taxonomyTerms);
-      state.nextOffset = 0;
+      resetPaging(state);
     },
     toggleOfferTypeSelection(state, action: PayloadAction<string>) {
       state.filters = toggleOfferType(state.filters, action.payload, state.taxonomyTerms);
-      state.nextOffset = 0;
+      resetPaging(state);
     },
     removeActiveFilter: {
       reducer(state, action: PayloadAction<{ kind: keyof BrowseFilters; value?: string | number }>) {
         state.filters = removeFilter(state.filters, action.payload.kind, action.payload.value);
         state.queryText = state.filters.q;
-        state.nextOffset = 0;
+        resetPaging(state);
       },
       prepare(kind: keyof BrowseFilters, value?: string | number) {
         return { payload: { kind, value } };
@@ -266,17 +304,17 @@ const browseSlice = createSlice({
       state.filters = clearFilters();
       state.queryText = '';
       state.selectedChips = [];
-      state.nextOffset = 0;
+      resetPaging(state);
     },
     setQueryText(state, action: PayloadAction<string>) {
       state.queryText = action.payload;
       state.filters = { ...state.filters, q: action.payload };
-      state.nextOffset = 0;
+      resetPaging(state);
     },
     applyInsightFilter: {
       reducer(state, action: PayloadAction<{ kind: InsightFilterKind; item: InsightFilterItem }>) {
         state.filters = applyInsightFilterToFilters(state.filters, action.payload.kind, action.payload.item);
-        state.nextOffset = 0;
+        resetPaging(state);
       },
       prepare(kind: InsightFilterKind, item: InsightFilterItem) {
         return { payload: { kind, item } };
@@ -285,13 +323,13 @@ const browseSlice = createSlice({
     setIntentChips(state, action: PayloadAction<IntentChip[]>) {
       state.selectedChips = action.payload;
       state.filters = { ...state.filters, category: categoriesForChips(action.payload) };
-      state.nextOffset = 0;
+      resetPaging(state);
     },
     clearIntent(state) {
       state.selectedChips = [];
       state.queryText = '';
       state.filters = { ...state.filters, category: [], q: '' };
-      state.nextOffset = 0;
+      resetPaging(state);
     },
   },
   extraReducers(builder) {
@@ -321,16 +359,21 @@ const browseSlice = createSlice({
       .addCase(loadNearby.pending, state => {
         state.loading = true;
         state.error = null;
+        state.nearbyRequestSeq += 1;
+        state.loadingMore = false;
+        state.loadingMoreRequestId = null;
       })
       .addCase(loadNearby.fulfilled, (state, action) => {
         const payload = action.payload;
         state.loading = false;
+        state.loadingMore = false;
+        state.loadingMoreRequestId = null;
         state.error = null;
         state.nearby = payload.nearby ?? [];
         state.online = payload.online ?? [];
         state.unmatched = payload.unmatched ?? [];
         state.total = payload.total ?? 0;
-        state.returned = payload.returned ?? 0;
+        state.returned = displayedCount(state);
         state.hasMore = payload.hasMore ?? false;
         state.nextOffset = payload.nextOffset ?? 0;
         state.facets = payload.facets ?? emptyFacets();
@@ -343,19 +386,27 @@ const browseSlice = createSlice({
         state.loading = false;
         state.error = action.error.message ?? 'Request failed';
       })
-      .addCase(loadMoreNearby.pending, state => {
+      .addCase(loadMoreNearby.pending, (state, action) => {
         state.loadingMore = true;
+        state.loadingMoreRequestId = action.meta.requestId;
         state.error = null;
       })
       .addCase(loadMoreNearby.fulfilled, (state, action) => {
-        const payload = action.payload;
+        if (action.meta.requestId !== state.loadingMoreRequestId) {
+          return;
+        }
+        if (action.payload.requestSeq !== state.nearbyRequestSeq) {
+          return;
+        }
+        const payload = action.payload.response;
         state.loadingMore = false;
+        state.loadingMoreRequestId = null;
         state.error = null;
-        state.nearby = [...state.nearby, ...(payload.nearby ?? [])];
-        state.online = [...state.online, ...(payload.online ?? [])];
-        state.unmatched = [...state.unmatched, ...(payload.unmatched ?? [])];
+        state.nearby = appendUniqueById(state.nearby, payload.nearby);
+        state.online = appendUniqueById(state.online, payload.online);
+        state.unmatched = appendUniqueById(state.unmatched, payload.unmatched);
         state.total = payload.total ?? state.total;
-        state.returned = payload.returned ?? state.returned;
+        state.returned = displayedCount(state);
         state.hasMore = payload.hasMore ?? false;
         state.nextOffset = payload.nextOffset ?? state.nextOffset;
         if (payload.facets) {
@@ -375,7 +426,11 @@ const browseSlice = createSlice({
         }
       })
       .addCase(loadMoreNearby.rejected, (state, action) => {
+        if (action.meta.requestId !== state.loadingMoreRequestId) {
+          return;
+        }
         state.loadingMore = false;
+        state.loadingMoreRequestId = null;
         state.error = action.error.message ?? 'Request failed';
       })
       .addCase(loadOfferDetail.pending, state => {

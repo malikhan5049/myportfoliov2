@@ -196,9 +196,104 @@ describe('browse slice', () => {
     expect(state.online.map(offer => offer.id)).toEqual([2]);
     expect(state.unmatched.map(offer => offer.id)).toEqual([3]);
     expect(state.total).toBe(4);
+    expect(state.returned).toBe(4);
     expect(state.nextOffset).toBe(4);
     expect(state.hasMore).toBe(false);
     expect(state.loadingMore).toBe(false);
+  });
+
+  it('ignores loadMore while a page request is loading or when hasMore is false', async () => {
+    const a = summary(1);
+    const b = summary(2);
+    mockedFetchNearby.mockResolvedValueOnce(page({ nearby: [a], total: 2, returned: 1, hasMore: true, nextOffset: 1 }));
+    const store = makeStore();
+    await store.dispatch(loadNearby());
+
+    let resolvePage: (value: NearbySearchResponse) => void = () => undefined;
+    const pending = new Promise<NearbySearchResponse>(resolve => {
+      resolvePage = resolve;
+    });
+    mockedFetchNearby.mockReturnValueOnce(pending);
+    const firstLoadMore = store.dispatch(loadMoreNearby());
+    expect(store.getState().browse.loadingMore).toBe(true);
+
+    await store.dispatch(loadMoreNearby());
+    expect(mockedFetchNearby).toHaveBeenCalledTimes(2);
+
+    resolvePage(page({ nearby: [b], total: 2, returned: 1, hasMore: false, nextOffset: 2 }));
+    await firstLoadMore;
+    expect(store.getState().browse.nearby.map(offer => offer.id)).toEqual([1, 2]);
+    expect(store.getState().browse.hasMore).toBe(false);
+
+    await store.dispatch(loadMoreNearby());
+    expect(mockedFetchNearby).toHaveBeenCalledTimes(2);
+  });
+
+  it('discards a stale loadMore response after a filter change starts a new query', async () => {
+    const a = summary(1);
+    mockedFetchNearby.mockResolvedValueOnce(page({ nearby: [a], total: 3, returned: 1, hasMore: true, nextOffset: 1 }));
+    const store = makeStore();
+    await store.dispatch(loadNearby());
+
+    let resolveStale: (value: NearbySearchResponse) => void = () => undefined;
+    const stalePromise = new Promise<NearbySearchResponse>(resolve => {
+      resolveStale = resolve;
+    });
+    mockedFetchNearby.mockReturnValueOnce(stalePromise);
+    const staleLoadMore = store.dispatch(loadMoreNearby());
+
+    store.dispatch(setFilters({ ...emptyFilters(), category: ['food_drink'] }));
+    const fresh = summary(9);
+    mockedFetchNearby.mockResolvedValueOnce(page({ nearby: [fresh], total: 1, returned: 1, hasMore: false, nextOffset: 1 }));
+    await store.dispatch(loadNearby());
+
+    resolveStale(page({ nearby: [summary(8)], total: 3, returned: 1, hasMore: true, nextOffset: 2 }));
+    await staleLoadMore;
+
+    const state = store.getState().browse;
+    expect(state.nearby.map(offer => offer.id)).toEqual([9]);
+    expect(state.hasMore).toBe(false);
+    expect(state.loadingMore).toBe(false);
+    expect(state.error).toBeNull();
+  });
+
+  it('dedupes appended offers by id across a loadMore page and keeps returned equal to displayed count', async () => {
+    const a = summary(1);
+    const b = summary(2);
+    const c = summary(3);
+    mockedFetchNearby.mockResolvedValueOnce(page({ nearby: [a, b], total: 6, returned: 2, hasMore: true, nextOffset: 2 }));
+    const store = makeStore();
+    await store.dispatch(loadNearby());
+    expect(store.getState().browse.returned).toBe(2);
+
+    mockedFetchNearby.mockResolvedValueOnce(
+      page({
+        nearby: [b, c, c],
+        online: [summary(2), summary(5)],
+        unmatched: [summary(6)],
+        total: 6,
+        returned: 4,
+        hasMore: false,
+        nextOffset: 4,
+      }),
+    );
+    await store.dispatch(loadMoreNearby());
+
+    const state = store.getState().browse;
+    expect(state.nearby.map(offer => offer.id)).toEqual([1, 2, 3]);
+    expect(state.online.map(offer => offer.id)).toEqual([2, 5]);
+    expect(state.unmatched.map(offer => offer.id)).toEqual([6]);
+    expect(state.returned).toBe(6);
+  });
+
+  it('does not fetch loadMore when there are no more pages', async () => {
+    mockedFetchNearby.mockResolvedValueOnce(page({ nearby: [summary(1)], total: 1, returned: 1, hasMore: false }));
+    const store = makeStore();
+    await store.dispatch(loadNearby());
+
+    await store.dispatch(loadMoreNearby());
+
+    expect(mockedFetchNearby).toHaveBeenCalledTimes(1);
   });
 
   it('filter changes reset offset to 0 and keep previous results on error', async () => {

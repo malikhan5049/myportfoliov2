@@ -335,7 +335,7 @@ export const BrowseResults = () => {
           size="sm"
           className="browse-results__filters-toggle d-lg-none"
           aria-expanded={drawerOpen}
-          aria-controls="browse-mobile-filters"
+          aria-controls={drawerOpen ? 'browse-mobile-filters' : undefined}
           onClick={() => setDrawerOpen(true)}
           data-cy="filters-open"
         >

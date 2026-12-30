@@ -198,7 +198,7 @@ afterEach(() => {
 });
 
 describe('BrowseResults', () => {
-  it('renders cards-only browse with radius slider label Within 10 km, count Showing 50 of 342 offers and no map toggle or city list', async () => {
+  it('renders cards-only browse with radius slider label Within 10 km, count Showing 1 of 342 offers and no map toggle or city list', async () => {
     const response = makeResponse({
       nearby: [makeOffer({ id: 1, channel: 'IN_STORE', distanceMetres: 800, anchorType: 'BRANCH' })],
       total: 342,
@@ -218,7 +218,7 @@ describe('BrowseResults', () => {
     expect(screen.queryByRole('button', { name: /map/i })).toBeNull();
     expect(screen.getByTestId('browse-filter-rail')).toBeTruthy();
     expect(screen.getByText('Within 10 km')).toBeTruthy();
-    expect(screen.getByText('Showing 50 of 342 offers')).toBeTruthy();
+    expect(screen.getByText('Showing 1 of 342 offers')).toBeTruthy();
     expect(document.querySelector('[data-cy="results-count"]')?.getAttribute('aria-live')).toBe('polite');
     expect(screen.getByText('342 offers found')).toBeTruthy();
   });

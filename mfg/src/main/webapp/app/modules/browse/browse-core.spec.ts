@@ -516,6 +516,7 @@ describe('mfgBrowse i18n bundles', () => {
     'mfgBrowse.match.nearbyBrand',
     'mfgBrowse.match.nearbyPlace',
     'mfgBrowse.match.nearbyProduct',
+    'mfgBrowse.match.keyword',
     'mfgBrowse.match.cityOffer',
     'mfgBrowse.match.lowerConfidence',
     'mfgBrowse.match.distance',
