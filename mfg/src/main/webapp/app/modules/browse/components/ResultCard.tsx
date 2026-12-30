@@ -3,6 +3,8 @@ import { translate } from 'react-jhipster';
 
 import type { EligibilityKind, OfferCategory, OfferSummary } from '../api/types';
 import { displayLocalized } from '../display-text';
+import { resolveTaxonomyLabel } from '../taxonomy';
+import MatchReason from './MatchReason';
 
 export interface ResultCardProps {
   offer: OfferSummary;
@@ -49,6 +51,18 @@ const translateCategory = (category: OfferCategory): string => {
   return category;
 };
 
+const resolveDomainPath = (paths: string[][] | undefined, locale: string): string[] => {
+  const first = Array.isArray(paths) && paths.length > 0 && Array.isArray(paths[0]) ? paths[0] : [];
+  return first
+    .filter(code => typeof code === 'string' && code.trim().length > 0)
+    .map(code => resolveTaxonomyLabel({ code, dimension: 'DOMAIN' }, locale));
+};
+
+const resolveOfferTypes = (offerTypes: string[] | undefined, locale: string): string[] =>
+  (Array.isArray(offerTypes) ? offerTypes : [])
+    .filter(code => typeof code === 'string' && code.trim().length > 0)
+    .map(code => resolveTaxonomyLabel({ code, dimension: 'OFFER_TYPE' }, locale));
+
 const hostnameOf = (url?: string | null): string => {
   const value = (url ?? '').trim();
   if (!value) {
@@ -59,6 +73,55 @@ const hostnameOf = (url?: string | null): string => {
   } catch {
     return value;
   }
+};
+
+const ResultCardTaxonomy = ({ offer, locale }: { offer: OfferSummary; locale: string }) => {
+  const categoryPath = resolveDomainPath(offer.categoryPaths, locale);
+  const offerTypeLabels = resolveOfferTypes(offer.offerTypes, locale);
+  const brandName = (offer.brandKey ?? '').trim();
+  const match = offer.match ? { ...offer.match, distanceMetres: offer.match.distanceMetres ?? offer.distanceMetres ?? null } : offer.match;
+
+  return (
+    <>
+      {categoryPath.length > 0 ? (
+        <nav
+          className="small text-body-secondary browse-result-card__category-path"
+          aria-label={translate('mfgBrowse.detail.categoryPath') as string}
+          data-testid="category-path"
+        >
+          {categoryPath.map((label, index) => (
+            <React.Fragment key={`${label}-${index}`}>
+              {index > 0 ? <span aria-hidden="true">{translate('mfgBrowse.detail.separator') as string}</span> : null}
+              <span>{label}</span>
+            </React.Fragment>
+          ))}
+        </nav>
+      ) : null}
+
+      {offerTypeLabels.length > 0 ? (
+        <div className="d-flex flex-wrap align-items-center gap-1" data-testid="offer-types">
+          {offerTypeLabels.map((label, index) => (
+            <span
+              key={`${label}-${index}`}
+              className="badge text-bg-light browse-result-card__offer-type"
+              data-testid="offer-type-badge"
+              title={translate('mfgBrowse.offer.typeBadge', { type: label }) as string}
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      {brandName ? (
+        <div className="small browse-result-card__brand" data-testid="offer-brand">
+          {translate('mfgBrowse.detail.brand') as string}: <span className="fw-semibold">{brandName}</span>
+        </div>
+      ) : null}
+
+      <MatchReason match={match} locale={locale} />
+    </>
+  );
 };
 
 export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
@@ -152,6 +215,8 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
             </span>
           ) : null}
         </div>
+
+        <ResultCardTaxonomy offer={offer} locale={locale} />
 
         {promoCode ? (
           <div className="d-flex flex-wrap align-items-center gap-2" data-cy="offer-code-row">

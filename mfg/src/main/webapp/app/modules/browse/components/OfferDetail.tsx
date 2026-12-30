@@ -9,9 +9,11 @@ import type { OfferDetail as OfferDetailModel, SocialProof, TimingAnswerView } f
 import { fetchOfferTiming } from '../api/browse-api';
 import { cityLabelKeyByNameEn } from '../cities';
 import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
+import { resolveTaxonomyLabel } from '../taxonomy';
 import { loadOfferDetail, loadSocialProof, selectDetailNotFound } from '../store/browse-slice';
 import TimingBadge from '../../calendar/components/TimingBadge';
 import EligibilityRuleLine from './EligibilityRuleLine';
+import MatchReason from './MatchReason';
 
 export interface OfferDetailProps {
   offerId: number;
@@ -319,6 +321,66 @@ const ContactSection = ({ offer }: { offer: OfferDetailModel }) => {
   );
 };
 
+const TaxonomySummary = ({ offer, locale }: SectionProps) => {
+  const rawPath =
+    Array.isArray(offer.categoryPaths) && offer.categoryPaths.length > 0 && Array.isArray(offer.categoryPaths[0])
+      ? offer.categoryPaths[0]
+      : [];
+  const categoryPath = rawPath.filter(code => typeof code === 'string' && code.trim().length > 0);
+  const offerTypes = (Array.isArray(offer.offerTypes) ? offer.offerTypes : []).filter(
+    code => typeof code === 'string' && code.trim().length > 0,
+  );
+  const brand = clean(offer.brandKey);
+  const match = offer.match ? { ...offer.match, distanceMetres: offer.match.distanceMetres ?? offer.distanceMetres ?? null } : offer.match;
+  const hasMatch = Boolean(match && match.method !== 'NONE');
+
+  if (categoryPath.length === 0 && offerTypes.length === 0 && !brand && !hasMatch) {
+    return null;
+  }
+
+  return (
+    <section className="browse-offer-detail__taxonomy d-flex flex-column gap-2 mb-3" data-testid="offer-taxonomy">
+      {categoryPath.length > 0 ? (
+        <nav className="small" aria-label={translate('mfgBrowse.detail.categoryPath') as string} data-testid="category-path">
+          <span className="text-body-secondary">{translate('mfgBrowse.detail.categoryPath') as string}: </span>
+          {categoryPath.map((code, index) => (
+            <React.Fragment key={`${code}-${index}`}>
+              {index > 0 ? <span aria-hidden="true">{translate('mfgBrowse.detail.separator') as string}</span> : null}
+              <span>{resolveTaxonomyLabel({ code, dimension: 'DOMAIN' }, locale)}</span>
+            </React.Fragment>
+          ))}
+        </nav>
+      ) : null}
+
+      {offerTypes.length > 0 ? (
+        <div className="d-flex flex-wrap align-items-center gap-1" data-testid="offer-types">
+          {offerTypes.map((code, index) => {
+            const label = resolveTaxonomyLabel({ code, dimension: 'OFFER_TYPE' }, locale);
+            return (
+              <span
+                key={`${code}-${index}`}
+                className="badge text-bg-light"
+                data-testid="offer-type-badge"
+                title={translate('mfgBrowse.offer.typeBadge', { type: label }) as string}
+              >
+                {label}
+              </span>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {brand ? (
+        <div className="small" data-testid="offer-brand">
+          {translate('mfgBrowse.detail.brand') as string}: <span className="fw-semibold">{brand}</span>
+        </div>
+      ) : null}
+
+      <MatchReason match={match} locale={locale} />
+    </section>
+  );
+};
+
 const OfferDetailContent = ({
   offer,
   locale,
@@ -358,6 +420,8 @@ const OfferDetailContent = ({
   return (
     <>
       <OfferHeader offer={offer} locale={locale} headingRef={headingRef} />
+
+      <TaxonomySummary offer={offer} locale={locale} />
 
       <BenefitLine offer={offer} />
 
@@ -467,7 +531,11 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
   const error = useAppSelector(state => state.browse.error);
   const detailNotFound = useAppSelector(selectDetailNotFound);
   const socialProof = useAppSelector(state => state.browse.socialProof);
+  const coords = useAppSelector(state => state.browse.coords);
+  const radiusMetres = useAppSelector(state => state.browse.radiusMetres);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
+  const coordsLat = coords?.lat;
+  const coordsLon = coords?.lon;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [timing, setTiming] = useState<TimingAnswerView | null>(null);
 
@@ -475,10 +543,14 @@ export const OfferDetail = ({ offerId }: OfferDetailProps) => {
 
   useEffect(() => {
     if (Number.isFinite(offerId) && offerId > 0) {
-      dispatch(loadOfferDetail(offerId));
+      const context =
+        typeof coordsLat === 'number' && Number.isFinite(coordsLat) && typeof coordsLon === 'number' && Number.isFinite(coordsLon)
+          ? { lat: coordsLat, lon: coordsLon, radius: radiusMetres }
+          : undefined;
+      dispatch(loadOfferDetail({ id: offerId, context }));
       dispatch(loadSocialProof(offerId));
     }
-  }, [dispatch, offerId]);
+  }, [dispatch, offerId, coordsLat, coordsLon, radiusMetres]);
 
   useEffect(() => {
     if (!validOfferId) {

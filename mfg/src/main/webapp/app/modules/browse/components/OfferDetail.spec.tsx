@@ -16,7 +16,7 @@ import arPlan from '../../../../i18n/ar-ly/mfgPlan.json';
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
 import enPlan from '../../../../i18n/en/mfgPlan.json';
 import type { OfferDetail as OfferDetailModel, SocialProof } from '../api/types';
-import browseReducer from '../store/browse-slice';
+import browseReducer, { setGeolocationCoords, setRadiusMetres } from '../store/browse-slice';
 import OfferDetail from './OfferDetail';
 
 const makeDetail = (overrides: Partial<OfferDetailModel> = {}): OfferDetailModel => ({
@@ -703,5 +703,127 @@ describe('OfferDetail', () => {
     expect(byCy('offer-title').textContent).toBe('Coffee deal');
     expect(byCy('offer-plan-button').hasAttribute('disabled')).toBe(false);
     expect(document.querySelector('[data-cy="plan-page-stub"]')).toBeNull();
+  });
+
+  it('renders taxonomy breadcrumb, offer types, brand, match reason, distance and OSM attribution', async () => {
+    TranslatorContext.registerTranslations('en', {
+      mfgApp: {
+        OfferTaxonomy: {
+          food_drink: { label: 'Food & drink', coffee: 'Coffee' },
+          coffee_promo: 'Coffee promo',
+        },
+      },
+    });
+    const detail = makeDetail({
+      sourceName: 'Official Flyer',
+      categoryPaths: [['food_drink', 'food_drink.coffee']],
+      offerTypes: ['coffee_promo'],
+      brandKey: 'lulu',
+      match: {
+        method: 'BRANCH',
+        reasonCode: 'BRANCH_MATCH',
+        confidence: 0.92,
+        restriction: 'BRANCH',
+        anchor: { type: 'BRANCH', nameEn: 'LuLu', source: 'OSM' },
+        distanceMetres: 820,
+      },
+    });
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url.endsWith('/timing') || url.endsWith('/social-proof')) {
+        return { data: null } as never;
+      }
+      return { data: detail } as never;
+    });
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    const categoryPathEl = screen.getByTestId('category-path');
+    expect(categoryPathEl.textContent).toContain('Food & drink');
+    expect(categoryPathEl.textContent).toContain('Coffee');
+    const badges = screen.getAllByTestId('offer-type-badge');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent).toBe('Coffee promo');
+    expect(screen.getByTestId('offer-brand').textContent).toContain('lulu');
+    expect(screen.getByTestId('match-reason-text').textContent).toBe('Nearby LuLu');
+    expect(screen.getByTestId('match-distance').textContent).toBe('820 m away');
+
+    const osm = screen.getByTestId('osm-attribution') as HTMLAnchorElement;
+    expect(osm.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
+    expect(osm.getAttribute('target')).toBe('_blank');
+    expect(osm.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(osm.textContent).toBe('\u00a9 OpenStreetMap contributors');
+
+    expect(byCy('offer-source-link').getAttribute('href')).toBe('https://example.test/offer-42');
+    expect(byCy('detail-source-name').textContent).toBe(translate('mfgBrowse.detail.sourceName', { name: 'Official Flyer' }));
+  });
+
+  it('renders no match reason or OSM attribution when the detail has no match', async () => {
+    vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url.endsWith('/timing') || url.endsWith('/social-proof')) {
+        return { data: null } as never;
+      }
+      return { data: makeDetail({ match: null, categoryPaths: undefined, offerTypes: undefined, brandKey: null }) } as never;
+    });
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(screen.queryByTestId('match-reason')).toBeNull();
+    expect(screen.queryByTestId('match-lower-confidence')).toBeNull();
+    expect(screen.queryByTestId('osm-attribution')).toBeNull();
+    expect(screen.queryByTestId('category-path')).toBeNull();
+    expect(screen.queryByTestId('offer-type-badge')).toBeNull();
+    expect(screen.queryByTestId('offer-brand')).toBeNull();
+    expect(byCy('offer-title').textContent).toBe('Coffee deal');
+  });
+
+  it('requests the offer detail with the active browse coordinates and radius when present', async () => {
+    const getSpy = vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url.endsWith('/timing') || url.endsWith('/social-proof')) {
+        return { data: null } as never;
+      }
+      return { data: makeDetail() } as never;
+    });
+    const store = configureStore({ reducer: { browse: browseReducer, locale: localeReducer } });
+    store.dispatch(setGeolocationCoords({ lat: 24.7136, lon: 46.6753 }));
+    store.dispatch(setRadiusMetres(5000));
+
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/browse/offers/42']}>
+          <Routes>
+            <Route path="/browse">
+              <Route path="offers/:id" element={<OfferDetail offerId={42} />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    const call = getSpy.mock.calls.find(entry => entry[0] === '/services/mfg/api/public/offers/42');
+    expect(call).toBeTruthy();
+    expect(call?.[1]).toEqual({ params: { lat: 24.7136, lon: 46.6753, radius: 5000 } });
+  });
+
+  it('requests the offer detail without location context when no browse coordinates are active', async () => {
+    const getSpy = vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+      await Promise.resolve();
+      if (url.endsWith('/timing') || url.endsWith('/social-proof')) {
+        return { data: null } as never;
+      }
+      return { data: makeDetail() } as never;
+    });
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    const call = getSpy.mock.calls.find(entry => entry[0] === '/services/mfg/api/public/offers/42');
+    expect(call).toBeTruthy();
+    expect(call?.[1]).toBeUndefined();
   });
 });

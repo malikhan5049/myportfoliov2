@@ -17,6 +17,18 @@
       "empty": "No offers yet"
     },
     "title": "Browse offers",
+    "match": {
+      "nearbyBrand": "{{name}} brand match",
+      "nearbyPlace": "Nearby {{name}}",
+      "nearbyProduct": "Product match at nearby store",
+      "cityOffer": "{{city}} city offer",
+      "lowerConfidence": "Possible match based on category",
+      "distance": "{{distance}} away",
+      "none": "No match details"
+    },
+    "attribution": {
+      "osm": "© OpenStreetMap contributors"
+    },
     "nearCitySetLocation": "Near {{city}} — set your location",
     "whatDoYouWant": "What do you want to do?",
     "intent": {
@@ -147,7 +159,8 @@
       "copyCode": "Copy code",
       "copyCodeAria": "Copy offer code {{code}}",
       "copied": "Copied",
-      "sourceCredit": "Source: {{source}}"
+      "sourceCredit": "Source: {{source}}",
+      "typeBadge": "Offer type: {{type}}"
     },
     "benefit": {
       "PERCENT": "Percentage",
@@ -206,7 +219,10 @@
       "eligibilityOr": " or ",
       "separator": " · ",
       "socialProof": "{{count}} savers used this offer",
-      "demoBadge": "Demo data"
+      "demoBadge": "Demo data",
+      "categoryPath": "Category path",
+      "offerTypes": "Offer types",
+      "brand": "Brand"
     }
   }
 }

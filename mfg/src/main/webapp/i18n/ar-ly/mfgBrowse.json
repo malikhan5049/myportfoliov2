@@ -17,6 +17,18 @@
       "empty": "لا توجد عروض بعد"
     },
     "title": "تصفّح العروض",
+    "match": {
+      "nearbyBrand": "مطابقة علامة {{name}}",
+      "nearbyPlace": "بالقرب من {{name}}",
+      "nearbyProduct": "مطابقة المنتج في متجر قريب",
+      "cityOffer": "عرض مدينة {{city}}",
+      "lowerConfidence": "مطابقة محتملة حسب الفئة",
+      "distance": "على بعد {{distance}}",
+      "none": "لا تتوفر تفاصيل المطابقة"
+    },
+    "attribution": {
+      "osm": "© مساهمو OpenStreetMap"
+    },
     "nearCitySetLocation": "بالقرب من {{city}} — حدّد موقعك",
     "whatDoYouWant": "ماذا تريد أن تفعل؟",
     "intent": {
@@ -147,6 +159,7 @@
       "copyCode": "نسخ الرمز",
       "copyCodeAria": "نسخ رمز العرض {{code}}",
       "copied": "تم النسخ",
+      "typeBadge": "نوع العرض: {{type}}",
       "sourceCredit": "المصدر: {{source}}"
     },
     "benefit": {
@@ -206,6 +219,9 @@
       "eligibilityOr": " أو ",
       "separator": " · ",
       "socialProof": "استخدم هذا العرض {{count}} موفّر",
+      "categoryPath": "مسار الفئة",
+      "offerTypes": "أنواع العروض",
+      "brand": "العلامة التجارية",
       "demoBadge": "بيانات تجريبية"
     }
   }
