@@ -21,9 +21,8 @@ import reactor.core.publisher.Mono;
 /**
  * Reads stale offers for the backfill and persists their recomputed {@code dedupe_key_v2}. A row is stale when its
  * dedupe key is missing, when taxonomy is enabled and its {@code taxonomy_version} is distinct from the classifier's
- * current version, or when nearby matching is enabled and the offer has no {@code offer_brand} or no
- * {@code offer_match_term} rows. With a flag off the corresponding clause is omitted so those rows converge instead
- * of being selected forever.
+ * current version, or when nearby matching is enabled and the offer has no {@code offer_match_term} rows. With a flag
+ * off the corresponding clause is omitted so those rows converge instead of being selected forever.
  */
 @Repository
 public class OfferBackfillRepository {
@@ -60,10 +59,10 @@ public class OfferBackfillRepository {
             sql.append(" OR o.taxonomy_version IS DISTINCT FROM :taxonomyVersion");
         }
         if (matchingEnabled) {
-            sql.append(
-                " OR NOT EXISTS (SELECT 1 FROM offer_brand ob WHERE ob.offer_id = o.id)" +
-                    " OR NOT EXISTS (SELECT 1 FROM offer_match_term mt WHERE mt.offer_id = o.id)"
-            );
+            // Only missing match terms mark a row as matching-stale: refresh always derives both offer_brand and
+            // offer_match_term, and unbranded offers legitimately have no offer_brand row, so selecting on a missing
+            // brand would re-select them on every pass instead of converging.
+            sql.append(" OR NOT EXISTS (SELECT 1 FROM offer_match_term mt WHERE mt.offer_id = o.id)");
         }
         sql.append(") ORDER BY o.id LIMIT :batchSize");
         DatabaseClient.GenericExecuteSpec spec = db.sql(sql.toString()).bind("afterId", afterId).bind("batchSize", batchSize);
