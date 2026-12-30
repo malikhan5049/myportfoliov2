@@ -34,6 +34,9 @@ const visitArabicBrowse = () => {
 
 const externalRequests: string[] = [];
 
+const transparentPngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const transparentPng = () => Cypress.Buffer.from(transparentPngBase64, 'base64');
+
 const guardExternalNetwork = () => {
   externalRequests.length = 0;
   cy.intercept(
@@ -43,6 +46,30 @@ const guardExternalNetwork = () => {
       req.reply({ statusCode: 503, body: {} });
     },
   );
+};
+
+// Registered after the guard so tile requests are stubbed locally and never routed to the live tile hosts.
+const stubMapNetwork = () => {
+  cy.intercept('GET', /https?:\/\/api\.maptiler\.com\//i, req => {
+    if (req.url.includes('style.json')) {
+      req.reply({
+        statusCode: 200,
+        headers: { 'content-type': 'application/json' },
+        body: { version: 8, sources: {}, layers: [] },
+      });
+    } else {
+      req.reply({
+        statusCode: 200,
+        headers: { 'content-type': 'image/png' },
+        body: transparentPng(),
+      });
+    }
+  });
+  cy.intercept('GET', /https?:\/\/tile\.openstreetmap\.org\//i, {
+    statusCode: 200,
+    headers: { 'content-type': 'image/png' },
+    body: transparentPng(),
+  });
 };
 
 const registerFixtures = () => {
@@ -66,6 +93,7 @@ describe('public browse Arabic locale e2e', () => {
     cy.clearAllLocalStorage();
     cy.clearAllSessionStorage();
     guardExternalNetwork();
+    stubMapNetwork();
     registerFixtures();
   });
 
