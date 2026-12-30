@@ -576,6 +576,47 @@ describe('mfgBrowse i18n bundles', () => {
     }
   });
 
+  it('keeps en and ar-ly key parity across the mfg bundles used by the webapp', () => {
+    const findBundle = (locale: string, file: string): string => {
+      const candidates = [
+        resolvePath(process.cwd(), 'src/main/webapp/i18n', locale, file),
+        resolvePath(process.cwd(), 'mfg/src/main/webapp/i18n', locale, file),
+        resolvePath(process.cwd(), 'i18n', locale, file),
+      ];
+      const found = candidates.find(candidate => existsSync(candidate));
+      if (!found) {
+        throw new Error(`${file} for ${locale} not found`);
+      }
+      return found;
+    };
+    const readFlattened = (locale: string, file: string): Record<string, string> =>
+      flatten(JSON.parse(readFileSync(findBundle(locale, file), 'utf8')));
+
+    for (const file of ['mfgBrowse.json', 'mfgHome.json', 'mfg-offerTaxonomy.json', 'home.json', 'landing.json']) {
+      const enBundle = readFlattened('en', file);
+      const arBundle = readFlattened('ar-ly', file);
+      expect(Object.keys(enBundle).sort(), `${file} en key parity`).toEqual(Object.keys(arBundle).sort());
+      for (const [key, value] of Object.entries(enBundle)) {
+        expect(value.trim(), `${file} en ${key}`).not.toBe('');
+      }
+      for (const [key, value] of Object.entries(arBundle)) {
+        expect(value.trim(), `${file} ar-ly ${key}`).not.toBe('');
+      }
+    }
+
+    const enTaxonomy = readFlattened('en', 'mfg-offerTaxonomy.json');
+    const arTaxonomy = readFlattened('ar-ly', 'mfg-offerTaxonomy.json');
+    for (const key of [
+      'mfgApp.OfferTaxonomy.food_drink.label',
+      'mfgApp.OfferTaxonomy.food_drink.grocery',
+      'mfgApp.OfferTaxonomy.coupon_code',
+      'mfgApp.OfferTaxonomy.membership',
+    ]) {
+      expect(enTaxonomy[key]?.trim().length, `en taxonomy ${key}`).toBeGreaterThan(0);
+      expect(arTaxonomy[key]?.trim().length, `ar-ly taxonomy ${key}`).toBeGreaterThan(0);
+    }
+  });
+
   it('has no blank values and keeps the pinned near-city label', () => {
     for (const [key, value] of Object.entries(en)) {
       expect(value.trim(), `en ${key}`).not.toBe('');

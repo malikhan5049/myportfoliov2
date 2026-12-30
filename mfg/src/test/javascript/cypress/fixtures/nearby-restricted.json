@@ -1,0 +1,140 @@
+{
+  "nearby": [
+    {
+      "id": 401,
+      "offerKey": "branch-only-401",
+      "titleEn": "Branch-only offer",
+      "titleAr": "عرض خاص بالفرع",
+      "category": "DINING",
+      "channel": "IN_STORE",
+      "merchantNameEn": "Branch Cafe",
+      "merchantNameAr": "مقهى الفرع",
+      "branchId": 502,
+      "branchLatitude": 24.72,
+      "branchLongitude": 46.68,
+      "distanceMetres": 1200,
+      "categoryPaths": [["food_drink", "food_drink.dining"]],
+      "offerTypes": ["discount"],
+      "brandKey": "branch-cafe",
+      "match": {
+        "method": "BRANCH",
+        "reasonCode": "BRANCH_RESTRICTED",
+        "confidence": 0.93,
+        "restriction": "BRANCH",
+        "restrictionMatch": "BRANCH:502",
+        "anchor": {
+          "type": "BRANCH",
+          "businessPlaceId": null,
+          "nameEn": "Branch Cafe",
+          "nameAr": "مقهى الفرع",
+          "latitude": 24.72,
+          "longitude": 46.68,
+          "source": "INTERNAL"
+        },
+        "distanceMetres": 1200
+      },
+      "anchorType": "BRANCH",
+      "sourceUrl": "https://example.test/offers/branch-only-401",
+      "lastVerifiedAt": "2026-12-29T08:00:00Z",
+      "eligibilityKind": "NONE"
+    },
+    {
+      "id": 402,
+      "offerKey": "city-only-402",
+      "titleEn": "City-only offer",
+      "titleAr": "عرض خاص بالمدينة",
+      "category": "SHOPPING",
+      "channel": "IN_STORE",
+      "merchantNameEn": "Riyadh Mall",
+      "merchantNameAr": "الرياض مول",
+      "distanceMetres": 4200,
+      "categoryPaths": [["shopping"]],
+      "offerTypes": ["coupon_code"],
+      "brandKey": "riyadh-mall",
+      "match": {
+        "method": "CITY",
+        "reasonCode": "CITY_RESTRICTED",
+        "confidence": 0.7,
+        "restriction": "CITY",
+        "restrictionMatch": "CITY:RIYADH",
+        "anchor": {
+          "type": "CITY",
+          "businessPlaceId": null,
+          "nameEn": "Riyadh",
+          "nameAr": "الرياض",
+          "latitude": 24.7136,
+          "longitude": 46.6753,
+          "source": "CITY"
+        },
+        "distanceMetres": 4200
+      },
+      "anchorType": "CITY",
+      "sourceUrl": "https://example.test/offers/city-only-402",
+      "lastVerifiedAt": "2026-12-29T08:00:00Z",
+      "eligibilityKind": "NONE"
+    },
+    {
+      "id": 403,
+      "offerKey": "open-offer-403",
+      "titleEn": "Open grocery offer",
+      "titleAr": "عرض بقالة مفتوح",
+      "category": "GROCERY",
+      "channel": "BOTH",
+      "merchantNameEn": "Open Market",
+      "merchantNameAr": "السوق المفتوح",
+      "distanceMetres": 900,
+      "categoryPaths": [["food_drink", "food_drink.grocery"]],
+      "offerTypes": ["coupon_code"],
+      "brandKey": "open-market",
+      "match": {
+        "method": "BRAND",
+        "reasonCode": "BRAND_NEARBY_BUSINESS",
+        "confidence": 0.9,
+        "restriction": "NONE",
+        "restrictionMatch": null,
+        "anchor": {
+          "type": "BUSINESS",
+          "businessPlaceId": 9101,
+          "nameEn": "Open Market",
+          "nameAr": "السوق المفتوح",
+          "latitude": 24.7136,
+          "longitude": 46.6753,
+          "source": "INTERNAL"
+        },
+        "distanceMetres": 900
+      },
+      "anchorType": "BUSINESS",
+      "sourceUrl": "https://example.test/offers/open-offer-403",
+      "lastVerifiedAt": "2026-12-29T08:00:00Z",
+      "eligibilityKind": "NONE"
+    }
+  ],
+  "online": [],
+  "unmatched": [],
+  "centreLatitude": 24.7136,
+  "centreLongitude": 46.6753,
+  "radiusMetres": 10000,
+  "total": 3,
+  "returned": 3,
+  "hasMore": false,
+  "nextOffset": 3,
+  "marketResolved": true,
+  "resolvedCountry": "SA",
+  "taxonomyVersion": 2,
+  "applied": {
+    "category": [],
+    "offerTypes": [],
+    "merchantIds": [],
+    "issuers": []
+  },
+  "facets": {
+    "domain": [
+      { "code": "food_drink", "count": 2 },
+      { "code": "shopping", "count": 1 }
+    ],
+    "offerType": [
+      { "code": "discount", "count": 1 },
+      { "code": "coupon_code", "count": 2 }
+    ]
+  }
+}

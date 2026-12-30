@@ -14,7 +14,14 @@ import arPlan from '../../../i18n/ar-ly/mfgPlan.json';
 import enBrowse from '../../../i18n/en/mfgBrowse.json';
 import enPlan from '../../../i18n/en/mfgPlan.json';
 import { summarizeAxeViolations, runAxe } from '../../test-utils/axe';
-import type { OfferDetail as OfferDetailModel, NearbySearchResponse, OfferSummary, SocialProof } from './api/types';
+import type {
+  OfferDetail as OfferDetailModel,
+  OfferInsights,
+  NearbySearchResponse,
+  OfferSummary,
+  SocialProof,
+  TaxonomyTerm,
+} from './api/types';
 import browseReducer from './store/browse-slice';
 import BrowseResults from './components/BrowseResults';
 import OfferDetail from './components/OfferDetail';
@@ -179,17 +186,21 @@ const byCy = (cy: string): HTMLElement => {
   return element as HTMLElement;
 };
 
-const setupBrowseApi = (nearbyResponse: NearbySearchResponse = makeResponse()) => {
+const setupBrowseApi = (
+  nearbyResponse: NearbySearchResponse = makeResponse(),
+  taxonomyTerms: TaxonomyTerm[] = [],
+  insights: OfferInsights | null = null,
+) => {
   vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
     await Promise.resolve();
     if (url === '/services/mfg/api/offers/nearby') {
       return { data: nearbyResponse } as never;
     }
     if (url === '/services/mfg/api/public/offers/taxonomy') {
-      return { data: [] } as never;
+      return { data: taxonomyTerms } as never;
     }
     if (url === '/services/mfg/api/offers/insights') {
-      return { data: null } as never;
+      return { data: insights } as never;
     }
     if (url === '/services/mfg/api/public/offers/42') {
       return { data: makeDetail() } as never;
@@ -254,6 +265,143 @@ describe('Browse accessibility', () => {
     const violations = await runAxe(container);
 
     expect(summarizeAxeViolations(violations)).toEqual([]);
+  });
+
+  it('exposes the live count, labelled radius slider, disabled zero-count facets, insights table and OSM attribution', async () => {
+    const taxonomyTerms: TaxonomyTerm[] = [
+      {
+        code: 'food_drink',
+        dimension: 'DOMAIN',
+        parentCode: null,
+        labelEn: 'Food & drink',
+        labelAr: 'الأغذية والمشروبات',
+        sortOrder: 1,
+        active: true,
+      },
+      { code: 'travel', dimension: 'DOMAIN', parentCode: null, labelEn: 'Travel', labelAr: 'السفر', sortOrder: 2, active: true },
+      {
+        code: 'coupon_code',
+        dimension: 'OFFER_TYPE',
+        parentCode: null,
+        labelEn: 'Coupon code',
+        labelAr: 'رمز قسيمة',
+        sortOrder: 1,
+        active: true,
+      },
+      {
+        code: 'cashback',
+        dimension: 'OFFER_TYPE',
+        parentCode: null,
+        labelEn: 'Cashback',
+        labelAr: 'استرداد نقدي',
+        sortOrder: 2,
+        active: true,
+      },
+    ];
+    const insights: OfferInsights = {
+      scope: 'ALL_ACTIVE',
+      asOf: '2026-12-29T08:00:00Z',
+      totalOffers: 12,
+      totalStores: 2,
+      totalIssuers: 1,
+      banks: [{ issuer: 'Al Rajhi Bank', offerCount: 5, cardCount: 2 }],
+      stores: [{ merchantId: 1, brandKey: 'lulu', nameEn: 'LuLu Hypermarket', nameAr: 'لولو هايبرماركت', offerCount: 3 }],
+      categories: [{ code: 'food_drink', offerCount: 6 }],
+      offerTypes: [{ code: 'coupon_code', offerCount: 4 }],
+    };
+    const response = makeResponse({
+      nearby: [
+        makeOffer({
+          id: 1,
+          titleEn: 'Coffee deal',
+          distanceMetres: 820,
+          match: {
+            method: 'BRAND',
+            reasonCode: 'BRAND_NEARBY_BUSINESS',
+            confidence: 0.92,
+            restriction: 'NONE',
+            anchor: {
+              type: 'BUSINESS',
+              businessPlaceId: 9001,
+              nameEn: 'LuLu Hypermarket',
+              nameAr: 'لولو هايبرماركت',
+              latitude: 24.7136,
+              longitude: 46.6753,
+              source: 'OSM',
+            },
+            distanceMetres: 820,
+          },
+        }),
+      ],
+      online: [],
+      total: 1,
+      returned: 1,
+      facets: {
+        domain: [
+          { code: 'food_drink', count: 1 },
+          { code: 'travel', count: 0 },
+        ],
+        offerType: [
+          { code: 'coupon_code', count: 1 },
+          { code: 'cashback', count: 0 },
+        ],
+      },
+    });
+    setupBrowseApi(response, taxonomyTerms, insights);
+
+    const { container } = renderResults();
+
+    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+
+    const count = byCy('results-count');
+    expect(count.getAttribute('aria-live')).toBe('polite');
+    expect(count.getAttribute('aria-atomic')).toBe('true');
+    expect(count.textContent).toBe('Showing 1 of 1 offers');
+
+    const slider = byCy('radius-slider') as HTMLInputElement;
+    expect(slider.type).toBe('range');
+    expect(slider.min).toBe('1');
+    expect(slider.max).toBe('50');
+    expect(slider.step).toBe('1');
+    expect(slider.value).toBe('10');
+    expect(slider.getAttribute('aria-label')).toBe('Search radius in kilometres');
+    expect(slider.getAttribute('aria-valuetext')).toBe('Within 10 km');
+
+    expect((byCy('facet-domain-travel') as HTMLInputElement).disabled).toBe(true);
+    expect((byCy('facet-domain-food_drink') as HTMLInputElement).disabled).toBe(false);
+    expect((byCy('facet-offer-type-cashback') as HTMLInputElement).disabled).toBe(true);
+    expect((byCy('facet-offer-type-coupon_code') as HTMLInputElement).disabled).toBe(false);
+
+    expect(screen.getByTestId('offer-insights')).toBeTruthy();
+    const tables = screen.getAllByTestId('insight-table');
+    expect(tables).toHaveLength(4);
+    expect(tables[0].tagName).toBe('TABLE');
+    expect(tables[0].textContent).toContain('Al Rajhi Bank');
+
+    const osm = screen.getByTestId('osm-attribution');
+    expect(osm.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
+    expect(osm.getAttribute('rel')).toContain('noopener');
+
+    const violations = await runAxe(container);
+
+    expect(summarizeAxeViolations(violations)).toEqual([]);
+  });
+
+  it('renders the browse screen in an RTL document with Arabic translations and no raw keys', async () => {
+    document.documentElement.setAttribute('dir', 'rtl');
+    try {
+      TranslatorContext.setLocale('ar-ly');
+      setupBrowseApi();
+
+      renderResults();
+
+      await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+      expect(document.documentElement.getAttribute('dir')).toBe('rtl');
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(arBrowse.mfgBrowse.title);
+      expect(byCy('browse-results').textContent).not.toMatch(/mfgBrowse\.|\[translation-not-found/);
+    } finally {
+      document.documentElement.removeAttribute('dir');
+    }
   });
 
   it('renders the empty browse state with zero axe violations', async () => {

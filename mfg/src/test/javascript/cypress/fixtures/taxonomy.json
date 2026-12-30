@@ -1,0 +1,129 @@
+[
+  {
+    "code": "food_drink",
+    "dimension": "DOMAIN",
+    "parentCode": null,
+    "labelEn": "Food & drink",
+    "labelAr": "الأغذية والمشروبات",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "code": "food_drink.grocery",
+    "dimension": "DOMAIN",
+    "parentCode": "food_drink",
+    "labelEn": "Groceries",
+    "labelAr": "البقالة",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "code": "food_drink.dining",
+    "dimension": "DOMAIN",
+    "parentCode": "food_drink",
+    "labelEn": "Dining",
+    "labelAr": "المطاعم",
+    "sortOrder": 2,
+    "active": true
+  },
+  {
+    "code": "food_drink.bakery",
+    "dimension": "DOMAIN",
+    "parentCode": "food_drink",
+    "labelEn": "Bakeries",
+    "labelAr": "المخابز",
+    "sortOrder": 3,
+    "active": true
+  },
+  {
+    "code": "shopping",
+    "dimension": "DOMAIN",
+    "parentCode": null,
+    "labelEn": "Shopping",
+    "labelAr": "التسوق",
+    "sortOrder": 2,
+    "active": true
+  },
+  {
+    "code": "shopping.electronics",
+    "dimension": "DOMAIN",
+    "parentCode": "shopping",
+    "labelEn": "Electronics",
+    "labelAr": "الإلكترونيات",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "code": "entertainment",
+    "dimension": "DOMAIN",
+    "parentCode": null,
+    "labelEn": "Entertainment",
+    "labelAr": "الترفيه",
+    "sortOrder": 3,
+    "active": true
+  },
+  {
+    "code": "entertainment.cinema",
+    "dimension": "DOMAIN",
+    "parentCode": "entertainment",
+    "labelEn": "Cinema",
+    "labelAr": "السينما",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "code": "entertainment.events",
+    "dimension": "DOMAIN",
+    "parentCode": "entertainment",
+    "labelEn": "Events",
+    "labelAr": "الفعاليات",
+    "sortOrder": 2,
+    "active": true
+  },
+  { "code": "travel", "dimension": "DOMAIN", "parentCode": null, "labelEn": "Travel", "labelAr": "السفر", "sortOrder": 4, "active": true },
+  {
+    "code": "coupon_code",
+    "dimension": "OFFER_TYPE",
+    "parentCode": null,
+    "labelEn": "Coupon code",
+    "labelAr": "رمز قسيمة",
+    "sortOrder": 1,
+    "active": true
+  },
+  {
+    "code": "discount",
+    "dimension": "OFFER_TYPE",
+    "parentCode": null,
+    "labelEn": "Discount",
+    "labelAr": "خصم",
+    "sortOrder": 2,
+    "active": true
+  },
+  {
+    "code": "card_offer",
+    "dimension": "OFFER_TYPE",
+    "parentCode": null,
+    "labelEn": "Card offer",
+    "labelAr": "عرض بطاقة",
+    "sortOrder": 3,
+    "active": true
+  },
+  {
+    "code": "membership",
+    "dimension": "OFFER_TYPE",
+    "parentCode": null,
+    "labelEn": "Membership",
+    "labelAr": "عضوية",
+    "sortOrder": 4,
+    "active": true
+  },
+  {
+    "code": "cashback",
+    "dimension": "OFFER_TYPE",
+    "parentCode": null,
+    "labelEn": "Cashback",
+    "labelAr": "استرداد نقدي",
+    "sortOrder": 5,
+    "active": true
+  }
+]
