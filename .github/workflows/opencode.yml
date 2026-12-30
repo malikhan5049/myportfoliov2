@@ -83,6 +83,14 @@ jobs:
             echo "::error::OpenCode Console token exchange failed with HTTP $exchange_status."
             head -c 1000 "$exchange_response" || true
             echo
+            python3 - "$oidc" <<'PY'
+          import base64, json, sys
+          payload = sys.argv[1].split(".")[1]
+          payload += "=" * (-len(payload) % 4)
+          claims = json.loads(base64.urlsafe_b64decode(payload))
+          keys = ["aud", "iss", "sub", "ref", "event_name", "repository", "repository_id", "repository_owner", "repository_owner_id", "workflow", "workflow_ref", "job_workflow_ref", "environment"]
+          print("OIDC claims:", json.dumps({k: claims.get(k) for k in keys if k in claims}, sort_keys=True))
+          PY
             exit 1
           fi
           token=$(jq -r '.access_token // empty' "$exchange_response")
