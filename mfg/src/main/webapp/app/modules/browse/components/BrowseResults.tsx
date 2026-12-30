@@ -6,9 +6,17 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
 import type { Coordinates, OfferSummary } from '../api/types';
-import { filtersFromSearchParams, filtersToSearchParams, hasActiveFilters, type BrowseFilters } from '../browse-filters';
+import {
+  filtersFromSearchParams,
+  filtersToSearchParams,
+  hasActiveFilters,
+  type BrowseFilters,
+  type InsightFilterItem,
+  type InsightFilterKind,
+} from '../browse-filters';
 import { CITY_CENTRES, DEFAULT_CITY, getLocalStorage, readLastLocation } from '../location';
 import {
+  applyInsightFilter,
   clearAllFilters,
   loadInsights,
   loadMoreNearby,
@@ -25,6 +33,7 @@ import {
 import ActiveFilterChips from './ActiveFilterChips';
 import FacetFilterPanel from './FacetFilterPanel';
 import LocationFallbackNotice from './LocationFallbackNotice';
+import OfferInsights from './OfferInsights';
 import RadiusSlider from './RadiusSlider';
 import ResultCard from './ResultCard';
 
@@ -89,6 +98,8 @@ export const BrowseResults = () => {
   const loading = useAppSelector(state => state.browse.loading);
   const loadingMore = useAppSelector(state => state.browse.loadingMore);
   const error = useAppSelector(state => state.browse.error);
+  const insights = useAppSelector(state => state.browse.insights);
+  const insightsUnavailable = useAppSelector(state => state.browse.insightsUnavailable);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
 
   const mountedRef = useRef(false);
@@ -159,7 +170,7 @@ export const BrowseResults = () => {
     lastHandledKeyRef.current = requestKeyFor(initialFilters, null, radiusRef.current);
     dispatch(setFilters(initialFilters));
     dispatch(loadTaxonomy());
-    dispatch(loadInsights(undefined));
+    dispatch(loadInsights());
 
     const storedLocation = readLastLocation(getLocalStorage());
     if (storedLocation) {
@@ -266,6 +277,12 @@ export const BrowseResults = () => {
     navigate(`offers/${id}`);
   };
 
+  const handleApplyInsight = (kind: InsightFilterKind, item: InsightFilterItem) => {
+    dispatch(applyInsightFilter(kind, item));
+    const results = document.getElementById('browse-results');
+    results?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
+
   const showSkeletons = loading && nearby.length === 0 && online.length === 0 && unmatched.length === 0;
   const showEmpty = !loading && !error && total === 0;
   const showFallbackNotice = approximate && locationSource === 'default';
@@ -291,7 +308,7 @@ export const BrowseResults = () => {
   };
 
   return (
-    <div className="browse-results" data-testid="browse-results" data-cy="browse-results">
+    <div id="browse-results" className="browse-results" data-testid="browse-results" data-cy="browse-results">
       <header className="browse-results__header d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
         <div>
           <h1 className="mb-1">{translate('mfgBrowse.title')}</h1>
@@ -358,6 +375,10 @@ export const BrowseResults = () => {
               onClearAll={handleClearFilters}
             />
           </div>
+
+          {!insightsUnavailable && insights ? (
+            <OfferInsights insights={insights} locale={locale} terms={taxonomyTerms} onApplyFilter={handleApplyInsight} />
+          ) : null}
 
           <p className="browse-results__count text-body-secondary" aria-live="polite" aria-atomic="true" data-cy="results-count">
             {translate('mfgBrowse.results.showing', { returned, total })}

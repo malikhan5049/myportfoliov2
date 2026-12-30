@@ -11,7 +11,7 @@ import localeReducer from 'app/shared/reducers/locale';
 
 import arBrowse from '../../../../i18n/ar-ly/mfgBrowse.json';
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
-import type { NearbySearchResponse, OfferSummary, TaxonomyTerm } from '../api/types';
+import type { NearbySearchResponse, OfferInsights, OfferSummary, TaxonomyTerm } from '../api/types';
 import browseReducer, { applyInsightFilter, setFilters } from '../store/browse-slice';
 import BrowseResults from './BrowseResults';
 
@@ -53,7 +53,7 @@ const makeResponse = (overrides: Partial<NearbySearchResponse> = {}): NearbySear
 
 type NearbyHandler = (params: Record<string, unknown>, callIndex: number) => Promise<{ data: NearbySearchResponse }>;
 
-const mockApi = (handler: NearbyHandler, taxonomy: TaxonomyTerm[] = []) => {
+const mockApi = (handler: NearbyHandler, taxonomy: TaxonomyTerm[] = [], insights: OfferInsights | null | Error = null) => {
   let nearbyCallCount = 0;
   return vi.spyOn(axios, 'get').mockImplementation(((url: string, config?: { params?: Record<string, unknown> }) => {
     if (url === NEARBY_URL) {
@@ -65,10 +65,28 @@ const mockApi = (handler: NearbyHandler, taxonomy: TaxonomyTerm[] = []) => {
       return Promise.resolve({ data: taxonomy });
     }
     if (url === INSIGHTS_URL) {
-      return Promise.resolve({ data: null });
+      if (insights instanceof Error) {
+        return Promise.reject(Object.assign(insights, { response: { status: 404 } }));
+      }
+      return Promise.resolve({ data: insights });
     }
     return Promise.reject(new Error(`unexpected GET ${url}`));
   }) as never);
+};
+
+const INSIGHTS: OfferInsights = {
+  scope: 'ALL_ACTIVE',
+  asOf: '2026-12-29T00:00:00Z',
+  totalOffers: 120,
+  totalStores: 1,
+  totalIssuers: 2,
+  banks: [
+    { issuer: 'SAIB', offerCount: 50, cardCount: 3 },
+    { issuer: 'Al Rajhi', offerCount: 25, cardCount: 2 },
+  ],
+  stores: [{ merchantId: 42, merchantSlug: 'lulu', brandKey: 'lulu', nameEn: 'Lulu', nameAr: 'لولو', offerCount: 30 }],
+  categories: [{ code: 'food_drink.grocery', offerCount: 40 }],
+  offerTypes: [{ code: 'coupon_code', offerCount: 35 }],
 };
 
 const TAXONOMY: TaxonomyTerm[] = [
@@ -108,6 +126,9 @@ const nearbyParams = (spy: { mock: { calls: readonly (readonly unknown[])[] } })
       const config = call[1] as { params?: Record<string, unknown> } | undefined;
       return config?.params ?? {};
     });
+
+const insightCalls = (spy: { mock: { calls: readonly (readonly unknown[])[] } }): number =>
+  spy.mock.calls.filter(call => call[0] === INSIGHTS_URL).length;
 
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
@@ -681,5 +702,131 @@ describe('BrowseResults', () => {
     await new Promise(resolve => setTimeout(resolve, 25));
     expect(nearbyParams(getSpy).length).toBe(3);
     expect(screen.getByTestId('location-search').textContent).toBe('?category=shopping.fashion&offerTypes=coupon_code');
+  });
+
+  it('loads insights once, keeps graph values when filters or pagination change, and renders them above the results count', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Insight offer one', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 342,
+      returned: 50,
+      hasMore: true,
+      nextOffset: 50,
+    });
+    const getSpy = mockApi(
+      (_params, callIndex) =>
+        Promise.resolve({
+          data: {
+            ...response,
+            nearby: [
+              makeOffer({
+                id: callIndex === 0 ? 1 : 100 + callIndex,
+                titleEn: callIndex === 0 ? 'Insight offer one' : `Insight offer ${callIndex + 1}`,
+                distanceMetres: 800,
+                anchorType: 'BRANCH',
+              }),
+            ],
+          },
+        }),
+      TAXONOMY,
+      INSIGHTS,
+    );
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Insight offer one')).toBeTruthy());
+    const insightsSection = await screen.findByTestId('offer-insights');
+    expect(insightsSection).toBeTruthy();
+    expect(screen.getByText('120 offers')).toBeTruthy();
+    expect(insightCalls(getSpy)).toBe(1);
+    const resultsCount = document.querySelector('[data-cy="results-count"]');
+    expect(insightsSection.compareDocumentPosition(resultsCount as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const graphValues = screen.getAllByTestId('insight-bar-value').map(node => node.textContent);
+    expect(graphValues).toContain('50');
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.loadMore') as string }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    await waitFor(() => expect(screen.getByText('Insight offer 2')).toBeTruthy());
+    expect(insightCalls(getSpy)).toBe(1);
+    expect(screen.getByText('120 offers')).toBeTruthy();
+    expect(screen.getAllByTestId('insight-bar-value').map(node => node.textContent)).toEqual(graphValues);
+
+    fireEvent.click(screen.getByRole('button', { name: /Al Rajhi/ }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    const params = nearbyParams(getSpy);
+    expect(params[2]).toEqual(expect.objectContaining({ issuers: 'Al Rajhi' }));
+    expect(params[2].offset ?? 0).toBe(0);
+    expect(insightCalls(getSpy)).toBe(1);
+    expect(screen.getByText('120 offers')).toBeTruthy();
+    expect(screen.getAllByTestId('insight-bar-value').map(node => node.textContent)).toEqual(graphValues);
+  });
+
+  it('hides the insights section when insights fail to load while results still render', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Fallback offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY, new Error('Request failed with status code 404'));
+
+    const { store } = renderResults();
+
+    await waitFor(() => expect(screen.getByText('Fallback offer')).toBeTruthy());
+    await waitFor(() => expect(store.getState().browse.insightsUnavailable).toBe(true));
+    expect(insightCalls(getSpy)).toBe(1);
+    expect(screen.queryByTestId('offer-insights')).toBeNull();
+    expect(screen.queryByText('Offer insights')).toBeNull();
+    expect(screen.getByText('Showing 1 of 1 offers')).toBeTruthy();
+  });
+
+  it('clicking an insight bar applies the corresponding API filter and scrolls to results', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Filterable offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY, INSIGHTS);
+    const scrollSpy = vi.fn();
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollSpy;
+
+    try {
+      renderResults();
+
+      const bankBar = await screen.findByRole('button', { name: /SAIB/ });
+      fireEvent.click(bankBar);
+
+      await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+      const params = nearbyParams(getSpy);
+      expect(params[1]).toEqual(expect.objectContaining({ issuers: 'SAIB' }));
+      expect(params[1].offset ?? 0).toBe(0);
+      expect(insightCalls(getSpy)).toBe(1);
+
+      expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+      const contexts = scrollSpy.mock.contexts as unknown[];
+      expect(contexts[contexts.length - 1]).toBe(document.getElementById('browse-results'));
+      expect(document.getElementById('browse-results')).not.toBeNull();
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
+
+  it('collapses the offer insights section from its toggle', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Collapsible offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    mockApi(() => Promise.resolve({ data: response }), TAXONOMY, INSIGHTS);
+
+    renderResults();
+
+    const collapse = await screen.findByRole('button', { name: 'Hide offer insights' });
+    expect(collapse.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('group', { name: 'Banks by offer count' })).toBeTruthy();
+
+    fireEvent.click(collapse);
+
+    expect(screen.getByRole('button', { name: 'Show offer insights' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('group', { name: 'Banks by offer count' })).toBeNull();
   });
 });
