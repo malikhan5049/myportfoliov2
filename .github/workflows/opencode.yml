@@ -33,6 +33,23 @@ jobs:
       startsWith(github.event.comment.body, '/opencode')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # CI-only overlay (never written to repository config, so local harness is unchanged):
+      # vision router parity with local global config + allow only the router state file edit
+      # needed by the unattended task-start budget/preset auto-selection.
+      OPENCODE_CONFIG_CONTENT: |
+        {
+          "plugins": [
+            {
+              "package": "opencode-vision-router@0.2.2",
+              "options": { "model": "opencode-go/deepseek-v4.1-flash" }
+            }
+          ],
+          "permissions": [
+            { "action": "edit", "resource": "~/.config/opencode/opencode-model-router.state.json", "effect": "allow" },
+            { "action": "edit", "resource": "$HOME/.config/opencode/opencode-model-router.state.json", "effect": "allow" }
+          ]
+        }
     permissions:
       contents: write
       pull-requests: write
@@ -114,6 +131,7 @@ jobs:
           mkdir -p "$REPORT_DIR"
           cp opencode.jsonc "$REPORT_DIR/opencode.jsonc"
           cp .opencode/opencode-model-router.overrides.jsonc "$REPORT_DIR/opencode-model-router.overrides.jsonc"
+          printf '%s' "$OPENCODE_CONFIG_CONTENT" > "$REPORT_DIR/ci-overlay.json"
           if [ -f "$HOME/.config/opencode/opencode-model-router.state.json" ]; then
             cp "$HOME/.config/opencode/opencode-model-router.state.json" "$REPORT_DIR/state-before.json"
           else

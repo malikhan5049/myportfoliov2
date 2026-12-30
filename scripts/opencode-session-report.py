@@ -502,8 +502,17 @@ def main() -> int:
         project_config = {}
     project_model = project_config.get("model")
 
+    ci_overlay = {}
+    ci_overlay_path = report_dir / "ci-overlay.json"
+    if ci_overlay_path.is_file():
+        try:
+            ci_overlay = json.loads(ci_overlay_path.read_text(encoding="utf-8") or "{}")
+        except Exception:
+            ci_overlay = {}
+
     expected_plugins = {}
-    for spec in project_config.get("plugins") or []:
+    effective_plugin_specs = list(project_config.get("plugins") or []) + list(ci_overlay.get("plugins") or [])
+    for spec in effective_plugin_specs:
         if isinstance(spec, str):
             spec_text = spec
         elif isinstance(spec, dict):
@@ -813,6 +822,13 @@ def main() -> int:
     else:
         lines.append("Router state after run: none; fallback override values were used.")
     lines.append(f"Project config root model: `{project_model or 'missing'}`.")
+    overlay_plugins = [spec.get("package") if isinstance(spec, dict) else spec for spec in (ci_overlay.get("plugins") or [])]
+    overlay_permissions = ci_overlay.get("permissions") or []
+    lines.append(
+        "CI-only config overlay (`OPENCODE_CONFIG_CONTENT`, not committed to the repository): "
+        + (f"plugins {', '.join(f'`{p}`' for p in overlay_plugins)}" if overlay_plugins else "no plugins")
+        + f"; {len(overlay_permissions)} permission rule(s) (router state-file edit allow)."
+    )
     lines.append(f"Override fallback defaults (not the task selection): `activePreset={configured_preset}`, `activeMode={configured_mode}`.")
     lines.append("")
 
