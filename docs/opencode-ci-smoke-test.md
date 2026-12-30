@@ -1,0 +1,1 @@
+# OpenCode CI smoke test
