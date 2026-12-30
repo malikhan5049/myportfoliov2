@@ -20,8 +20,10 @@ const sortTerms = (terms: TaxonomyTerm[]): TaxonomyTerm[] => [...terms].sort((a,
 
 export const FacetGroup = ({ titleKey, dimension, terms, counts, selected, onToggle, locale, idPrefix }: FacetGroupProps) => {
   const legendId = `${idPrefix}-group-label`;
-  const dimensionTerms = terms.filter(term => term.dimension === dimension);
-  const countByCode = new Map<string, number>(counts.map(entry => [entry.code, entry.count]));
+  const termList = Array.isArray(terms) ? terms : [];
+  const countList = Array.isArray(counts) ? counts : [];
+  const dimensionTerms = termList.filter(term => term.dimension === dimension);
+  const countByCode = new Map<string, number>(countList.map(entry => [entry.code, entry.count]));
   const termCodes = new Set(dimensionTerms.map(term => term.code));
 
   const childrenByParent = new Map<string, TaxonomyTerm[]>();

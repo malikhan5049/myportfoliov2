@@ -5,9 +5,9 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
-import type { OfferSummary } from '../api/types';
-import { filtersFromSearchParams, filtersToSearchParams, type BrowseFilters } from '../browse-filters';
-import { getLocalStorage, readLastLocation } from '../location';
+import type { Coordinates, OfferSummary } from '../api/types';
+import { filtersFromSearchParams, filtersToSearchParams, hasActiveFilters, type BrowseFilters } from '../browse-filters';
+import { CITY_CENTRES, DEFAULT_CITY, getLocalStorage, readLastLocation } from '../location';
 import {
   clearAllFilters,
   loadInsights,
@@ -43,6 +43,22 @@ const GROUP_META: Record<OfferGroup, { titleKey: string; cy: string }> = {
   unmatched: { titleKey: 'mfgBrowse.results.unmatchedHeading', cy: 'results-unmatched' },
 };
 
+const filtersContentKey = (filters: BrowseFilters): string =>
+  JSON.stringify([filters.category, filters.offerTypes, filters.merchantIds, filters.issuers, filters.brandKeys, filters.q.trim()]);
+
+const requestKeyFor = (filters: BrowseFilters, coords: Coordinates | null, radiusMetres: number): string =>
+  JSON.stringify([
+    filters.category,
+    filters.offerTypes,
+    filters.merchantIds,
+    filters.issuers,
+    filters.brandKeys,
+    filters.q.trim(),
+    coords?.lat ?? null,
+    coords?.lon ?? null,
+    radiusMetres,
+  ]);
+
 const offerForGroup = (offer: OfferSummary, group: OfferGroup): OfferSummary => {
   const anchorMissing = !offer.anchorType || offer.anchorType === 'NONE';
   if (group === 'unmatched' || (group === 'online' && anchorMissing)) {
@@ -58,6 +74,7 @@ export const BrowseResults = () => {
 
   const locationSource = useAppSelector(state => state.browse.locationSource);
   const approximate = useAppSelector(state => state.browse.approximate);
+  const coords = useAppSelector(state => state.browse.coords);
   const radiusMetres = useAppSelector(state => state.browse.radiusMetres);
   const filters = useAppSelector(state => state.browse.filters);
   const taxonomyTerms = useAppSelector(state => state.browse.taxonomyTerms);
@@ -77,13 +94,22 @@ export const BrowseResults = () => {
   const mountedRef = useRef(false);
   const geolocationGenerationRef = useRef(0);
   const urlSyncReadyRef = useRef(false);
+  const lastSeenSearchRef = useRef<string | null>(null);
+  const reloadArmedRef = useRef(false);
+  const lastHandledKeyRef = useRef<string | null>(null);
+  const filtersRef = useRef(filters);
+  const radiusRef = useRef(radiusMetres);
+  filtersRef.current = filters;
+  radiusRef.current = radiusMetres;
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const fallbackToDefaultLocation = useCallback(() => {
     if (!mountedRef.current) {
       return;
     }
+    const fallbackCoords = { ...CITY_CENTRES[DEFAULT_CITY] };
     dispatch(setFallbackLocation());
+    lastHandledKeyRef.current = requestKeyFor(filtersRef.current, fallbackCoords, radiusRef.current);
     dispatch(loadNearby());
   }, [dispatch]);
 
@@ -101,7 +127,9 @@ export const BrowseResults = () => {
             return;
           }
           const { latitude, longitude } = position.coords;
-          dispatch(setGeolocationCoords({ lat: latitude, lon: longitude }));
+          const nextCoords = { lat: latitude, lon: longitude };
+          dispatch(setGeolocationCoords(nextCoords));
+          lastHandledKeyRef.current = requestKeyFor(filtersRef.current, nextCoords, radiusRef.current);
           dispatch(loadNearby());
         },
         () => {
@@ -126,6 +154,8 @@ export const BrowseResults = () => {
     mountedRef.current = true;
 
     const initialFilters = filtersFromSearchParams(searchParams);
+    filtersRef.current = initialFilters;
+    lastHandledKeyRef.current = requestKeyFor(initialFilters, null, radiusRef.current);
     dispatch(setFilters(initialFilters));
     dispatch(loadTaxonomy());
     dispatch(loadInsights(undefined));
@@ -133,6 +163,7 @@ export const BrowseResults = () => {
     const storedLocation = readLastLocation(getLocalStorage());
     if (storedLocation) {
       dispatch(setGeolocationCoords(storedLocation));
+      lastHandledKeyRef.current = requestKeyFor(initialFilters, storedLocation, radiusRef.current);
       dispatch(loadNearby());
     } else {
       requestLocation();
@@ -143,6 +174,23 @@ export const BrowseResults = () => {
       geolocationGenerationRef.current += 1;
     };
   }, []);
+
+  // Browser back/forward or external URL changes hydrate filters; the reload effect then refetches from offset 0.
+  useEffect(() => {
+    const search = searchParams.toString();
+    if (lastSeenSearchRef.current === null) {
+      lastSeenSearchRef.current = search;
+      return;
+    }
+    if (lastSeenSearchRef.current === search) {
+      return;
+    }
+    lastSeenSearchRef.current = search;
+    const parsed = filtersFromSearchParams(searchParams);
+    if (filtersContentKey(parsed) !== filtersContentKey(filtersRef.current)) {
+      dispatch(setFilters(parsed));
+    }
+  }, [searchParams, dispatch]);
 
   useEffect(() => {
     if (!urlSyncReadyRef.current) {
@@ -155,29 +203,43 @@ export const BrowseResults = () => {
     }
   }, [filters, searchParams, setSearchParams]);
 
+  // Single reload source for filters, location and radius (including non-handler mutations such as insights or popstate).
+  useEffect(() => {
+    if (!reloadArmedRef.current) {
+      reloadArmedRef.current = true;
+      return;
+    }
+    const key = requestKeyFor(filters, coords, radiusMetres);
+    if (key === lastHandledKeyRef.current) {
+      return;
+    }
+    lastHandledKeyRef.current = key;
+    dispatch(loadNearby());
+  }, [filters, coords, radiusMetres, dispatch]);
+
   const handleRadiusChange = (km: number) => {
     dispatch(setRadiusMetres(km * 1000));
-    dispatch(loadNearby());
   };
 
   const handleClearFilters = () => {
+    if (!hasActiveFilters(filtersRef.current)) {
+      dispatch(clearAllFilters());
+      dispatch(loadNearby());
+      return;
+    }
     dispatch(clearAllFilters());
-    dispatch(loadNearby());
   };
 
   const handleToggleCategory = (code: string) => {
     dispatch(toggleDomainSelection(code));
-    dispatch(loadNearby());
   };
 
   const handleToggleOfferType = (code: string) => {
     dispatch(toggleOfferTypeSelection(code));
-    dispatch(loadNearby());
   };
 
   const handleRemoveFilter = (kind: keyof BrowseFilters, value?: string | number) => {
     dispatch(removeActiveFilter(kind, value));
-    dispatch(loadNearby());
   };
 
   const handleCloseDrawer = useCallback(() => {

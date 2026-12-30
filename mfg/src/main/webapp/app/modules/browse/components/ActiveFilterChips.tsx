@@ -90,7 +90,7 @@ export const buildActiveChips = (filters: BrowseFilters, terms: TaxonomyTerm[], 
 };
 
 export const ActiveFilterChips = ({ filters, terms, locale, onRemove, onClearAll, showClearAll = true }: ActiveFilterChipsProps) => {
-  const chips = buildActiveChips(filters, terms, locale);
+  const chips = buildActiveChips(filters, Array.isArray(terms) ? terms : [], locale);
 
   if (chips.length === 0) {
     return null;

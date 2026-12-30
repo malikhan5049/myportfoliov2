@@ -12,7 +12,7 @@ import localeReducer from 'app/shared/reducers/locale';
 import arBrowse from '../../../../i18n/ar-ly/mfgBrowse.json';
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
 import type { NearbySearchResponse, OfferSummary, TaxonomyTerm } from '../api/types';
-import browseReducer, { setFilters } from '../store/browse-slice';
+import browseReducer, { applyInsightFilter, setFilters } from '../store/browse-slice';
 import BrowseResults from './BrowseResults';
 
 const NEARBY_URL = '/services/mfg/api/offers/nearby';
@@ -568,5 +568,62 @@ describe('BrowseResults', () => {
     const reopened = await screen.findByRole('dialog');
     fireEvent.keyDown(reopened, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('reloads from offset 0 when filters change outside the filter handlers', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'External filter offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 100,
+      returned: 50,
+      hasMore: true,
+      nextOffset: 50,
+      facets: {
+        domain: [{ code: 'food_drink.grocery', count: 3 }],
+        offerType: [{ code: 'coupon_code', count: 4 }],
+      },
+    });
+    const getSpy = mockApi(
+      (_params, callIndex) =>
+        Promise.resolve({
+          data: {
+            ...response,
+            nearby: [
+              makeOffer({
+                id: callIndex === 1 ? 2 : 1,
+                titleEn: 'External filter offer',
+                distanceMetres: 800,
+                anchorType: 'BRANCH',
+              }),
+            ],
+          },
+        }),
+      TAXONOMY,
+    );
+
+    const { store } = renderResults();
+
+    await waitFor(() => expect(screen.getByText('External filter offer')).toBeTruthy());
+    expect(nearbyParams(getSpy).length).toBe(1);
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.loadMore') as string }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1].offset).toBe(50);
+
+    act(() => {
+      store.dispatch(applyInsightFilter('bank', { issuer: 'SAIB' }));
+    });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    expect(nearbyParams(getSpy)[2]).toEqual(expect.objectContaining({ issuers: 'SAIB' }));
+    expect(nearbyParams(getSpy)[2].offset ?? 0).toBe(0);
+    expect(screen.getByText('Issuer: SAIB')).toBeTruthy();
+
+    act(() => {
+      store.dispatch(applyInsightFilter('category', { code: 'food_drink.grocery' }));
+    });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(4));
+    expect(nearbyParams(getSpy)[3]).toEqual(expect.objectContaining({ issuers: 'SAIB', category: 'food_drink.grocery' }));
+    expect(nearbyParams(getSpy)[3].offset ?? 0).toBe(0);
   });
 });
