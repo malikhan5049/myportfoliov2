@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from 'react-bootstrap';
 import { translate } from 'react-jhipster';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
 import type { OfferSummary } from '../api/types';
-import { filtersFromSearchParams, filtersToSearchParams } from '../browse-filters';
+import { filtersFromSearchParams, filtersToSearchParams, type BrowseFilters } from '../browse-filters';
 import { getLocalStorage, readLastLocation } from '../location';
 import {
   clearAllFilters,
@@ -14,11 +14,16 @@ import {
   loadMoreNearby,
   loadNearby,
   loadTaxonomy,
+  removeActiveFilter,
   setFallbackLocation,
   setFilters,
   setGeolocationCoords,
   setRadiusMetres,
+  toggleDomainSelection,
+  toggleOfferTypeSelection,
 } from '../store/browse-slice';
+import ActiveFilterChips from './ActiveFilterChips';
+import FacetFilterPanel from './FacetFilterPanel';
 import LocationFallbackNotice from './LocationFallbackNotice';
 import RadiusSlider from './RadiusSlider';
 import ResultCard from './ResultCard';
@@ -55,6 +60,9 @@ export const BrowseResults = () => {
   const approximate = useAppSelector(state => state.browse.approximate);
   const radiusMetres = useAppSelector(state => state.browse.radiusMetres);
   const filters = useAppSelector(state => state.browse.filters);
+  const taxonomyTerms = useAppSelector(state => state.browse.taxonomyTerms);
+  const facets = useAppSelector(state => state.browse.facets);
+  const applied = useAppSelector(state => state.browse.applied);
   const nearby = useAppSelector(state => state.browse.nearby);
   const online = useAppSelector(state => state.browse.online);
   const unmatched = useAppSelector(state => state.browse.unmatched);
@@ -69,6 +77,7 @@ export const BrowseResults = () => {
   const mountedRef = useRef(false);
   const geolocationGenerationRef = useRef(0);
   const urlSyncReadyRef = useRef(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const fallbackToDefaultLocation = useCallback(() => {
     if (!mountedRef.current) {
@@ -156,6 +165,25 @@ export const BrowseResults = () => {
     dispatch(loadNearby());
   };
 
+  const handleToggleCategory = (code: string) => {
+    dispatch(toggleDomainSelection(code));
+    dispatch(loadNearby());
+  };
+
+  const handleToggleOfferType = (code: string) => {
+    dispatch(toggleOfferTypeSelection(code));
+    dispatch(loadNearby());
+  };
+
+  const handleRemoveFilter = (kind: keyof BrowseFilters, value?: string | number) => {
+    dispatch(removeActiveFilter(kind, value));
+    dispatch(loadNearby());
+  };
+
+  const handleCloseDrawer = useCallback(() => {
+    setDrawerOpen(false);
+  }, []);
+
   const handleOpen = (id: number) => {
     navigate(`offers/${id}`);
   };
@@ -202,22 +230,56 @@ export const BrowseResults = () => {
         </div>
       </header>
 
-      <div className="browse-results__radius mb-3">
-        <RadiusSlider valueKm={radiusMetres / 1000} onChange={handleRadiusChange} />
+      <div className="browse-results__toolbar d-flex flex-wrap align-items-center gap-3 mb-3">
+        <div className="browse-results__radius flex-grow-1">
+          <RadiusSlider valueKm={radiusMetres / 1000} onChange={handleRadiusChange} />
+        </div>
+        <Button
+          type="button"
+          variant="outline-secondary"
+          size="sm"
+          className="browse-results__filters-toggle d-lg-none"
+          aria-expanded={drawerOpen}
+          aria-controls="browse-mobile-filters"
+          onClick={() => setDrawerOpen(true)}
+          data-cy="filters-open"
+        >
+          {translate('mfgBrowse.filters.open') as string}
+        </Button>
       </div>
 
       <div className="browse-results__layout">
         <aside
-          className="browse-results__rail"
+          className="browse-results__rail d-none d-lg-block"
           data-testid="browse-filter-rail"
           aria-label={translate('mfgBrowse.filters.title') as string}
         >
-          <h2 className="h6">{translate('mfgBrowse.filters.title')}</h2>
-          <div data-testid="browse-filter-slot" />
+          {drawerOpen ? null : (
+            <FacetFilterPanel
+              terms={taxonomyTerms}
+              facets={facets}
+              filters={filters}
+              onToggleCategory={handleToggleCategory}
+              onToggleOfferType={handleToggleOfferType}
+              onRemoveFilter={handleRemoveFilter}
+              onClearAll={handleClearFilters}
+              locale={locale}
+              showActiveChips={false}
+            />
+          )}
         </aside>
 
         <div className="browse-results__main">
-          <div className="browse-results__chips" data-testid="browse-active-chips" />
+          <div className="browse-results__chips" data-testid="browse-active-chips">
+            <ActiveFilterChips
+              filters={filters}
+              terms={taxonomyTerms}
+              applied={applied}
+              locale={locale}
+              onRemove={handleRemoveFilter}
+              onClearAll={handleClearFilters}
+            />
+          </div>
 
           <p className="browse-results__count text-body-secondary" aria-live="polite" aria-atomic="true" data-cy="results-count">
             {translate('mfgBrowse.results.showing', { returned, total })}
@@ -287,6 +349,22 @@ export const BrowseResults = () => {
           ) : null}
         </div>
       </div>
+
+      {drawerOpen ? (
+        <FacetFilterPanel
+          terms={taxonomyTerms}
+          facets={facets}
+          filters={filters}
+          onToggleCategory={handleToggleCategory}
+          onToggleOfferType={handleToggleOfferType}
+          onRemoveFilter={handleRemoveFilter}
+          onClearAll={handleClearFilters}
+          locale={locale}
+          open
+          onClose={handleCloseDrawer}
+          showActiveChips={false}
+        />
+      ) : null}
     </div>
   );
 };
