@@ -95,6 +95,7 @@ export const BrowseResults = () => {
   const geolocationGenerationRef = useRef(0);
   const urlSyncReadyRef = useRef(false);
   const lastSeenSearchRef = useRef<string | null>(null);
+  const pendingExternalUrlRef = useRef<{ search: string; contentKey: string } | null>(null);
   const reloadArmedRef = useRef(false);
   const lastHandledKeyRef = useRef<string | null>(null);
   const filtersRef = useRef(filters);
@@ -187,7 +188,10 @@ export const BrowseResults = () => {
     }
     lastSeenSearchRef.current = search;
     const parsed = filtersFromSearchParams(searchParams);
-    if (filtersContentKey(parsed) !== filtersContentKey(filtersRef.current)) {
+    const parsedKey = filtersContentKey(parsed);
+    if (parsedKey !== filtersContentKey(filtersRef.current)) {
+      // Remember the external target so the mirror effect does not overwrite it with the stale filters of this render.
+      pendingExternalUrlRef.current = { search, contentKey: parsedKey };
       dispatch(setFilters(parsed));
     }
   }, [searchParams, dispatch]);
@@ -197,8 +201,20 @@ export const BrowseResults = () => {
       urlSyncReadyRef.current = true;
       return;
     }
+    const search = searchParams.toString();
+    const currentContentKey = filtersContentKey(filters);
+    const pending = pendingExternalUrlRef.current;
+    if (pending) {
+      if (pending.search === search) {
+        if (currentContentKey === pending.contentKey) {
+          pendingExternalUrlRef.current = null;
+        }
+        return;
+      }
+      pendingExternalUrlRef.current = null;
+    }
     const next = filtersToSearchParams(filters);
-    if (next.toString() !== searchParams.toString()) {
+    if (next.toString() !== search) {
       setSearchParams(next, { replace: true });
     }
   }, [filters, searchParams, setSearchParams]);
