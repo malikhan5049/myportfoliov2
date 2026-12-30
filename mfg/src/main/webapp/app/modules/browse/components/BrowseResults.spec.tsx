@@ -3,7 +3,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
 import { Provider } from 'react-redux';
 import { TranslatorContext, translate } from 'react-jhipster';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -136,14 +136,22 @@ const LocationProbe = () => {
   return <div data-testid="location-search">{location.search}</div>;
 };
 
-const renderResults = (initialEntry = '/browse') => {
+const renderResults = (initialEntry: string | string[] = '/browse', initialIndex?: number) => {
   const store = configureStore({ reducer: { browse: browseReducer, locale: localeReducer } });
+  const navigateRef: { current: ((to: number | string) => void) | null } = { current: null };
+  const NavigationProbe = () => {
+    navigateRef.current = useNavigate();
+    return null;
+  };
+  const entries = Array.isArray(initialEntry) ? initialEntry : [initialEntry];
   return {
     store,
+    navigate: (to: number | string) => navigateRef.current?.(to),
     ...render(
       <Provider store={store}>
-        <MemoryRouter initialEntries={[initialEntry]}>
+        <MemoryRouter initialEntries={entries} initialIndex={initialIndex}>
           <LocationProbe />
+          <NavigationProbe />
           <Routes>
             <Route path="/browse/*" element={<BrowseResults />} />
           </Routes>
@@ -625,5 +633,53 @@ describe('BrowseResults', () => {
     await waitFor(() => expect(nearbyParams(getSpy).length).toBe(4));
     expect(nearbyParams(getSpy)[3]).toEqual(expect.objectContaining({ issuers: 'SAIB', category: 'food_drink.grocery' }));
     expect(nearbyParams(getSpy)[3].offset ?? 0).toBe(0);
+  });
+
+  it('hydrates filters from browser back/forward URLs without rewriting the URL or double-fetching', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'History offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY);
+
+    const { navigate } = renderResults(
+      ['/browse?category=food_drink.grocery', '/browse?category=shopping.fashion&offerTypes=coupon_code'],
+      1,
+    );
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
+    expect(nearbyParams(getSpy)[0]).toEqual(expect.objectContaining({ category: 'shopping.fashion', offerTypes: 'coupon_code' }));
+    expect(screen.getByTestId('location-search').textContent).toBe('?category=shopping.fashion&offerTypes=coupon_code');
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Fashion' }) as HTMLInputElement).checked).toBe(true));
+
+    act(() => {
+      navigate(-1);
+    });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ category: 'food_drink.grocery' }));
+    expect(nearbyParams(getSpy)[1].offerTypes).toBeUndefined();
+    expect(nearbyParams(getSpy)[1].offset ?? 0).toBe(0);
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Groceries' }) as HTMLInputElement).checked).toBe(true));
+    expect((screen.getByRole('checkbox', { name: 'Fashion' }) as HTMLInputElement).checked).toBe(false);
+    await waitFor(() => expect(screen.getByTestId('location-search').textContent).toBe('?category=food_drink.grocery'));
+    await new Promise(resolve => setTimeout(resolve, 25));
+    expect(nearbyParams(getSpy).length).toBe(2);
+    expect(screen.getByTestId('location-search').textContent).toBe('?category=food_drink.grocery');
+
+    act(() => {
+      navigate(1);
+    });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    expect(nearbyParams(getSpy)[2]).toEqual(expect.objectContaining({ category: 'shopping.fashion', offerTypes: 'coupon_code' }));
+    expect(nearbyParams(getSpy)[2].offset ?? 0).toBe(0);
+    await waitFor(() =>
+      expect(screen.getByTestId('location-search').textContent).toBe('?category=shopping.fashion&offerTypes=coupon_code'),
+    );
+    await new Promise(resolve => setTimeout(resolve, 25));
+    expect(nearbyParams(getSpy).length).toBe(3);
+    expect(screen.getByTestId('location-search').textContent).toBe('?category=shopping.fashion&offerTypes=coupon_code');
   });
 });
