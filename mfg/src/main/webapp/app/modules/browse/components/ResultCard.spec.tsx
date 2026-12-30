@@ -1,6 +1,6 @@
 import React from 'react';
 import { TranslatorContext, translate } from 'react-jhipster';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import arCategory from '../../../../i18n/ar-ly/mfg-offerCategory.json';
@@ -170,5 +170,108 @@ describe('ResultCard', () => {
 
     fireEvent.click(byCy('result-card') as HTMLElement);
     expect(onOpen).toHaveBeenCalledWith(5);
+  });
+
+  it('renders category path, offer-type badges, brand, match reason, distance and OSM attribution while keeping source credit', () => {
+    TranslatorContext.registerTranslations('en', {
+      mfgApp: {
+        OfferTaxonomy: {
+          food_drink: { label: 'Food & drink', coffee: 'Coffee' },
+          coffee_promo: 'Coffee promo',
+        },
+      },
+    });
+    const onOpen = vi.fn();
+
+    render(
+      <ResultCard
+        offer={makeOffer({
+          categoryPaths: [['food_drink', 'food_drink.coffee']],
+          offerTypes: ['coffee_promo'],
+          brandKey: 'lulu',
+          match: {
+            method: 'BRANCH',
+            reasonCode: 'BRANCH_MATCH',
+            confidence: 0.92,
+            restriction: 'BRANCH',
+            anchor: { type: 'BRANCH', nameEn: 'LuLu', nameAr: '\u0644\u0648\u0644\u0648', source: 'OSM' },
+            distanceMetres: 820,
+          },
+        })}
+        locale="en"
+        onOpen={onOpen}
+      />,
+    );
+
+    const path = screen.getByTestId('category-path');
+    expect(path.textContent).toContain('Food & drink');
+    expect(path.textContent).toContain('Coffee');
+    const badges = screen.getAllByTestId('offer-type-badge');
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent).toBe('Coffee promo');
+    expect(screen.getByTestId('offer-brand').textContent).toContain('lulu');
+    expect(screen.getByTestId('match-reason-text').textContent).toBe('Nearby LuLu');
+    expect(screen.getByTestId('match-distance').textContent).toBe('820 m away');
+
+    const osm = screen.getByTestId('osm-attribution') as HTMLAnchorElement;
+    expect(osm.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
+    expect(osm.textContent).toBe('\u00a9 OpenStreetMap contributors');
+
+    const credit = byCy('offer-source-credit') as HTMLAnchorElement;
+    expect(credit.tagName).toBe('A');
+    expect(credit.getAttribute('href')).toBe('https://example.test/offer-1');
+    expect(credit.textContent).toBe(translate('mfgBrowse.offer.sourceCredit', { source: 'example.test' }));
+  });
+
+  it('shows the lower-confidence label and no OSM attribution for a category-based guess from an internal anchor', () => {
+    render(
+      <ResultCard
+        offer={makeOffer({
+          match: {
+            method: 'PRODUCT_CATEGORY',
+            reasonCode: 'CATEGORY_MATCH',
+            confidence: 0.5,
+            restriction: 'NONE',
+            anchor: { type: 'BRANCH', nameEn: 'Corner Store', source: 'INTERNAL' },
+            distanceMetres: 1200,
+          },
+        })}
+        locale="en"
+        onOpen={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('match-reason-text').textContent).toBe('Product match at nearby store');
+    expect(screen.getByTestId('match-lower-confidence').textContent).toBe('Possible match based on category');
+    expect(screen.getByTestId('match-distance').textContent).toBe('1.2 km away');
+    expect(screen.queryByTestId('osm-attribution')).toBeNull();
+  });
+
+  it('falls back to taxonomy codes and renders gracefully for legacy offers without the new fields', () => {
+    render(
+      <ResultCard
+        offer={makeOffer({
+          categoryPaths: [['unknown_root', 'unknown_root.leaf']],
+          offerTypes: [],
+          brandKey: null,
+          match: null,
+        })}
+        locale="en"
+        onOpen={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('category-path').textContent).toContain('unknown_root');
+    expect(screen.getByTestId('category-path').textContent).toContain('unknown_root.leaf');
+    expect(screen.queryByTestId('offer-type-badge')).toBeNull();
+    expect(screen.queryByTestId('offer-brand')).toBeNull();
+    expect(screen.queryByTestId('match-reason')).toBeNull();
+    expect(screen.queryByTestId('osm-attribution')).toBeNull();
+    cleanup();
+
+    expect(() => render(<ResultCard offer={makeOffer()} locale="en" onOpen={vi.fn()} />)).not.toThrow();
+    expect(screen.queryByTestId('category-path')).toBeNull();
+    expect(screen.queryByTestId('offer-types')).toBeNull();
+    expect(screen.queryByTestId('match-reason')).toBeNull();
   });
 });
