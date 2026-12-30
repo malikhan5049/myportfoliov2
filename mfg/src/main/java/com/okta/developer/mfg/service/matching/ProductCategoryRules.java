@@ -45,8 +45,27 @@ public final class ProductCategoryRules {
         Map.entry("tyre", AUTOMOTIVE),
         Map.entry("tires", AUTOMOTIVE),
         Map.entry("tire", AUTOMOTIVE),
-        Map.entry("oil", AUTOMOTIVE),
-        Map.entry("accessories", AUTOMOTIVE)
+        Map.entry("car", AUTOMOTIVE),
+        Map.entry("cars", AUTOMOTIVE),
+        Map.entry("brake", AUTOMOTIVE),
+        Map.entry("brakes", AUTOMOTIVE)
+    );
+
+    /**
+     * Multi-token phrases that disambiguate otherwise ambiguous words such as "oil" and "accessories".
+     * Bare "oil" and "accessories" are deliberately not tokens: they appear in grocery and electronics offers.
+     */
+    private static final Map<String, Set<String>> PHRASE_CATEGORIES = Map.ofEntries(
+        Map.entry("olive oil", GROCERY),
+        Map.entry("cooking oil", GROCERY),
+        Map.entry("engine oil", AUTOMOTIVE),
+        Map.entry("motor oil", AUTOMOTIVE),
+        Map.entry("oil change", AUTOMOTIVE),
+        Map.entry("car accessories", AUTOMOTIVE),
+        Map.entry("auto accessories", AUTOMOTIVE),
+        Map.entry("vehicle accessories", AUTOMOTIVE),
+        Map.entry("phone accessories", ELECTRONICS),
+        Map.entry("mobile accessories", ELECTRONICS)
     );
 
     private ProductCategoryRules() {}
@@ -64,11 +83,44 @@ public final class ProductCategoryRules {
         if (normalized.isEmpty()) {
             return false;
         }
-        for (String token : normalized.split("\\s+")) {
-            for (String code : TOKEN_CATEGORIES.getOrDefault(token, Set.of())) {
-                if (category.equals(code) || category.startsWith(code + ".")) {
-                    return true;
+        String[] tokens = normalized.split("\\s+");
+        for (Map.Entry<String, Set<String>> phrase : PHRASE_CATEGORIES.entrySet()) {
+            if (containsPhrase(tokens, phrase.getKey()) && matchesCategory(phrase.getValue(), category)) {
+                return true;
+            }
+        }
+        for (String token : tokens) {
+            if (matchesCategory(TOKEN_CATEGORIES.getOrDefault(token, Set.of()), category)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsPhrase(String[] tokens, String phrase) {
+        String[] phraseTokens = phrase.split("\\s+");
+        if (phraseTokens.length > tokens.length) {
+            return false;
+        }
+        for (int start = 0; start <= tokens.length - phraseTokens.length; start++) {
+            boolean match = true;
+            for (int offset = 0; offset < phraseTokens.length; offset++) {
+                if (!tokens[start + offset].equals(phraseTokens[offset])) {
+                    match = false;
+                    break;
                 }
+            }
+            if (match) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean matchesCategory(Set<String> codes, String category) {
+        for (String code : codes) {
+            if (category.equals(code) || category.startsWith(code + ".")) {
+                return true;
             }
         }
         return false;
