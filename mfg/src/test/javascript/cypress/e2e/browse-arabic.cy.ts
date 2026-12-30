@@ -1,48 +1,13 @@
-interface OfferSummary {
-  id: number;
-  titleEn: string;
-  titleAr?: string | null;
-  merchantNameEn?: string | null;
-  merchantNameAr?: string | null;
-  summaryEn?: string | null;
-  summaryAr?: string | null;
-  category: string;
-  channel: string;
-  branchLatitude?: number | null;
-  branchLongitude?: number | null;
-}
-
-interface NearbySearchResponse {
-  nearby: OfferSummary[];
-  online: OfferSummary[];
-}
-
-interface EligibilityRuleView {
-  id: number;
-  kind: string;
-  textEn?: string | null;
-  textAr?: string | null;
-}
-
-interface OfferDetail {
-  id: number;
-  titleEn: string;
-  titleAr?: string | null;
-  merchantNameEn?: string | null;
-  merchantNameAr?: string | null;
-  summaryEn?: string | null;
-  summaryAr?: string | null;
-  branchAddressEn?: string | null;
-  branchAddressAr?: string | null;
-  eligibility: EligibilityRuleView[];
-}
-
 const baseUrl = (Cypress.config('baseUrl') as string) ?? 'http://localhost:8080/';
 const parsedBaseUrl = new URL(baseUrl);
+const isMfgStandalone = /:9005(?:\/|$)/.test(baseUrl);
 const mfgStandaloneOrigin = `${parsedBaseUrl.protocol}//${parsedBaseUrl.hostname}:9005`;
 // The gateway has no ar-ly bundle, so the Arabic spec targets the mfg standalone webapp where the
 // existing ar-ly locale bundle and sessionStorage `locale` mechanism are wired up.
-const browseUrl = /:9005(?:\/|$)/.test(baseUrl) ? '/browse' : `${mfgStandaloneOrigin}/browse`;
+const browseUrl = isMfgStandalone ? '/browse' : `${mfgStandaloneOrigin}/browse`;
+
+const LULU_TITLE_AR = 'كوبون لولو هايبرماركت';
+const LULU_BRAND_AR = 'لولو هايبرماركت';
 
 const denyGeolocation = (win: Window) => {
   Object.defineProperty(win.navigator, 'geolocation', {
@@ -51,6 +16,8 @@ const denyGeolocation = (win: Window) => {
       getCurrentPosition: (_success: PositionCallback, error?: PositionErrorCallback) => {
         error?.({ code: 1, message: 'Permission denied' } as GeolocationPositionError);
       },
+      watchPosition: () => 0,
+      clearWatch: () => undefined,
     },
   });
 };
@@ -65,24 +32,32 @@ const visitArabicBrowse = () => {
   });
 };
 
-const hasArabic = (value?: string | null): boolean => (value ?? '').trim().length > 0;
+const externalRequests: string[] = [];
 
-const localizedTitle = (offer: { titleEn: string; titleAr?: string | null }): string => {
-  const arabic = (offer.titleAr ?? '').trim();
-  return arabic || (offer.titleEn ?? '').trim();
+const guardExternalNetwork = () => {
+  externalRequests.length = 0;
+  cy.intercept(
+    /overpass|^https?:\/\/(?!127\.0\.0\.1(?::\d+)?(?:\/|$)|localhost(?::\d+)?(?:\/|$))(?!api\.maptiler\.com|tile\.openstreetmap\.org)/i,
+    req => {
+      externalRequests.push(req.url);
+      req.reply({ statusCode: 503, body: {} });
+    },
+  );
 };
 
-const cardExpectsEnglishBadge = (offer: OfferSummary): boolean => {
-  if (!hasArabic(offer.titleAr)) {
-    return true;
-  }
-  return !hasArabic(offer.merchantNameAr) && (offer.merchantNameEn ?? '').trim().length > 0;
-};
-
-const splitTitleAndBadge = (element: Element): string => {
-  const title = (element.querySelector('[data-cy="offer-title"]')?.textContent ?? '').trim();
-  const badge = element.querySelector('[data-cy="english-only-badge"]');
-  return `${title}|||${badge ? 'badge' : 'no-badge'}`;
+const registerFixtures = () => {
+  cy.intercept('GET', '**/services/mfg/api/public/offers/*/social-proof*', {
+    statusCode: 200,
+    body: { offerId: 101, distinctSavers: null, threshold: 10, visible: false, demoData: false },
+  });
+  cy.intercept('GET', '**/services/mfg/api/public/offers/*/timing*', {
+    statusCode: 200,
+    body: { offerId: 101, answer: 'UNKNOWN', reasonCode: 'NO_SIGNAL', confidence: 'LOW', evaluatedOn: '2026-12-29' },
+  });
+  cy.intercept('GET', '**/services/mfg/api/public/offers/*', { fixture: 'offer-detail-matched.json' }).as('offerDetail');
+  cy.intercept('GET', '**/services/mfg/api/public/offers/taxonomy*', { fixture: 'taxonomy.json' }).as('taxonomy');
+  cy.intercept('GET', '**/services/mfg/api/offers/insights*', { fixture: 'insights.json' }).as('insights');
+  cy.intercept('GET', '**/services/mfg/api/offers/nearby*', { fixture: 'nearby-matched.json' }).as('nearby');
 };
 
 describe('public browse Arabic locale e2e', () => {
@@ -90,102 +65,111 @@ describe('public browse Arabic locale e2e', () => {
     cy.clearAllCookies();
     cy.clearAllLocalStorage();
     cy.clearAllSessionStorage();
-    cy.intercept('GET', '**/services/mfg/api/offers/nearby*').as('nearby');
-    cy.intercept('GET', '**/services/mfg/api/public/offers/*').as('offerDetail');
+    guardExternalNetwork();
+    registerFixtures();
   });
 
-  it('renders ar-ly anonymously with RTL, non-empty titles and D17 English-only badges', () => {
+  afterEach(() => {
+    cy.then(() => {
+      expect(externalRequests, 'no Overpass or external feed requests may leave the app').to.deep.equal([]);
+    });
+  });
+
+  it('renders ar-ly browse RTL with Arabic titles, translated chrome and D17 English-only badges', () => {
     visitArabicBrowse();
 
     cy.wait('@nearby').then(({ response }) => {
       expect(response?.statusCode).to.equal(200);
-      const body = response?.body as NearbySearchResponse;
-      const offers = [...body.nearby, ...body.online];
-      expect(offers.length).to.be.greaterThan(0);
-
-      cy.location('pathname').should('match', /\/browse\/?$/);
-      cy.location('pathname').should('not.contain', '/sign-in');
-      cy.get('html').should('have.attr', 'dir', 'rtl');
-      cy.get('[data-cy="result-card"]').should('have.length', offers.length);
-
-      cy.get('[data-cy="result-card"]').then($cards => {
-        const cards = [...$cards];
-        const pairs = cards.map(card => splitTitleAndBadge(card));
-        for (const card of cards) {
-          const title = (card.querySelector('[data-cy="offer-title"]')?.textContent ?? '').trim();
-          expect(title.length, 'card title must never be empty in ar-ly').to.be.greaterThan(0);
-        }
-        const expectedPairs = offers.map(offer => `${localizedTitle(offer)}|||${cardExpectsEnglishBadge(offer) ? 'badge' : 'no-badge'}`);
-        expect(pairs.sort()).to.deep.equal(expectedPairs.sort());
-      });
-
-      const missingArabicTitle = offers.filter(offer => !hasArabic(offer.titleAr));
-      expect(missingArabicTitle.length).to.be.greaterThan(0);
-      cy.get('[data-cy="result-card"] [data-cy="english-only-badge"]').should('have.length.greaterThan', 0);
-      cy.get('[data-cy="result-card"] [data-cy="english-only-badge"]').should('have.length.at.least', missingArabicTitle.length);
-
-      // Every offer with a missing Arabic title falls back to its English source title with the badge.
-      for (const offer of missingArabicTitle.slice(0, 3)) {
-        cy.contains('[data-cy="result-card"]', offer.titleEn.trim()).should('be.visible');
-      }
-
-      const arabicOffers = offers.filter(offer => hasArabic(offer.titleAr));
-      if (arabicOffers.length > 0) {
-        for (const offer of arabicOffers) {
-          cy.contains('[data-cy="result-card"] [data-cy="offer-title"]', (offer.titleAr ?? '').trim()).should('be.visible');
-        }
-        const fullyArabicOffers = arabicOffers.filter(
-          offer => hasArabic(offer.titleAr) && hasArabic(offer.merchantNameAr) && !cardExpectsEnglishBadge(offer),
-        );
-        if (fullyArabicOffers.length > 0) {
-          const arabicTitle = (fullyArabicOffers[0].titleAr ?? '').trim();
-          cy.contains('[data-cy="result-card"] [data-cy="offer-title"]', arabicTitle).should('be.visible');
-          cy.contains('[data-cy="result-card"]', arabicTitle).find('[data-cy="english-only-badge"]').should('not.exist');
-        }
-      }
     });
+    cy.wait('@taxonomy');
+    cy.wait('@insights');
+
+    cy.location('pathname').should('match', /\/browse\/?$/);
+    cy.location('pathname').should('not.contain', '/sign-in');
+    cy.get('html').should('have.attr', 'dir', 'rtl');
+
+    cy.get('[data-cy="browse-results"]').should('be.visible');
+    cy.get('[data-cy="results-nearby"] [data-cy="result-card"]').should('have.length', 5);
+    cy.get('[data-cy="results-online"] [data-cy="result-card"]').should('have.length', 1);
+    cy.get('[data-cy="results-unmatched"] [data-cy="result-card"]').should('have.length', 1);
+
+    // Arabic titles are shown for offers that provide Arabic copy; the unmatched offer falls back with the badge.
+    cy.contains('[data-cy="results-nearby"] [data-cy="result-card"]', LULU_TITLE_AR).within(() => {
+      cy.get('[data-cy="offer-title"]').should('have.text', LULU_TITLE_AR);
+      cy.get('[data-cy="english-only-badge"]').should('not.exist');
+      cy.get('[data-testid="match-reason-text"]').should('contain.text', LULU_BRAND_AR).and('not.contain.text', 'brand match');
+      cy.get('[data-testid="osm-attribution"]')
+        .should('have.attr', 'href', 'https://www.openstreetmap.org/copyright')
+        .and('have.attr', 'target', '_blank');
+      cy.get('[data-testid="category-path"]').should('not.contain.text', 'mfgBrowse.');
+      cy.get('[data-testid="offer-type-badge"]').should('not.contain.text', 'mfgApp.');
+    });
+    cy.contains('[data-cy="results-unmatched"] [data-cy="result-card"]', 'Unmatched catalog offer').within(() => {
+      cy.get('[data-cy="english-only-badge"]').should('be.visible');
+    });
+    cy.get('[data-cy="result-card"] [data-cy="english-only-badge"]').should('have.length.at.least', 1);
+
+    // Translated chrome: no English-only UI strings and no raw i18n keys.
+    cy.get('[data-cy="radius-slider-control"] label')
+      .invoke('text')
+      .should('not.match', /Within \d+ km/)
+      .and('not.contain', 'mfgBrowse.')
+      .and('contain', '10');
+    cy.get('[data-cy="results-count"]')
+      .invoke('text')
+      .should('not.match', /Showing \d+ of \d+ offers/)
+      .and('match', /\d/);
+    cy.get('[data-testid="offer-insights"]').should('be.visible');
+    cy.get('[data-testid="offer-insights"] h2').invoke('text').should('not.equal', 'Offer insights');
+    cy.get('[data-testid="insight-chart"]').should('have.length', 4);
+    cy.get('[data-testid="offer-insights-total"]').should('not.contain.text', 'offers');
+
+    cy.get('[data-cy="facet-domain-food_drink"]').should('not.be.disabled');
+    cy.get('[data-cy="facet-domain-travel"]').should('be.disabled');
+    cy.get('[data-cy="facet-group-domain"]').invoke('text').should('not.contain', 'mfgBrowse.');
+
+    cy.get('body')
+      .invoke('text')
+      .then(text => {
+        expect(text).not.to.match(/mfgBrowse\.|mfgHome\.|mfgApp\.|\[translation-not-found/);
+        for (const englishLeak of [
+          'Within 10 km',
+          'Offer insights',
+          'Browse offers',
+          'Active filters',
+          'Load more',
+          'No matching offers',
+        ]) {
+          expect(text, `English UI string leaked in ar-ly: ${englishLeak}`).not.to.contain(englishLeak);
+        }
+      });
   });
 
-  it('keeps the title and D17 badge invariant on the offer detail screen', () => {
+  it('keeps the localized title and match context on the offer detail screen in ar-ly', () => {
     visitArabicBrowse();
-
     cy.wait('@nearby');
-    cy.get('[data-cy="result-card"]').should('have.length.greaterThan', 0);
-    cy.get('[data-cy="result-card"]').first().click();
+    cy.get('[data-cy="results-nearby"] [data-cy="result-card"]').should('have.length.greaterThan', 0);
 
+    cy.contains('[data-cy="results-nearby"] [data-cy="result-card"]', LULU_TITLE_AR).click();
     cy.wait('@offerDetail').then(({ response }) => {
       expect(response?.statusCode).to.equal(200);
-      const detail = response?.body as OfferDetail;
-      const expectedTitle = localizedTitle(detail);
-      expect(expectedTitle.length).to.be.greaterThan(0);
-
-      cy.location('pathname').should('match', new RegExp(`/offers/${detail.id}$`));
-      cy.get('[data-cy="offer-detail"]').should('be.visible');
-      cy.get('[data-cy="offer-title"]')
-        .invoke('text')
-        .then(text => {
-          const rendered = text.trim();
-          expect(rendered.length, 'detail title must never be empty in ar-ly').to.be.greaterThan(0);
-          expect(rendered).to.equal(expectedTitle);
-        });
-
-      if (!hasArabic(detail.titleAr)) {
-        cy.get('[data-cy="offer-title"]').parent().find('[data-cy="english-only-badge"]').should('exist');
-      } else {
-        cy.get('[data-cy="offer-title"]').parent().find('[data-cy="english-only-badge"]').should('not.exist');
-      }
-
-      const detailNeedsBadge =
-        !hasArabic(detail.titleAr) ||
-        (!hasArabic(detail.merchantNameAr) && (detail.merchantNameEn ?? '').trim().length > 0) ||
-        (!hasArabic(detail.summaryAr) && (detail.summaryEn ?? '').trim().length > 0) ||
-        (!hasArabic(detail.branchAddressAr) && (detail.branchAddressEn ?? '').trim().length > 0) ||
-        (Array.isArray(detail.eligibility) &&
-          detail.eligibility.some(rule => !hasArabic(rule.textAr) && (rule.textEn ?? '').trim().length > 0));
-      if (detailNeedsBadge) {
-        cy.get('[data-cy="offer-detail"] [data-cy="english-only-badge"]').should('have.length.greaterThan', 0);
-      }
     });
+
+    cy.location('pathname').should('match', /\/offers\/101$/);
+    cy.get('html').should('have.attr', 'dir', 'rtl');
+    cy.get('[data-cy="offer-detail"]').should('be.visible');
+    cy.get('[data-cy="offer-title"]').should('have.text', LULU_TITLE_AR);
+    cy.get('[data-cy="offer-detail"] [data-cy="english-only-badge"]').should('not.exist');
+    cy.get('[data-cy="offer-detail"] [data-testid="match-reason-text"]')
+      .should('contain.text', LULU_BRAND_AR)
+      .and('not.contain.text', 'brand match');
+    cy.get('[data-cy="offer-detail"] [data-testid="category-path"]').should('not.contain.text', 'mfgBrowse.');
+    cy.get('[data-cy="offer-detail"]')
+      .invoke('text')
+      .then(text => {
+        expect(text).not.to.match(/mfgBrowse\.|mfgHome\.|mfgApp\.|\[translation-not-found/);
+        expect(text).not.to.contain('brand match');
+      });
   });
 
   it('never renders or bundles a full-bilingual claim string', () => {

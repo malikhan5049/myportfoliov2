@@ -1,0 +1,37 @@
+{
+  "scope": "ALL_ACTIVE",
+  "asOf": "2026-12-29T08:00:00Z",
+  "totalOffers": 12,
+  "totalStores": 4,
+  "totalIssuers": 2,
+  "banks": [
+    { "issuer": "Al Rajhi Bank", "offerCount": 5, "cardCount": 3 },
+    { "issuer": "SNB", "offerCount": 4, "cardCount": 2 }
+  ],
+  "stores": [
+    {
+      "merchantId": 1,
+      "merchantSlug": "lulu",
+      "brandKey": "lulu",
+      "nameEn": "LuLu Hypermarket",
+      "nameAr": "لولو هايبرماركت",
+      "offerCount": 3
+    },
+    {
+      "merchantId": 2,
+      "merchantSlug": "tamimi",
+      "brandKey": "tamimi",
+      "nameEn": "Tamimi Markets",
+      "nameAr": "أسواق التميمي",
+      "offerCount": 2
+    }
+  ],
+  "categories": [
+    { "code": "food_drink", "offerCount": 6 },
+    { "code": "shopping", "offerCount": 4 }
+  ],
+  "offerTypes": [
+    { "code": "coupon_code", "offerCount": 5 },
+    { "code": "card_offer", "offerCount": 3 }
+  ]
+}

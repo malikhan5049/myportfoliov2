@@ -140,7 +140,12 @@ describe('Home accessibility', () => {
     const { container } = renderUserHome();
 
     await waitFor(() => expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeTruthy());
-    expect(screen.getByRole('slider')).toBeTruthy();
+    const slider = screen.getByRole('slider') as HTMLInputElement;
+    expect(slider.min).toBe('1');
+    expect(slider.max).toBe('50');
+    expect(slider.step).toBe('1');
+    expect(slider.value).toBe('10');
+    expect(slider.getAttribute('aria-label')).toBe('Search radius in kilometres');
     expect(screen.getByRole('heading', { level: 3, name: 'Matched offers' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'More offers' })).toBeTruthy();
     expect(document.querySelector('[data-cy="landing-more-offers"]')?.textContent).toContain('Online deal');
@@ -165,6 +170,7 @@ describe('Home accessibility', () => {
     const { container } = renderUserHome();
 
     await waitFor(() => expect(document.querySelector('[data-testid="location-fallback-notice"]')).toBeTruthy());
+    expect(document.querySelector('[data-cy="location-fallback-retry"]')?.textContent).toBe('Use my location');
     expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeTruthy();
     expect(screen.getByRole('slider')).toBeTruthy();
     expect(document.querySelector('[data-cy="landing-location-needed"]')).toBeNull();
