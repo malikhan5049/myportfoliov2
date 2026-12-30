@@ -21,8 +21,9 @@ import reactor.core.publisher.Mono;
 /**
  * Reads stale offers for the backfill and persists their recomputed {@code dedupe_key_v2}. A row is stale when its
  * dedupe key is missing, when taxonomy is enabled and its {@code taxonomy_version} is distinct from the classifier's
- * current version, or when nearby matching is enabled and the offer has no {@code offer_match_term} rows. With a flag
- * off the corresponding clause is omitted so those rows converge instead of being selected forever.
+ * current version, or when nearby matching is enabled and its {@code match_derived_version} is null or older than the
+ * current derivation version. With a flag off the corresponding clause is omitted so those rows converge instead of
+ * being selected forever.
  */
 @Repository
 public class OfferBackfillRepository {
@@ -35,7 +36,7 @@ public class OfferBackfillRepository {
 
     /** Selects the next batch with both optional recompute checks off (only missing dedupe keys are selected). */
     public Flux<BackfillOffer> findNextBatch(long afterId, int batchSize) {
-        return findNextBatch(afterId, batchSize, false, false, 0);
+        return findNextBatch(afterId, batchSize, false, false, 0, 0);
     }
 
     /** Selects the next stale offers ordered by id, loading eligibility rules and windows for the batch. */
@@ -44,12 +45,13 @@ public class OfferBackfillRepository {
         int batchSize,
         boolean taxonomyEnabled,
         boolean matchingEnabled,
-        int taxonomyVersion
+        int taxonomyVersion,
+        int matchDerivationVersion
     ) {
         StringBuilder sql = new StringBuilder(
             "SELECT o.id, o.merchant_id, o.source_id, o.offer_key, o.category, o.channel, " +
                 "o.title_en, o.title_ar, o.summary_en, o.summary_ar, o.benefit_type, o.benefit_value, o.promo_code, " +
-                "o.country_code, o.market_scope, o.city_key, o.taxonomy_version, o.dedupe_key_v2, " +
+                "o.country_code, o.market_scope, o.city_key, o.taxonomy_version, o.dedupe_key_v2, o.match_derived_version, " +
                 "m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar, " +
                 "m.website AS merchant_website " +
                 "FROM offer o JOIN merchant m ON m.id = o.merchant_id " +
@@ -59,15 +61,17 @@ public class OfferBackfillRepository {
             sql.append(" OR o.taxonomy_version IS DISTINCT FROM :taxonomyVersion");
         }
         if (matchingEnabled) {
-            // Only missing match terms mark a row as matching-stale: refresh always derives both offer_brand and
-            // offer_match_term, and unbranded offers legitimately have no offer_brand row, so selecting on a missing
-            // brand would re-select them on every pass instead of converging.
-            sql.append(" OR NOT EXISTS (SELECT 1 FROM offer_match_term mt WHERE mt.offer_id = o.id)");
+            // Derivation state, not child-row presence, marks a row matching-stale: refresh records the derivation
+            // version on the offer even when the extractor yields zero match terms, so no-term offers converge too.
+            sql.append(" OR o.match_derived_version IS NULL OR o.match_derived_version < :matchDerivationVersion");
         }
         sql.append(") ORDER BY o.id LIMIT :batchSize");
         DatabaseClient.GenericExecuteSpec spec = db.sql(sql.toString()).bind("afterId", afterId).bind("batchSize", batchSize);
         if (taxonomyEnabled) {
             spec = spec.bind("taxonomyVersion", taxonomyVersion);
+        }
+        if (matchingEnabled) {
+            spec = spec.bind("matchDerivationVersion", matchDerivationVersion);
         }
         return spec
             .map((row, metadata) ->
@@ -93,7 +97,8 @@ public class OfferBackfillRepository {
                     row.get("merchant_slug", String.class),
                     row.get("merchant_name_en", String.class),
                     row.get("merchant_name_ar", String.class),
-                    row.get("merchant_website", String.class)
+                    row.get("merchant_website", String.class),
+                    row.get("match_derived_version", Integer.class)
                 )
             )
             .all()
@@ -123,15 +128,17 @@ public class OfferBackfillRepository {
             });
     }
 
-    /** Persists the recomputed v2 dedupe key for one offer. */
-    public Mono<Void> updateDedupeKeyV2(Long offerId, String dedupeKeyV2) {
+    /**
+     * Persists the recomputed v2 dedupe key for one offer only while the stored key is still null. Returns the
+     * number of rows updated (0 when a concurrent import set the key after the row was selected).
+     */
+    public Mono<Long> updateDedupeKeyV2(Long offerId, String dedupeKeyV2) {
         return db
-            .sql("UPDATE offer SET dedupe_key_v2 = :dedupeKeyV2 WHERE id = :offerId")
+            .sql("UPDATE offer SET dedupe_key_v2 = :dedupeKeyV2 WHERE id = :offerId AND dedupe_key_v2 IS NULL")
             .bind("dedupeKeyV2", dedupeKeyV2)
             .bind("offerId", offerId)
             .fetch()
-            .rowsUpdated()
-            .then();
+            .rowsUpdated();
     }
 
     private Flux<RuleRow> loadRules(List<Long> ids) {
@@ -261,7 +268,8 @@ public class OfferBackfillRepository {
             base.merchantNameAr(),
             base.merchantWebsite(),
             base.taxonomyVersion(),
-            base.dedupeKeyV2()
+            base.dedupeKeyV2(),
+            base.matchDerivedVersion()
         );
     }
 
@@ -330,7 +338,8 @@ public class OfferBackfillRepository {
         String merchantSlug,
         String merchantNameEn,
         String merchantNameAr,
-        String merchantWebsite
+        String merchantWebsite,
+        Integer matchDerivedVersion
     ) {}
 
     private record RuleRow(

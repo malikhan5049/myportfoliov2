@@ -1,5 +1,6 @@
 package com.okta.developer.mfg.service.matching;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -33,8 +34,7 @@ class OverpassRateLimiterTest {
         MutableClock clock = new MutableClock(BASE);
         OverpassRateLimiter limiter = new OverpassRateLimiter(properties(1, 2000L, 120), clock);
 
-        assertThatCode(() -> limiter.acquire().block()).doesNotThrowAnyException();
-        limiter.release().block();
+        assertThatCode(() -> limiter.acquire().block().release()).doesNotThrowAnyException();
 
         assertThatThrownBy(() -> limiter.acquire().block()).isInstanceOf(OverpassBusyException.class);
 
@@ -42,34 +42,40 @@ class OverpassRateLimiterTest {
         assertThatThrownBy(() -> limiter.acquire().block()).isInstanceOf(OverpassBusyException.class);
 
         clock.advance(Duration.ofMillis(1));
-        assertThatCode(() -> limiter.acquire().block()).doesNotThrowAnyException();
-        limiter.release().block();
+        assertThatCode(() -> limiter.acquire().block().release()).doesNotThrowAnyException();
 
         for (int i = 0; i < 118; i++) {
             clock.advance(Duration.ofMillis(2000));
-            assertThatCode(() -> limiter.acquire().block()).doesNotThrowAnyException();
-            limiter.release().block();
+            assertThatCode(() -> limiter.acquire().block().release()).doesNotThrowAnyException();
         }
 
         clock.advance(Duration.ofMillis(2000));
         assertThatThrownBy(() -> limiter.acquire().block()).isInstanceOf(OverpassBusyException.class);
 
         clock.advance(Duration.ofHours(1));
-        assertThatCode(() -> limiter.acquire().block()).doesNotThrowAnyException();
-        limiter.release().block();
+        assertThatCode(() -> limiter.acquire().block().release()).doesNotThrowAnyException();
     }
 
     @Test
-    void allows_only_one_concurrent_request() {
+    void allows_only_one_concurrent_request_and_permit_release_is_idempotent() {
         MutableClock clock = new MutableClock(BASE);
         OverpassRateLimiter limiter = new OverpassRateLimiter(properties(1, 0L, 120), clock);
 
-        limiter.acquire().block();
+        OverpassRateLimiter.Permit first = limiter.acquire().block();
         assertThatThrownBy(() -> limiter.acquire().block()).isInstanceOf(OverpassBusyException.class);
 
-        limiter.release().block();
-        assertThatCode(() -> limiter.acquire().block()).doesNotThrowAnyException();
-        limiter.release().block();
+        first.release();
+        assertThat(first.isReleased()).isTrue();
+        // A second release must not decrement the in-flight count for a later permit.
+        first.release();
+
+        OverpassRateLimiter.Permit second = limiter.acquire().block();
+        first.release();
+        assertThatThrownBy(() -> limiter.acquire().block())
+            .as("releasing the first permit again must not free the second permit's slot")
+            .isInstanceOf(OverpassBusyException.class);
+        second.release();
+        assertThatCode(() -> limiter.acquire().block().release()).doesNotThrowAnyException();
     }
 
     @Test
@@ -85,7 +91,6 @@ class OverpassRateLimiterTest {
         assertThatThrownBy(() -> limiter.acquire().block()).isInstanceOf(OverpassBusyException.class);
 
         clock.advance(Duration.ofMillis(1));
-        assertThatCode(() -> limiter.acquire().block()).doesNotThrowAnyException();
-        limiter.release().block();
+        assertThatCode(() -> limiter.acquire().block().release()).doesNotThrowAnyException();
     }
 }

@@ -18,7 +18,6 @@ import com.okta.developer.mfg.service.matching.BrandReferenceImportService;
 import com.okta.developer.mfg.service.matching.OfferMatchTermService;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.AfterEach;
@@ -172,6 +171,7 @@ class OfferBackfillServiceIT {
         assertThat(taxonomyVersion(fillableId)).isNull();
         assertThat(termCount(fillableId)).isZero();
         assertThat(countForOffer("SELECT COUNT(*) FROM offer_match_term WHERE offer_id = :id", fillableId)).isZero();
+        assertThat(matchDerivedVersion(fillableId)).isNull();
         assertThat(dedupeKey(existingKeyId)).isEqualTo("existing-key");
         assertThat(taxonomyVersion(existingKeyId)).isNull();
 
@@ -214,39 +214,61 @@ class OfferBackfillServiceIT {
         assertThat(dedupeKey(promoId)).isNotBlank().isNotEqualTo(baseKey);
         assertThat(dedupeKey(ruleId)).isNotBlank().isNotEqualTo(baseKey);
 
-        String expectedBase = OfferDedupeKeyV2.compute(
-            new OfferDedupeKeyV2.Inputs(
-                "lulu",
-                "LuLu",
-                null,
-                OfferChannel.IN_STORE,
-                "GLOBAL",
-                null,
-                null,
-                "LuLu Base Deal",
-                null,
-                null,
-                null,
-                "SAVE10",
-                LocalDate.of(2027, 1, 1),
-                LocalDate.of(2027, 1, 31),
-                null,
-                null,
-                null,
-                EligibilityKind.CARD,
-                "visa",
-                null,
-                null,
-                null
-            )
-        );
+        String expectedBase = OfferDedupeKeyV2.fallbackKey("SEED", "backfill-v2-base");
         assertThat(baseKey).isEqualTo(expectedBase);
+        assertThat(dedupeKey(titleId)).isEqualTo(OfferDedupeKeyV2.fallbackKey("SEED", "backfill-v2-title"));
+        assertThat(dedupeKey(windowId)).isEqualTo(OfferDedupeKeyV2.fallbackKey("SEED", "backfill-v2-window"));
+        assertThat(dedupeKey(promoId)).isEqualTo(OfferDedupeKeyV2.fallbackKey("SEED", "backfill-v2-promo"));
+        assertThat(dedupeKey(ruleId)).isEqualTo(OfferDedupeKeyV2.fallbackKey("SEED", "backfill-v2-rule"));
 
         OfferBackfillService.BackfillReport second = backfill.recomputeAll().block();
 
         assertThat(second).isNotNull();
         assertThat(second.offersScanned()).isZero();
         assertThat(dedupeKey(baseId)).isEqualTo(baseKey);
+    }
+
+    @Test
+    void conditional_dedupe_update_never_overwrites_a_key_set_concurrently() {
+        Long merchantId = seedLuluMerchant();
+        Long nullKeyId = seedOffer(merchantId, "backfill-cond-null", "LuLu conditional null");
+        Long existingKeyId = seedOffer(merchantId, "backfill-cond-existing", "LuLu conditional existing");
+        setDedupeKey(existingKeyId, "import-key");
+
+        assertThat(repository.updateDedupeKeyV2(nullKeyId, "backfill-key").block()).isEqualTo(1L);
+        assertThat(dedupeKey(nullKeyId)).isEqualTo("backfill-key");
+
+        assertThat(repository.updateDedupeKeyV2(nullKeyId, "stale-backfill-key").block()).isZero();
+        assertThat(dedupeKey(nullKeyId)).isEqualTo("backfill-key");
+
+        assertThat(repository.updateDedupeKeyV2(existingKeyId, "overwrite-attempt").block()).isZero();
+        assertThat(dedupeKey(existingKeyId)).isEqualTo("import-key");
+    }
+
+    @Test
+    void converges_for_offer_without_match_terms_by_recording_derivation_version() {
+        Long unbrandedMerchantId = Fixtures.insertMerchant(db, "zzz-market", "Zzz Market", null, "DINING", null, null, null, null);
+        Long offerId = seedOffer(unbrandedMerchantId, "backfill-no-terms", "to be");
+        db.sql(
+            "UPDATE offer SET title_en = 'to be', summary_en = 'of it', title_ar = NULL, summary_ar = NULL, promo_code = NULL WHERE id = :id"
+        )
+            .bind("id", offerId)
+            .then()
+            .block();
+
+        OfferBackfillService.BackfillReport first = backfill.recomputeAll().block();
+
+        assertThat(first).isNotNull();
+        assertThat(first.offersScanned()).isEqualTo(1);
+        assertThat(first.matchTermsUpdated()).isEqualTo(1);
+        assertThat(countForOffer("SELECT COUNT(*) FROM offer_match_term WHERE offer_id = :id", offerId)).isZero();
+        assertThat(matchDerivedVersion(offerId)).isEqualTo(OfferMatchTermService.DERIVATION_VERSION);
+
+        OfferBackfillService.BackfillReport second = backfill.recomputeAll().block();
+
+        assertThat(second).isNotNull();
+        assertThat(second.offersScanned()).isZero();
+        assertThat(second.matchTermsUpdated()).isZero();
     }
 
     private Long seedLuluMerchant() {
@@ -364,6 +386,16 @@ class OfferBackfillServiceIT {
     private Integer taxonomyVersion(Long offerId) {
         Integer value = db
             .sql("SELECT COALESCE(taxonomy_version, -1) FROM offer WHERE id = :id")
+            .bind("id", offerId)
+            .map((row, metadata) -> row.get(0, Integer.class))
+            .one()
+            .block();
+        return value == null || value == -1 ? null : value;
+    }
+
+    private Integer matchDerivedVersion(Long offerId) {
+        Integer value = db
+            .sql("SELECT COALESCE(match_derived_version, -1) FROM offer WHERE id = :id")
             .bind("id", offerId)
             .map((row, metadata) -> row.get(0, Integer.class))
             .one()

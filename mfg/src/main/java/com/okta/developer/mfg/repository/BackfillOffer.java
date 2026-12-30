@@ -45,5 +45,6 @@ public record BackfillOffer(
     String merchantNameAr,
     String merchantWebsite,
     Integer taxonomyVersion,
-    String dedupeKeyV2
+    String dedupeKeyV2,
+    Integer matchDerivedVersion
 ) {}

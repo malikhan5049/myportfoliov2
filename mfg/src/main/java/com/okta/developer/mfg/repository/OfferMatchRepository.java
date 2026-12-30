@@ -52,6 +52,20 @@ public class OfferMatchRepository {
             .then();
     }
 
+    /** Records that the offer's match derivation for {@code version} completed, even when no terms were produced. */
+    public Mono<Void> markMatchDerived(Long offerId, int version) {
+        if (offerId == null) {
+            return Mono.empty();
+        }
+        return db
+            .sql("UPDATE offer SET match_derived_version = :version WHERE id = :offerId")
+            .bind("version", version)
+            .bind("offerId", offerId)
+            .fetch()
+            .rowsUpdated()
+            .then();
+    }
+
     public Mono<Void> updateMerchantBrandKey(Long merchantId, String brandKey) {
         if (merchantId == null) {
             return Mono.empty();

@@ -64,7 +64,8 @@ public class OfferBackfillService {
                 batchSize,
                 features.taxonomyEnabled(),
                 features.nearbyBusinessMatchingEnabled(),
-                OfferTaxonomyClassifier.VERSION
+                OfferTaxonomyClassifier.VERSION,
+                OfferMatchTermService.DERIVATION_VERSION
             )
             .collectList()
             .flatMap(batch -> {
@@ -80,12 +81,17 @@ public class OfferBackfillService {
     }
 
     private Mono<Totals> recomputeOffer(BackfillOffer offer) {
-        // Fill a missing dedupe key only; an existing non-null key was written at import from inputs the stored
-        // children cannot fully reconstruct (brand key, programme key, eligibility texts) and must never be overwritten.
+        // Fill a missing dedupe key only; an existing non-null key was written at import and must never be
+        // overwritten. Stored children cannot reconstruct the brand key, programme key or eligibility texts the
+        // import key covers, so a legacy row receives a conservative per-row fallback key instead of a partial
+        // semantic key that could falsely collide with an imported offer. The conditional update keeps a key a
+        // concurrent import wrote between selection and update.
         Mono<Integer> dedupeStep =
             offer.dedupeKeyV2() != null
                 ? Mono.just(0)
-                : repository.updateDedupeKeyV2(offer.id(), OfferDedupeKeyV2.compute(dedupeInputs(offer))).thenReturn(1);
+                : repository
+                    .updateDedupeKeyV2(offer.id(), OfferDedupeKeyV2.fallbackKey(offer.sourceId(), offer.offerKey()))
+                    .map(updated -> updated == null ? 0 : updated.intValue());
 
         boolean taxonomyStale = !Objects.equals(offer.taxonomyVersion(), OfferTaxonomyClassifier.VERSION);
         Mono<Integer> taxonomyStep =
@@ -93,38 +99,13 @@ public class OfferBackfillService {
                 ? taxonomy.recompute(offer.id(), taxonomyInput(offer), DERIVED_BY_BACKFILL).thenReturn(1)
                 : Mono.just(0);
 
-        Mono<Integer> matchStep = features.nearbyBusinessMatchingEnabled()
+        boolean matchStale =
+            offer.matchDerivedVersion() == null || offer.matchDerivedVersion() < OfferMatchTermService.DERIVATION_VERSION;
+        Mono<Integer> matchStep = features.nearbyBusinessMatchingEnabled() && matchStale
             ? matchTerms.refresh(offer.id(), offer.merchantId(), matchInput(offer)).thenReturn(1)
             : Mono.just(0);
 
         return dedupeStep.flatMap(dedupe -> taxonomyStep.flatMap(tax -> matchStep.map(match -> new Totals(1, dedupe, tax, match))));
-    }
-
-    private static OfferDedupeKeyV2.Inputs dedupeInputs(BackfillOffer offer) {
-        return new OfferDedupeKeyV2.Inputs(
-            offer.merchantSlug(),
-            offer.merchantNameEn(),
-            null,
-            offer.channel(),
-            offer.marketScope(),
-            offer.countryCode(),
-            offer.cityKey(),
-            offer.titleEn(),
-            offer.titleAr(),
-            offer.benefitType(),
-            offer.benefitValue(),
-            offer.promoCode(),
-            offer.validFrom(),
-            offer.validTo(),
-            offer.daysOfWeek(),
-            offer.startTime(),
-            offer.endTime(),
-            offer.eligibilityKind(),
-            offer.cardFingerprint(),
-            null,
-            null,
-            null
-        );
     }
 
     private static OfferTaxonomyClassifier.TaxonomyInput taxonomyInput(BackfillOffer offer) {

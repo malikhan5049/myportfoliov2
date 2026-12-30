@@ -13,6 +13,9 @@ import reactor.core.publisher.Mono;
 @Service
 public class OfferMatchTermService {
 
+    /** Derivation schema/algorithm version stamped on each refreshed offer, including zero-term derivations. */
+    public static final int DERIVATION_VERSION = 1;
+
     private final OfferMatchRepository repository;
     private final BrandRepository brands;
     private final MfgFeatureProperties features;
@@ -41,6 +44,7 @@ public class OfferMatchTermService {
                 return repository
                     .replaceOfferBrands(offerId, derivation.brands())
                     .then(repository.replaceOfferMatchTerms(offerId, derivation.terms()))
+                    .then(repository.markMatchDerived(offerId, DERIVATION_VERSION))
                     .then(
                         derivation.brandKey() == null || merchantId == null
                             ? Mono.<Void>empty()
