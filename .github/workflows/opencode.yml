@@ -239,16 +239,43 @@ jobs:
             fi
           fi
 
-          output_file=$(mktemp)
+          raw_output=$(mktemp)
+          err_output=$(mktemp)
+          transcript=$(mktemp)
           clean_output=$(mktemp)
           echo "Running OpenCode on branch $branch..."
           set +e
-          "$HOME/.opencode/bin/opencode" run --standalone --auto --model opencode-go/deepseek-v4.1-flash \
-            --title "$title" "$(cat "$prompt_file")" > "$output_file" 2>&1
+          "$HOME/.opencode/bin/opencode" run --standalone --format json --auto --model opencode-go/deepseek-v4.1-flash \
+            --title "$title" "$(cat "$prompt_file")" > "$raw_output" 2> "$err_output"
           opencode_status=$?
           set -e
-          perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s/\r$//' "$output_file" > "$clean_output" || cp "$output_file" "$clean_output"
-          cat "$clean_output"
+          if [ -s "$raw_output" ] && jq -e . "$raw_output" >/dev/null 2>&1; then
+            jq -r '
+              if .type == "text" then .part.text
+              elif .type == "tool_use" then "→ " + ((.part.tool // "tool") | tostring) + ": " + ((.part.state.title // "") | tostring)
+              else empty end
+            ' "$raw_output" > "$transcript" || cp "$raw_output" "$transcript"
+            jq -rs '[.[] | select(.type == "text") | .part.text] | join("\n\n")' "$raw_output" > "$clean_output" || true
+            if [ ! -s "$clean_output" ]; then
+              cp "$transcript" "$clean_output"
+            fi
+          else
+            perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s/\r$//' "$raw_output" > "$transcript" || cp "$raw_output" "$transcript"
+            cp "$transcript" "$clean_output"
+          fi
+          if [ -s "$err_output" ]; then
+            echo "--- OpenCode stderr ---"
+            perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s/\r$//' "$err_output" || cat "$err_output"
+          fi
+          echo "--- OpenCode transcript ---"
+          cat "$transcript"
+          if [ "$opencode_status" -ne 0 ] && [ -s "$err_output" ]; then
+            {
+              printf '\n\n**stderr:**\n```\n'
+              head -c 10000 "$err_output" || true
+              printf '\n```\n'
+            } >> "$clean_output"
+          fi
 
           comment_on_target() {
             local body_file="$1"
