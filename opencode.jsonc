@@ -22,6 +22,10 @@
   "plugins": [
     "superpowers@git+https://github.com/obra/superpowers.git#v7.0.0",
     "opencode-model-router@2.17.0",
+    {
+      "package": "opencode-vision-router@0.2.2",
+      "options": { "model": "opencode-go/deepseek-v4.1-flash" },
+    },
   ],
   // Ordered permission rules; the last matching entry wins.
   "permissions": [

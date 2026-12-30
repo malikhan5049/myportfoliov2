@@ -105,10 +105,24 @@ jobs:
           echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
           "$HOME/.opencode/bin/opencode" --version
 
+      - name: Capture harness snapshot
+        shell: bash
+        env:
+          REPORT_DIR: ${{ runner.temp }}/opencode-report
+        run: |
+          set -euo pipefail
+          mkdir -p "$REPORT_DIR"
+          cp opencode.jsonc "$REPORT_DIR/opencode.jsonc"
+          cp .opencode/opencode-model-router.overrides.jsonc "$REPORT_DIR/opencode-model-router.overrides.jsonc"
+          "$HOME/.opencode/bin/opencode" --version | tee "$REPORT_DIR/version.txt"
+          "$HOME/.opencode/bin/opencode" plugin list > "$REPORT_DIR/plugins.txt" 2>&1 || true
+          "$HOME/.opencode/bin/opencode" debug agents > "$REPORT_DIR/agents.json" 2>&1 || true
+
       - name: Run OpenCode
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPORT_DIR: ${{ runner.temp }}/opencode-report
           EVENT_NAME: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           ACTOR: ${{ github.actor }}
@@ -124,12 +138,37 @@ jobs:
         run: |
           set -euo pipefail
 
+          mkdir -p "$REPORT_DIR"
           target=""
           target_is_pr=false
           issue_for_close=""
           pr_url=""
           branch=""
           base_ref="main"
+          started_at=0
+          root_session_id=""
+          opencode_status=""
+          status_line=""
+
+          write_meta() {
+            jq -n \
+              --arg event "${EVENT_NAME:-}" \
+              --arg repository "${REPO:-}" \
+              --arg run_id "${RUN_ID:-}" \
+              --arg run_url "${RUN_URL:-}" \
+              --arg branch "${branch:-}" \
+              --arg target "${target:-}" \
+              --arg target_is_pr "${target_is_pr:-false}" \
+              --arg issue_for_close "${issue_for_close:-}" \
+              --arg pr_url "${pr_url:-}" \
+              --arg status_line "${status_line:-}" \
+              --arg opencode_status "${opencode_status:-}" \
+              --arg started_at "${started_at:-0}" \
+              --arg root_session_id "${root_session_id:-}" \
+              '{event:$event,repository:$repository,run_id:$run_id,run_url:$run_url,branch:$branch,target:$target,target_is_pr:$target_is_pr,issue_for_close:$issue_for_close,pr_url:$pr_url,status_line:$status_line,opencode_status:$opencode_status,started_at:$started_at,root_session_id:$root_session_id}' \
+              > "$REPORT_DIR/meta.json" 2>/dev/null || true
+          }
+          trap write_meta EXIT
 
           # Resolve the prompt and target issue/PR.
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
@@ -239,16 +278,22 @@ jobs:
             fi
           fi
 
-          raw_output=$(mktemp)
-          err_output=$(mktemp)
-          transcript=$(mktemp)
-          clean_output=$(mktemp)
+          raw_output="$REPORT_DIR/raw-events.jsonl"
+          err_output="$REPORT_DIR/stderr.log"
+          transcript="$REPORT_DIR/transcript.txt"
+          clean_output="$REPORT_DIR/final-output.txt"
+          : > "$raw_output"
+          : > "$err_output"
+          : > "$transcript"
+          : > "$clean_output"
           echo "Running OpenCode on branch $branch..."
+          started_at=$(date +%s%3N)
           set +e
           "$HOME/.opencode/bin/opencode" run --standalone --format json --auto --model opencode-go/deepseek-v4.1-flash \
             --title "$title" "$(cat "$prompt_file")" > "$raw_output" 2> "$err_output"
           opencode_status=$?
           set -e
+          root_session_id=$(jq -r 'select(.sessionID != null) | .sessionID' "$raw_output" 2>/dev/null | head -n 1 || true)
           if [ -s "$raw_output" ] && jq -e . "$raw_output" >/dev/null 2>&1; then
             jq -r '
               if .type == "text" then .part.text
@@ -386,3 +431,31 @@ jobs:
             echo
             head -c 50000 "$clean_output" || true
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate harness report
+        if: always()
+        shell: bash
+        env:
+          REPORT_DIR: ${{ runner.temp }}/opencode-report
+        run: |
+          set -euo pipefail
+          python3 scripts/opencode-session-report.py \
+            --report-dir "$REPORT_DIR" \
+            --repo "$GITHUB_WORKSPACE" \
+            --db "$HOME/.local/share/opencode/opencode.db" \
+            --out "$REPORT_DIR/harness-report.md"
+          {
+            echo
+            echo "---"
+            echo
+            cat "$REPORT_DIR/harness-report.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload harness report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: opencode-harness-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/opencode-report/harness-report.md
+          if-no-files-found: ignore
+          retention-days: 30
