@@ -85,6 +85,15 @@ public final class OfferDedupeKeyV2 {
         return sha256Hex(canonical.toString());
     }
 
+    /**
+     * Conservative deterministic key for legacy rows whose original import inputs (brand key, programme key and
+     * eligibility texts) cannot be reconstructed from stored children. Hashing the source identity never matches a
+     * full import-derived key, so such rows are filled instead of staying stale and can never falsely merge.
+     */
+    public static String fallbackKey(String sourceId, String offerKey) {
+        return sha256Hex("fallback:" + nullToEmpty(sourceId) + ":" + nullToEmpty(offerKey));
+    }
+
     private static String normalizeText(String value) {
         if (value == null || value.isBlank()) {
             return "";

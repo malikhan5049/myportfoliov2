@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -40,10 +41,12 @@ public class OverpassRateLimiter {
     }
 
     /**
-     * Acquires one request permit. Emits {@link OverpassBusyException} when the hour budget is exhausted, another
-     * request is in flight, the minimum interval has not elapsed, or a provider {@code Retry-After} defer is active.
+     * Acquires one scoped request permit. Emits {@link OverpassBusyException} when the hour budget is exhausted,
+     * another request is in flight, the minimum interval has not elapsed, or a provider {@code Retry-After} defer is
+     * active. The returned {@link Permit} must be released by its owner; releasing it more than once is a no-op, so
+     * it cannot free another request's slot.
      */
-    public Mono<Void> acquire() {
+    public Mono<Permit> acquire() {
         return Mono.defer(() -> {
             Instant now = clock.instant();
             synchronized (lock) {
@@ -64,13 +67,28 @@ public class OverpassRateLimiter {
                 lastStart = now;
                 requestStarts.addLast(now);
             }
-            return Mono.empty();
+            return Mono.just(new Permit());
         });
     }
 
-    /** Releases a permit acquired by {@link #acquire()}; safe to call more than once. */
-    public Mono<Void> release() {
-        return Mono.fromRunnable(() -> inFlight.updateAndGet(current -> current > 0 ? current - 1 : 0));
+    private void releasePermit() {
+        inFlight.updateAndGet(current -> current > 0 ? current - 1 : 0);
+    }
+
+    /** A single acquired request slot; {@link #release()} is idempotent even when cleanup runs more than once. */
+    public final class Permit {
+
+        private final AtomicBoolean released = new AtomicBoolean();
+
+        public void release() {
+            if (released.compareAndSet(false, true)) {
+                releasePermit();
+            }
+        }
+
+        public boolean isReleased() {
+            return released.get();
+        }
     }
 
     /** Records a provider {@code Retry-After} instant: no request may start before it. */

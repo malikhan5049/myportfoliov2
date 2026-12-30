@@ -105,8 +105,7 @@ class OverpassPlaceServiceTest {
         assertThat(breaker.allowRequest()).as("abandoned probe is re-claimable").isTrue();
         assertThat(breaker.allowRequest()).as("re-claimed probe blocks another").isFalse();
         breaker.recordSuccess();
-        assertThatCode(() -> limiter.acquire().block()).as("limiter permit released on cancel").doesNotThrowAnyException();
-        limiter.release().block();
+        assertThatCode(() -> limiter.acquire().block().release()).as("limiter permit released on cancel").doesNotThrowAnyException();
     }
 
     @Test

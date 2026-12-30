@@ -135,9 +135,16 @@ public class OverpassPlaceService {
                 return failCells(cells, now, "circuit_open")
                     .then(Mono.error(new IllegalStateException("Overpass circuit is open")));
             }
-            return limiter
-                .acquire()
-                .then(Mono.defer(() -> fetchWithPermit(box, cells, now).doFinally(signal -> limiter.release().subscribe())))
+            // usingWhen cleans the permit up on complete, error and cancellation, including a cancel that lands
+            // between the permit emission and the fetch subscription. Permit.release() is idempotent.
+            return Mono.usingWhen(
+                limiter.acquire(),
+                permit -> fetchWithPermit(box, cells, now),
+                permit -> {
+                    permit.release();
+                    return Mono.empty();
+                }
+            )
                 .onErrorResume(OverpassBusyException.class, busy -> {
                     breaker.abandonProbe();
                     return failCells(cells, now, "rate_limited").then(Mono.error(busy));
