@@ -13,14 +13,16 @@
   // Quota/rate exhaustion steps down each family ladder: -top/-mid → -base → myopencode-quota-fallback (free deepseek-v4.1-flash-free, terminal; no Go allowance consumed).
   // All opencode-go paid models share ONE allowance: when any shared meter is rate-limited or >=85%, skip paid rungs and use myopencode-quota-fallback directly (see GO ALLOWANCE SOFT THRESHOLD rule).
   // Fast-tier free-model exhaustion never swaps the preset: retry only the fast task once (resumed session) then report failure (see FAST-TIER QUOTA FALLBACK rule).
-  // Active default: myopencode-ms-base (normal mode) for CI - mirrors the local router state without committing user-home state.
+  // Fallback defaults only: each workflow run's task-start gate writes the task-selected
+  // activeMode/activePreset into ~/.config/opencode/opencode-model-router.state.json,
+  // which overrides these values. Do not treat these as the CI task selection.
   // Value pick: deepseek-v4.1-flash (rank 88, 43,300 req/5h · $100/mo Go allowance) has the largest Go allowance in the catalog;
   // deepseek-v4.1-flash-free (rank 48, free, 200k ctx) is the best free read-only explorer.
   // Unranked excluded (rank -1): glm-5.3-fast, kimi-k3.1-pro-fast, subq-savant-1.4, subq-savant-1.5.
   // Model comments show Go plan limits (weekly estimate from requests per 5hr and monthly usage), not per-token API prices.
 
-  "activePreset": "myopencode-ms-base",
-  "activeMode": "normal",
+  "activePreset": "myopencode-ms-top",
+  "activeMode": "deep",
 
   "enforcement": {
     "mode": "enforced",

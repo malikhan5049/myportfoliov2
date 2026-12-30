@@ -448,17 +448,49 @@ def main() -> int:
 
     state_path = Path.home() / ".config" / "opencode" / "opencode-model-router.state.json"
     state = {}
-    if state_path.is_file():
+    state_before = {}
+    state_after_file = report_dir / "state-after.json"
+    state_before_file = report_dir / "state-before.json"
+    if state_after_file.is_file():
+        try:
+            state = json.loads(state_after_file.read_text(encoding="utf-8") or "{}")
+        except Exception:
+            state = {}
+    elif state_path.is_file():
         try:
             state = json.loads(state_path.read_text(encoding="utf-8"))
         except Exception:
             state = {}
-    effective_preset = state.get("activePreset") or configured_preset
-    effective_mode = state.get("activeMode") or configured_mode
+    if state_before_file.is_file():
+        try:
+            state_before = json.loads(state_before_file.read_text(encoding="utf-8") or "{}")
+        except Exception:
+            state_before = {}
+    selected_preset = state.get("activePreset")
+    selected_mode = state.get("activeMode")
+    effective_preset = selected_preset or configured_preset
+    effective_mode = selected_mode or configured_mode
     effective_preset_def = presets.get(effective_preset) if isinstance(presets, dict) else None
+    allowed_modes = {"normal", "budget", "quality", "deep"}
+    selection_valid = (
+        bool(selected_preset)
+        and bool(selected_mode)
+        and selected_preset in presets
+        and selected_mode in allowed_modes
+    )
+    selection_reasons = []
+    if not selected_preset or not selected_mode:
+        selection_reasons.append("agent did not record activePreset/activeMode in the router state file")
+    else:
+        if selected_preset not in presets:
+            selection_reasons.append(f"selected preset `{selected_preset}` is not defined in the override")
+        if selected_mode not in allowed_modes:
+            selection_reasons.append(f"selected mode `{selected_mode}` is not one of {sorted(allowed_modes)}")
 
     plugins = parse_plugins(report_dir / "plugins.txt")
-    agents = parse_agents(report_dir / "agents.json")
+    agents = parse_agents(report_dir / "agents-after.json")
+    if not agents:
+        agents = parse_agents(report_dir / "agents.json")
 
     project_config = {}
     project_config_path = report_dir / "opencode.jsonc"
@@ -593,23 +625,23 @@ def main() -> int:
         if is_root:
             root_model_ok = model_matches(project_model, None, model) if project_model else True
             reasons = []
+            if not selection_valid:
+                reasons.append(
+                    "task-start budget/preset auto-selection invalid: "
+                    + ("; ".join(selection_reasons) if selection_reasons else "state file missing")
+                )
             if not router_plugin:
                 reasons.append("model-router plugin not loaded")
             if override_error:
                 reasons.append(f"override parse error: {override_error}")
-            if effective_preset != configured_preset:
-                reasons.append(f"state file preset {effective_preset} overrides configured {configured_preset}")
-            if effective_mode != configured_mode:
-                reasons.append(f"state file mode {effective_mode} overrides configured {configured_mode}")
             if not router_agents_match:
                 bad = [f"{t}={agent_checks[t]['actual']} (expected {agent_checks[t]['expected']})" for t in agent_checks if not agent_checks[t]["ok"]]
                 reasons.append("tier agents mismatch: " + "; ".join(bad))
             if not root_model_ok:
                 reasons.append(f"root model {model_text} does not match project config {project_model}")
             preset_verdict = "PASS" if not reasons else "FAIL: " + "; ".join(reasons)
-            preset_notes = f"root orchestrator; effective mode `{effective_mode}`, preset `{effective_preset}`"
-            if any_sdlc:
-                pass
+            selection_source = "task-start auto-selection" if selected_preset or selected_mode else "fallback defaults (no state selection)"
+            preset_notes = f"root orchestrator; active mode `{effective_mode}`, preset `{effective_preset}` ({selection_source})"
             if superpowers_ok:
                 superpowers_status = f"Yes — Superpowers plugin active and bootstrap skill registered ({len(superpowers_skills)} Superpowers skills loaded)"
             else:
@@ -626,10 +658,24 @@ def main() -> int:
             expected_variant = expected.get("variant") if expected else None
             model_ok = model_matches(expected_model, expected_variant, model)
             expected_cap = tier_caps.get(agent) if isinstance(tier_caps, dict) else None
-            cap_ok = expected_cap is not None and header_cap is not None and str(expected_cap) == str(header_cap)
+            cap_ok = False
+            cap_rule = f"tierCaps.{agent}={expected_cap}"
             if expected_cap is None and header_cap in (None, "none"):
                 cap_ok = True
+            elif expected_cap is not None and header_cap is not None and str(expected_cap) == str(header_cap):
+                cap_ok = True
+            elif header_cap == "none" and effective_mode == "quality":
+                cap_ok = True
+                cap_rule = f"quality mode allows CAP:none (baseline {expected_cap})"
+            elif header_cap == "none" and effective_mode == "deep" and agent == "heavy":
+                cap_ok = True
+                cap_rule = f"deep mode allows CAP:none for @heavy (baseline {expected_cap})"
             reasons = []
+            if not selection_valid:
+                reasons.append(
+                    "task-start budget/preset auto-selection invalid: "
+                    + ("; ".join(selection_reasons) if selection_reasons else "state file missing")
+                )
             if not header_agent:
                 reasons.append("router dispatch header missing from child prompt")
             elif header_agent != agent:
@@ -639,12 +685,12 @@ def main() -> int:
             if not model_ok:
                 reasons.append(f"model {model_text} does not match `{effective_preset}.{agent}` expected {expected_model}{('#' + expected_variant) if expected_variant else ''}")
             if not cap_ok:
-                reasons.append(f"read budget CAP:{header_cap} does not match tierCaps.{agent}={expected_cap}")
+                reasons.append(f"read budget CAP:{header_cap} does not match {cap_rule}")
             preset_verdict = "PASS" if not reasons else "FAIL: " + "; ".join(reasons)
-            preset_notes = f"tier `{agent}`; CAP:{header_cap or 'missing'} vs tierCaps.{agent}={expected_cap}"
+            preset_notes = f"tier `{agent}` in mode `{effective_mode}`; CAP:{header_cap or 'missing'} vs {cap_rule}"
             superpowers_status = "No (by design) — subagent child session; Superpowers bootstrap is intentionally skipped for child sessions, skills remain available"
             router_status = (
-                f"Yes — dispatch header `[router] You are @{header_agent}` present and CAP:{header_cap} matches preset `{effective_preset}`"
+                f"Yes — dispatch header `[router] You are @{header_agent}` present and CAP:{header_cap} matches preset `{effective_preset}` ({effective_mode} mode)"
                 if header_agent and cap_ok
                 else "No — router dispatch header/CAP check failed"
             )
@@ -724,11 +770,20 @@ def main() -> int:
     lines.append(
         f"| Model router plugin | `{expected_plugins.get('opencode-model-router', 'opencode-model-router')}` active; project override loaded | "
         + (
-            f"active `{router_plugin.get('source')}` (version `{router_plugin.get('version')}`); override parsed (activePreset `{effective_preset}`, activeMode `{effective_mode}`, {len(rules)} rules, enforcement `{enforcement}`)"
+            f"active `{router_plugin.get('source')}` (version `{router_plugin.get('version')}`); override parsed (fallback activePreset `{configured_preset}`, activeMode `{configured_mode}`, {len(rules)} rules, enforcement `{enforcement}`)"
             if router_plugin
             else "not loaded by `opencode plugin list`"
         )
-        + f" | {'PASS' if router_ok and router_agents_match else 'FAIL'} |"
+        + f" | {'PASS' if router_ok else 'FAIL'} |"
+    )
+    lines.append(
+        "| Task-start budget/preset auto-selection | agent analyzes task, selects recommended mode/preset from AGENTS.md and writes the router state file | "
+        + (
+            f"selected `activeMode={selected_mode}`, `activePreset={selected_preset}`"
+            if selected_preset or selected_mode
+            else "no task-selected state file recorded during this run (fallback defaults in use)"
+        )
+        + f" | {'PASS' if selection_valid else 'FAIL: ' + '; '.join(selection_reasons)} |"
     )
     lines.append(
         f"| Vision router plugin | `{expected_plugins.get('opencode-vision-router', 'opencode-vision-router')}` active | "
@@ -745,14 +800,20 @@ def main() -> int:
             f"| Router tier `{tier}` | `{check['expected'] or 'missing from preset'}` | `{check['actual']}` | {'PASS' if check['ok'] else 'FAIL'} |"
         )
     lines.append("")
-    if state:
+    if state_before:
         lines.append(
-            f"Router state file `~/.config/opencode/opencode-model-router.state.json` present: `activePreset={state.get('activePreset')}`, `activeMode={state.get('activeMode')}`."
+            f"Router state before run: `activePreset={state_before.get('activePreset')}`, `activeMode={state_before.get('activeMode')}`."
         )
     else:
-        lines.append("Local router state file is absent in CI; the committed project override is the effective router configuration.")
+        lines.append("Router state before run: none (the task-start gate must write the selection state file).")
+    if state:
+        lines.append(
+            f"Router state after run: `activePreset={state.get('activePreset')}`, `activeMode={state.get('activeMode')}`."
+        )
+    else:
+        lines.append("Router state after run: none; fallback override values were used.")
     lines.append(f"Project config root model: `{project_model or 'missing'}`.")
-    lines.append(f"Configured override: `activePreset={configured_preset}`, `activeMode={configured_mode}`.")
+    lines.append(f"Override fallback defaults (not the task selection): `activePreset={configured_preset}`, `activeMode={configured_mode}`.")
     lines.append("")
 
     lines.append("## Session slices")

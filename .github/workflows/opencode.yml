@@ -114,6 +114,11 @@ jobs:
           mkdir -p "$REPORT_DIR"
           cp opencode.jsonc "$REPORT_DIR/opencode.jsonc"
           cp .opencode/opencode-model-router.overrides.jsonc "$REPORT_DIR/opencode-model-router.overrides.jsonc"
+          if [ -f "$HOME/.config/opencode/opencode-model-router.state.json" ]; then
+            cp "$HOME/.config/opencode/opencode-model-router.state.json" "$REPORT_DIR/state-before.json"
+          else
+            echo '{}' > "$REPORT_DIR/state-before.json"
+          fi
           "$HOME/.opencode/bin/opencode" --version | tee "$REPORT_DIR/version.txt"
           "$HOME/.opencode/bin/opencode" plugin list > "$REPORT_DIR/plugins.txt" 2>&1 || true
           "$HOME/.opencode/bin/opencode" debug agents > "$REPORT_DIR/agents.json" 2>&1 || true
@@ -248,6 +253,8 @@ jobs:
           prompt_file=$(mktemp)
           {
             echo "This is an unattended GitHub Actions run on a dedicated working branch. Do not ask the user questions; make reasonable assumptions and proceed. Work directly in the current checkout; do not create a separate git worktree or switch branches."
+            echo
+            echo "Task-start budget/preset gate (unattended override): Start with the repository's task-start intake and budget/preset gate (sdlc-intake). There is no owner available to confirm the AGENTS.md budget/preset fit check. Analyze the task from the request alone, determine the best-suited /budget mode and /preset from the lists in AGENTS.md, and always select the recommended values automatically; this prompt is the owner's explicit pre-authorization to make and apply that selection. Record the selection explicitly by merging activeMode and activePreset into ~/.config/opencode/opencode-model-router.state.json (create the config directory if needed) while preserving existing keys, verify the file contains the chosen values, report the selected mode, preset and reason, and proceed without waiting for confirmation. Write the selected values even if they already match the current fallback values. Do not edit the project router overrides file for this selection."
             echo
             printf '%s\n\n' "$prompt"
             if [ -n "$target" ]; then
@@ -439,6 +446,14 @@ jobs:
           REPORT_DIR: ${{ runner.temp }}/opencode-report
         run: |
           set -euo pipefail
+          if [ -x "$HOME/.opencode/bin/opencode" ]; then
+            "$HOME/.opencode/bin/opencode" debug agents > "$REPORT_DIR/agents-after.json" 2>&1 || true
+          fi
+          if [ -f "$HOME/.config/opencode/opencode-model-router.state.json" ]; then
+            cp "$HOME/.config/opencode/opencode-model-router.state.json" "$REPORT_DIR/state-after.json"
+          else
+            echo '{}' > "$REPORT_DIR/state-after.json"
+          fi
           python3 scripts/opencode-session-report.py \
             --report-dir "$REPORT_DIR" \
             --repo "$GITHUB_WORKSPACE" \
