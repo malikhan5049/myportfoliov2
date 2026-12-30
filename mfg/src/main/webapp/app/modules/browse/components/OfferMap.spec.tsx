@@ -1,10 +1,11 @@
 import React from 'react';
 import { TranslatorContext } from 'react-jhipster';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
-import type { OfferSummary } from '../api/types';
+import enMfgHome from '../../../../i18n/en/mfgHome.json';
+import type { MatchAnchor, OfferSummary } from '../api/types';
 import OfferMap, { resolveMapStyle } from './OfferMap';
 
 const mapMock = vi.hoisted(() => {
@@ -161,15 +162,40 @@ const byCy = (cy: string): HTMLElement => {
 
 const offersWithPins: OfferSummary[] = [
   makeOffer({ id: 1, titleEn: 'Pinned Offer', channel: 'BRANCH', branchLatitude: 24.71, branchLongitude: 46.61 }),
-  makeOffer({ id: 2, titleEn: 'Online Offer', channel: 'ONLINE', branchLatitude: 24.72, branchLongitude: 46.62 }),
   makeOffer({ id: 3, titleEn: 'Missing Latitude', channel: 'BRANCH', branchLatitude: null, branchLongitude: 46.63 }),
   makeOffer({ id: 4, titleEn: 'Missing Longitude', channel: 'BRANCH', branchLatitude: 24.74, branchLongitude: null }),
 ];
 
+const anchorOffer = (id: number, titleEn: string, anchor: Partial<MatchAnchor> = {}, overrides: Partial<OfferSummary> = {}): OfferSummary =>
+  makeOffer({
+    id,
+    titleEn,
+    channel: 'ONLINE',
+    branchLatitude: null,
+    branchLongitude: null,
+    match: {
+      method: 'BRAND',
+      reasonCode: 'BRAND_NEARBY',
+      confidence: 0.9,
+      restriction: 'NONE',
+      anchor: {
+        type: 'BUSINESS',
+        businessPlaceId: 100,
+        nameEn: 'LuLu',
+        nameAr: 'لولو',
+        latitude: 24.8,
+        longitude: 46.7,
+        source: 'INTERNAL',
+        ...anchor,
+      },
+    },
+    ...overrides,
+  });
+
 let geolocation = createGeolocationMock();
 
 beforeEach(() => {
-  TranslatorContext.registerTranslations('en', enBrowse);
+  TranslatorContext.registerTranslations('en', { ...enBrowse, ...enMfgHome });
   TranslatorContext.setLocale('en');
   mapMock.state.throwOnInit = false;
   mapMock.maps.length = 0;
@@ -232,27 +258,129 @@ describe('OfferMap map initialization', () => {
 });
 
 describe('OfferMap pins and popup', () => {
-  it('creates pins only for non-online offers with both branch coordinates', () => {
-    const { rerender } = render(<OfferMap offers={offersWithPins} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={vi.fn()} />);
+  it('pins matched online offers at their business anchor and never pins unmatched or anchorless offers', () => {
+    const offers: OfferSummary[] = [
+      anchorOffer(10, 'Matched Online', { businessPlaceId: 501, latitude: 24.8, longitude: 46.7 }),
+      makeOffer({ id: 11, titleEn: 'Unmatched Online', channel: 'ONLINE', branchLatitude: null, branchLongitude: null, match: null }),
+      makeOffer({ id: 12, titleEn: 'Branchless Store', channel: 'IN_STORE', branchLatitude: null, branchLongitude: null, match: null }),
+      makeOffer({ id: 13, titleEn: 'Legacy Branch', channel: 'BRANCH', branchLatitude: 24.9, branchLongitude: 46.9, match: null }),
+      anchorOffer(14, 'City Centroid', {
+        type: 'CITY',
+        businessPlaceId: null,
+        latitude: 24.7136,
+        longitude: 46.6753,
+        source: 'CITY',
+      }),
+      makeOffer({
+        id: 15,
+        titleEn: 'City Only',
+        channel: 'IN_STORE',
+        cityKey: 'RIYADH',
+        branchLatitude: null,
+        branchLongitude: null,
+        match: null,
+      }),
+    ];
 
-    const pins = document.querySelectorAll('[data-cy="offer-map-pin"]');
-    expect(pins).toHaveLength(1);
-    const pin = pins[0] as HTMLElement;
-    expect(pin.getAttribute('data-offer-id')).toBe('1');
-    expect(pin.classList.contains('offer-map__pin')).toBe(true);
-    expect(pin.getAttribute('aria-label')).toBe('Offer: Pinned Offer');
-    const pinMarker = mapMock.markers.find(marker => marker.element === pin);
-    expect(pinMarker?.lngLat).toEqual([46.61, 24.71]);
+    render(<OfferMap offers={offers} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={vi.fn()} />);
+
+    const pins = Array.from(document.querySelectorAll('[data-cy="offer-map-pin"]')) as HTMLElement[];
+    expect(pins.map(pin => pin.getAttribute('data-offer-id')).sort()).toEqual(['10', '13', '14']);
+    expect(document.querySelectorAll('[data-cy="offer-map-cluster"]')).toHaveLength(0);
+
+    const pin10 = pins.find(pin => pin.getAttribute('data-offer-id') === '10');
+    expect(pin10?.classList.contains('offer-map__pin')).toBe(true);
+    expect(pin10?.getAttribute('aria-label')).toBe('Offer: Matched Online');
+    expect(mapMock.markers.find(marker => marker.element === pin10)?.lngLat).toEqual([46.7, 24.8]);
+
+    const pin13 = pins.find(pin => pin.getAttribute('data-offer-id') === '13');
+    expect(mapMock.markers.find(marker => marker.element === pin13)?.lngLat).toEqual([46.9, 24.9]);
+
+    const pin14 = pins.find(pin => pin.getAttribute('data-offer-id') === '14');
+    expect(mapMock.markers.find(marker => marker.element === pin14)?.lngLat).toEqual([46.6753, 24.7136]);
+  });
+
+  it('clusters overlapping business anchors into a count marker with popup up to three offers and browse link', () => {
+    const onOpen = vi.fn();
+    const clustered = (id: number, titleEn: string) =>
+      anchorOffer(id, titleEn, { businessPlaceId: 700, latitude: 24.81, longitude: 46.71 }, { brandKey: 'lulu' });
+    const initial = [clustered(1, 'Lulu Coffee'), clustered(2, 'Lulu Bakery'), clustered(3, 'Lulu Grocery')];
+    const { rerender } = render(<OfferMap offers={initial} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={onOpen} />);
+
+    expect(document.querySelectorAll('[data-cy="offer-map-pin"]')).toHaveLength(0);
+    const clusters = document.querySelectorAll('[data-cy="offer-map-cluster"]');
+    expect(clusters).toHaveLength(1);
+    const cluster = clusters[0] as HTMLElement;
+    expect(cluster.textContent).toBe('3');
+    expect(cluster.getAttribute('data-testid')).toBe('offer-map-cluster');
+    expect(cluster.getAttribute('aria-label')).toBe('3 offers');
+    expect(mapMock.markers.find(marker => marker.element === cluster)?.lngLat).toEqual([46.71, 24.81]);
+
+    fireEvent.click(cluster);
+    const popup = byCy('offer-map-popup');
+    expect(popup.getAttribute('role')).toBe('dialog');
+    expect(popup.getAttribute('data-testid')).toBe('offer-map-popup');
+    expect(document.activeElement).toBe(byCy('offer-map-popup-close'));
+    expect(within(popup).getAllByTestId('offer-map-cluster-item')).toHaveLength(3);
+
+    const browseLink = within(popup).getByTestId('cluster-browse-link') as HTMLAnchorElement;
+    expect(browseLink.getAttribute('href')).toContain('brandKeys=lulu');
+    expect(browseLink.textContent).toBe('View all matching offers');
+
+    fireEvent.click(within(popup).getByRole('button', { name: 'Lulu Coffee' }));
+    expect(onOpen).toHaveBeenCalledWith(1);
 
     rerender(
+      <OfferMap offers={[...initial, clustered(4, 'Lulu Pharmacy')]} centre={{ lat: 24.7, lon: 46.7 }} locale="en" onOpen={onOpen} />,
+    );
+    const updated = document.querySelectorAll('[data-cy="offer-map-cluster"]');
+    expect(updated).toHaveLength(1);
+    expect(updated[0].textContent).toBe('4');
+    const updatedPopup = byCy('offer-map-popup');
+    expect(within(updatedPopup).getAllByTestId('offer-map-cluster-item')).toHaveLength(3);
+    expect(within(updatedPopup).getByText('Lulu Coffee')).toBeTruthy();
+    expect(within(updatedPopup).getByText('Lulu Grocery')).toBeTruthy();
+    expect(within(updatedPopup).queryByText('Lulu Pharmacy')).toBeNull();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.querySelector('[data-cy="offer-map-popup"]')).toBeNull();
+  });
+
+  it('shows OSM attribution only when an OSM anchor is rendered and links to the copyright page', () => {
+    const { rerender } = render(
       <OfferMap
-        offers={[makeOffer({ id: 2, channel: 'ONLINE', branchLatitude: 24.72, branchLongitude: 46.62 })]}
+        offers={[anchorOffer(20, 'OSM Place', { businessPlaceId: 900, source: 'OSM', latitude: 24.82, longitude: 46.72 })]}
         centre={{ lat: 24.7, lon: 46.7 }}
         locale="en"
         onOpen={vi.fn()}
       />,
     );
-    expect(document.querySelectorAll('[data-cy="offer-map-pin"]')).toHaveLength(0);
+
+    const link = screen.getByTestId('osm-attribution') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.textContent).toContain('OpenStreetMap');
+
+    rerender(
+      <OfferMap
+        offers={[anchorOffer(21, 'Internal Place', { businessPlaceId: 901, source: 'INTERNAL', latitude: 24.83, longitude: 46.73 })]}
+        centre={{ lat: 24.7, lon: 46.7 }}
+        locale="en"
+        onOpen={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('osm-attribution')).toBeNull();
+
+    rerender(
+      <OfferMap
+        offers={[makeOffer({ id: 22, channel: 'BRANCH', branchLatitude: 24.84, branchLongitude: 46.74, match: null })]}
+        centre={{ lat: 24.7, lon: 46.7 }}
+        locale="en"
+        onOpen={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('osm-attribution')).toBeNull();
   });
 
   it('opens the popup from a pin, forwards onOpen from the result card and closes with the close button', () => {

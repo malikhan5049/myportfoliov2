@@ -891,6 +891,24 @@
   }
 }
 
+.mfg-user-home {
+  .mfg-user-home__subsection-heading {
+    margin-block: 1.25rem 0.5rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .mfg-user-home__more {
+    margin-block-start: 0.5rem;
+  }
+
+  .mfg-user-home__radius .mfg-radius-slider {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+}
+
 [dir='rtl'] .mfg-user-home {
   .mfg-user-home__link svg {
     transform: scaleX(-1);

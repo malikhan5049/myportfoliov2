@@ -5,8 +5,9 @@ import type { GeoJSONSource } from 'maplibre-gl';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-import type { Coordinates, OfferSummary } from '../api/types';
+import type { Coordinates, MatchAnchor, OfferMatch, OfferSummary } from '../api/types';
 import { displayLocalized } from '../display-text';
+import { MatchReason, OSM_ATTRIBUTION_URL } from './MatchReason';
 import { ResultCard } from './ResultCard';
 import './offer-map.scss';
 
@@ -18,7 +19,29 @@ export interface OfferMapProps {
   radiusMetres?: number;
 }
 
-type PinnedOffer = OfferSummary & { branchLatitude: number; branchLongitude: number };
+export type AnchorSource = MatchAnchor['source'];
+export type AnchorType = MatchAnchor['type'];
+
+export interface OfferPin {
+  offer: OfferSummary;
+  latitude: number;
+  longitude: number;
+  anchorKey: string;
+  anchorType: AnchorType;
+  source: AnchorSource;
+  placeId: number | null;
+  nameEn: string | null;
+  nameAr: string | null;
+}
+
+export interface PinGroup {
+  anchorKey: string;
+  pins: OfferPin[];
+  latitude: number;
+  longitude: number;
+}
+
+type MapSelection = { kind: 'offer'; id: number } | { kind: 'cluster'; anchorKey: string };
 type VehiclePosition = Coordinates & { heading: number | null };
 
 const MAP_ZOOM = 12;
@@ -27,6 +50,8 @@ const RADIUS_CIRCLE_STEPS = 64;
 const RADIUS_SOURCE_ID = 'offer-map-radius';
 const RADIUS_LAYER_ID = 'offer-map-radius-layer';
 const FIT_BOUNDS_OPTIONS = { padding: 40, maxZoom: 16, duration: 400 };
+const CLUSTER_POPUP_LIMIT = 3;
+const ALLOWED_ANCHOR_TYPES: ReadonlySet<string> = new Set(['BRANCH', 'BUSINESS', 'CITY']);
 
 export const OSM_MAP_STYLE: StyleSpecification = {
   version: 8,
@@ -89,8 +114,115 @@ export const radiusBounds = (centre: Coordinates, radiusMetres: number): [[numbe
 const hasValidRadius = (radiusMetres: number | undefined): radiusMetres is number =>
   radiusMetres != null && Number.isFinite(radiusMetres) && radiusMetres > 0;
 
-const isPinnedOffer = (offer: OfferSummary): offer is PinnedOffer =>
-  offer.channel !== 'ONLINE' && offer.branchLatitude != null && offer.branchLongitude != null;
+const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+const round5 = (value: number): number => Math.round(value * 1e5) / 1e5;
+
+const clean = (value?: string | null): string => (typeof value === 'string' ? value.trim() : '');
+
+const hostnameOf = (url?: string | null): string => {
+  const value = clean(url);
+  if (!value) {
+    return '';
+  }
+  try {
+    return new URL(value).hostname || value;
+  } catch {
+    return value;
+  }
+};
+
+/**
+ * Resolves the map pin for a matched/nearby offer from its match anchor or, for legacy/unmatched records,
+ * from the offer's own branch coordinates. Never derives a pin from cityKey, merchant or the map centre.
+ */
+export const pinOf = (offer: OfferSummary): OfferPin | null => {
+  const anchor = offer.match?.anchor;
+  if (anchor) {
+    if (!ALLOWED_ANCHOR_TYPES.has(anchor.type) || !isFiniteNumber(anchor.latitude) || !isFiniteNumber(anchor.longitude)) {
+      return null;
+    }
+    const latitude = anchor.latitude;
+    const longitude = anchor.longitude;
+    const placeId = anchor.businessPlaceId != null ? anchor.businessPlaceId : null;
+    const anchorKey = placeId != null ? `place:${placeId}` : `anchor:${anchor.type}:${round5(latitude)}:${round5(longitude)}`;
+    return {
+      offer,
+      latitude,
+      longitude,
+      anchorKey,
+      anchorType: anchor.type,
+      source: anchor.source ?? 'INTERNAL',
+      placeId,
+      nameEn: anchor.nameEn ?? null,
+      nameAr: anchor.nameAr ?? null,
+    };
+  }
+
+  const hasRealMatch = offer.match != null && offer.match.method !== 'NONE';
+  if (hasRealMatch) {
+    return null;
+  }
+  if (!isFiniteNumber(offer.branchLatitude) || !isFiniteNumber(offer.branchLongitude)) {
+    return null;
+  }
+  const latitude = offer.branchLatitude;
+  const longitude = offer.branchLongitude;
+  return {
+    offer,
+    latitude,
+    longitude,
+    anchorKey: `anchor:BRANCH:${round5(latitude)}:${round5(longitude)}`,
+    anchorType: 'BRANCH',
+    source: 'INTERNAL',
+    placeId: null,
+    nameEn: offer.merchantNameEn ?? null,
+    nameAr: offer.merchantNameAr ?? null,
+  };
+};
+
+export const groupPins = (offers: OfferSummary[]): PinGroup[] => {
+  const groups = new Map<string, PinGroup>();
+  for (const offer of offers) {
+    const pin = pinOf(offer);
+    if (!pin) {
+      continue;
+    }
+    const existing = groups.get(pin.anchorKey);
+    if (existing) {
+      existing.pins.push(pin);
+    } else {
+      groups.set(pin.anchorKey, {
+        anchorKey: pin.anchorKey,
+        pins: [pin],
+        latitude: pin.latitude,
+        longitude: pin.longitude,
+      });
+    }
+  }
+  return Array.from(groups.values());
+};
+
+/**
+ * Builds the browse route for a cluster's "View all matching offers" link. The mount prefix mirrors the
+ * existing host pattern: gateway pages live under `/mfg/browse`, standalone dev pages under `/browse`.
+ */
+export const clusterBrowseHref = (offers: OfferSummary[], pathname?: string): string => {
+  const params = new URLSearchParams();
+  const brandKeys = offers.map(offer => clean(offer.brandKey));
+  const sharedBrandKey = brandKeys.length > 0 && brandKeys[0] !== '' && brandKeys.every(key => key === brandKeys[0]);
+  if (sharedBrandKey) {
+    params.set('brandKeys', brandKeys[0]);
+  }
+  const currentPath = pathname ?? (typeof window !== 'undefined' && window.location ? window.location.pathname : '/');
+  const mountedUnderMfg = currentPath === '/mfg' || currentPath.startsWith('/mfg/');
+  const base = mountedUnderMfg ? '/mfg/browse' : '/browse';
+  const query = params.toString();
+  return query ? `${base}?${query}` : base;
+};
+
+const matchWithDistance = (offer: OfferSummary): OfferMatch | null | undefined =>
+  offer.match ? { ...offer.match, distanceMetres: offer.match.distanceMetres ?? offer.distanceMetres ?? null } : offer.match;
 
 const resolveMapTilerKey = (): string => (typeof MAPTILER_KEY === 'string' ? MAPTILER_KEY : '');
 
@@ -101,30 +233,49 @@ export const OfferMap = ({ offers, centre, locale, onOpen, radiusMetres }: Offer
   const lastRadiusRef = useRef<number | undefined>(undefined);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selection, setSelection] = useState<MapSelection | null>(null);
   const [vehicle, setVehicle] = useState<VehiclePosition | null>(null);
 
-  const pinnedOffers = useMemo(() => offers.filter(isPinnedOffer), [offers]);
+  const groups = useMemo(() => groupPins(offers), [offers]);
+  const pinnedOffers = useMemo(() => groups.flatMap(group => group.pins.map(pin => pin.offer)), [groups]);
+  const hasOsmAnchor = useMemo(() => groups.some(group => group.pins.some(pin => pin.source === 'OSM')), [groups]);
+
   const selectedOffer = useMemo(
-    () => (selectedId == null ? null : (pinnedOffers.find(offer => offer.id === selectedId) ?? null)),
-    [pinnedOffers, selectedId],
+    () => (selection?.kind === 'offer' ? (pinnedOffers.find(offer => offer.id === selection.id) ?? null) : null),
+    [pinnedOffers, selection],
+  );
+  const selectedCluster = useMemo(
+    () => (selection?.kind === 'cluster' ? (groups.find(group => group.anchorKey === selection.anchorKey) ?? null) : null),
+    [groups, selection],
   );
 
   useEffect(() => {
     if (!map) {
       return undefined;
     }
-    const markers = pinnedOffers.map(offer => {
+    const markers = groups.map(group => {
       const element = document.createElement('button');
       element.type = 'button';
-      element.className = 'offer-map__pin';
-      element.setAttribute('data-cy', 'offer-map-pin');
-      element.setAttribute('data-offer-id', String(offer.id));
-      const localizedTitle = displayLocalized(offer.titleEn, offer.titleAr, locale).text;
-      element.setAttribute('aria-label', translate('mfgBrowse.map.offerPin', { title: localizedTitle }) as string);
-      const handleClick = () => setSelectedId(offer.id);
+      let handleClick: () => void;
+      if (group.pins.length === 1) {
+        const pin = group.pins[0];
+        element.className = 'offer-map__pin';
+        element.setAttribute('data-cy', 'offer-map-pin');
+        element.setAttribute('data-offer-id', String(pin.offer.id));
+        const localizedTitle = displayLocalized(pin.offer.titleEn, pin.offer.titleAr, locale).text;
+        element.setAttribute('aria-label', translate('mfgBrowse.map.offerPin', { title: localizedTitle }) as string);
+        handleClick = () => setSelection({ kind: 'offer', id: pin.offer.id });
+      } else {
+        element.className = 'offer-map__cluster';
+        element.setAttribute('data-cy', 'offer-map-cluster');
+        element.setAttribute('data-testid', 'offer-map-cluster');
+        element.setAttribute('data-anchor-key', group.anchorKey);
+        element.setAttribute('aria-label', translate('mfgHome.clusterCount', { count: group.pins.length }) as string);
+        element.textContent = String(group.pins.length);
+        handleClick = () => setSelection({ kind: 'cluster', anchorKey: group.anchorKey });
+      }
       element.addEventListener('click', handleClick);
-      const marker = new Marker({ element }).setLngLat([offer.branchLongitude, offer.branchLatitude]).addTo(map);
+      const marker = new Marker({ element }).setLngLat([group.longitude, group.latitude]).addTo(map);
       return { marker, element, handleClick };
     });
     return () => {
@@ -133,7 +284,7 @@ export const OfferMap = ({ offers, centre, locale, onOpen, radiusMetres }: Offer
         marker.remove();
       });
     };
-  }, [map, pinnedOffers, locale]);
+  }, [map, groups, locale]);
 
   useEffect(() => {
     if (!map || !vehicle) {
@@ -293,19 +444,19 @@ export const OfferMap = ({ offers, centre, locale, onOpen, radiusMetres }: Offer
   const selectedTitle = selectedOffer ? displayLocalized(selectedOffer.titleEn, selectedOffer.titleAr, locale).text : '';
 
   useEffect(() => {
-    if (!selectedOffer) {
+    if (!selection) {
       return undefined;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setSelectedId(null);
+        setSelection(null);
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [selectedOffer]);
+  }, [selection]);
 
   const handleRecenter = () => {
     if (!map) {
@@ -337,10 +488,23 @@ export const OfferMap = ({ offers, centre, locale, onOpen, radiusMetres }: Offer
       >
         <span aria-hidden="true">&#9678;</span>
       </button>
+      {hasOsmAnchor ? (
+        <a
+          href={OSM_ATTRIBUTION_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="offer-map__attribution"
+          data-testid="osm-attribution"
+          data-cy="osm-attribution"
+        >
+          {translate('mfgBrowse.attribution.osm') as string}
+        </a>
+      ) : null}
       {selectedOffer ? (
         <div
           className="offer-map__popup"
           data-cy="offer-map-popup"
+          data-testid="offer-map-popup"
           role="dialog"
           aria-label={translate('mfgBrowse.map.offerPin', { title: selectedTitle }) as string}
         >
@@ -350,12 +514,85 @@ export const OfferMap = ({ offers, centre, locale, onOpen, radiusMetres }: Offer
             data-cy="offer-map-popup-close"
             aria-label={translate('mfgBrowse.map.close') as string}
             autoFocus
-            onClick={() => setSelectedId(null)}
+            onClick={() => setSelection(null)}
           >
             <span aria-hidden="true">&times;</span>
           </button>
           <div className="offer-map__popup-card">
             <ResultCard offer={selectedOffer} locale={locale} onOpen={onOpen} />
+          </div>
+        </div>
+      ) : selectedCluster ? (
+        <div
+          className="offer-map__popup offer-map__popup--cluster"
+          data-cy="offer-map-popup"
+          data-testid="offer-map-popup"
+          role="dialog"
+          aria-label={translate('mfgHome.clusterCount', { count: selectedCluster.pins.length }) as string}
+        >
+          <button
+            type="button"
+            className="btn btn-sm btn-light offer-map__popup-close"
+            data-cy="offer-map-popup-close"
+            aria-label={translate('mfgBrowse.map.close') as string}
+            autoFocus
+            onClick={() => setSelection(null)}
+          >
+            <span aria-hidden="true">&times;</span>
+          </button>
+          <div className="offer-map__popup-card">
+            <p className="offer-map__cluster-title fw-semibold mb-2" data-testid="offer-map-cluster-title">
+              {translate('mfgHome.clusterCount', { count: selectedCluster.pins.length }) as string}
+            </p>
+            <ul className="offer-map__cluster-list list-unstyled mb-2">
+              {selectedCluster.pins.slice(0, CLUSTER_POPUP_LIMIT).map(pin => {
+                const offer = pin.offer;
+                const localizedTitle = displayLocalized(offer.titleEn, offer.titleAr, locale).text;
+                const sourceName = clean(offer.sourceName);
+                const sourceUrl = clean(offer.sourceUrl);
+                const sourceLabel = sourceName || hostnameOf(sourceUrl);
+                return (
+                  <li key={offer.id} className="offer-map__cluster-item" data-testid="offer-map-cluster-item">
+                    <button
+                      type="button"
+                      className="btn btn-link p-0 text-start text-reset fw-semibold"
+                      data-testid="cluster-offer-open"
+                      data-offer-id={String(offer.id)}
+                      onClick={() => onOpen(offer.id)}
+                    >
+                      {localizedTitle}
+                    </button>
+                    <MatchReason match={matchWithDistance(offer)} locale={locale} />
+                    {sourceLabel ? (
+                      sourceUrl ? (
+                        <a
+                          href={sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="small d-block"
+                          onClick={event => event.stopPropagation()}
+                          onKeyDown={event => event.stopPropagation()}
+                        >
+                          {translate('mfgBrowse.offer.sourceCredit', { source: sourceLabel }) as string}
+                        </a>
+                      ) : (
+                        <span className="small d-block text-body-secondary">
+                          {translate('mfgBrowse.offer.sourceCredit', { source: sourceLabel }) as string}
+                        </span>
+                      )
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+            <a
+              href={clusterBrowseHref(selectedCluster.pins.map(pin => pin.offer))}
+              className="offer-map__cluster-more"
+              data-testid="cluster-browse-link"
+              data-cy="cluster-browse-link"
+            >
+              {translate('mfgHome.clusterPopupMore') as string}
+            </a>
           </div>
         </div>
       ) : null}
