@@ -464,8 +464,22 @@ class OfferMatchServiceTest {
 
         assertThat(ProductCategoryRules.compatible("tyres", "automotive.maintenance")).isTrue();
         assertThat(ProductCategoryRules.compatible("car tyre", "automotive.maintenance")).isTrue();
-        assertThat(ProductCategoryRules.compatible("oil", "automotive.maintenance")).isTrue();
-        assertThat(ProductCategoryRules.compatible("accessories", "automotive.maintenance")).isTrue();
+        assertThat(ProductCategoryRules.compatible("engine oil", "automotive.maintenance")).isTrue();
+        assertThat(ProductCategoryRules.compatible("motor oil", "automotive.maintenance")).isTrue();
+        assertThat(ProductCategoryRules.compatible("oil change", "automotive.maintenance")).isTrue();
+        assertThat(ProductCategoryRules.compatible("car accessories", "automotive.maintenance")).isTrue();
+        assertThat(ProductCategoryRules.compatible("brake pads", "automotive.maintenance")).isTrue();
+
+        assertThat(ProductCategoryRules.compatible("olive oil", "food_drink.grocery")).isTrue();
+        assertThat(ProductCategoryRules.compatible("cooking oil", "food_drink.grocery")).isTrue();
+        assertThat(ProductCategoryRules.compatible("olive oil", "automotive.maintenance")).isFalse();
+        assertThat(ProductCategoryRules.compatible("cooking oil", "automotive.maintenance")).isFalse();
+        assertThat(ProductCategoryRules.compatible("oil", "automotive.maintenance")).isFalse();
+        assertThat(ProductCategoryRules.compatible("accessories", "automotive.maintenance")).isFalse();
+        assertThat(ProductCategoryRules.compatible("phone accessories", "automotive.maintenance")).isFalse();
+        assertThat(ProductCategoryRules.compatible("mobile accessories", "automotive.maintenance")).isFalse();
+        assertThat(ProductCategoryRules.compatible("phone accessories", "shopping.electronics")).isTrue();
+        assertThat(ProductCategoryRules.compatible("mobile accessories", "shopping.electronics")).isTrue();
 
         assertThat(ProductCategoryRules.compatible("Milk", "food_drink.grocery")).isTrue();
         assertThat(ProductCategoryRules.compatible("milk", "food_drink.grocery.supermarket")).isTrue();
