@@ -97,8 +97,11 @@ export const FacetFilterPanel = ({
     };
   }, [isDrawer, open]);
 
-  const domainTerms = terms.filter(term => term.dimension === 'DOMAIN');
-  const offerTypeTerms = terms.filter(term => term.dimension === 'OFFER_TYPE');
+  const termList = Array.isArray(terms) ? terms : [];
+  const domainTerms = termList.filter(term => term.dimension === 'DOMAIN');
+  const offerTypeTerms = termList.filter(term => term.dimension === 'OFFER_TYPE');
+  const domainCounts = Array.isArray(facets?.domain) ? facets.domain : [];
+  const offerTypeCounts = Array.isArray(facets?.offerType) ? facets.offerType : [];
   const applied = {
     category: filters.category,
     offerTypes: filters.offerTypes,
@@ -128,7 +131,7 @@ export const FacetFilterPanel = ({
         titleKey="mfgBrowse.filters.domain"
         dimension="DOMAIN"
         terms={domainTerms}
-        counts={facets.domain}
+        counts={domainCounts}
         selected={filters.category}
         onToggle={onToggleCategory}
         locale={locale}
@@ -138,7 +141,7 @@ export const FacetFilterPanel = ({
         titleKey="mfgBrowse.filters.offerType"
         dimension="OFFER_TYPE"
         terms={offerTypeTerms}
-        counts={facets.offerType}
+        counts={offerTypeCounts}
         selected={filters.offerTypes}
         onToggle={onToggleOfferType}
         locale={locale}
@@ -148,7 +151,7 @@ export const FacetFilterPanel = ({
       {showActiveChips ? (
         <ActiveFilterChips
           filters={filters}
-          terms={terms}
+          terms={termList}
           applied={applied}
           locale={locale}
           onRemove={onRemoveFilter}
