@@ -37,7 +37,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - name: Install root dependencies
+        run: npm ci --workspaces=false
       - name: Check formatting of changed files
         run: node scripts/ci/verify-changed-format.mjs "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
       - name: Test SDLC intake script
@@ -71,7 +72,9 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - run: npm ci
+      - name: Install dependencies
+        if: matrix.target.frontend
+        run: npm ci
       - name: Backend unit tests
         if: matrix.target.backend
         run: npm run backend:unit:test --workspace ${{ matrix.target.app }}
