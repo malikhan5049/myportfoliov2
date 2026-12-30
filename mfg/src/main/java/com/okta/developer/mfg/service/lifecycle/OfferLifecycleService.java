@@ -47,6 +47,7 @@ public class OfferLifecycleService {
     private final OfferLifecycleMetrics metrics;
     private final SourceAdapterFactory sourceAdapterFactory;
     private final ReferenceDataMaintenanceService referenceData;
+    private final OfferBackfillService backfill;
 
     public OfferLifecycleService(
         OfferLifecycleProperties properties,
@@ -55,7 +56,8 @@ public class OfferLifecycleService {
         OfferReconciliationService reconciliation,
         OfferLifecycleMetrics metrics,
         SourceAdapterFactory sourceAdapterFactory,
-        ReferenceDataMaintenanceService referenceData
+        ReferenceDataMaintenanceService referenceData,
+        OfferBackfillService backfill
     ) {
         this.properties = properties;
         this.locks = locks;
@@ -64,6 +66,7 @@ public class OfferLifecycleService {
         this.metrics = metrics;
         this.sourceAdapterFactory = sourceAdapterFactory;
         this.referenceData = referenceData;
+        this.backfill = backfill;
     }
 
     /**
@@ -104,8 +107,7 @@ public class OfferLifecycleService {
 
     /** Refreshes bundled reference data first; any error is logged and never blocks the rest of the pass. */
     private Mono<Void> refreshReferenceData() {
-        return Mono
-            .defer(referenceData::refresh)
+        return Mono.defer(referenceData::refresh)
             .onErrorResume(error -> {
                 LOG.warn("offer lifecycle: reference data refresh failed", error);
                 return Mono.empty();
@@ -115,8 +117,7 @@ public class OfferLifecycleService {
 
     /** Runs each enabled configured source in order; a failing source is logged and never stops the next one. */
     private Mono<Void> ingestConfiguredSources() {
-        return Mono
-            .fromCallable(sourceAdapterFactory::enabledAdapters)
+        return Mono.fromCallable(sourceAdapterFactory::enabledAdapters)
             .onErrorResume(error -> {
                 LOG.warn("offer lifecycle: could not resolve configured sources", error);
                 return Mono.just(List.of());
@@ -127,8 +128,7 @@ public class OfferLifecycleService {
     }
 
     private Mono<Void> ingestConfiguredSource(SourceAdapter adapter) {
-        return Mono
-            .defer(() -> ingestion.ingest(adapter))
+        return Mono.defer(() -> ingestion.ingest(adapter))
             .doOnNext(outcome -> metrics.recordIngestion(outcome.status().name(), outcome.report()))
             .onErrorResume(error -> {
                 LOG.warn("offer lifecycle: configured source {} failed", adapter.descriptor().sourceId(), error);
@@ -144,13 +144,26 @@ public class OfferLifecycleService {
             // Reconciliation still runs after an ingestion error; the original ingestion error is what the caller
             // sees, with a reconciliation failure attached as suppressed instead of masking it.
             return reconciled
+                .flatMap(report -> backfillSafely().thenReturn(report))
                 .onErrorResume(reconcileError -> {
                     result.error().addSuppressed(reconcileError);
                     return Mono.empty();
                 })
                 .then(Mono.<LifecycleRunSummary>error(result.error()));
         }
-        return reconciled.map(report -> new LifecycleRunSummary(true, result.ran(), result.outcome(), report));
+        return reconciled.flatMap(report ->
+            backfillSafely().thenReturn(new LifecycleRunSummary(true, result.ran(), result.outcome(), report))
+        );
+    }
+
+    /** Runs the backfill inside the locked pass after reconciliation; a backfill error is logged, never propagated. */
+    private Mono<Void> backfillSafely() {
+        return Mono.defer(backfill::recomputeAll)
+            .onErrorResume(error -> {
+                LOG.warn("offer lifecycle: backfill failed", error);
+                return Mono.empty();
+            })
+            .then();
     }
 
     private Mono<IngestionResult> ingestIfPresent() {
@@ -172,8 +185,7 @@ public class OfferLifecycleService {
 
     /** Deletes the ready marker after a successful ingest; failure is logged and never fails the lifecycle pass. */
     private Mono<Void> clearReadyMarker(Path readyMarker) {
-        return Mono
-            .fromCallable(() -> Files.deleteIfExists(readyMarker))
+        return Mono.fromCallable(() -> Files.deleteIfExists(readyMarker))
             .subscribeOn(Schedulers.boundedElastic())
             .onErrorResume(error -> {
                 LOG.warn("offer lifecycle: could not delete ready marker {}", readyMarker, error);
@@ -190,9 +202,7 @@ public class OfferLifecycleService {
         Path directory = Path.of(dropDirectory);
         Path offersCsv = directory.resolve("offers.csv");
         Path readyMarker = directory.resolve("offers.csv.ready");
-        return Files.isRegularFile(offersCsv) && Files.isRegularFile(readyMarker)
-            ? new DropFiles(offersCsv, readyMarker)
-            : null;
+        return Files.isRegularFile(offersCsv) && Files.isRegularFile(readyMarker) ? new DropFiles(offersCsv, readyMarker) : null;
     }
 
     private record DropFiles(Path offersCsv, Path readyMarker) {}

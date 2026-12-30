@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -51,6 +52,7 @@ class OfferLifecycleServiceTest {
     private final OfferLifecycleMetrics metrics = mock(OfferLifecycleMetrics.class);
     private final SourceAdapterFactory sourceAdapterFactory = mock(SourceAdapterFactory.class);
     private final ReferenceDataMaintenanceService referenceData = mock(ReferenceDataMaintenanceService.class);
+    private final OfferBackfillService backfill = mock(OfferBackfillService.class);
 
     private LifecycleLockRepository.LockHandle handle;
     private OfferLifecycleService service;
@@ -65,6 +67,7 @@ class OfferLifecycleServiceTest {
         when(reconciliation.reconcile(any())).thenReturn(Mono.just(new ReconciliationReport(2, 1)));
         when(sourceAdapterFactory.enabledAdapters()).thenReturn(List.of());
         when(referenceData.refresh()).thenReturn(Mono.just(new ReferenceDataMaintenanceReport(20, 42, 8)));
+        when(backfill.recomputeAll()).thenReturn(Mono.just(new OfferBackfillService.BackfillReport(0, 0, 0, 0)));
         OfferLifecycleProperties properties = new OfferLifecycleProperties(
             true,
             "0 0 * * * *",
@@ -73,7 +76,16 @@ class OfferLifecycleServiceTest {
             3,
             Duration.ofSeconds(30)
         );
-        service = new OfferLifecycleService(properties, locks, ingestion, reconciliation, metrics, sourceAdapterFactory, referenceData);
+        service = new OfferLifecycleService(
+            properties,
+            locks,
+            ingestion,
+            reconciliation,
+            metrics,
+            sourceAdapterFactory,
+            referenceData,
+            backfill
+        );
     }
 
     private static ImportReport report() {
@@ -207,7 +219,7 @@ class OfferLifecycleServiceTest {
         assertThat(summary.reconciliation()).isEqualTo(new ReconciliationReport(0, 0));
 
         verify(metrics).recordIngestionSkipped("LOCKED");
-        verifyNoInteractions(ingestion, reconciliation);
+        verifyNoInteractions(ingestion, reconciliation, backfill);
         verify(locks, never()).release(any());
     }
 
@@ -357,5 +369,33 @@ class OfferLifecycleServiceTest {
         verify(reconciliation).reconcile(NOW);
         verify(metrics).recordReconciliation(new ReconciliationReport(2, 1));
         verify(locks).release(handle);
+    }
+
+    @Test
+    void backfill_runs_after_reconciliation_and_a_backfill_error_does_not_fail_the_pass() throws IOException {
+        ImportRunOutcome outcome = new ImportRunOutcome(53L, ImportRunStatus.SUCCEEDED, 1, report(), null);
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.just(outcome));
+
+        LifecycleRunSummary summary = service.runOnce(NOW).block();
+
+        assertThat(summary).isNotNull();
+        assertThat(summary.acquiredLock()).isTrue();
+        assertThat(summary.reconciliation()).isEqualTo(new ReconciliationReport(2, 1));
+        InOrder order = inOrder(reconciliation, backfill, locks);
+        order.verify(reconciliation).reconcile(NOW);
+        order.verify(backfill).recomputeAll();
+        order.verify(locks).release(handle);
+
+        Files.writeString(dir.resolve("offers.csv.ready"), "");
+        when(backfill.recomputeAll()).thenReturn(Mono.error(new IllegalStateException("backfill boom")));
+
+        LifecycleRunSummary afterBackfillError = service.runOnce(NOW).block();
+
+        assertThat(afterBackfillError).isNotNull();
+        assertThat(afterBackfillError.acquiredLock()).isTrue();
+        assertThat(afterBackfillError.ingestionRan()).isTrue();
+        assertThat(afterBackfillError.reconciliation()).isEqualTo(new ReconciliationReport(2, 1));
+        verify(backfill, times(2)).recomputeAll();
+        verify(locks, times(2)).release(handle);
     }
 }
