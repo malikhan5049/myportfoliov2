@@ -11,7 +11,7 @@ import localeReducer from 'app/shared/reducers/locale';
 
 import arBrowse from '../../../../i18n/ar-ly/mfgBrowse.json';
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
-import type { NearbySearchResponse, OfferSummary } from '../api/types';
+import type { NearbySearchResponse, OfferSummary, TaxonomyTerm } from '../api/types';
 import browseReducer, { setFilters } from '../store/browse-slice';
 import BrowseResults from './BrowseResults';
 
@@ -53,7 +53,7 @@ const makeResponse = (overrides: Partial<NearbySearchResponse> = {}): NearbySear
 
 type NearbyHandler = (params: Record<string, unknown>, callIndex: number) => Promise<{ data: NearbySearchResponse }>;
 
-const mockApi = (handler: NearbyHandler) => {
+const mockApi = (handler: NearbyHandler, taxonomy: TaxonomyTerm[] = []) => {
   let nearbyCallCount = 0;
   return vi.spyOn(axios, 'get').mockImplementation(((url: string, config?: { params?: Record<string, unknown> }) => {
     if (url === NEARBY_URL) {
@@ -62,7 +62,7 @@ const mockApi = (handler: NearbyHandler) => {
       return handler(config?.params ?? {}, callIndex);
     }
     if (url === TAXONOMY_URL) {
-      return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: taxonomy });
     }
     if (url === INSIGHTS_URL) {
       return Promise.resolve({ data: null });
@@ -70,6 +70,36 @@ const mockApi = (handler: NearbyHandler) => {
     return Promise.reject(new Error(`unexpected GET ${url}`));
   }) as never);
 };
+
+const TAXONOMY: TaxonomyTerm[] = [
+  { code: 'food_drink', dimension: 'DOMAIN', parentCode: null, labelEn: 'Food & drink', labelAr: 'طعام', sortOrder: 0 },
+  {
+    code: 'food_drink.grocery',
+    dimension: 'DOMAIN',
+    parentCode: 'food_drink',
+    labelEn: 'Groceries',
+    labelAr: 'بقالة',
+    sortOrder: 1,
+  },
+  {
+    code: 'food_drink.dining',
+    dimension: 'DOMAIN',
+    parentCode: 'food_drink',
+    labelEn: 'Dining',
+    labelAr: 'مطاعم',
+    sortOrder: 2,
+  },
+  { code: 'shopping', dimension: 'DOMAIN', parentCode: null, labelEn: 'Shopping', labelAr: 'تسوق', sortOrder: 3 },
+  {
+    code: 'shopping.fashion',
+    dimension: 'DOMAIN',
+    parentCode: 'shopping',
+    labelEn: 'Fashion',
+    labelAr: 'أزياء',
+    sortOrder: 4,
+  },
+  { code: 'coupon_code', dimension: 'OFFER_TYPE', parentCode: null, labelEn: 'Coupon code', labelAr: 'كود', sortOrder: 10 },
+];
 
 const nearbyParams = (spy: { mock: { calls: readonly (readonly unknown[])[] } }): Record<string, unknown>[] =>
   spy.mock.calls
@@ -382,5 +412,161 @@ describe('BrowseResults', () => {
       expect(search).toContain('offerTypes=coupon_code');
       expect(search).not.toContain('food_drink.grocery');
     });
+  });
+
+  it('applies OR within and AND across dimensions in the API request and resets offset on every filter change', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Filtered offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 100,
+      returned: 50,
+      hasMore: true,
+      nextOffset: 50,
+      facets: {
+        domain: [
+          { code: 'food_drink', count: 5 },
+          { code: 'food_drink.grocery', count: 3 },
+          { code: 'food_drink.dining', count: 2 },
+          { code: 'shopping', count: 4 },
+          { code: 'shopping.fashion', count: 4 },
+        ],
+        offerType: [{ code: 'coupon_code', count: 4 }],
+      },
+    });
+    const getSpy = mockApi(
+      (_params, callIndex) =>
+        Promise.resolve({
+          data: {
+            ...response,
+            nearby: [
+              makeOffer({
+                id: callIndex === 4 ? 2 : 1,
+                titleEn: 'Filtered offer',
+                distanceMetres: 800,
+                anchorType: 'BRANCH',
+              }),
+            ],
+          },
+        }),
+      TAXONOMY,
+    );
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Filtered offer')).toBeTruthy());
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Groceries' }) as HTMLInputElement).disabled).toBe(false));
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Groceries' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ category: 'food_drink.grocery' }));
+    expect(nearbyParams(getSpy)[1].offerTypes).toBeUndefined();
+    expect(nearbyParams(getSpy)[1].offset ?? 0).toBe(0);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Fashion' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    expect(nearbyParams(getSpy)[2]).toEqual(expect.objectContaining({ category: 'food_drink.grocery,shopping.fashion' }));
+    expect(nearbyParams(getSpy)[2].offset ?? 0).toBe(0);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Coupon code' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(4));
+    expect(nearbyParams(getSpy)[3]).toEqual(
+      expect.objectContaining({ category: 'food_drink.grocery,shopping.fashion', offerTypes: 'coupon_code' }),
+    );
+    expect(nearbyParams(getSpy)[3].offset ?? 0).toBe(0);
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.loadMore') as string }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(5));
+    expect(nearbyParams(getSpy)[4]).toEqual(
+      expect.objectContaining({ offset: 50, category: 'food_drink.grocery,shopping.fashion', offerTypes: 'coupon_code' }),
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Dining' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(6));
+    expect(nearbyParams(getSpy)[5]).toEqual(
+      expect.objectContaining({
+        category: 'food_drink.grocery,shopping.fashion,food_drink.dining',
+        offerTypes: 'coupon_code',
+      }),
+    );
+    expect(nearbyParams(getSpy)[5].offset ?? 0).toBe(0);
+  });
+
+  it('selects a parent category and all descendants, shows active chips, removes a chip and clears all', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Parent offer', distanceMetres: 700, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+      facets: {
+        domain: [
+          { code: 'food_drink', count: 5 },
+          { code: 'food_drink.grocery', count: 3 },
+          { code: 'food_drink.dining', count: 2 },
+        ],
+        offerType: [{ code: 'coupon_code', count: 4 }],
+      },
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY);
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Parent offer')).toBeTruthy());
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Food & drink' }) as HTMLInputElement).disabled).toBe(false));
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Food & drink' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ category: 'food_drink,food_drink.grocery,food_drink.dining' }));
+    expect((screen.getByRole('checkbox', { name: 'Food & drink' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: 'Groceries' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: 'Dining' }) as HTMLInputElement).checked).toBe(true);
+
+    const chips = within(screen.getByTestId('browse-active-chips'));
+    expect(chips.getByText('Food & drink')).toBeTruthy();
+    expect(chips.getByText('Groceries')).toBeTruthy();
+    expect(chips.getByText('Dining')).toBeTruthy();
+
+    fireEvent.click(chips.getByRole('button', { name: 'Remove Groceries' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    expect(nearbyParams(getSpy)[2]).toEqual(expect.objectContaining({ category: 'food_drink,food_drink.dining' }));
+    expect(nearbyParams(getSpy)[2].offset ?? 0).toBe(0);
+    await waitFor(() => expect(within(screen.getByTestId('browse-active-chips')).queryByText('Groceries')).toBeNull());
+
+    fireEvent.click(
+      within(screen.getByTestId('browse-active-chips')).getByRole('button', {
+        name: translate('mfgBrowse.filters.clearAll') as string,
+      }),
+    );
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(4));
+    const cleared = nearbyParams(getSpy)[3];
+    expect(cleared.category).toBeUndefined();
+    expect(cleared.offerTypes).toBeUndefined();
+    expect(cleared.merchantIds).toBeUndefined();
+    expect(cleared.issuers).toBeUndefined();
+    expect(cleared.brandKeys).toBeUndefined();
+    expect(cleared.q).toBeUndefined();
+    await waitFor(() => expect(screen.getByTestId('location-search').textContent).toBe(''));
+  });
+
+  it('opens the facet filters in a mobile dialog drawer and closes it with the close button and Escape', async () => {
+    mockApi(() => Promise.resolve({ data: makeResponse({ nearby: [makeOffer()], total: 1, returned: 1 }) }), TAXONOMY);
+
+    renderResults();
+    await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
+
+    const openButton = screen.getByRole('button', { name: translate('mfgBrowse.filters.open') as string });
+    expect(openButton.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(openButton);
+
+    const dialog = await screen.findByRole('dialog', { name: translate('mfgBrowse.filters.title') as string });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(openButton.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelectorAll('[id="domain-food_drink.grocery"]').length).toBe(1);
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.filters.close') as string }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(openButton.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(openButton);
+    const reopened = await screen.findByRole('dialog');
+    fireEvent.keyDown(reopened, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });
