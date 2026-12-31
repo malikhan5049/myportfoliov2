@@ -1,0 +1,883 @@
+
+{
+  // Model ranking summary — snapshot 2026-12-28 (ranks 0-99, higher is better; 39 ranked models, 4 unranked; accessible models = OpenCode Go + free models; LMArena webdev 2026-12-23 ok, LiveBench 2.0 20261216 ok, BenchLM 2026-12-28 ok, SWE-bench Multilingual 2026-12-28 ok; bundled table updated 2026-12-16; agent overlay applied)
+  // Overall: highest kimi-k3.2-flash 99/99 · lowest minimax-m3 4/99
+  // In this file: highest kimi-k3.2-flash 99/99 · lowest deepseek-v4.1-flash-free 48/99
+  // Front-end heavy tiers use kimi-k3.2-flash (rank 99, #1 LMArena webdev, 2,650/5h · $15/mo, reasoningEffort max);
+  // -top and -mid share it, -base uses deepseek-v4.1-flash (rank 88, #4 webdev, 43,300/5h · $100/mo);
+  // routine medium across all front-end tiers uses the value model deepseek-v4.1-flash (rank 88, 43,300/5h · $100/mo);
+  // all sharing free deepseek-v4.1-flash-free fast tier.
+  // Microservice tiers: myopencode-ms-top heavy = step-5 (rank 95, 426/5h · $15/mo), myopencode-ms-mid and
+  // myopencode-ms-base use the value model deepseek-v4.1-flash (rank 88, 43,300/5h · $100/mo) for routine work;
+  // all sharing the same free fast tier. Premium models are heavy-only to protect shared Go quota.
+  // Quota/rate exhaustion steps down each family ladder: -top/-mid → -base → myopencode-quota-fallback (free deepseek-v4.1-flash-free, terminal; no Go allowance consumed).
+  // All opencode-go paid models share ONE allowance: when any shared meter is rate-limited or >=85%, skip paid rungs and use myopencode-quota-fallback directly (see GO ALLOWANCE SOFT THRESHOLD rule).
+  // Fast-tier free-model exhaustion never swaps the preset: retry only the fast task once (resumed session) then report failure (see FAST-TIER QUOTA FALLBACK rule).
+  // Active default: myopencode-ms-top (deep mode) for CI - mirrors the local router state without committing user-home state.
+  // Value pick: deepseek-v4.1-flash (rank 88, 43,300 req/5h · $100/mo Go allowance) has the largest Go allowance in the catalog;
+  // deepseek-v4.1-flash-free (rank 48, free, 200k ctx) is the best free read-only explorer.
+  // Unranked excluded (rank -1): glm-5.3-fast, kimi-k3.1-pro-fast, subq-savant-1.4, subq-savant-1.5.
+  // Model comments show Go plan limits (weekly estimate from requests per 5hr and monthly usage), not per-token API prices.
+
+  "activePreset": "myopencode-ms-top",
+  "activeMode": "deep",
+
+  "enforcement": {
+    "mode": "enforced",
+    // Every delegation requires an explicit Definition of Done.
+    // Background verification is intentional; deferred verification must
+    // still be completed with router_verify before trusting the result.
+    // Escalation is bounded to 20x base cost and 6 total attempts.
+    "verify": { "requireExplicitDoD": true, "background": true, "graderTimeoutMs": 180000, "gateBudgetMs": 600000 },
+    "escalate": { "costCeiling": { "multiple": 20 }, "maxTotalAttempts": 6 }
+  },
+
+  "presets": {
+    // Preset tier notes: free-first exploration, quota-conscious implementation,
+    // and premium reasoning for consequential engineering decisions.
+    // costRatio: 1 means free. `candidates` is a same-model variant ladder in
+    // escalation order (non-decreasing costRatio; must include the tier's own rung).
+    // Other-model candidates are not walked by plugin 2.17 and are intentionally omitted.
+    // Front-end heavy tiers follow LMArena webdev: -top and -mid = kimi-k3.2-flash (#1 webdev, r99),
+    // -base = deepseek-v4.1-flash (#4 webdev, r88).
+    // Routine medium work in all three uses the value model deepseek-v4.1-flash (rank 88, 43,300/5h · $100/mo);
+    // premium webdev models are reserved for heavy/design tasks.
+    // Quota/rate exhaustion steps down -top → -base → shared myopencode-quota-fallback (and -mid → -base → fallback).
+    "myopencode-fe-top": {
+      "fast": {
+        // deepseek-v4.1-flash-free · rank 48/99 · - · free ($0/$0 per 1M)
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "Free-first read-only exploration; no shell/web.",
+        "whenToUse": ["search", "read", "git-info", "path verification", "diff inspection"]
+      },
+
+      "medium": {
+        // deepseek-v4.1-flash · rank 88/99 · FE, BE, Gen, Reasoning, Agentic · Go limit: ≈1,454,880/wk (43,300/5h) · $100/mo
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "variant": "high",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "Top front-end routine implementation tier: medium uses the value model deepseek-v4.1-flash (rank 88/99, 43,300/5h) for routine Spring Boot/Java, React, Node.js, Module Federation, TDD, tests, refactors and verification; complex UI/design and architectural decisions escalate to heavy (kimi-k3.2-flash).",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine frontend",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ],
+        // Same-model variant ladder (own rung first, non-decreasing costRatio).
+        "candidates": [
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "high", "costRatio": 2 },
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "max", "costRatio": 2 }
+        ]
+      },
+
+      "heavy": {
+        // kimi-k3.2-flash · rank 99/99 · FE (100th pct), BE · Go limit: ≈89,040/wk (2,650/5h) · $15/mo · reasoningEffort max
+        "model": "opencode-go/kimi-k3.2-flash",
+        "variant": "max",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "Top front-end high-reasoning tier (currently kimi-k3.2-flash, overall blended rank 99/99; #1 in LMArena webdev order; webdev-only measurement — no independent backend/reasoning benchmarks): consequential architecture, complex implementation decisions, distributed systems, RCA, security, performance and cross-service/MFE reasoning. Use selectively.",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "cross-microfrontend integration",
+          "migration strategy",
+          "complex UI/UX",
+          "design system",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+
+    "myopencode-fe-mid": {
+      "fast": {
+        // deepseek-v4.1-flash-free · rank 48/99 · - · free ($0/$0 per 1M)
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "Free-first read-only exploration; no shell/web.",
+        "whenToUse": ["search", "read", "git-info", "path verification", "diff inspection"]
+      },
+
+      "medium": {
+        // deepseek-v4.1-flash · rank 88/99 · FE, BE, Gen, Reasoning, Agentic · Go limit: ≈1,454,880/wk (43,300/5h) · $100/mo
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "variant": "high",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "Mid front-end routine implementation tier: medium uses the value model deepseek-v4.1-flash (rank 88/99, 43,300/5h) for routine Spring Boot/Java, React, Node.js, Module Federation, TDD, tests, refactors and verification; complex UI/design and architectural decisions escalate to heavy (kimi-k3.2-flash).",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine frontend",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ],
+        // Same-model variant ladder (own rung first, non-decreasing costRatio).
+        "candidates": [
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "high", "costRatio": 2 },
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "max", "costRatio": 2 }
+        ]
+      },
+
+      "heavy": {
+        // kimi-k3.2-flash · rank 99/99 · FE (100th pct), BE · Go limit: ≈89,040/wk (2,650/5h) · $15/mo · reasoningEffort max
+        "model": "opencode-go/kimi-k3.2-flash",
+        "variant": "max",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "Mid front-end high-reasoning tier (currently kimi-k3.2-flash, overall blended rank 99/99; #1 in LMArena webdev order; webdev-only measurement — no independent backend/reasoning benchmarks): consequential architecture, complex implementation decisions, distributed systems, RCA, security, performance and cross-service/MFE reasoning. Use selectively.",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "cross-microfrontend integration",
+          "migration strategy",
+          "complex UI/UX",
+          "design system",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+
+    "myopencode-fe-base": {
+      "fast": {
+        // deepseek-v4.1-flash-free · rank 48/99 · - · free ($0/$0 per 1M)
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "Free-first read-only exploration; no shell/web.",
+        "whenToUse": ["search", "read", "git-info", "path verification", "diff inspection"]
+      },
+
+      "medium": {
+        // deepseek-v4.1-flash · rank 88/99 · FE (87th pct), BE, Gen, Reasoning, Agentic · Go limit: ≈1,454,880/wk (43,300/5h) · $100/mo
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "variant": "high",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "Base front-end implementation tier (currently deepseek-v4.1-flash, overall blended rank 88/99; #4 in LMArena webdev order): routine Spring Boot/Java, React, Node.js, Module Federation, TDD, tests, refactors and verification. Complex architectural decisions must escalate to heavy.",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine frontend",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ],
+        // Same-model variant ladder (own rung first, non-decreasing costRatio).
+        "candidates": [
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "high", "costRatio": 2 },
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "max", "costRatio": 2 }
+        ]
+      },
+
+      "heavy": {
+        // deepseek-v4.1-flash · rank 88/99 · FE (87th pct), BE, Gen, Reasoning, Agentic · Go limit: ≈1,454,880/wk (43,300/5h) · $100/mo · reasoningEffort max
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "variant": "max",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "Base front-end high-reasoning tier (currently deepseek-v4.1-flash, overall blended rank 88/99; #4 in LMArena webdev order): consequential architecture, complex implementation decisions, distributed systems, RCA, security, performance and cross-service/MFE reasoning. Use selectively.",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "cross-microfrontend integration",
+          "migration strategy",
+          "complex UI/UX",
+          "design system",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+
+    "myopencode-quota-fallback": {
+      "fast": {
+        // deepseek-v4.1-flash-free · rank 48/99 · free · 200k ctx · tools enabled (no Go allowance consumed)
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "Free allowance-exhaustion fallback for read-only exploration; no shell/web; consumes no Go allowance.",
+        "whenToUse": ["search", "read", "git-info", "path verification", "diff inspection"]
+      },
+
+      "medium": {
+        // deepseek-v4.1-flash-free · rank 48/99 · free · 200k ctx · tools enabled (no Go allowance consumed)
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "costRatio": 1,
+        "steps": 60,
+        "description": "Free allowance-exhaustion fallback implementation tier; used when any shared Go meter is rate-limited or >=85%. Consumes no Go allowance.",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine frontend",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ]
+      },
+
+      "heavy": {
+        // deepseek-v4.1-flash-free · rank 48/99 · free · 200k ctx · tools enabled (no Go allowance consumed)
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "costRatio": 1,
+        "steps": 120,
+        "description": "Free allowance-exhaustion fallback high-reasoning tier; used when the Go allowance is near/exhausted. Lower peak quality than step-5/deepseek-v4.1-flash — split or simplify heavy work.",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "cross-microfrontend integration",
+          "migration strategy",
+          "complex UI/UX",
+          "design system",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+
+    // Microservice tiers: -top heavy uses the top-ranked step-5 (r95, 426/5h · $15/mo) only for consequential
+    // architecture; -top routine medium, -mid and -base use the value model deepseek-v4.1-flash (r88,
+    // 43,300/5h · $100/mo). All three reuse the free read-only fast tier (deepseek-v4.1-flash-free).
+    // -mid is a value alias for step-5 quota-tight / outage fallback.
+    // Quota/rate exhaustion steps down -top → -base → the shared myopencode-quota-fallback preset
+    // (free deepseek-v4.1-flash-free; no Go allowance consumed); -mid steps to -base → quota-fallback.
+    // At any shared Go meter >=85% or rate-limited, skip paid rungs and use myopencode-quota-fallback directly.
+    // Fast-tier free-model exhaustion retries only the fast task once (resumed session) then reports failure (FAST-TIER QUOTA FALLBACK rule).
+    "myopencode-ms-top": {
+      "fast": {
+        // deepseek-v4.1-flash-free · rank 48/99 · - · free ($0/$0 per 1M)
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "Free-first read-only exploration; no shell/web.",
+        "whenToUse": ["search", "read", "git-info", "path verification", "diff inspection"]
+      },
+
+      "medium": {
+        // deepseek-v4.1-flash · rank 88/99 · FE, BE, Gen, Reasoning, Agentic · Go limit: ≈1,454,880/wk (43,300/5h) · $100/mo
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "variant": "high",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "Top microservice routine implementation tier: medium uses the value model deepseek-v4.1-flash (rank 88/99, 43,300/5h) for routine Spring WebFlux backend, API and data changes, cross-service wiring, TDD, tests, refactors and verification; consequential architecture escalates to heavy (step-5 max).",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine API changes",
+          "routine data changes",
+          "cross-service wiring",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ],
+        // Same-model variant ladder (own rung first, non-decreasing costRatio):
+        // on verification failure retry the same session at max effort before escalating.
+        "candidates": [
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "high", "costRatio": 2 },
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "max", "costRatio": 2 }
+        ]
+      },
+
+      "heavy": {
+        // step-5 · rank 95/99 · BE, Gen, Reasoning, Agentic · Go limit: ≈14,314/wk (426/5h) · $15/mo · reasoningEffort max
+        "model": "opencode-go/step-5",
+        "variant": "max",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "Top microservice high-reasoning tier (currently step-5, overall blended rank 95/99; top-ranked microservice model): consequential architecture, service boundaries, cross-service contracts, distributed systems, transactions and consistency, resilience, security, RCA, migration strategy and trade-offs. Use selectively; never downgrade complex architectural work to routine medium implementation.",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "migration strategy",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+
+    "myopencode-ms-mid": {
+      "fast": {
+        // deepseek-v4.1-flash-free · rank 48/99 · - · free ($0/$0 per 1M)
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "Free-first read-only exploration; no shell/web.",
+        "whenToUse": ["search", "read", "git-info", "path verification", "diff inspection"]
+      },
+
+      "medium": {
+        // deepseek-v4.1-flash · rank 88/99 · FE, BE, Gen, Reasoning, Agentic · Go limit: ≈1,454,880/wk (43,300/5h) · $100/mo
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "variant": "high",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "Mid microservice implementation tier (value alias for step-5 quota-tight use): medium uses deepseek-v4.1-flash (rank 88/99, 43,300/5h) for routine Spring WebFlux backend, API and data changes, cross-service wiring, TDD, tests, refactors and verification. Complex architectural decisions must escalate to heavy.",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine API changes",
+          "routine data changes",
+          "cross-service wiring",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ],
+        // Same-model variant ladder (own rung first, non-decreasing costRatio):
+        // on verification failure retry the same session at max effort before escalating.
+        "candidates": [
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "high", "costRatio": 2 },
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "max", "costRatio": 2 }
+        ]
+      },
+
+      "heavy": {
+        // deepseek-v4.1-flash · rank 88/99 · FE, BE, Gen, Reasoning, Agentic · Go limit: ≈1,454,880/wk (43,300/5h) · $100/mo · reasoningEffort max
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "variant": "max",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "Mid microservice high-reasoning tier (value alternative for step-5 quota-tight use; currently deepseek-v4.1-flash, overall blended rank 88/99): consequential architecture, service boundaries, cross-service contracts, distributed systems, transactions and consistency, resilience, security, RCA, migration strategy and trade-offs. Use selectively; never downgrade complex architectural work to routine medium implementation.",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "migration strategy",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+
+    "myopencode-ms-base": {
+      "fast": {
+        // deepseek-v4.1-flash-free · rank 48/99 · - · free ($0/$0 per 1M)
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "Free-first read-only exploration; no shell/web.",
+        "whenToUse": ["search", "read", "git-info", "path verification", "diff inspection"]
+      },
+
+      "medium": {
+        // deepseek-v4.1-flash · rank 88/99 · FE, BE, Gen, Reasoning, Agentic · Go limit: ≈1,454,880/wk (43,300/5h) · $100/mo
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "variant": "high",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "Base microservice implementation tier (currently deepseek-v4.1-flash, overall blended rank 88/99): routine Spring WebFlux backend, API and data changes, cross-service wiring, TDD, tests, refactors and verification. Complex architectural decisions must escalate to heavy.",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine API changes",
+          "routine data changes",
+          "cross-service wiring",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ],
+        // Same-model variant ladder (own rung first, non-decreasing costRatio):
+        // on verification failure retry the same session at max effort before escalating.
+        "candidates": [
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "high", "costRatio": 2 },
+          { "model": "opencode-go/deepseek-v4.1-flash", "variant": "max", "costRatio": 2 }
+        ]
+      },
+
+      "heavy": {
+        // deepseek-v4.1-flash · rank 88/99 · FE, BE, Gen, Reasoning, Agentic · Go limit: ≈1,454,880/wk (43,300/5h) · $100/mo · reasoningEffort max
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "variant": "max",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "Base microservice high-reasoning tier (currently deepseek-v4.1-flash, overall blended rank 88/99): consequential architecture, service boundaries, cross-service contracts, distributed systems, transactions and consistency, resilience, security, RCA, migration strategy and trade-offs. Use selectively; never downgrade complex architectural work to routine medium implementation.",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "migration strategy",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+  },
+
+  // Provider-specific fallback chains (task-scoped; each preset lists its full remaining chain
+  // because plugin 2.17 does not recurse into a fallback preset's own chain; chains are acyclic).
+  // "opencode" (free fast) is intentionally empty: fast-tier exhaustion is handled by the
+  // FAST-TIER QUOTA FALLBACK rule and must never swap the active preset or downgrade medium/heavy.
+  // Never silently switch to an unapproved provider or invent model IDs.
+  "fallback": {
+    "presets": {
+      "myopencode-fe-top": {
+        // fast: deepseek-v4.1-flash-free · medium: deepseek-v4.1-flash (high) · heavy: kimi-k3.2-flash (max); Go ladder: -fe-base → free quota-fallback
+        "opencode": [],
+        "opencode-go": ["myopencode-fe-base", "myopencode-quota-fallback"]
+      },
+      "myopencode-fe-mid": {
+        // fast: deepseek-v4.1-flash-free · medium: deepseek-v4.1-flash (high) · heavy: kimi-k3.2-flash (max); Go ladder: -fe-base → free quota-fallback
+        "opencode": [],
+        "opencode-go": ["myopencode-fe-base", "myopencode-quota-fallback"]
+      },
+      "myopencode-fe-base": {
+        // fast: deepseek-v4.1-flash-free · medium/heavy: deepseek-v4.1-flash; Go ladder: free quota-fallback
+        "opencode": [],
+        "opencode-go": ["myopencode-quota-fallback"]
+      },
+      "myopencode-ms-top": {
+        // fast: deepseek-v4.1-flash-free · medium: deepseek-v4.1-flash (high) · heavy: step-5 (max); Go ladder: -ms-base → free quota-fallback
+        "opencode": [],
+        "opencode-go": ["myopencode-ms-base", "myopencode-quota-fallback"]
+      },
+      "myopencode-ms-mid": {
+        // fast: deepseek-v4.1-flash-free · medium/heavy: deepseek-v4.1-flash (high/max); Go ladder: -ms-base → free quota-fallback
+        "opencode": [],
+        "opencode-go": ["myopencode-ms-base", "myopencode-quota-fallback"]
+      },
+      "myopencode-ms-base": {
+        // fast: deepseek-v4.1-flash-free · medium/heavy: deepseek-v4.1-flash; Go ladder: free quota-fallback
+        "opencode": [],
+        "opencode-go": ["myopencode-quota-fallback"]
+      },
+      "myopencode-quota-fallback": {
+        // fast/medium/heavy: opencode/deepseek-v4.1-flash-free; terminal free fallback (no further chain, no Go allowance consumed)
+        "opencode": [],
+        "opencode-go": []
+      }
+    }
+  },
+  // Task patterns are classification signals, not substitutes for reasoning.
+  // High architectural risk takes precedence over generic implementation labels.
+  "taskPatterns": {
+    "fast": [
+      "search",
+      "grep",
+      "read",
+      "git-info",
+      "ls",
+      "lookup-docs/types",
+      "count",
+      "exists-check",
+      "diff-inspection",
+      "path verification",
+      "skill-discovery",
+      "skill-applicability",
+      "upstream-skill-diff",
+      "root-cause-evidence",
+      "pattern-discovery"
+    ],
+
+    "medium": [
+      "rename",
+      "impl-feature",
+      "refactor",
+      "write-tests",
+      "bugfix(≤2)",
+      "edit-logic",
+      "build-fix",
+      "create-file",
+      "db-migrate",
+      "api-endpoint",
+      "config-update",
+      "spec-compliance-review",
+      "run-verification",
+      "react",
+      "frontend",
+      "backend",
+      "spring boot",
+      "java",
+      "node",
+      "nodejs",
+      "javascript",
+      "typescript",
+      "sql",
+      "docker",
+      "ci",
+      "css",
+      "styling",
+      "responsive",
+      "form",
+      "component",
+      "routine module federation",
+      "routine microfrontend",
+      "webpack",
+      "vite",
+      "parallel-task-decomposition",
+      "acceptance-criteria",
+      "skill-test",
+      "skill-authoring",
+      "simplification",
+      "meta-pattern-synthesis",
+      "compatibility-fix",
+      "implementation within approved architecture",
+      "routine service implementation",
+      "routine database modelling",
+      "routine API integration"
+    ],
+
+    "heavy": [
+      "arch-design",
+      "complex-implementation",
+      "complex-domain-modelling",
+      "debug(≥3fail)",
+      "sec-audit",
+      "security-architecture",
+      "perf-opt",
+      "performance-architecture",
+      "migrate-strategy",
+      "multi-system-integration",
+      "cross-service",
+      "cross-microfrontend",
+      "module-federation-architecture",
+      "microfrontend-contracts",
+      "tradeoff-analysis",
+      "distributed-transactions",
+      "distributed-consistency",
+      "concurrency-design",
+      "data-ownership",
+      "service-boundary-design",
+      "event-driven-architecture",
+      "resilience-design",
+      "failure-mode-analysis",
+      "complex-data-model",
+      "complex-integration",
+      "complex-business-logic",
+      "rca",
+      "code-quality-review",
+      "ux-review",
+      "design-system",
+      "redesign",
+      "complex-ui",
+      "collision-zone",
+      "inversion-analysis",
+      "scale-game",
+      "system-wide-simplification",
+      "architecture-tension",
+      "cross-domain-patterns",
+      "architectural-milestone-review",
+      "system-level-risk-review"
+    ]
+  },
+
+  "rules": [
+    "QUOTA EXHAUSTION IS A FAILED DISPATCH, NOT A REASON TO GO INLINE: any 'quota', 'free messages', 'reset at', 429, 401, 'rate limit', 'model unavailable' or provider error means the dispatch produced nothing. A failed dispatch is retried at the SAME tier, for that task only, resuming the same sessionID when one exists. For a paid provider ('opencode-go', medium/heavy) failure, step down the active preset's configured opencode-go chain in order, using each preset's same-tier model (e.g. -top/-mid → -base → myopencode-quota-fallback, which is terminal). Exception: if the failure is a Go usage-limit/rate-limit (shared allowance), skip the remaining paid Go preset rungs and go directly to myopencode-quota-fallback (free); only walk paid preset rungs for non-quota failures (outage/overload/unavailable). Fallback is per failed dispatch: never change the active preset, never change the tier, and never downgrade other tiers. Fast-tier free-model failures use the FAST-TIER QUOTA FALLBACK rule instead. Never implement, edit or continue inline because a subagent died.",
+
+    "FAST-TIER QUOTA FALLBACK: when a @fast dispatch fails on the free model ('opencode' provider: quota, 'free messages', 'reset at', 429, 401, 'rate limit', 'model unavailable' or provider error), retry ONLY that identical fast task once on the same free opencode model opencode/deepseek-v4.1-flash-free (free, 200k ctx, tools enabled; fresh or resumed session). This is a single fast-tier retry: never switch the active preset, never change @medium/@heavy models, never spend Go allowance on a paid fallback for a failed fast task, and if the free retry also fails, report the failure instead of walking the preset chain.",
+
+    "GO ALLOWANCE SOFT THRESHOLD: all opencode-go paid models share one allowance. Before dispatching @medium/@heavy on a paid Go preset, check the shared meters when practical: GET https://opencode.ai/inference/go/v1/usage (rolling 5h / weekly / monthly). If any meter has status 'rate-limited' or percent >= 85, do not dispatch to any paid opencode-go preset — use myopencode-quota-fallback (free opencode/deepseek-v4.1-flash-free) instead, and tell the user the high meter and its resetsAt. Never enable Use balance unless the user explicitly asks.",
+
+    "Classify task type and complexity independently: exploration, backend, frontend/UI-UX, database, infrastructure, testing, cross-service, architecture, debugging, security; trivial, standard, complex or critical.",
+
+    "TIER PRIORITY: classify architectural risk before generic task type. If a task matches a consequential heavy condition, use @heavy even when its immediate activity is implementation, coding, testing or refactoring. Generic medium patterns must never override a genuine heavy condition.",
+
+    "COMPLEX IMPLEMENTATION: implementation is not automatically @medium. Use @heavy when implementation requires consequential reasoning across multiple components, domain boundaries, data ownership, distributed consistency, concurrency, security boundaries, service contracts, resilience or significant performance/reliability trade-offs.",
+
+    "APPROVED ARCHITECTURE: routine implementation within an approved architecture stays @medium. Do not use @heavy merely because a task belongs to a microservice, uses Java/Spring Boot, touches a database or involves Module Federation.",
+
+    "SUPERPOWERS BRAINSTORMING: context gathering (read/grep/glob/ls/git-info) → @fast.",
+
+    "SUPERPOWERS BRAINSTORMING: design synthesis and 2–3 trade-off approaches → @heavy for project-scale architecture; small/local decisions → orchestrator or @medium.",
+
+    "SUPERPOWERS BRAINSTORMING: builder check → @medium for project-scale designs; small changes → @fast.",
+
+    "SUPERPOWERS WRITING-PLANS: draft task-by-task plan → @medium; review → @medium or @heavy for architecture and high-risk implementation.",
+
+    "ARCHITECTURAL PLAN TAGGING: plans must explicitly tag consequential architecture-sensitive implementation tasks [tier:heavy], even when they are coding tasks. Tag routine implementation within approved designs [tier:medium]. Tag exploration [tier:fast]. Do not classify every task in a complex project as heavy.",
+
+    "PLAN TAG EXAMPLES: service boundary changes, complex domain modelling, distributed transaction strategy, event contracts, data consistency, concurrency, security boundaries and consequential resilience decisions → [tier:heavy]. CRUD, routine endpoints, repositories, ordinary business logic, tests and standard integration within approved contracts → [tier:medium].",
+
+    "PLAN COMPLETENESS: before executing a complex service implementation plan, inspect whether its architectural decisions and risk-sensitive tasks have explicit tier tags. If missing, classify them before dispatch. Do not blindly treat every untagged implementation task as medium when its actual risk is high.",
+
+    "SUPERPOWERS REQUESTING-CODE-REVIEW: prepare diff/spec/context → @fast; review → @heavy for substantial/risky changes and batch; fixes → @medium unless they require consequential architectural decisions.",
+
+    "SUPERPOWERS RECEIVING-CODE-REVIEW: verify feedback against actual code → @fast; implement accepted routine fixes → @medium; architectural corrections → @heavy.",
+
+    "SUPERPOWERS OPENCODE: research OpenCode config/plugins → @fast; implement config/plugin changes → @medium.",
+
+    "SUPERPOWERS SUBAGENT-DRIVEN-DEVELOPMENT: atomic TDD task (RED-GREEN-REFACTOR) → @medium by default. If the atomic task contains a consequential architectural decision or cross-component risk, use @heavy. Do not force all tasks in a complex project onto heavy.",
+
+    "TWO-STAGE REVIEW: spec compliance → @medium; code quality → @heavy for substantial/risky changes and architectural implications. Batch reviews per plan or per 2–3 tasks.",
+
+    "ARCHITECTURAL MILESTONES: use @heavy for consequential decisions before establishing service/domain boundaries, persistence ownership, distributed transaction strategy, cross-service/event contracts, concurrency or security architecture. Do not wait until implementation failures reveal a flawed design.",
+
+    "IMPLEMENTATION MILESTONE REVIEW: use @heavy after major cross-service capabilities or high-risk architectural changes to inspect actual implementation against approved architecture, contracts, failure handling and non-functional requirements. Routine feature completion does not require heavy review.",
+
+    "PROJECT-SCALE ARCHITECTURE, security architecture/audit, migration strategy, complex cross-service/microfrontend contracts, distributed consistency or RCA after ≥3 failed attempts → @heavy.",
+
+    "UI/UX: routine components, forms, CSS, API wiring and responsive fixes → @medium; new screens, dashboards and UX-sensitive work → @medium (front-end preset), escalating to @heavy for complex UI/design-system decisions or repeated low-quality output; full redesign, design systems or complex interaction → @heavy.",
+
+    "UI/UX QUALITY BAR: inspect visual hierarchy, spacing, typography, consistency, responsive behavior, accessibility, loading/empty/error states and interaction flow. Reject generic or visibly weak UI rather than endlessly iterating on the same model.",
+
+    "DEBUGGING / SYSTEMATIC-DEBUGGING: read code/logs and form hypotheses → @fast; reproduction/fixes → orchestrator or @medium; after 2 @medium failures, one same-tier retry with resumed context; ≥3 failures, changed hypothesis or systemic cause → @heavy (RCA after 3+ failed fix attempts).",
+
+    "TRIVIAL TASK (≤1 tool call, no follow-up) → orchestrator handles directly; skip delegation.",
+
+    "DEFAULT READ-ONLY EXPLORATION → @fast; web research → orchestrator or @medium.",
+
+    "DEFAULT IMPLEMENTATION, TDD, tests, routine refactors, builds, ordinary DB changes, Docker/CI → @medium using the active preset's medium model (free only under myopencode-quota-fallback). This default does not override architectural-risk triggers.",
+
+    "STEP-BUDGET EXHAUSTION OR CAP REFUSAL: re-dispatch RESUMING from repository state; enumerate files already edited and finish remaining work, never restart from scratch.",
+
+    "SUBAGENT ENDING WITHOUT DONE:/NEED MORE:/ESCALATE: or truncated output → INCOMPLETE; never report done.",
+
+    "RE-DISPATCH at same tier with resumed context or CAP:N before escalating; escalate for a changed hypothesis, capability gap or high architectural risk—not mere convenience.",
+
+    "NON-TRIVIAL DELEGATIONS whose results will be built upon → VERIFY:required.",
+
+    "DEFERRED vrf_ handle → router_verify before relying on result; testsPass in DoD defers unless VERIFY:required.",
+
+    "TREAT GO QUOTA AS SCARCE (SHARED ACROSS ALL PAID MODELS). Use premium models only for important work where a quality/reliability gain is expected. Batch heavy reviews and avoid repeated heavy calls for routine coding.",
+
+    "If a paid tier/model is exhausted, unavailable or rate-limited, step down the configured opencode-go fallback chain for the active preset as described in QUOTA EXHAUSTION and GO ALLOWANCE SOFT THRESHOLD; fast-tier free-model failures follow FAST-TIER QUOTA FALLBACK. Never jump to an unrelated or unapproved provider/model.",
+
+    "TEST-DRIVEN-DEVELOPMENT: routine bugfix/feature → @medium with failing test, minimal fix, refactor and verification. Architectural or distributed-system changes → @heavy for consequential design decisions, then @medium for routine implementation.",
+
+    "EXECUTING-PLANS: inline execution → orchestrator; subagent-driven routine tasks → @medium per atomic task; architecturally significant tasks → @heavy. Each task must be verified with testsPass where feasible.",
+
+    "PLAN TAGS [tier:fast|medium|heavy] → honor the tag unless a higher-risk architectural condition is discovered. Untagged tasks use type and complexity, with architectural risk taking precedence.",
+
+    "CHOOSE THE CHEAPEST ADEQUATE TIER/MODEL. Do not escalate merely because a more expensive model exists; do not avoid escalation when complexity and risk justify it.",
+
+    "EVERY @medium/@heavy DISPATCH carries an [acceptance] block; code changes must include testsPass where feasible.",
+
+    "GIT/PR MECHANICS → orchestrator or @medium; @fast is read-only and never @heavy.",
+
+    "PROJECT AGENTS.md/CLAUDE.md takes precedence; explicitly state any deviation.",
+
+    "DISPATCH ≥2 independent tasks in parallel using the cheapest adequate tier first. Do not split tightly coupled architectural decisions into independent tasks without defining ownership and interfaces.",
+
+    "VERIFICATION-BEFORE-COMPLETION: run verification commands and confirm output → orchestrator or @medium; @fast cannot run shell. Use @heavy only when verification requires consequential system-wide reasoning.",
+
+    "FINISHING A BRANCH: final verification → orchestrator or @medium; whole-branch review → @heavy when substantial/risky; commit/push/PR → orchestrator or @medium; integration decision → orchestrator with user.",
+
+    "USING-GIT-WORKTREES: isolation checks → @fast; create/remove via opencode.worktree_* tools.",
+
+    "WRITING-SKILLS → @medium and verify with dry-run.",
+
+    "DIAGNOSING-SUPERPOWERS post-mortem → @medium; use @heavy only when a systemic architectural or orchestration issue requires deeper reasoning.",
+
+    "REPORT: collect diagnostics → @fast; reproduce → orchestrator or @medium; draft/publish issue → @medium.",
+
+    "SUPERPOWERS ENTRY AND SKILL DISCOVERY: using-skills (entry point; older installations may expose using-superpowers) applicability and skill selection → @fast; resolve conflicting or interacting workflows → @medium; load and follow selected skill instructions in orchestrator context.",
+
+    "DISPATCHING-PARALLEL-AGENTS: identify independent problem domains and dependencies → @fast; partition work, define isolated context, interfaces, acceptance criteria and integration ownership → @medium; complex cross-service or cross-microfrontend decomposition → @heavy.",
+
+    "WHEN-STUCK: classify symptom and inspect prior evidence/attempts → @fast; choose and apply an alternative problem-solving technique → @medium; escalate to @heavy for changed hypotheses, systemic constraints or high-risk architectural uncertainty.",
+
+    "COLLISION-ZONE-THINKING: ordinary local trade-offs → @medium; conflicting constraints across consistency, availability, performance, security, service autonomy, MFE independence or cost → @heavy when consequential.",
+
+    "INVERSION-EXERCISE AND SCALE-GAME: challenge assumptions and test boundary conditions → @medium; use @heavy when results could change system-level architecture, reliability or safety decisions.",
+
+    "META-PATTERN-RECOGNITION: locate repeated symptoms across files/services/MFEs → @fast; synthesize common causes and recommendations → @medium; system-wide architectural implications → @heavy when substantial.",
+
+    "SIMPLIFICATION-CASCADES: simplify local implementation, tests, dependencies and abstractions → @medium; cross-service or platform-wide simplification → @heavy when substantial; preserve behavior and verify with tests.",
+
+    "PRESERVING-PRODUCTIVE-TENSIONS: retain multiple viable architectural options when evidence does not justify premature convergence → @medium; consequential system-level trade-offs → @heavy.",
+
+    "PULLING-UPDATES-FROM-SKILLS-REPOSITORY: inspect upstream changes, release notes and skill diffs → @fast; resolve compatibility, merge or workflow conflicts → @medium; do not update or overwrite local customizations without checking them.",
+
+    "TESTING-SKILLS-WITH-SUBAGENTS: inspect skill structure and test intent → @fast; create/run trigger scenarios, subagent evaluations and regression checks → @medium; diagnose complex orchestration failures → @heavy only when necessary.",
+
+    "SHARING-SKILLS AND GARDENING-SKILLS-WIKI: inspect structure and existing conventions → @fast; package, document, validate or curate reusable skills → @medium.",
+
+    "ROOT-CAUSE-TRACING: gather evidence and trace causal paths → @fast; validate competing causal hypotheses and implement corrective changes → @medium; multi-service systemic RCA → @heavy when evidence supports escalation.",
+
+    "DEFENSE-IN-DEPTH-VALIDATION: identify trust boundaries and layered validation points → @medium; security-sensitive multi-service validation design → @heavy; verify each implemented layer.",
+
+    "CONDITION-BASED-WAITING: inspect asynchronous behavior and existing synchronization → @fast; implement deterministic condition-based waits and tests → @medium; avoid arbitrary sleeps unless explicitly justified.",
+
+    "TESTING-ANTI-PATTERNS: identify brittle, coupled or misleading tests → @fast; refactor tests and prove behavior with relevant test suite → @medium.",
+
+    "TRACING-KNOWLEDGE-LINEAGES AND RESEARCH SKILLS: gather sources and provenance → @fast; synthesize evidence and implications → @medium; use @heavy only when research changes a consequential architecture decision.",
+
+    "SKILL ROUTING IS ADVISORY to skill applicability, not a substitute for reading selected SKILL.md; do not invent skills or assume every installed Superpowers version contains every skill named here."
+  ],
+
+  "tierCaps": {
+    "fast": 8,
+    "medium": 5,
+    "heavy": 3
+  }
+}
