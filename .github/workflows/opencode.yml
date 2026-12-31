@@ -122,6 +122,17 @@ jobs:
           echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
           "$HOME/.opencode/bin/opencode" --version
 
+      - name: Install harness plugins
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HOME/.opencode/bin/opencode" plugin add "superpowers@git+https://github.com/obra/superpowers.git#v7.0.0"
+          "$HOME/.opencode/bin/opencode" plugin add "opencode-model-router@2.17.0"
+          "$HOME/.opencode/bin/opencode" plugin add "opencode-vision-router@0.2.2"
+          # Plugin specs stay owned by the repository config + CI overlay; remove the
+          # global-config entries `plugin add` writes so each plugin loads once with its options.
+          rm -f "$HOME/.config/opencode/opencode.json" "$HOME/.config/opencode/opencode.jsonc"
+
       - name: Capture harness snapshot
         shell: bash
         env:
@@ -138,8 +149,23 @@ jobs:
             echo '{}' > "$REPORT_DIR/state-before.json"
           fi
           "$HOME/.opencode/bin/opencode" --version | tee "$REPORT_DIR/version.txt"
-          "$HOME/.opencode/bin/opencode" plugin list > "$REPORT_DIR/plugins.txt" 2>&1 || true
-          "$HOME/.opencode/bin/opencode" debug agents > "$REPORT_DIR/agents.json" 2>&1 || true
+          # The managed service loads plugins asynchronously after a fresh install; wait until
+          # all expected plugins are reported before snapshotting the harness.
+          deadline=$((SECONDS + 120))
+          while :; do
+            "$HOME/.opencode/bin/opencode" plugin list > "$REPORT_DIR/plugins.txt" 2> "$REPORT_DIR/plugins.err" || true
+            if grep -q 'superpowers' "$REPORT_DIR/plugins.txt" \
+              && grep -q 'opencode-model-router' "$REPORT_DIR/plugins.txt" \
+              && grep -q 'opencode-vision-router' "$REPORT_DIR/plugins.txt"; then
+              break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::warning::Timed out waiting for OpenCode plugins to load."
+              break
+            fi
+            sleep 2
+          done
+          "$HOME/.opencode/bin/opencode" --standalone debug agents > "$REPORT_DIR/agents.json" 2> "$REPORT_DIR/agents.err" || true
 
       - name: Run OpenCode
         shell: bash
@@ -465,7 +491,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -x "$HOME/.opencode/bin/opencode" ]; then
-            "$HOME/.opencode/bin/opencode" debug agents > "$REPORT_DIR/agents-after.json" 2>&1 || true
+            "$HOME/.opencode/bin/opencode" --standalone debug agents > "$REPORT_DIR/agents-after.json" 2> "$REPORT_DIR/agents-after.err" || true
           fi
           if [ -f "$HOME/.config/opencode/opencode-model-router.state.json" ]; then
             cp "$HOME/.config/opencode/opencode-model-router.state.json" "$REPORT_DIR/state-after.json"
