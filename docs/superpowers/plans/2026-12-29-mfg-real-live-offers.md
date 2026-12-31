@@ -38,6 +38,7 @@
 ### Task 1: Schema, entity fields, enums and backward-compatible OfferDraft
 
 **Files:**
+
 - Create: `mfg/src/main/resources/config/liquibase/changelog/20261229090000_added_offer_source_market_columns.xml`
 - Modify: `mfg/src/main/resources/config/liquibase/master.xml`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/domain/Offer.java`
@@ -52,6 +53,7 @@
 - Test: `mfg/src/test/java/com/okta/developer/mfg/config/OfferSchemaColumnsIT.java` (new schema assertion)
 
 **Interfaces:**
+
 - `OfferDraft` appends components: `String currency, String countryCode, String marketScope, String promoCode, OfferBenefitType benefitType, BigDecimal benefitValue`; keep a 43-arg overloaded constructor delegating `null` for the new fields.
 - `OfferBenefitType` values: `PERCENT, FIXED_AMOUNT, BOGO, FREE_ITEM, FREE_DELIVERY, CASHBACK, POINTS, BUNDLE, UPGRADE, TRIAL, PROMO_PRICE, OTHER`.
 - `SourceTier` adds `PUBLIC_FEED`.
@@ -67,6 +69,7 @@
 ### Task 2: Source identity and source-scoped import/withdrawal
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/importer/SourceDescriptor.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/SourceAdapter.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/csv/CsvOfferSourceAdapter.java`
@@ -79,6 +82,7 @@
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/importer/OfferDedupeKeyTest.java`
 
 **Interfaces:**
+
 - `record SourceDescriptor(String sourceId, String displayName, String license, URI attributionUrl, int priority)` with helper `SourceDescriptor.seed()`/`fileDropCsv()` as needed.
 - `SourceAdapter` adds `SourceDescriptor descriptor();` (default returns `new SourceDescriptor("LEGACY_SOURCE","Legacy source",null,null,100)` so existing test lambdas compile).
 - `CsvOfferSourceAdapter` adds constructors accepting `sourceId` (existing constructors default to a sensible id: classpath/seed caller explicit; `FILE_DROP_CSV` for file-drop); existing call sites updated to pass correct id where needed.
@@ -95,6 +99,7 @@
 ### Task 3: Config-driven adapter framework, WebClient fetcher and lifecycle multi-source loop
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/config/OfferSourcesProperties.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/importer/live/FeedHttpClient.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/importer/live/WebFeedClient.java`
@@ -106,6 +111,7 @@
 - Test: `mfg/src/test/java/com/okta/developer/mfg/config/OfferSourcesPropertiesTest.java`
 
 **Interfaces:**
+
 - `@ConfigurationProperties(prefix="mfg")` `OfferSourcesProperties` holds `Map<String, SourceConfig> sources` with keys `couponsradar`, `ksavoucherbank`, `ksavouchercodes`, `sauditawfeer`, `couponkhassm`, `oroodtoday`, `saudioffers`, `saudicaroffers`; `SourceConfig{type, enabled=false, url, timeout=PT10S, maxBytes, minInterval=PT0S, priority, markets, license, attributionUrl}`.
 - `FeedHttpClient.getText(String url, Duration timeout, int maxBytes) : Mono<String>`; `WebFeedClient` uses WebClient/Reactor Netty with default User-Agent `mfg-offer-fetcher/1.0 (+https://myportfoliov2.local)`, validates HTTP 2xx, enforces max bytes (default 5 MiB JSON / 2 MiB RSS), timeout.
 - `SourceAdapterFactory.enabledAdapters() : List<SourceAdapter>` constructs adapters by `type` from config (unknown type logged + skipped); returns empty when no config/disabled.
@@ -120,6 +126,7 @@
 ### Task 4: Structured source adapters (Coupons Radar, KSA Voucher, Saudi Tawfeer, CouponKhassm)
 
 **Files:**
+
 - Create helpers: `mfg/src/main/java/com/okta/developer/mfg/service/importer/live/OfferSourceSupport.java` (stable keys, sanitization, category keywords, eligibility text), `mfg/src/main/java/com/okta/developer/mfg/service/importer/live/JsonFeeds.java` (Jackson helper).
 - Create adapters in `mfg/src/main/java/com/okta/developer/mfg/service/importer/live/`:
   `CouponsRadarAdapter`, `KsaVoucherBankAdapter`, `KsaVoucherCodesAdapter`, `SaudiTawfeerAdapter`, `CouponKhassmAdapter`.
@@ -128,6 +135,7 @@
 - Test: `.../live/CouponsRadarAdapterTest.java`, `KsaVoucherBankAdapterTest.java`, `KsaVoucherCodesAdapterTest.java`, `SaudiTawfeerAdapterTest.java`, `CouponKhassmAdapterTest.java`.
 
 **Interfaces:**
+
 - Each adapter implements `SourceAdapter` with constructor `(SourceConfig config, FeedHttpClient http, ObjectMapper mapper)` (CouponKhassm same); descriptor source ids `COUPONS_RADAR`, `KSA_VOUCHER_BANK`, `KSA_VOUCHER_CODES`, `SAUDI_TAWFEER`, `COUPONKHASSM`; default priorities 40 (Coupons Radar), 20 (KSA Voucher bank/codes), 30 (Saudi Tawfeer), 35 (CouponKhassm).
 - All map to `SourceRow.Valid`/`SourceRow.Rejected` with `sourceTier=PUBLIC_FEED`, `datasetTier=CORE` when actionable & specific URL else warnings/BACKGROUND per design; keep only GCC markets (`SA,AE,KW,QA,BH,OM`); reject expired rows (`validTo < today`) as rejected rows or omit (spec says rejected; use `Rejected` with reason `EXPIRED`).
 - Field mappings per design §7.5 (Coupons Radar country→`countryCode`/COUNTRY; KSA Voucher bank `eligibilityKind=CARD` text; KSA Voucher codes; Saudi Tawfeer; CouponKhassm per market with dataset URL). Use `SOURCE_URL` policy structural constraints.
@@ -142,6 +150,7 @@
 ### Task 5: RSS adapters for KSA local/in-store offers
 
 **Files:**
+
 - Create helpers: `mfg/src/main/java/com/okta/developer/mfg/service/importer/live/RssFeedParser.java` (secure DOM parsing; item title/link/pubDate/categories/description), `CityExtractor.java`, `OfferDateParser.java`, `OfferCategoryClassifier.java`.
 - Create adapters: `OroodTodayRssAdapter`, `SaudiOffersRssAdapter`, `SaudiCarOffersRssAdapter` (shared `AbstractRssOfferAdapter` if useful).
 - Register types in `SourceAdapterFactory` + default config entries (OROOD_TODAY priority 60, SAUDI_OFFERS 65, SAUDI_CAR_OFFERS 70).
@@ -149,6 +158,7 @@
 - Tests: `RssAdaptersTest.java`, `CityExtractorTest.java`, `OfferCategoryClassifierTest.java`, `OfferDateParserTest.java`.
 
 **Interfaces:**
+
 - Constructor `(SourceConfig config, FeedHttpClient http, CityRegistry cities)`; descriptor ids `OROOD_TODAY`, `SAUDI_OFFERS`, `SAUDI_CAR_OFFERS`.
 - Mapping rules per design §7.6: `channel=IN_STORE`, `sourceTier=PUBLIC_FEED`, `countryCode=SA`, `marketScope=COUNTRY`, `sourceUrl=item.link`, `lastVerifiedAt=pubDate UTC date`, `offerKey` from item guid/link hash, Arabic/English title+excerpt, merchant from title/category, city extracted via `CityRegistry` aliases (multiple distinct → `Rejected` `AMBIGUOUS_CITY`; none → city null merchant-wide), category from rules (car adapter defaults `AUTOMOTIVE`), validity parsed from title/description if dates exist, CORE when merchant + link + actionable title; `MISSING_ARABIC` not emitted if title is Arabic (set both en/ar appropriately).
 - `CityExtractor` maps Arabic/English city aliases from `CityRegistry` plus short forms (الرياض/جدة/الدمام/مكة/المدينة/الخبر/الطائف/تبوك/أبها/حائل/بريدة/جيزان/نجران/الأحساء/حفر الباطن/الجبيل/ينبع/عرعر/سكاكا...); unknown/no city null.
@@ -163,6 +173,7 @@
 ### Task 6: Geo market resolution, city-scoped serving, dedupe ranking and response contract
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/search/GeoMarketResolver.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/search/OfferSearchService.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/search/NearbyQuery.java`
@@ -175,6 +186,7 @@
 - Test: `.../service/search/OfferSearchMarketIT.java` (or extend `OfferSearchBrowseIT`), `.../repository/BranchSpatialRepositoryIT.java` (update), `.../web/rest/OfferNearbyResourceIT.java` / `ApiAccessControlMatrixIT` if signatures change.
 
 **Interfaces:**
+
 - `GeoMarketResolver.resolveCountry(double lat, double lon) : Optional<String>` using ordered GCC boxes (BH, QA, KW, AE, OM, SA; approximate boxes, deterministic precedence), unit-tested for Riyadh/Dubai/Doha/Kuwait/Manama/Muscat/London/unknown.
 - `NearbyQuery` appends `String countryCode, Set<String> cityKeys` (old constructor defaults `""`/`Set.of()`); Service computes resolved country + registry cities within radius from `CityRegistry` (haversine; centroid from cities.csv) using `query.latitude/longitude/radiusMetres`.
 - `OfferSearchService` filters online empty when country unknown; passes enriched query to repository; merges `spatial.findCityScoped(query, ttl)` results into nearby (sets distance from city centroid and branchCity city name), dedupes/ranks by `(dedupeKey: sourcePriority asc, lastVerifiedAt desc, distance asc, id)` and applies limit; same ranking for online. Existing branch results unchanged otherwise.
@@ -194,6 +206,7 @@
 ### Task 7: Frontend real-offer UI
 
 **Files:**
+
 - Modify: `mfg/src/main/webapp/app/modules/browse/api/types.ts`
 - Modify: `mfg/src/main/webapp/app/modules/browse/components/ResultCard.tsx`
 - Modify: `mfg/src/main/webapp/app/modules/browse/components/OfferDetail.tsx`
@@ -202,6 +215,7 @@
 - Modify: `mfg/src/main/webapp/app/shared/model/enumerations/offer-category.model.ts` (Task 1) if any additional labels/map; check `mfg-offerCategory.json` both locales.
 
 **Interfaces:**
+
 - `OfferSummary` TS adds `promoCode?`, `benefitType?`, `benefitValue?`, `countryCode?`, `marketScope?`, `cityKey?`, `sourceName?`, `sourceLicense?`, `sourceAttributionUrl?`.
 - `ResultCard`: render category label chip, promo code badge with copy button (`data-cy="offer-code-copy"`, uses `navigator.clipboard.writeText`, transient `copied` state, fallback no crash), source name attribution; preserve existing distance/price/eligibility/validity/English-only behavior; click/copy `stopPropagation` so card open unchanged.
 - `OfferDetail`: add promo code section (`data-cy="offer-promo-code"`) with copy, benefit summary if present, source name/license/attribution link in existing source section; country/city context if present; keep sourceUrl/deepLink.
@@ -216,6 +230,7 @@
 ### Task 8: Source config profiles, docs, final verification and PR
 
 **Files:**
+
 - Modify: `mfg/src/main/resources/config/application.yml` (source entries disabled by default; confirm base disabled)
 - Modify: `mfg/src/main/resources/config/application-dev.yml`, `application-prod.yml` (enable vetted keyless sources; env override friendly)
 - Modify: `mfg/AGENTS.md` (document source adapters in existing scheduler, per-source identity/withdrawal, attribution/freshness, keep no-new-schedule rule)
