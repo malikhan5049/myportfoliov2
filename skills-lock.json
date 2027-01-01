@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "microservices-architect": {
+      "commit": "2a775921812cc1621a104c29adc2a72d0d243b9d",
+      "computedHash": "b58d1c04c978f236710c91dbcc387d67337d5fc5547073f977894effb9f8b324",
+      "skillPath": "plugin/skills/microservices-architect/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
