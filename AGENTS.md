@@ -33,7 +33,7 @@ Run npm only from the repo root; the root workspaces forward to each app.
 
 - `npm run watch` — dev servers for the apps.
 - `npm run build` — production build for the apps; run it after creating a worktree (see `## Worktree policy`).
-- `npm run docker-compose` / `npm run docker-compose:down` — start the compose stack (waits for health) / stop it.
+- `npm run docker-compose` / `npm run docker-compose:down` — start the compose stack (waits for health) / stop it. Starts gateway only by default; name services after `--` (e.g. `npm run docker-compose -- mfg blog payments`).
 - `npm run ci:backend:test --workspaces --if-present` / `npm run ci:frontend:test --workspaces --if-present` — backend / frontend tests.
 - `npm run backend:unit:test --workspace <app>` — backend unit tests for one app (no Docker required).
 - `npm run backend:integration:test --workspace <app>` — optional backend integration tests (Testcontainers, Docker required; run when touching repository/DB/migrations/auth/integration wiring, before release, or on request).
