@@ -195,14 +195,14 @@ test("templates copy metadata only when present and never invent a variant", () 
           steps: 999,
           variant: "high",
           readOnly: false,
-          description: "template fe fast",
+          description: "Free-first with deepseek-v4.1-flash and kimi-k3.2-flash",
           whenToUse: ["fe-fast"],
         },
-        medium: { readOnly: true, description: "", whenToUse: ["fe-medium"], variant: "medium" },
-        heavy: { description: "template fe heavy" },
+        medium: { readOnly: true, description: "step-5 routine work", whenToUse: ["fe-medium"], variant: "medium" },
+        heavy: { description: "template fe heavy (deepseek-v4.1-flash)" },
       },
       "myopencode-ms-top": {
-        heavy: { description: "template ms top heavy", whenToUse: [] },
+        heavy: { description: "Free-first step-5 heavy", whenToUse: [] },
       },
     },
   }));
@@ -212,7 +212,7 @@ test("templates copy metadata only when present and never invent a variant", () 
     costRatio: 1,
     steps: 30,
     readOnly: false,
-    description: "template fe fast",
+    description: "front-end mid fast tier for github-copilot (ui focus, rank 40/99): github-copilot/economy at $1.000/1M (read-only exploration; blended token-price proxy; no published quota).",
     whenToUse: ["fe-fast"],
   });
   assert.deepEqual(presets["mycopilot-fe-mid"].medium, {
@@ -220,38 +220,78 @@ test("templates copy metadata only when present and never invent a variant", () 
     costRatio: 2,
     steps: 60,
     readOnly: true,
-    description: "front-end mid routine implementation tier for github-copilot (ui focus, rank 62/99): github-copilot/vision at $1.800/1M blended token-price proxy; no published quota.",
+    description: "front-end mid medium tier for github-copilot (ui focus, rank 62/99): github-copilot/vision at $1.800/1M (blended token-price proxy; no published quota).",
     whenToUse: ["fe-medium"],
   });
   assert.deepEqual(presets["mycopilot-fe-mid"].heavy, {
     model: "github-copilot/backend-ace",
     costRatio: 2,
     steps: 120,
-    description: "template fe heavy",
+    description: "front-end mid high-reasoning tier for github-copilot (ui focus, rank 75/99): github-copilot/backend-ace at $3.000/1M (blended token-price proxy; no published quota).",
   });
   assert.deepEqual(presets["mycopilot-ms-mid"].fast, {
     model: "github-copilot/economy",
     costRatio: 1,
     steps: 30,
-    description: "microservice mid fast tier for github-copilot (backend focus, rank 40/99): github-copilot/economy at $1.000/1M blended token-price proxy; no published quota.",
+    description: "microservice mid fast tier for github-copilot (backend focus, rank 40/99): github-copilot/economy at $1.000/1M (read-only exploration; blended token-price proxy; no published quota).",
   });
   assert.deepEqual(presets["mycopilot-ms-top"].heavy, {
     model: "github-copilot/too-expensive",
     costRatio: 2,
     steps: 120,
-    description: "template ms top heavy",
+    description: "microservice top high-reasoning tier for github-copilot (backend focus, rank 95/99): github-copilot/too-expensive at $40.000/1M (blended token-price proxy; no published quota).",
     whenToUse: [],
   });
   assert.equal(
     presets["mycopilot-fe-top"].heavy.description,
-    "front-end top high-reasoning tier for github-copilot (ui focus, rank 95/99): github-copilot/too-expensive at $40.000/1M blended token-price proxy; no published quota.",
+    "front-end top high-reasoning tier for github-copilot (ui focus, rank 95/99): github-copilot/too-expensive at $40.000/1M (blended token-price proxy; no published quota).",
   );
   for (const body of Object.values(presets)) {
     for (const tier of Object.values(body)) {
       assert.equal(Object.hasOwn(tier, "variant"), false);
     }
   }
+
+  // Descriptions describe the selected Copilot model, never the OpenCode
+  // templates (which reference other models/prices) and never claim "free"
+  // for a priced fast model.
+  for (const body of Object.values(presets)) {
+    for (const tier of Object.values(body)) {
+      const description = tier.description.toLowerCase();
+      assert.match(tier.description, new RegExp(`rank \\d+/99\\): ${tier.model.replace("/", "\\/")} at \\$`));
+      for (const opencodeName of ["deepseek", "kimi", "step-5"]) {
+        assert.equal(description.includes(opencodeName), false, `${tier.model} description mentions ${opencodeName}`);
+      }
+      assert.equal(description.includes("free"), false, `${tier.model} description falsely claims free`);
+    }
+  }
+  assert.equal(presets["mycopilot-fe-mid"].fast.description.includes("read-only exploration"), true);
 });
+
+test("only a zero blended price lets the fast description say free", () => {
+  const plan = buildFamilyPlan(validInput({
+    catalog: catalog([
+      model("free-horse", { blendUsd: 0, releaseDate: "2026-01-01" }),
+      model("priced", { blendUsd: 2, releaseDate: "2026-02-01" }),
+    ]),
+    ranking: ranking([
+      { id: "free-horse", rank: 45 },
+      { id: "priced", rank: 70 },
+    ]),
+  }));
+  const fast = plan.presets["mycopilot-fe-mid"].fast;
+  assert.equal(fast.model, "github-copilot/free-horse");
+  assert.equal(
+    fast.description,
+    "front-end mid fast tier for github-copilot (ui focus, rank 45/99): github-copilot/free-horse at $0.000/1M (free; read-only exploration; blended token-price proxy; no published quota).",
+  );
+  assert.equal(plan.presets["mycopilot-ms-top"].heavy.description.includes("free"), false);
+  assert.equal(
+    plan.presets["mycopilot-ms-top"].heavy.description,
+    "microservice top high-reasoning tier for github-copilot (backend focus, rank 70/99): github-copilot/priced at $2.000/1M (blended token-price proxy; no published quota).",
+  );
+});
+
 
 test("fallback chains match the myopencode family, base and quota-fallback presets", () => {
   assert.deepEqual(familyFallbackChain("fe", "mid"), [

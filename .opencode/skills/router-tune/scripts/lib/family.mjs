@@ -108,10 +108,23 @@ function focusLabel(family) {
   return family === "fe" ? "front-end" : "microservice";
 }
 
-function fallbackDescription({ provider, family, band, tier, entry, focus }) {
-  const tierLabel = tier === "fast" ? "fast" : tier === "medium" ? "routine implementation" : "high-reasoning";
-  return `${focusLabel(family)} ${band} ${tierLabel} tier for ${provider} (${focus} focus, rank ${entry.row.rank}/99): `
-    + `${entry.model.configId} at $${entry.model.blendUsd.toFixed(3)}/1M blended token-price proxy; no published quota.`;
+function tierLabel(tier) {
+  return tier === "fast" ? "fast" : tier === "medium" ? "medium" : "high-reasoning";
+}
+
+// Descriptions always describe the actually selected blend-proxy model: the
+// template's description names OpenCode/Go models and prices, so it is never
+// copied. `free` is claimed only when the selected model's blended price is 0.
+function generatedDescription({ provider, family, band, tier, entry, focus }) {
+  const head = `${focusLabel(family)} ${band} ${tierLabel(tier)} tier for ${provider} `
+    + `(${focus} focus, rank ${entry.row.rank}/99): `;
+  const price = `$${entry.model.blendUsd.toFixed(3)}/1M`;
+  const notes = ["blended token-price proxy", "no published quota"];
+  if (tier === "fast") {
+    notes.unshift("read-only exploration");
+    if (entry.model.blendUsd === 0) notes.unshift("free");
+  }
+  return `${head}${entry.model.configId} at ${price} (${notes.join("; ")}).`;
 }
 
 function buildTierConfig({ provider, family, band, tier, entry, focus, templatePresets }) {
@@ -125,9 +138,7 @@ function buildTierConfig({ provider, family, band, tier, entry, focus, templateP
   if (templateTier && Object.prototype.hasOwnProperty.call(templateTier, "readOnly")) {
     config.readOnly = templateTier.readOnly;
   }
-  config.description = typeof templateTier?.description === "string" && templateTier.description
-    ? templateTier.description
-    : fallbackDescription({ provider, family, band, tier, entry, focus });
+  config.description = generatedDescription({ provider, family, band, tier, entry, focus });
   if (Array.isArray(templateTier?.whenToUse)) {
     config.whenToUse = [...templateTier.whenToUse];
   }
