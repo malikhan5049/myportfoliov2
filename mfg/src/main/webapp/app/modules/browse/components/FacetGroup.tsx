@@ -46,10 +46,17 @@ export const FacetGroup = ({ titleKey, dimension, terms, counts, selected, onTog
     const label = resolveTaxonomyLabel(term, locale);
     const children = sortTerms(childrenByParent.get(term.code) ?? []);
     const descendantCount = withDescendants(term.code, dimensionTerms).length - 1;
+    const rowClassName = [
+      'browse-facet-group__row',
+      depth > 0 ? 'browse-facet-group__row--child' : '',
+      checked ? 'browse-facet-group__row--selected' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
 
     return (
       <li key={term.code} className="browse-facet-group__item">
-        <div className={depth > 0 ? 'browse-facet-group__row browse-facet-group__row--child' : 'browse-facet-group__row'}>
+        <div className={rowClassName} aria-current={checked ? 'true' : undefined}>
           <input
             id={checkboxId}
             type="checkbox"

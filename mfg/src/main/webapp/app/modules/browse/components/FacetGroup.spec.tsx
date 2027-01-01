@@ -111,6 +111,26 @@ describe('FacetGroup', () => {
     expect(selected.closest('.browse-facet-group__row')?.textContent).toContain('0');
   });
 
+  it('marks selected parent and child rows with a deterministic selected class and aria-current', () => {
+    renderGroup({ selected: ['food_drink', 'food_drink.grocery'] });
+
+    const rootRow = screen.getByRole('checkbox', { name: 'Food & drink' }).closest('.browse-facet-group__row');
+    const groceryRow = screen.getByRole('checkbox', { name: 'Groceries' }).closest('.browse-facet-group__row');
+    const diningRow = screen.getByRole('checkbox', { name: 'Dining' }).closest('.browse-facet-group__row');
+
+    expect(rootRow?.classList.contains('browse-facet-group__row--selected')).toBe(true);
+    expect(rootRow?.classList.contains('browse-facet-group__row--child')).toBe(false);
+    expect(rootRow?.getAttribute('aria-current')).toBe('true');
+
+    expect(groceryRow?.classList.contains('browse-facet-group__row--selected')).toBe(true);
+    expect(groceryRow?.classList.contains('browse-facet-group__row--child')).toBe(true);
+    expect(groceryRow?.getAttribute('aria-current')).toBe('true');
+
+    expect(diningRow?.classList.contains('browse-facet-group__row--selected')).toBe(false);
+    expect(diningRow?.classList.contains('browse-facet-group__row--child')).toBe(true);
+    expect(diningRow?.hasAttribute('aria-current')).toBe(false);
+  });
+
   it('uses Arabic term labels from the locale and falls back to API labels when a translation is missing', () => {
     TranslatorContext.setLocale('ar-ly');
     renderGroup({ locale: 'ar-ly' });

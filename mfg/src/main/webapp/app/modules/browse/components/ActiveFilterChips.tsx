@@ -117,7 +117,7 @@ export const ActiveFilterChips = ({ filters, terms, locale, onRemove, onClearAll
               <span className="browse-active-filters__label">{chip.name}</span>
               <button
                 type="button"
-                className="browse-active-filters__remove btn btn-sm p-0 border-0 bg-transparent"
+                className="browse-active-filters__remove btn btn-sm p-0 border-0"
                 aria-label={removeLabel}
                 onClick={() => onRemove(chip.kind, chip.value)}
                 data-cy={`active-chip-remove-${chip.kind}${valueKey ? `-${valueKey}` : ''}`}
