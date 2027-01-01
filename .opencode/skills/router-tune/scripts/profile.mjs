@@ -198,6 +198,7 @@ async function cmdPlan(argv, deps) {
       request, focus, pct, tier, activePreset,
       presets: sources.presets, fallbackPresets: sources.fallbackPresets,
       models: catalog.models, rows,
+      provider: providerId,
       catalogProvider: providerId,
       catalogPath: resolvedCatalog.path,
       catalogFetchedAt: catalog.fetchedAt, catalogSha256: catalog.sha256,
@@ -252,6 +253,20 @@ function appendRankingNotes(lines, plan) {
   }
 }
 
+function quotaText(plan) {
+  if (plan.quota?.kind === "none" || plan.provider === "github-copilot") {
+    return `costRatio: ${plan.tierConfig.costRatio}   copilot cost: blended token-price proxy; no published quota (unavailable)`;
+  }
+  return `costRatio: ${plan.tierConfig.costRatio}   go allowance: ${plan.winner.burnPct === null ? "n/a" : `${plan.winner.burnPct}% per 1M`}`;
+}
+
+function blockedQuotaText(plan) {
+  if (plan.quota?.kind === "none" || plan.provider === "github-copilot") {
+    return "cost: Copilot blended token-price proxy; no published quota (unavailable).";
+  }
+  return null;
+}
+
 function renderBlocked(plan) {
   const lines = [
     `No genuine upgrade under the +${plan.pct}% ceiling for preset ${plan.preset}.`,
@@ -261,6 +276,8 @@ function renderBlocked(plan) {
   for (const rung of plan.rungs) {
     lines.push(`  +${rung.deltaPct}%  ${rung.model.configId}  ${money(rung.model.blendUsd)}/1M`);
   }
+  const quotaNote = blockedQuotaText(plan);
+  if (quotaNote) lines.push(quotaNote);
   lines.push("Nothing was written.");
   appendRankingNotes(lines, plan);
   return lines.join("\n");
@@ -272,7 +289,7 @@ function renderHuman(plan) {
     `tier:     ${plan.tier}   ceiling +${plan.pct}%`,
     `baseline: ${plan.baseline.configId} @ ${money(plan.baseline.blendUsd)}/1M`,
     `winner:   ${plan.tierConfig.model} @ ${money(plan.winner.blendUsd)}/1M (${plan.winner.deltaPct >= 0 ? "+" : ""}${plan.winner.deltaPct}%)`,
-    `costRatio: ${plan.tierConfig.costRatio}   go allowance: ${plan.winner.burnPct === null ? "n/a" : `${plan.winner.burnPct}% per 1M`}`,
+    quotaText(plan),
     `activate: ${plan.activate}`,
     `return:   ${plan.reset}`,
     "",

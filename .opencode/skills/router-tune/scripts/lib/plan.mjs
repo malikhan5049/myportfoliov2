@@ -1,7 +1,24 @@
 import { createHash } from "node:crypto";
 import { selectWinner, rankOf } from "./rank.mjs";
+import { getProvider } from "./providers.mjs";
 
 const TIERS = ["fast", "medium", "heavy"];
+
+function quotaFor(providerId, model) {
+  const policy = getProvider(providerId);
+  if (policy.costPolicy === "blend-proxy") {
+    return { kind: "none", allowance: null, burnPct: null };
+  }
+  const allowance = typeof model?.monthlyUsage === "number"
+    && Number.isFinite(model.monthlyUsage)
+    && model.monthlyUsage > 0
+    ? model.monthlyUsage
+    : null;
+  const burnPct = allowance === null || !Number.isFinite(model?.blendUsd)
+    ? null
+    : Math.round((model.blendUsd / allowance) * 10000) / 100;
+  return { kind: "go-monthly", allowance, burnPct };
+}
 
 export function slugify(text, max = 40) {
   const slug = String(text)
@@ -55,6 +72,7 @@ export function buildPlan(input) {
   const {
     request, focus, tier = "medium", activePreset = "myopencode-mix",
     presets, fallbackPresets = {}, models, rows,
+    provider: requestedProvider = null,
     catalogProvider = null, catalogPath = null,
     catalogFetchedAt, catalogSha256,
     rankingSource = null, rankingSha256 = null, rankingFreshness = null,
@@ -69,14 +87,25 @@ export function buildPlan(input) {
 
   const baselineId = catalogIdOf(baselineTier.model);
   const baselineProvider = providerOf(baselineTier.model);
-  const baseline = models.find((m) => m.id === baselineId && m.provider === baselineProvider)
-    ?? models.find((m) => m.id === baselineId);
+  const baseline = baselineProvider
+    ? models.find((m) => m.id === baselineId && m.provider === baselineProvider)
+    : models.find((m) => m.id === baselineId);
   if (!baseline) throw new Error(`baseline model not in catalog: ${baselineTier.model}`);
+  const provider = baseline.provider ?? baselineProvider ?? requestedProvider ?? catalogProvider;
+  if (requestedProvider && baseline.provider && requestedProvider !== baseline.provider) {
+    throw new Error(`baseline provider ${baseline.provider} does not match selected provider ${requestedProvider}`);
+  }
+  if (catalogProvider && baseline.provider && catalogProvider !== baseline.provider) {
+    throw new Error(`baseline provider ${baseline.provider} does not match catalog provider ${catalogProvider}`);
+  }
+  if (requestedProvider && catalogProvider && requestedProvider !== catalogProvider) {
+    throw new Error(`selected provider ${requestedProvider} does not match catalog provider ${catalogProvider}`);
+  }
   if (rankOf(rows, baselineId) === -1) {
     throw new Error(`baseline model is not ranked: ${baselineId}. Run profile.mjs refresh or add it to the ranking before planning.`);
   }
 
-  const selection = selectWinner({ models, baseline, pct, focus, rows });
+  const selection = selectWinner({ models, baseline, pct, focus, rows, provider });
   const existing = Object.keys(presets);
   const unrankedModels = Array.isArray(unranked) ? [...unranked] : [];
   const unrankedWarnings = unrankedModels.length > 0
@@ -98,6 +127,8 @@ export function buildPlan(input) {
       baseline: { configId: baseline.configId, blendUsd: baseline.blendUsd, costRatio: Number(baselineTier.costRatio ?? 2) },
       pct,
       focus,
+      provider,
+      quota: quotaFor(provider, baseline),
       catalogProvider,
       catalogPath,
       catalogFetchedAt,
@@ -108,6 +139,7 @@ export function buildPlan(input) {
   }
 
   const winner = selection.winner;
+  const quota = quotaFor(provider, winner);
   const baseRatio = Number(baselineTier.costRatio ?? 2);
   const tierConfig = {
     model: winner.configId,
@@ -135,6 +167,8 @@ export function buildPlan(input) {
     tier,
     pct,
     focus,
+    provider,
+    quota,
     catalogProvider,
     catalogPath,
     catalogFetchedAt,
@@ -145,7 +179,7 @@ export function buildPlan(input) {
       configId: winner.configId,
       blendUsd: winner.blendUsd,
       deltaPct: Math.round((winner.blendUsd / baseline.blendUsd - 1) * 1000) / 10,
-      burnPct: winner.monthlyUsage ? Math.round((winner.blendUsd / winner.monthlyUsage) * 10000) / 100 : null,
+      burnPct: quota.burnPct,
     },
     tierConfig,
     presetBody,

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRankingTable, rankOf, selectWinner } from "./rank.mjs";
+import { parseRankingTable, rankOf, selectWinner, effectiveRank } from "./rank.mjs";
 
 const rows = parseRankingTable(`| id | rank | ui | general |
 | --- | --- | --- | --- |
@@ -90,12 +90,7 @@ test("excludes models that train on your data", () => {
 test("allows models whose training status is not published", () => {
   const models = [
     model("deepseek-v4.1-flash", 0.15, 0.6, { training: false, trainingKnown: true }),
-    model("opencode-glm", 0.1, 0.2, {
-      provider: "opencode",
-      configId: "opencode/opencode-glm",
-      training: false,
-      trainingKnown: false,
-    }),
+    model("opencode-glm", 0.1, 0.2, { training: false, trainingKnown: false }),
   ];
   const rows2 = parseRankingTable(`| id | rank | ui | general |
 | --- | --- | --- | --- |
@@ -103,7 +98,63 @@ test("allows models whose training status is not published", () => {
 | opencode-glm | 90 | 0 | 0 |`);
   const out = selectWinner({ models, baseline: models[0], pct: 300, focus: "general", rows: rows2 });
   assert.equal(out.winner.id, "opencode-glm");
-  assert.equal(out.winner.provider, "opencode");
+  assert.equal(out.winner.provider, "opencode-go");
+});
+
+test("filters candidates to the selected provider and ignores cross-provider models", () => {
+  const scopedRows = parseRankingTable(`| id | rank | ui | general |
+| --- | --- | --- | --- |
+| base | 50 | 0 | 0 |
+| same-provider | 70 | 0 | 0 |
+| copilot-best | 95 | 0 | 0 |`);
+  const models = [
+    model("base", 0.1, 0.1),
+    model("same-provider", 0.1, 0.1),
+    model("copilot-best", 0.1, 0.1, {
+      provider: "github-copilot",
+      configId: "github-copilot/copilot-best",
+      monthlyUsage: null,
+    }),
+  ];
+  const out = selectWinner({
+    models, baseline: models[0], pct: 20, focus: "general", rows: scopedRows, provider: "opencode-go",
+  });
+  assert.equal(out.winner.id, "same-provider");
+
+  const copilotBase = model("base", 0.1, 0.1, {
+    provider: "github-copilot",
+    configId: "github-copilot/base",
+    monthlyUsage: null,
+  });
+  const copilotOut = selectWinner({
+    models: [copilotBase, models[0], models[1], models[2]],
+    baseline: copilotBase,
+    pct: 20,
+    focus: "general",
+    rows: scopedRows,
+    provider: "github-copilot",
+  });
+  assert.equal(copilotOut.winner.id, "copilot-best");
+});
+
+test("rejects a provider that conflicts with the baseline model", () => {
+  const models = [model("base", 0.1, 0.1), model("better", 0.1, 0.1)];
+  const scopedRows = parseRankingTable(`| id | rank | ui | general |
+| --- | --- | --- | --- |
+| base | 50 | 0 | 0 |
+| better | 90 | 0 | 0 |`);
+  assert.throws(
+    () => selectWinner({ models, baseline: models[0], pct: 20, focus: "general", rows: scopedRows, provider: "github-copilot" }),
+    /provider/,
+  );
+});
+
+test("effectiveRank applies focus weight and ui image bonus", () => {
+  const row = { id: "vision", rank: 50, focusWeights: { ui: 1 } };
+  const vision = model("vision", 0.1, 0.1, { modalities: ["text", "image/png"] });
+  assert.equal(effectiveRank(row, vision, "ui"), 52);
+  assert.equal(effectiveRank(row, vision, "general"), 50);
+  assert.equal(effectiveRank(undefined, vision, "ui"), -1);
 });
 
 test("fallback rungs include unpublished-training models and skip training models", () => {

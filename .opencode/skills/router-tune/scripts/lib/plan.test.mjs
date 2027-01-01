@@ -8,11 +8,25 @@ const base = {
   heavy: { model: "opencode-go/glm-5.3", costRatio: 8, steps: 120 },
 };
 
-const M = (id, inUsd, outUsd, context = 128000) => ({
+const M = (id, inUsd, outUsd, context = 128000, extra = {}) => ({
   provider: "opencode-go", id, configId: `opencode-go/${id}`, inUsd, outUsd,
   blendUsd: Math.round((0.25 * inUsd + 0.75 * outUsd) * 1e6) / 1e6,
   context, tools: true, modalities: ["text"],
+  ...extra,
 });
+
+const C = (id, inUsd, outUsd, extra = {}) => ({
+  provider: "github-copilot", id, configId: `github-copilot/${id}`, inUsd, outUsd,
+  blendUsd: Math.round((0.25 * inUsd + 0.75 * outUsd) * 1e6) / 1e6,
+  context: 128000, tools: true, modalities: ["text"], monthlyUsage: null, training: false,
+  ...extra,
+});
+
+const copilotBase = {
+  fast: { model: "github-copilot/base", costRatio: 1, steps: 30 },
+  medium: { model: "github-copilot/base", costRatio: 2, steps: 60 },
+  heavy: { model: "github-copilot/base", costRatio: 2, steps: 120 },
+};
 
 test("slugify lowercases, drops non-ascii and collapses hyphens", () => {
   assert.equal(slugify("Best UI/UX — +30%"), "best-ui-ux-30");
@@ -133,4 +147,90 @@ test("plan carries the ranking pin and warns about unranked models", () => {
   assert.equal(p.rankingSource, "/tmp/ranking.json");
   assert.equal(p.rankingSha256, "abc123");
   assert.equal(p.rankingFreshness, "fresh");
+});
+
+test("opencode-go plans keep the Go monthly allowance and burn, and stay provider-scoped", () => {
+  const models = [
+    M("deepseek-v4.1-flash", 0.12, 0.48, 128000, { monthlyUsage: 10 }),
+    M("glm-5.3-flash", 0.15, 0.5, 128000, { monthlyUsage: 10 }),
+    C("copilot-super", 0.1, 0.1, { monthlyUsage: 99 }),
+  ];
+  const rows = [
+    { id: "deepseek-v4.1-flash", rank: 50, focusWeights: {} },
+    { id: "glm-5.3-flash", rank: 60, focusWeights: {} },
+    { id: "copilot-super", rank: 95, focusWeights: {} },
+  ];
+  const plan = buildPlan({
+    request: "ui +40%", focus: "ui", pct: 40, tier: "medium",
+    activePreset: "myopencode-mix", presets: { "myopencode-mix": base }, fallbackPresets: {},
+    models, rows, catalogFetchedAt: "t", catalogSha256: "abc",
+  });
+  assert.equal(plan.provider, "opencode-go");
+  assert.equal(plan.tierConfig.model, "opencode-go/glm-5.3-flash");
+  assert.equal(plan.quota.kind, "go-monthly");
+  assert.equal(plan.quota.allowance, 10);
+  const expectedBurn = Math.round((plan.winner.blendUsd / 10) * 10000) / 100;
+  assert.equal(plan.quota.burnPct, expectedBurn);
+  assert.equal(plan.winner.burnPct, expectedBurn);
+});
+
+test("github-copilot plans use blend-proxy quota with null allowance and burn", () => {
+  const models = [
+    C("base", 2, 8),
+    C("better", 3, 10, { monthlyUsage: 10 }),
+    M("opencode-cheap", 0.01, 0.01, 128000, { monthlyUsage: 5 }),
+  ];
+  const rows = [
+    { id: "base", rank: 50, focusWeights: {} },
+    { id: "better", rank: 80, focusWeights: {} },
+    { id: "opencode-cheap", rank: 95, focusWeights: {} },
+  ];
+  const plan = buildPlan({
+    request: "ui +50%", focus: "ui", pct: 50, tier: "medium",
+    activePreset: "mycopilot-ms-mid", presets: { "mycopilot-ms-mid": copilotBase }, fallbackPresets: {},
+    models, rows, provider: "github-copilot", catalogProvider: "github-copilot",
+    catalogFetchedAt: "t", catalogSha256: "abc",
+  });
+  assert.equal(plan.provider, "github-copilot");
+  assert.equal(plan.tierConfig.model, "github-copilot/better");
+  assert.deepEqual(plan.quota, { kind: "none", allowance: null, burnPct: null });
+  assert.equal(plan.winner.burnPct, null);
+});
+
+test("blocked github-copilot plans also carry the blend-proxy quota policy", () => {
+  const models = [C("base", 2, 8), C("expensive", 20, 80)];
+  const rows = [
+    { id: "base", rank: 50, focusWeights: {} },
+    { id: "expensive", rank: 80, focusWeights: {} },
+  ];
+  const plan = buildPlan({
+    request: "x", focus: "general", pct: 10, tier: "medium",
+    activePreset: "mycopilot-ms-mid", presets: { "mycopilot-ms-mid": copilotBase }, fallbackPresets: {},
+    models, rows, catalogProvider: "github-copilot", catalogFetchedAt: "t", catalogSha256: "abc",
+  });
+  assert.equal(plan.blocked, "no-upgrade-in-budget");
+  assert.equal(plan.provider, "github-copilot");
+  assert.deepEqual(plan.quota, { kind: "none", allowance: null, burnPct: null });
+});
+
+test("rejects a baseline provider that conflicts with the catalog or selected provider", () => {
+  const models = [M("deepseek-v4.1-flash", 0.12, 0.48), M("glm-5.3-flash", 0.15, 0.5)];
+  const rows = [
+    { id: "deepseek-v4.1-flash", rank: 50, focusWeights: {} },
+    { id: "glm-5.3-flash", rank: 60, focusWeights: {} },
+  ];
+  const common = {
+    request: "x", focus: "ui", pct: 40, tier: "medium",
+    activePreset: "myopencode-mix", presets: { "myopencode-mix": base }, fallbackPresets: {},
+    models, rows, catalogFetchedAt: "t", catalogSha256: "abc",
+  };
+  assert.throws(() => buildPlan({ ...common, catalogProvider: "github-copilot" }), /provider/);
+  assert.throws(() => buildPlan({ ...common, provider: "github-copilot" }), /provider/);
+});
+
+test("planHash changes with provider, quota and catalog pins", () => {
+  const basePlan = { preset: "mix-ui-q30", pct: 30, provider: "opencode-go", quota: { kind: "go-monthly", allowance: 10, burnPct: 4.2 }, catalogSha256: "a" };
+  assert.notEqual(planHash(basePlan), planHash({ ...basePlan, provider: "github-copilot" }));
+  assert.notEqual(planHash(basePlan), planHash({ ...basePlan, quota: { kind: "none", allowance: null, burnPct: null } }));
+  assert.notEqual(planHash(basePlan), planHash({ ...basePlan, catalogSha256: "b" }));
 });

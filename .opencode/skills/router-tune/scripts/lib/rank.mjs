@@ -1,4 +1,3 @@
-const PROVIDER_ORDER = ["opencode-go", "opencode"];
 const IMAGE_INPUT = "image/png";
 
 export function parseRankingTable(markdown) {
@@ -41,7 +40,7 @@ export function rankOf(rows, id) {
   return row ? row.rank : -1;
 }
 
-function effectiveRank(row, model, focus) {
+export function effectiveRank(row, model, focus) {
   if (!row) return -1;
   const focusBonus = Number.isFinite(row.focusWeights?.[focus]) ? row.focusWeights[focus] : 0;
   const imageBonus = focus === "ui" && Array.isArray(model.modalities) && model.modalities.includes(IMAGE_INPUT) ? 1 : 0;
@@ -52,7 +51,11 @@ function catalogueId(model) {
   return model.id;
 }
 
-export function selectWinner({ models, baseline, pct, focus, rows, limit = 2 }) {
+export function selectWinner({ models, baseline, pct, focus, rows, provider = null, limit = 2 }) {
+  const scopeProvider = provider ?? baseline.provider ?? null;
+  if (provider && baseline.provider && provider !== baseline.provider) {
+    throw new Error(`baseline provider ${baseline.provider} does not match selected provider ${provider}`);
+  }
   const rowsById = new Map(rows.map((r) => [r.id, r]));
   const baselineRow = rowsById.get(catalogueId(baseline));
   const baselineRank = baselineRow ? effectiveRank(baselineRow, baseline, focus) : -1;
@@ -64,7 +67,7 @@ export function selectWinner({ models, baseline, pct, focus, rows, limit = 2 }) 
     if (!model.tools) continue;
     if (model.training) continue;
     if ((model.context ?? 0) < (baseline.context ?? 0)) continue;
-    if (!PROVIDER_ORDER.includes(model.provider)) continue;
+    if (model.provider !== scopeProvider) continue;
     if (model.blendUsd > ceiling) continue;
     const rank = effectiveRank(rowsById.get(catalogueId(model)), model, focus);
     if (rank <= baselineRank) continue;
@@ -78,7 +81,7 @@ export function selectWinner({ models, baseline, pct, focus, rows, limit = 2 }) 
       if (!model.tools) continue;
       if (model.training) continue;
       if ((model.context ?? 0) < (baseline.context ?? 0)) continue;
-      if (!PROVIDER_ORDER.includes(model.provider)) continue;
+      if (model.provider !== scopeProvider) continue;
       const rank = effectiveRank(rowsById.get(catalogueId(model)), model, focus);
       if (rank <= baselineRank) continue;
       rungs.push({
