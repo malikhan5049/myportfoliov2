@@ -300,6 +300,7 @@ export const BrowseResults = () => {
   const showSkeletons = loading && nearby.length === 0 && online.length === 0 && unmatched.length === 0;
   const showEmpty = !loading && !error && total === 0;
   const showFallbackNotice = approximate && locationSource === 'default';
+  const catalogueTotal = insights?.totalOffers ?? total;
 
   const renderGroup = (group: OfferGroup, offers: OfferSummary[]) => {
     if (offers.length === 0) {
@@ -335,7 +336,7 @@ export const BrowseResults = () => {
           )}
         </div>
         <div className="browse-results__summary text-body-secondary" data-cy="results-total">
-          {translate('mfgBrowse.results.countAria', { total })}
+          {translate('mfgBrowse.results.summary', { nearby: nearby.length, total: catalogueTotal })}
         </div>
       </header>
 

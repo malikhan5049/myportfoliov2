@@ -409,7 +409,7 @@ describe('mfgBrowse i18n bundles', () => {
     'mfgBrowse.results.onlineHeading',
     'mfgBrowse.results.unmatchedHeading',
     'mfgBrowse.results.loadMore',
-    'mfgBrowse.results.countAria',
+    'mfgBrowse.results.summary',
     'mfgBrowse.results.nearbyEmpty',
     'mfgBrowse.results.error',
     'mfgBrowse.results.retry',

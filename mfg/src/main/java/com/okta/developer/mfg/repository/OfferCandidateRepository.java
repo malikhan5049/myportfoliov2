@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -246,6 +247,83 @@ public class OfferCandidateRepository {
         LIMIT :max_candidates
         """;
 
+    /**
+     * The serving dedupe identity, matching {@code OfferRankingService.servingDedupeKey}: the trimmed stored key when
+     * present, otherwise a source-and-offer-id fallback unique to the row.
+     */
+    private static final String DEDUPE_KEY_EXPR =
+        "COALESCE(NULLIF(TRIM(COALESCE(o.dedupe_key_v2, o.dedupe_key)), ''), " +
+        "'source:' || COALESCE(o.source_id, 'null') || ':id:' || o.id::text)";
+
+    /**
+     * Uncapped count for the legacy flow (matching flag off): the legacy flow deduplicates the full candidate stream
+     * first (picking the winner per serving dedupe key under {@code RANK_ORDER}) and then filters the winners by
+     * eligibility, so the count mirrors that order. No limit or offset is applied.
+     */
+    private static final String LEGACY_COUNT_SQL = """
+        SELECT COUNT(*) AS total
+        FROM (
+            SELECT DISTINCT ON (%s)
+                   o.channel = 'ONLINE' AS is_online,
+                   nb.branch_id AS branch_id,
+                   o.city_key AS city_key
+            FROM offer o
+            JOIN merchant m ON m.id = o.merchant_id
+            %s
+            WHERE o.status = 'ACTIVE'
+              AND o.source_url IS NOT NULL
+              AND (o.branch_id IS NULL OR nb.branch_id IS NOT NULL)
+              %s
+              %s
+              %s
+              %s
+            ORDER BY %s,
+                     COALESCE(o.source_priority, 100) ASC,
+                     o.last_verified_at DESC NULLS LAST,
+                     nb.distance_m ASC NULLS LAST,
+                     o.id ASC NULLS LAST
+        ) winners
+        WHERE winners.is_online OR winners.branch_id IS NOT NULL%s
+        """;
+
+    /**
+     * Uncapped count for the matching flow (matching flag on): the matching flow evaluates eligibility first and then
+     * deduplicates by serving dedupe key, so the count is the number of distinct dedupe keys among eligible rows. A
+     * non-null {@code city_key} is eligible only when it is one of the resolved in-city keys bound by the service.
+     */
+    private static final String MATCHING_COUNT_SQL = """
+        SELECT COUNT(DISTINCT %s) AS total
+        FROM offer o
+        JOIN merchant m ON m.id = o.merchant_id
+        %s
+        WHERE o.status = 'ACTIVE'
+          AND o.source_url IS NOT NULL
+          AND (o.branch_id IS NULL OR nb.branch_id IS NOT NULL)
+          %s
+          %s
+          %s
+          %s
+          %s
+        """;
+
+    /** Distinct non-blank city keys among the matching-flow candidate rows, used to resolve city eligibility. */
+    private static final String MATCHING_CITY_KEYS_SQL = """
+        SELECT DISTINCT o.city_key AS city_key
+        FROM offer o
+        JOIN merchant m ON m.id = o.merchant_id
+        %s
+        WHERE o.status = 'ACTIVE'
+          AND o.source_url IS NOT NULL
+          AND (o.branch_id IS NULL OR nb.branch_id IS NOT NULL)
+          AND o.city_key IS NOT NULL
+          AND o.city_key <> ''
+          %s
+          %s
+          %s
+          %s
+        ORDER BY o.city_key
+        """;
+
     private static final String DOMAIN_FACET_SQL = """
         WITH RECURSIVE domain_terms AS (
             SELECT ott.offer_id, ott.term_code AS code
@@ -349,6 +427,125 @@ public class OfferCandidateRepository {
             .bind("max_candidates", maxCandidates);
         spec = bindFilters(spec, query, true, true);
         return spec.map((row, metadata) -> summary(row)).all();
+    }
+
+    /**
+     * Uncapped count of deduplicated eligible offers for the legacy search (matching flag off). It applies the same
+     * serving, market, freshness, expiry and query filters as {@link #findCandidates}, picks the legacy dedupe winner
+     * per serving dedupe key and counts the winners that are eligible: ONLINE, branch-nearby, or city-scoped to one
+     * of the query's {@code cityKeys}. Limit, offset and candidate-window bounds are never applied.
+     */
+    public Mono<Long> countLegacyEligibleCandidates(NearbyQuery query, int freshnessTtlDays) {
+        GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
+        List<String> cityKeys = query
+            .cityKeys()
+            .stream()
+            .filter(key -> key != null && !key.isBlank())
+            .sorted()
+            .toList();
+        String citySuffix = cityKeys.isEmpty()
+            ? ""
+            : "\n       OR winners.city_key = ANY(string_to_array(:city_keys, ','))";
+        String sql = LEGACY_COUNT_SQL.formatted(
+            DEDUPE_KEY_EXPR,
+            NEAREST_BRANCH,
+            BranchSpatialRepository.FRESHNESS_FILTER,
+            BranchSpatialRepository.EXPIRY_FILTER,
+            MARKET_FILTER,
+            filters(query, true, true),
+            DEDUPE_KEY_EXPR,
+            citySuffix
+        );
+        DatabaseClient.GenericExecuteSpec spec = candidateParams(sql, query, box, freshnessTtlDays);
+        spec = bindFilters(spec, query, true, true);
+        if (!cityKeys.isEmpty()) {
+            spec = spec.bind("city_keys", String.join(",", cityKeys));
+        }
+        return count(spec);
+    }
+
+    /**
+     * Uncapped count of distinct serving dedupe keys among eligible offers for the matching flow. It applies the same
+     * serving, market, freshness, expiry and query filters as {@link #findMatchingCandidates}; in addition a row with
+     * a non-null {@code city_key} is eligible only when that key is in {@code eligibleCityKeys} (resolved as inside
+     * the city by the service). A null {@code city_key} is always eligible, and explicit branch restrictions are
+     * already enforced by the candidate branch predicate. Limit, offset and candidate-window bounds are never applied.
+     */
+    public Mono<Long> countMatchingEligibleCandidates(
+        NearbyQuery query,
+        int freshnessTtlDays,
+        Collection<String> eligibleCityKeys
+    ) {
+        GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
+        List<String> cityKeys = eligibleCityKeys == null
+            ? List.of()
+            : eligibleCityKeys.stream().filter(key -> key != null && !key.isBlank()).distinct().sorted().toList();
+        String cityPredicate = cityKeys.isEmpty()
+            ? "AND o.city_key IS NULL"
+            : "AND (o.city_key IS NULL OR o.city_key = ANY(string_to_array(:eligible_city_keys, ',')))";
+        String sql = MATCHING_COUNT_SQL.formatted(
+            DEDUPE_KEY_EXPR,
+            NEAREST_BRANCH,
+            BranchSpatialRepository.FRESHNESS_FILTER,
+            BranchSpatialRepository.EXPIRY_FILTER,
+            MARKET_FILTER,
+            filters(query, true, true),
+            cityPredicate
+        );
+        DatabaseClient.GenericExecuteSpec spec = candidateParams(sql, query, box, freshnessTtlDays);
+        spec = bindFilters(spec, query, true, true);
+        if (!cityKeys.isEmpty()) {
+            spec = spec.bind("eligible_city_keys", String.join(",", cityKeys));
+        }
+        return count(spec);
+    }
+
+    /**
+     * Distinct non-blank city keys of the matching-flow candidate rows, before any window or matching eligibility
+     * filter. The service resolves these keys to city eligibility and feeds the inside-city set back into
+     * {@link #countMatchingEligibleCandidates}.
+     */
+    public Flux<String> findMatchingCityKeys(NearbyQuery query, int freshnessTtlDays) {
+        GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
+        String sql = MATCHING_CITY_KEYS_SQL.formatted(
+            NEAREST_BRANCH,
+            BranchSpatialRepository.FRESHNESS_FILTER,
+            BranchSpatialRepository.EXPIRY_FILTER,
+            MARKET_FILTER,
+            filters(query, true, true)
+        );
+        DatabaseClient.GenericExecuteSpec spec = candidateParams(sql, query, box, freshnessTtlDays);
+        spec = bindFilters(spec, query, true, true);
+        return spec.map((row, metadata) -> row.get("city_key", String.class)).all();
+    }
+
+    private DatabaseClient.GenericExecuteSpec candidateParams(
+        String sql,
+        NearbyQuery query,
+        GeoBox box,
+        int freshnessTtlDays
+    ) {
+        return db
+            .sql(sql)
+            .bind("lat", query.latitude())
+            .bind("lon", query.longitude())
+            .bind("radius_m", query.radiusMetres())
+            .bind("minLon", box.minLon())
+            .bind("minLat", box.minLat())
+            .bind("maxLon", box.maxLon())
+            .bind("maxLat", box.maxLat())
+            .bind("freshness_ttl_days", freshnessTtlDays)
+            .bind("country", query.countryCode());
+    }
+
+    private static Mono<Long> count(DatabaseClient.GenericExecuteSpec spec) {
+        return spec
+            .map((row, metadata) -> {
+                Long total = row.get("total", Long.class);
+                return total == null ? 0L : total;
+            })
+            .one()
+            .defaultIfEmpty(0L);
     }
 
     /**

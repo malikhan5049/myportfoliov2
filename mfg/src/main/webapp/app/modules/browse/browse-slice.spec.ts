@@ -132,6 +132,76 @@ describe('browse slice', () => {
     expect(state).not.toHaveProperty('city');
   });
 
+  it('ignores a stale loadNearby response when a newer request has been dispatched', async () => {
+    const newer = summary(2);
+    const older = summary(1);
+    let resolveFirst!: (value: NearbySearchResponse) => void;
+    let resolveSecond!: (value: NearbySearchResponse) => void;
+    mockedFetchNearby
+      .mockImplementationOnce(
+        () =>
+          new Promise<NearbySearchResponse>(resolve => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<NearbySearchResponse>(resolve => {
+            resolveSecond = resolve;
+          }),
+      );
+
+    const store = makeStore();
+    const first = store.dispatch(loadNearby());
+    const second = store.dispatch(loadNearby());
+    expect(store.getState().browse.loading).toBe(true);
+
+    resolveSecond(page({ nearby: [newer], total: 2, returned: 1, hasMore: true, nextOffset: 1 }));
+    await second;
+
+    let state = store.getState().browse;
+    expect(state.nearby).toEqual([newer]);
+    expect(state.total).toBe(2);
+    expect(state.nextOffset).toBe(1);
+    expect(state.loading).toBe(false);
+
+    resolveFirst(page({ nearby: [older], total: 1, returned: 1, nextOffset: 0 }));
+    await first;
+
+    state = store.getState().browse;
+    expect(state.nearby).toEqual([newer]);
+    expect(state.total).toBe(2);
+    expect(state.returned).toBe(1);
+    expect(state.nextOffset).toBe(1);
+    expect(state.hasMore).toBe(true);
+    expect(state.loading).toBe(false);
+  });
+
+  it('ignores a stale loadNearby rejection after the latest request succeeded', async () => {
+    let rejectFirst!: (reason?: unknown) => void;
+    mockedFetchNearby
+      .mockImplementationOnce(
+        () =>
+          new Promise<NearbySearchResponse>((_resolve, reject) => {
+            rejectFirst = reject;
+          }),
+      )
+      .mockResolvedValueOnce(page({ nearby: [summary(2)], total: 1, returned: 1 }));
+
+    const store = makeStore();
+    const first = store.dispatch(loadNearby());
+    await store.dispatch(loadNearby());
+
+    rejectFirst(new Error('stale failure'));
+    await first;
+
+    const state = store.getState().browse;
+    expect(state.error).toBeNull();
+    expect(state.loading).toBe(false);
+    expect(state.nearby).toEqual([summary(2)]);
+    expect(state.total).toBe(1);
+  });
+
   it('loadNearby sends filters and offset 0 and loadMore sends nextOffset and appends groups', async () => {
     const a = summary(1);
     const b = summary(2);

@@ -229,7 +229,7 @@ describe('BrowseResults', () => {
     expect(radiusSlider.style.getPropertyValue('--mfg-radius-progress')).toBe(`${((10 - 1) / (50 - 1)) * 100}%`);
     expect(screen.getByText('Showing 1 of 342 offers')).toBeTruthy();
     expect(document.querySelector('[data-cy="results-count"]')?.getAttribute('aria-live')).toBe('polite');
-    expect(screen.getByText('342 offers found')).toBeTruthy();
+    await waitFor(() => expect(document.querySelector('[data-cy="results-total"]')?.textContent).toBe('1 of 342 offers'));
   });
 
   it('renders all three groups nearby online unmatched and never shows distance on unmatched or online without anchor', async () => {
@@ -651,6 +651,35 @@ describe('BrowseResults', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('updates the header summary nearby count when the radius slider moves', async () => {
+    const initial = makeResponse({
+      nearby: [],
+      online: [makeOffer({ id: 9, titleEn: 'Online anchor', channel: 'ONLINE', anchorType: 'NONE' })],
+      total: 8,
+      returned: 1,
+    });
+    const widened = makeResponse({
+      nearby: [1, 2, 3, 4].map(index =>
+        makeOffer({ id: index, titleEn: `Nearby offer ${index}`, distanceMetres: 800 * index, anchorType: 'BRANCH' }),
+      ),
+      online: [makeOffer({ id: 9, titleEn: 'Online anchor', channel: 'ONLINE', anchorType: 'NONE' })],
+      total: 8,
+      returned: 5,
+      radiusMetres: 25000,
+    });
+    const getSpy = mockApi((_params, callIndex) => Promise.resolve({ data: callIndex === 0 ? initial : widened }));
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Online anchor')).toBeTruthy());
+    await waitFor(() => expect(document.querySelector('[data-cy="results-total"]')?.textContent).toBe('0 of 8 offers'));
+
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '25' } });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    await waitFor(() => expect(document.querySelector('[data-cy="results-total"]')?.textContent).toBe('4 of 8 offers'));
+  });
+
   it('reloads from offset 0 when filters change outside the filter handlers', async () => {
     const response = makeResponse({
       nearby: [makeOffer({ id: 1, titleEn: 'External filter offer', distanceMetres: 800, anchorType: 'BRANCH' })],
@@ -788,7 +817,9 @@ describe('BrowseResults', () => {
     await waitFor(() => expect(screen.getByText('Insight offer one')).toBeTruthy());
     const insightsSection = await screen.findByTestId('offer-insights');
     expect(insightsSection).toBeTruthy();
+    await waitFor(() => expect(document.querySelector('[data-cy="results-total"]')?.textContent).toBe('1 of 120 offers'));
     expect(screen.getByText('120 offers')).toBeTruthy();
+    expect(screen.getByTestId('offer-insights-scope').textContent).toBe('Across all offers in the catalogue');
     expect(insightCalls(getSpy)).toBe(1);
     const resultsCount = document.querySelector('[data-cy="results-count"]');
     expect(insightsSection.compareDocumentPosition(resultsCount as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

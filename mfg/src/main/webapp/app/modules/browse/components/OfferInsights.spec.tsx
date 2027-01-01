@@ -89,6 +89,7 @@ describe('OfferInsights', () => {
 
     expect(screen.getByRole('heading', { level: 2, name: 'Offer insights' })).toBeTruthy();
     expect(screen.getByTestId('offer-insights-total').textContent).toBe('120 offers');
+    expect(screen.getByTestId('offer-insights-scope').textContent).toBe('Across all offers in the catalogue');
     expect(screen.getAllByRole('group')).toHaveLength(4);
     expect(screen.getByRole('group', { name: 'Banks by offer count' })).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Stores by offer count' })).toBeTruthy();
@@ -182,5 +183,6 @@ describe('OfferInsights', () => {
     expect(screen.getByRole('button', { name: 'إخفاء رؤى العروض' })).toBeTruthy();
     expect(screen.getByRole('group', { name: 'البنوك حسب عدد العروض' })).toBeTruthy();
     expect(screen.getByTestId('offer-insights-total').textContent).toBe('120 عرض');
+    expect(screen.getByTestId('offer-insights-scope').textContent).toBe('عبر جميع العروض في الكتالوج');
   });
 });

@@ -33,7 +33,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeoutException;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -59,10 +58,16 @@ import reactor.core.scheduler.Schedulers;
  * offers form {@code nearby}, ONLINE offers form {@code online}, {@code unmatched} stays empty and every row keeps
  * {@code match=null} and {@code anchorType="NONE"}.
  *
- * <p>The repository is asked for up to {@link #MAX_CANDIDATES} rows so ranking and pagination run over the full
- * candidate stream rather than a pre-limited window. When the taxonomy feature flag is on, the page offers are
- * enriched with their stored taxonomy views and the response carries facet counts over all active terms plus
- * {@code taxonomyVersion = 1}; with the flag off those fields stay empty and {@code taxonomyVersion = 0}.
+ * <p>The repository is asked for a bounded candidate window so ranking and pagination stay cheap: the first page
+ * fetches {@link #CANDIDATE_WINDOW} rows and deeper pages grow the window with the offset up to
+ * {@link #MAX_CANDIDATES} rows. The response {@code total} is not the window size: it is the true, uncapped count of
+ * deduplicated eligible offers for the same radius, coordinates and filters, computed in SQL by
+ * {@link OfferCandidateRepository} independently of limit, offset and the candidate window. {@code hasMore} is
+ * therefore only true when the next offset can still serve a row from the window or a grown window, so a load-more
+ * client never loops on empty pages when the true total exceeds what the candidate window can serve. When the
+ * taxonomy feature flag is on, the page offers are enriched with their stored taxonomy views and the response carries
+ * facet counts over all active terms plus {@code taxonomyVersion = 1}; with the flag off those fields stay empty and
+ * {@code taxonomyVersion = 0}.
  */
 @Service
 public class OfferSearchService {
@@ -190,16 +195,43 @@ public class OfferSearchService {
                     recordPhase("candidate_fetch", elapsedSince(phaseStart), context + " candidates=" + rows.size())
                 );
             });
+            Mono<SearchCount> counted = Mono.defer(() ->
+                matchingEnabled
+                    ? countMatching(effective, ttl)
+                    : candidates.countLegacyEligibleCandidates(effective, ttl).map(total -> new SearchCount(total, Map.of()))
+            );
             return freshnessExcluded
-                .then(loaded)
-                .flatMap(rows -> {
+                .then(Mono.zip(loaded, counted))
+                .flatMap(tuple -> {
+                    List<OfferSummary> rows = tuple.getT1();
+                    SearchCount searchCount = tuple.getT2();
                     long phaseStart = System.nanoTime();
                     return Mono
                         .defer(() -> {
                             if (matchingEnabled) {
-                                return buildMatchingResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
+                                return buildMatchingResponse(
+                                    effective,
+                                    rows,
+                                    resolution,
+                                    limit,
+                                    offset,
+                                    ttl,
+                                    taxonomyEnabled,
+                                    maxCandidates,
+                                    searchCount
+                                );
                             }
-                            return buildLegacyResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
+                            return buildLegacyResponse(
+                                effective,
+                                rows,
+                                resolution,
+                                limit,
+                                offset,
+                                ttl,
+                                taxonomyEnabled,
+                                maxCandidates,
+                                searchCount.total()
+                            );
                         })
                         .subscribeOn(Schedulers.boundedElastic())
                         .timeout(SEARCH_BUILD_TIMEOUT)
@@ -215,6 +247,29 @@ public class OfferSearchService {
                 })
                 .doOnSuccess(response -> recordPhase("total", elapsedSince(startedAt), context));
         });
+    }
+
+    /**
+     * Resolves the matching-flow city eligibility for every distinct non-blank city key among the candidate rows (not
+     * just the fetched window) and counts distinct serving dedupe keys among eligible offers in SQL.
+     */
+    private Mono<SearchCount> countMatching(NearbyQuery effective, int ttl) {
+        return candidates
+            .findMatchingCityKeys(effective, ttl)
+            .collectList()
+            .flatMap(keys -> resolveCities(new LinkedHashSet<>(keys), effective.latitude(), effective.longitude()))
+            .flatMap(resolutions -> {
+                List<String> eligibleCityKeys = resolutions
+                    .entrySet()
+                    .stream()
+                    .filter(entry -> entry.getValue() != null && entry.getValue().insideCity())
+                    .map(Map.Entry::getKey)
+                    .sorted()
+                    .toList();
+                return candidates
+                    .countMatchingEligibleCandidates(effective, ttl, eligibleCityKeys)
+                    .map(total -> new SearchCount(total, resolutions));
+            });
     }
 
     private void recordPhase(String phase, Duration duration, String context) {
@@ -261,7 +316,9 @@ public class OfferSearchService {
         int limit,
         int offset,
         int ttl,
-        boolean taxonomyEnabled
+        boolean taxonomyEnabled,
+        int maxCandidates,
+        long total
     ) {
         List<OfferSummary> deduped = dedupeByRank(rows);
         List<OfferSummary> eligible = new ArrayList<>(deduped.size());
@@ -277,7 +334,8 @@ public class OfferSearchService {
         List<OfferSummary> ranked = ranking.rank(eligible, effective.q());
         List<OfferSummary> diversified = ranking.diversify(ranked, limit);
         List<OfferSummary> page = ranking.page(diversified, offset, limit);
-        int total = eligible.size();
+        int servable = eligible.size();
+        int trueTotal = totalAsInt(total);
         return Mono.zip(enrichPage(page, taxonomyEnabled), facets(effective, ttl, taxonomyEnabled)).map(tuple -> {
             List<OfferSummary> enriched = tuple.getT1();
             List<OfferSummary> nearby = new ArrayList<>();
@@ -297,7 +355,9 @@ public class OfferSearchService {
                 nearby,
                 online,
                 List.of(),
-                total,
+                trueTotal,
+                servable,
+                maxCandidates,
                 enriched.size(),
                 offset,
                 taxonomyEnabled,
@@ -313,7 +373,9 @@ public class OfferSearchService {
         int limit,
         int offset,
         int ttl,
-        boolean taxonomyEnabled
+        boolean taxonomyEnabled,
+        int maxCandidates,
+        SearchCount searchCount
     ) {
         List<Long> candidateIds = rows
             .stream()
@@ -321,21 +383,12 @@ public class OfferSearchService {
             .filter(Objects::nonNull)
             .distinct()
             .toList();
-        Set<String> explicitCityKeys = rows
-            .stream()
-            .map(OfferSummary::cityKey)
-            .filter(key -> key != null && !key.isBlank())
-            .collect(Collectors.toCollection(LinkedHashSet::new));
         Mono<Map<Long, OfferMatchProfile>> profiles = matchProfiles.findProfiles(candidateIds);
         Mono<List<BusinessPlace>> places = nearbyBusiness
             .findWithinLocalBranches(effective.latitude(), effective.longitude(), effective.radiusMetres())
             .onErrorResume(error -> Mono.just(List.of()));
-        Mono<Map<String, CityResolver.CityResolution>> cityResolutions = resolveCities(
-            explicitCityKeys,
-            effective.latitude(),
-            effective.longitude()
-        );
-        return Mono.zip(profiles, places, cityResolutions).flatMap(tuple -> {
+        Map<String, CityResolver.CityResolution> cityResolutions = searchCount.cityResolutions();
+        return Mono.zip(profiles, places).flatMap(tuple -> {
             Map<Long, OfferMatchProfile> profileById = tuple.getT1();
             MatchContext context = new MatchContext(
                 effective.latitude(),
@@ -343,7 +396,7 @@ public class OfferSearchService {
                 effective.radiusMetres(),
                 resolution.resolvedCountry(),
                 tuple.getT2(),
-                tuple.getT3()
+                cityResolutions
             );
             List<OfferSummary> eligible = new ArrayList<>();
             for (OfferSummary row : rows) {
@@ -357,7 +410,17 @@ public class OfferSearchService {
                 }
                 eligible.add(withMatch(row, profile, outcome));
             }
-            return finishMatchingResponse(effective, eligible, resolution, limit, offset, ttl, taxonomyEnabled);
+            return finishMatchingResponse(
+                effective,
+                eligible,
+                resolution,
+                limit,
+                offset,
+                ttl,
+                taxonomyEnabled,
+                maxCandidates,
+                searchCount.total()
+            );
         });
     }
 
@@ -368,13 +431,16 @@ public class OfferSearchService {
         int limit,
         int offset,
         int ttl,
-        boolean taxonomyEnabled
+        boolean taxonomyEnabled,
+        int maxCandidates,
+        long total
     ) {
         List<OfferSummary> deduped = dedupeByMatchRank(eligible);
         List<OfferSummary> ranked = ranking.rank(deduped, effective.q());
         List<OfferSummary> diversified = ranking.diversify(ranked, limit);
         List<OfferSummary> page = ranking.page(diversified, offset, limit);
-        int total = deduped.size();
+        int servable = deduped.size();
+        int trueTotal = totalAsInt(total);
         return Mono.zip(enrichPage(page, taxonomyEnabled), facets(effective, ttl, taxonomyEnabled)).map(tuple -> {
             List<OfferSummary> enriched = tuple.getT1();
             List<OfferSummary> nearby = new ArrayList<>();
@@ -407,7 +473,9 @@ public class OfferSearchService {
                 nearby,
                 online,
                 unmatched,
-                total,
+                trueTotal,
+                servable,
+                maxCandidates,
                 enriched.size(),
                 offset,
                 taxonomyEnabled,
@@ -455,14 +523,18 @@ public class OfferSearchService {
         List<OfferSummary> online,
         List<OfferSummary> unmatched,
         int total,
+        int servable,
+        int maxCandidates,
         int returned,
         int offset,
         boolean taxonomyEnabled,
         FacetCounts facetCounts
     ) {
         int taxonomyVersion = taxonomyEnabled ? OfferTaxonomyClassifier.VERSION : TAXONOMY_VERSION_OFF;
-        boolean hasMore = offset + returned < total;
         int nextOffset = offset + returned;
+        boolean moreServableInWindow = nextOffset < servable;
+        boolean windowCanGrow = candidateCap(effective.limit(), nextOffset) > maxCandidates;
+        boolean hasMore = returned > 0 && nextOffset < total && (moreServableInWindow || windowCanGrow);
         AppliedFilters applied = new AppliedFilters(
             List.copyOf(effective.appliedCategoryCodes()),
             List.copyOf(effective.appliedOfferTypeCodes()),
@@ -704,8 +776,24 @@ public class OfferSearchService {
         return new ArrayList<>(winners.values());
     }
 
+    /**
+     * Candidate window for a page: the default hotpath page fetches {@link #CANDIDATE_WINDOW} rows; deeper offsets
+     * grow the window by the offset so pagination can reach beyond the first page without ever fetching more than
+     * {@link #MAX_CANDIDATES} rows. The requested limit is always bounded by {@link #MAX_LIMIT}, which is smaller than
+     * {@link #CANDIDATE_WINDOW}, so every page slice fits inside the grown window.
+     */
     static int candidateCap(int limit, int offset) {
-        return Math.min(MAX_CANDIDATES, CANDIDATE_WINDOW);
+        long safeOffset = Math.max(offset, 0);
+        long pageEnd = Math.max(limit, 0) + safeOffset;
+        long grown = Math.max(safeOffset + CANDIDATE_WINDOW, pageEnd);
+        return (int) Math.min(MAX_CANDIDATES, Math.max(CANDIDATE_WINDOW, grown));
+    }
+
+    private static int totalAsInt(long total) {
+        if (total <= 0) {
+            return 0;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
     private static int clamp(int value, int min, int max) {
@@ -720,4 +808,7 @@ public class OfferSearchService {
             Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
         return 2 * EARTH_RADIUS_METRES * Math.asin(Math.min(1d, Math.sqrt(a)));
     }
+
+    /** True uncapped total from the repository plus the city resolutions needed by matching evaluation. */
+    private record SearchCount(long total, Map<String, CityResolver.CityResolution> cityResolutions) {}
 }

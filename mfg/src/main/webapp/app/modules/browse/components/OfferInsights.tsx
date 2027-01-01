@@ -21,6 +21,7 @@ export const OfferInsights = ({ insights, locale, terms, onApplyFilter }: OfferI
   }
 
   const title = translate('mfgBrowse.insights.title') as string;
+  const scopeLabel = translate('mfgBrowse.insights.catalogueScope') as string;
   const totalLabel = translate('mfgBrowse.insights.totalOffers', { count: insights.totalOffers }) as string;
   const toggleLabel = translate(expanded ? 'mfgBrowse.insights.collapse' : 'mfgBrowse.insights.expand') as string;
 
@@ -66,6 +67,9 @@ export const OfferInsights = ({ insights, locale, terms, onApplyFilter }: OfferI
         </h2>
         <p className="offer-insights__total text-body-secondary mb-0" data-testid="offer-insights-total">
           {totalLabel}
+        </p>
+        <p className="offer-insights__scope text-body-secondary small mb-0" data-testid="offer-insights-scope">
+          {scopeLabel}
         </p>
         <button
           type="button"

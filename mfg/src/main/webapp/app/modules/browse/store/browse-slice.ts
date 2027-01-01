@@ -62,6 +62,7 @@ export interface BrowseState {
   loadingMore: boolean;
   loadingMoreRequestId: string | null;
   nearbyRequestSeq: number;
+  nearbyRequestId: string | null;
   error: string | null;
   insights: OfferInsights | null;
   insightsUnavailable: boolean;
@@ -128,6 +129,7 @@ const initialState: BrowseState = {
   loadingMore: false,
   loadingMoreRequestId: null,
   nearbyRequestSeq: 0,
+  nearbyRequestId: null,
   error: null,
   insights: null,
   insightsUnavailable: false,
@@ -356,15 +358,20 @@ const browseSlice = createSlice({
         state.insights = null;
         state.insightsUnavailable = true;
       })
-      .addCase(loadNearby.pending, state => {
+      .addCase(loadNearby.pending, (state, action) => {
         state.loading = true;
         state.error = null;
         state.nearbyRequestSeq += 1;
+        state.nearbyRequestId = action.meta.requestId;
         state.loadingMore = false;
         state.loadingMoreRequestId = null;
       })
       .addCase(loadNearby.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.nearbyRequestId) {
+          return;
+        }
         const payload = action.payload;
+        state.nearbyRequestId = null;
         state.loading = false;
         state.loadingMore = false;
         state.loadingMoreRequestId = null;
@@ -383,6 +390,10 @@ const browseSlice = createSlice({
         state.taxonomyVersion = payload.taxonomyVersion ?? 0;
       })
       .addCase(loadNearby.rejected, (state, action) => {
+        if (action.meta.requestId !== state.nearbyRequestId) {
+          return;
+        }
+        state.nearbyRequestId = null;
         state.loading = false;
         state.error = action.error.message ?? 'Request failed';
       })

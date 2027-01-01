@@ -16,19 +16,23 @@ import static org.mockito.Mockito.when;
 import com.okta.developer.mfg.config.MfgFeatureProperties;
 import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.config.OfferSearchProperties;
+import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.repository.NearbyQuery;
 import com.okta.developer.mfg.repository.OfferCandidateRepository;
 import com.okta.developer.mfg.repository.OfferMatchRepository;
+import com.okta.developer.mfg.repository.OfferSummary;
 import com.okta.developer.mfg.service.importer.CityRegistry;
 import com.okta.developer.mfg.service.matching.CityResolver;
 import com.okta.developer.mfg.service.matching.NearbyBusinessService;
 import com.okta.developer.mfg.service.matching.OfferMatchService;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.Disposable;
@@ -80,6 +84,9 @@ class OfferSearchServiceTest {
         when(candidates.countFreshnessExcludedBySource(anyInt())).thenReturn(Mono.just(Map.of()));
         when(candidates.findCandidates(any(), anyInt(), anyInt())).thenReturn(Flux.empty());
         when(candidates.findMatchingCandidates(any(), anyInt(), anyInt())).thenReturn(Flux.empty());
+        when(candidates.countLegacyEligibleCandidates(any(), anyInt())).thenReturn(Mono.just(0L));
+        when(candidates.findMatchingCityKeys(any(), anyInt())).thenReturn(Flux.empty());
+        when(candidates.countMatchingEligibleCandidates(any(), anyInt(), any())).thenReturn(Mono.just(0L));
         when(ranking.rank(anyList(), any())).thenReturn(List.of());
         when(ranking.diversify(anyList(), anyInt())).thenReturn(List.of());
         when(ranking.page(anyList(), anyInt(), anyInt())).thenReturn(List.of());
@@ -114,10 +121,109 @@ class OfferSearchServiceTest {
     }
 
     @Test
-    void candidate_cap_uses_a_stable_bounded_window_for_every_page() {
+    void candidate_cap_keeps_the_default_window_and_grows_with_deeper_offsets_up_to_max_candidates() {
         assertThat(OfferSearchService.candidateCap(6, 0)).isEqualTo(500);
         assertThat(OfferSearchService.candidateCap(50, 0)).isEqualTo(500);
-        assertThat(OfferSearchService.candidateCap(200, 2000)).isEqualTo(500);
+        assertThat(OfferSearchService.candidateCap(200, 0)).isEqualTo(500);
+        assertThat(OfferSearchService.candidateCap(50, 100)).isEqualTo(600);
+        assertThat(OfferSearchService.candidateCap(200, 2_000)).isEqualTo(2_000);
+    }
+
+    @Test
+    void total_is_the_true_uncapped_count_not_the_candidate_window_size() {
+        when(candidates.countLegacyEligibleCandidates(any(), eq(7))).thenReturn(Mono.just(1_234L));
+        when(candidates.findCandidates(any(), eq(7), eq(500)))
+            .thenReturn(Flux.range(0, 500).map(index -> onlineOffer((long) index)));
+        when(ranking.rank(anyList(), any())).thenAnswer(invocation -> {
+            List<OfferSummary> input = invocation.getArgument(0);
+            return List.copyOf(input);
+        });
+        when(ranking.diversify(anyList(), anyInt())).thenAnswer(invocation -> {
+            List<OfferSummary> input = invocation.getArgument(0);
+            return List.copyOf(input);
+        });
+        when(ranking.page(anyList(), anyInt(), anyInt())).thenAnswer(invocation -> {
+            List<OfferSummary> input = invocation.getArgument(0);
+            int pageOffset = invocation.getArgument(1);
+            int pageLimit = invocation.getArgument(2);
+            if (pageLimit <= 0 || pageOffset >= input.size()) {
+                return List.of();
+            }
+            return List.copyOf(input.subList(pageOffset, Math.min(input.size(), pageOffset + pageLimit)));
+        });
+
+        NearbySearchResponse response = service.search(query(50, 0)).block();
+
+        assertThat(response).isNotNull();
+        assertThat(response.total()).isEqualTo(1_234);
+        assertThat(response.total()).isGreaterThan(500);
+        assertThat(response.returned()).isEqualTo(50);
+        assertThat(response.online()).hasSize(50);
+        assertThat(response.hasMore()).isTrue();
+        assertThat(response.nextOffset()).isEqualTo(50);
+        verify(candidates).countLegacyEligibleCandidates(any(), eq(7));
+    }
+
+    @Test
+    void radius_change_changes_total_from_the_repository_count() {
+        when(candidates.countLegacyEligibleCandidates(any(), eq(7))).thenAnswer(invocation -> {
+            NearbyQuery captured = invocation.getArgument(0);
+            long total = captured != null && captured.radiusMetres() == 12_000 ? 2_400L : 800L;
+            return Mono.just(total);
+        });
+
+        NearbySearchResponse small = service.search(query(6, 0)).block();
+        NearbySearchResponse large = service.search(new NearbyQuery(LAT, LON, 12_000, null, null, 6)).block();
+
+        assertThat(small).isNotNull();
+        assertThat(large).isNotNull();
+        assertThat(small.total()).isEqualTo(800);
+        assertThat(large.total()).isEqualTo(2_400);
+    }
+
+    @Test
+    void matching_search_uses_the_true_count_and_resolves_city_eligibility_from_distinct_city_keys() {
+        when(features.nearbyBusinessMatchingEnabled()).thenReturn(true);
+        when(candidates.findMatchingCityKeys(any(), eq(7))).thenReturn(Flux.just("RIYADH", "JEDDAH", "MECCA"));
+        when(cityResolver.resolve(eq("RIYADH"), eq(LAT), eq(LON)))
+            .thenReturn(Mono.just(new CityResolver.CityResolution("RIYADH", true, true)));
+        when(cityResolver.resolve(eq("JEDDAH"), eq(LAT), eq(LON)))
+            .thenReturn(Mono.just(new CityResolver.CityResolution("JEDDAH", false, false)));
+        when(cityResolver.resolve(eq("MECCA"), eq(LAT), eq(LON)))
+            .thenReturn(Mono.just(new CityResolver.CityResolution("MECCA", false, false)));
+        when(candidates.countMatchingEligibleCandidates(any(), eq(7), any())).thenReturn(Mono.just(742L));
+
+        NearbySearchResponse response = service.search(query(6, 0)).block();
+
+        assertThat(response).isNotNull();
+        assertThat(response.total()).isEqualTo(742);
+        ArgumentCaptor<Collection<String>> eligibleKeys = ArgumentCaptor.forClass(Collection.class);
+        verify(candidates).countMatchingEligibleCandidates(any(), eq(7), eligibleKeys.capture());
+        assertThat(eligibleKeys.getValue()).containsExactly("RIYADH");
+    }
+
+    @Test
+    void empty_page_beyond_the_servable_window_does_not_report_has_more_even_when_true_total_is_larger() {
+        when(candidates.countLegacyEligibleCandidates(any(), eq(7))).thenReturn(Mono.just(5_000L));
+        when(candidates.findCandidates(any(), eq(7), anyInt())).thenReturn(Flux.empty());
+
+        NearbySearchResponse response = service.search(query(6, 1_500)).block();
+
+        assertThat(response).isNotNull();
+        assertThat(response.total()).isEqualTo(5_000);
+        assertThat(response.returned()).isZero();
+        assertThat(response.hasMore()).isFalse();
+        verify(candidates).findCandidates(any(), eq(7), eq(2_000));
+    }
+
+    private static OfferSummary onlineOffer(long id) {
+        OfferSummary offer = mock(OfferSummary.class);
+        when(offer.id()).thenReturn(id);
+        when(offer.channel()).thenReturn(OfferChannel.ONLINE);
+        when(offer.sourceId()).thenReturn("source-a");
+        when(offer.sourcePriority()).thenReturn(100);
+        when(offer.dedupeKey()).thenReturn("dedupe-" + id);
+        return offer;
     }
 
     @Test
