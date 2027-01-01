@@ -121,6 +121,27 @@ class NearbyBusinessServiceTest {
     }
 
     @Test
+    void findWithinLocalBranches_returns_sorted_internal_places_and_never_calls_overpass() {
+        NearbyBusinessRepository repository = mock(NearbyBusinessRepository.class);
+        OverpassPlaceService overpassPlaceService = mock(OverpassPlaceService.class);
+        when(repository.findInternalBranches(LAT, LON, 5_000)).thenReturn(
+            Flux.just(internalPlace(2L, 820.5), internalPlace(1L, 20.0))
+        );
+        NearbyBusinessService service = new NearbyBusinessService(
+            repository,
+            overpassProperties(true),
+            overpassPlaceService
+        );
+
+        List<BusinessPlace> places = service.findWithinLocalBranches(LAT, LON, 5_000).block();
+
+        assertThat(places).extracting(BusinessPlace::branchId).containsExactly(1L, 2L);
+        assertThat(places).extracting(BusinessPlace::source).containsOnly("INTERNAL");
+        verify(repository).findInternalBranches(LAT, LON, 5_000);
+        verifyNoInteractions(overpassPlaceService);
+    }
+
+    @Test
     void emits_empty_list_when_no_internal_places_are_found() {
         NearbyBusinessRepository repository = mock(NearbyBusinessRepository.class);
         when(repository.findInternalBranches(LAT, LON, 1_000)).thenReturn(Flux.empty());

@@ -242,7 +242,7 @@ public class OfferCandidateRepository {
           %s
           %s
           %s
-        ORDER BY o.id
+        ORDER BY nb.distance_m NULLS LAST, COALESCE(o.last_observed_at, o.last_verified_at) DESC NULLS LAST, o.id
         LIMIT :max_candidates
         """;
 

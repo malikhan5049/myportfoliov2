@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -27,11 +28,15 @@ import reactor.core.publisher.Mono;
 public class OfferTaxonomyService {
 
     private static final Duration ACTIVE_TERMS_CACHE_TTL = Duration.ofSeconds(60);
+    private static final Duration FACETS_CACHE_TTL = Duration.ofSeconds(60);
+    private static final int MAX_IN_FLIGHT_FACETS = 500;
 
     private final TaxonomyRepository repository;
     private final OfferTaxonomyClassifier classifier;
     private final OfferCandidateRepository candidates;
     private final Clock clock;
+    private final Map<FacetCacheKey, CachedFacets> facetsCache = new ConcurrentHashMap<>();
+    private final Map<FacetCacheKey, Mono<FacetCounts>> facetsInFlight = new ConcurrentHashMap<>();
 
     private volatile CachedTerms activeTermsCache;
 
@@ -103,6 +108,26 @@ public class OfferTaxonomyService {
      * Every active term of the dimension is present in the result, zero-count entries included, in catalogue order.
      */
     public Mono<FacetCounts> facets(NearbyQuery query, int freshnessTtlDays) {
+        FacetCacheKey key = new FacetCacheKey(query, freshnessTtlDays);
+        Instant now = clock.instant();
+        CachedFacets cached = facetsCache.get(key);
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            return Mono.just(cached.counts());
+        }
+        return Mono.defer(() -> {
+            Instant check = clock.instant();
+            CachedFacets again = facetsCache.get(key);
+            if (again != null && check.isBefore(again.expiresAt())) {
+                return Mono.just(again.counts());
+            }
+            if (facetsInFlight.size() > MAX_IN_FLIGHT_FACETS) {
+                facetsInFlight.clear();
+            }
+            return facetsInFlight.computeIfAbsent(key, k -> loadFacets(k, query, freshnessTtlDays));
+        });
+    }
+
+    private Mono<FacetCounts> loadFacets(FacetCacheKey key, NearbyQuery query, int freshnessTtlDays) {
         return candidates
             .computeFacets(query, freshnessTtlDays, true, true)
             .flatMap(counts ->
@@ -110,6 +135,13 @@ public class OfferTaxonomyService {
                     repository.fillZeroCounts(counts.domain(), "DOMAIN"),
                     repository.fillZeroCounts(counts.offerType(), "OFFER_TYPE")
                 ).map(tuple -> new FacetCounts(tuple.getT1(), tuple.getT2()))
-            );
+            )
+            .doOnNext(counts -> facetsCache.put(key, new CachedFacets(counts, clock.instant().plus(FACETS_CACHE_TTL))))
+            .doFinally(signal -> facetsInFlight.remove(key))
+            .cache();
     }
+
+    private record FacetCacheKey(NearbyQuery query, int freshnessTtlDays) {}
+
+    private record CachedFacets(FacetCounts counts, Instant expiresAt) {}
 }

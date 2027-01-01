@@ -42,6 +42,7 @@ public class OfferInsightsService {
     private final MeterRegistry registry;
     private final Clock clock;
     private final Map<String, CachedInsights> cache = new ConcurrentHashMap<>();
+    private final Map<String, Mono<OfferInsightsResponse>> inFlight = new ConcurrentHashMap<>();
 
     public OfferInsightsService(
         OfferInsightsRepository repository,
@@ -77,14 +78,27 @@ public class OfferInsightsService {
         if (cached != null && now.isBefore(cached.expiresAt())) {
             return Mono.just(cached.response());
         }
+        String requestedCountry = country;
+        return Mono.defer(() -> {
+            Instant checkNow = clock.instant();
+            CachedInsights again = cache.get(cacheKey);
+            if (again != null && checkNow.isBefore(again.expiresAt())) {
+                return Mono.just(again.response());
+            }
+            return inFlight.computeIfAbsent(cacheKey, key -> loadAggregate(key, requestedCountry, checkNow));
+        });
+    }
+
+    private Mono<OfferInsightsResponse> loadAggregate(String cacheKey, String country, Instant now) {
         Timer timer = Timer.builder(DURATION_METRIC).register(registry);
         Timer.Sample sample = Timer.start(registry);
-        String requestedCountry = country;
         return repository
-            .aggregate(requestedCountry, lifecycle.freshnessTtlDays())
+            .aggregate(country, lifecycle.freshnessTtlDays())
             .doFinally(signal -> sample.stop(timer))
             .map(this::toResponse)
-            .doOnNext(response -> cache.put(cacheKey, new CachedInsights(response, now.plus(CACHE_TTL))));
+            .doOnNext(response -> cache.put(cacheKey, new CachedInsights(response, now.plus(CACHE_TTL))))
+            .doFinally(signal -> inFlight.remove(cacheKey))
+            .cache();
     }
 
     private OfferInsightsResponse toResponse(OfferInsightsAggregate aggregate) {
