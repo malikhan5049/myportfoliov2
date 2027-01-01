@@ -12,6 +12,7 @@ const appStyles = readFileSync(path.join(import.meta.dirname, '../../app.scss'),
 const CHIP_SELECTOR = '.browse-active-filters__chip';
 const REMOVE_SELECTOR = '.browse-active-filters__remove';
 const SELECTED_ROW_SELECTOR = '.browse-facet-group__row--selected';
+const DARK_SELECTED_ROW_SELECTOR = `[data-bs-theme='dark'] .browse-results ${SELECTED_ROW_SELECTOR}`;
 const SELECTED_LABEL_SELECTOR = '.browse-facet-group__row--selected .browse-facet-group__label';
 const SELECTED_COUNT_SELECTOR = '.browse-facet-group__row--selected .browse-facet-group__count';
 const CHECKED_CHECKBOX_SELECTOR = '.browse-facet-group__row .form-check-input:checked';
@@ -69,6 +70,12 @@ const themeTokens = (theme: Theme): Declarations => ({
   ...BOOTSTRAP_THEME_TOKENS[theme],
   ...declarationsFor(appStyles, `[data-bs-theme='${theme}']`),
 });
+
+/** The gateway shell defines only Bootstrap tokens, never mfg's --app-accent-* host tokens. */
+const gatewayShellTokens = (theme: Theme): Declarations => ({ ...BOOTSTRAP_THEME_TOKENS[theme] });
+
+const selectedRowRule = (theme: Theme): Declarations =>
+  declarationsFor(browseStyles, theme === 'dark' ? DARK_SELECTED_ROW_SELECTOR : SELECTED_ROW_SELECTOR);
 
 const resolveValue = (value: string, tokens: Declarations): string => {
   const match = /^var\(\s*(--[a-z0-9-]+)\s*(?:,\s*(.+))?\)$/i.exec(value.trim());
@@ -191,14 +198,45 @@ describe('browse.scss active filter chips', () => {
 describe('browse.scss selected facet rows', () => {
   it.each(THEMES)('gives selected rows an accent-tinted surface with legible label text in the %s theme', theme => {
     const tokens = themeTokens(theme);
-    const row = declarationsFor(browseStyles, SELECTED_ROW_SELECTOR);
+    const row = selectedRowRule(theme);
     const background = resolveValue(declared(row, 'background'), tokens);
     const color = resolveValue(declared(row, 'color'), tokens);
+    const base = declarationsFor(browseStyles, SELECTED_ROW_SELECTOR);
     const label = declarationsFor(browseStyles, SELECTED_LABEL_SELECTOR);
 
     expect(contrastRatio(color, background), `${theme}: ${color} on ${background}`).toBeGreaterThanOrEqual(MIN_CONTRAST_RATIO);
-    expect(declared(row, 'border-inline-start')).toContain('var(--app-accent-solid');
+    expect(declared(base, 'border-inline-start')).toContain('var(--app-accent-solid');
     expect(fontWeight(declared(label, 'font-weight'))).toBeGreaterThanOrEqual(600);
+    expect(declared(label, 'color')).toBe('inherit');
+  });
+
+  it.each(THEMES)('keeps selected rows readable in the gateway shell without host --app-accent-soft in the %s theme', theme => {
+    const tokens = gatewayShellTokens(theme);
+    expect(tokens['--app-accent-soft']).toBeUndefined();
+    const row = selectedRowRule(theme);
+    const background = resolveValue(declared(row, 'background'), tokens);
+    const color = resolveValue(declared(row, 'color'), tokens);
+
+    expect(contrastRatio(color, background), `${theme}: ${color} on ${background}`).toBeGreaterThanOrEqual(MIN_CONTRAST_RATIO);
+  });
+
+  it('falls back to a dark purple surface with light text in the dark theme so white-on-lavender cannot recur', () => {
+    const tokens = gatewayShellTokens('dark');
+    const row = selectedRowRule('dark');
+    const background = resolveValue(declared(row, 'background'), tokens);
+    const color = resolveValue(declared(row, 'color'), tokens);
+
+    expect(contrastRatio(background, '#ffffff'), `dark selected background ${background}`).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(color, background), `dark: ${color} on ${background}`).toBeGreaterThanOrEqual(MIN_CONTRAST_RATIO);
+  });
+
+  it('restricts the generic row hover to unselected rows and leaves the selected hover surface alone', () => {
+    const hover = declarationsFor(browseStyles, '.browse-facet-group__row:not(.browse-facet-group__row--selected):hover');
+    expect(declared(hover, 'background')).toContain('var(--app-surface-hover');
+
+    const selectedHover = declarationsFor(browseStyles, '.browse-facet-group__row--selected:hover');
+    expect(selectedHover['background']).toBeUndefined();
+    expect(declared(selectedHover, 'border-inline-start-color')).toContain('var(--app-accent-solid-hover');
   });
 
   it.each(THEMES)('keeps the selected row count badge legible in the %s theme', theme => {
