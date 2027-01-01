@@ -2,7 +2,30 @@
 
 ## Usage
 
-Launch all your infrastructure by running: `docker compose up -d`.
+Start the gateway, Consul and the consul config loader only:
+
+```powershell
+npm run docker-compose
+```
+
+Add named services after `--`; the gateway, Consul and `consul-config-loader` are always included,
+and each app brings its own database and Keycloak through Compose `depends_on`:
+
+```powershell
+npm run docker-compose -- mfg blog payments
+```
+
+Valid names are `gateway`, `mfg`, `blog`, `store`, `orders` and `payments`; comma-separated values
+such as `npm run docker-compose -- mfg,blog` also work. Start the full stack (all six apps) with:
+
+```powershell
+npm run docker-compose -- blog store orders payments mfg
+```
+
+Stop the stack with `npm run docker-compose:down`. The script runs
+`docker compose -f docker-compose/docker-compose.yml up --wait <services>` from the repo root, so
+`docker compose -f docker-compose/docker-compose.yml up -d` remains the equivalent for the full
+stack.
 
 ## Before you start
 

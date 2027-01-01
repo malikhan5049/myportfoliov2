@@ -45,6 +45,8 @@ jobs:
         run: npm run test:sdlc
       - name: Test CI scripts
         run: node --test scripts/ci/scripts.test.mjs
+      - name: Test docker-compose script
+        run: node --test scripts/docker-compose.test.mjs
       - name: Verify PR closes referenced open issues
         env:
           GITHUB_TOKEN: ${{ github.token }}
