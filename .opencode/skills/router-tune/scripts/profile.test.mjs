@@ -1083,3 +1083,116 @@ test("apply rejects a moved or changed provider catalog pin and a moved ranking"
   assert.match(movedRankingApply.stderr, /ranking moved|moved or replaced/);
 });
 
+const FAMILY_FETCHED_AT = "2026-12-15T10:00:00.000Z";
+const FAMILY_NOW = () => new Date("2026-12-15T11:00:00.000Z");
+
+function familyModel(id, { blendUsd = 1, releaseDate = "2026-01-01", modalities = ["text"] } = {}) {
+  return {
+    provider: "github-copilot",
+    id,
+    configId: `github-copilot/${id}`,
+    name: id,
+    context: 128000,
+    inUsd: blendUsd,
+    outUsd: blendUsd,
+    blendUsd,
+    tools: true,
+    reasoning: true,
+    modalities,
+    outputModalities: ["text"],
+    training: false,
+    trainingKnown: false,
+    deprecated: false,
+    releaseDate,
+  };
+}
+
+function familyRepo() {
+  const repo = mkdtempSync(join(tmpdir(), "rt-family-"));
+  mkdirSync(join(repo, ".git"), { recursive: true });
+  const profilesDir = join(repo, ".opencode", "router-profiles");
+  const saveNow = () => new Date(FAMILY_FETCHED_AT);
+  saveProviderCatalog(profilesDir, "github-copilot", {
+    fetchedAt: FAMILY_FETCHED_AT,
+    models: [
+      familyModel("econ", { blendUsd: 1 }),
+      familyModel("vision", { blendUsd: 1.5, releaseDate: "2026-02-01", modalities: ["text", "image/png"] }),
+      familyModel("strong", { blendUsd: 4, releaseDate: "2026-03-01" }),
+    ],
+  }, { now: saveNow });
+  saveRanking(profilesDir, {
+    version: 2,
+    fetchedAt: FAMILY_FETCHED_AT,
+    measured: true,
+    offline: false,
+    sources: [],
+    inputs: {},
+    rows: [
+      { id: "econ", rank: 40, focusWeights: {} },
+      { id: "vision", rank: 60, focusWeights: { ui: 2 } },
+      { id: "strong", rank: 80, focusWeights: { backend: 3 } },
+    ],
+    unranked: [],
+  }, { now: saveNow });
+  return repo;
+}
+
+const familySmokeDeps = (repo) => ({ repoRoot: repo, now: FAMILY_NOW, presetsOverride: {} });
+
+test("family --json emits four presets, a hash and a matching pending plan", async () => {
+  const repo = familyRepo();
+  const deps = familySmokeDeps(repo);
+  const out = await dispatch(
+    ["family", "--provider", "github-copilot", "--prefix", "mycopilot", "--scope", "repo", "--json"],
+    deps,
+  );
+  assert.equal(out.code, 0, out.stderr);
+  const plan = JSON.parse(out.stdout);
+  assert.equal(plan.kind, "family");
+  assert.equal(plan.provider, "github-copilot");
+  assert.deepEqual(Object.keys(plan.presets), [
+    "mycopilot-fe-mid", "mycopilot-fe-top", "mycopilot-ms-mid", "mycopilot-ms-top",
+  ]);
+  assert.equal(plan.presets["mycopilot-fe-mid"].fast.model, "github-copilot/econ");
+  assert.equal(plan.presets["mycopilot-fe-mid"].medium.model, "github-copilot/vision");
+  assert.equal(plan.presets["mycopilot-fe-mid"].heavy.model, "github-copilot/strong");
+  assert.equal(plan.presets["mycopilot-fe-top"].heavy.model, "github-copilot/strong");
+  assert.equal(plan.presets["mycopilot-ms-mid"].heavy.model, "github-copilot/strong");
+  assert.match(plan.hash, /^[0-9a-f]{12}$/);
+  assert.equal(plan.rankingFreshness, "fresh");
+  const pending = JSON.parse(
+    readFileSync(join(repo, ".opencode", "router-profiles", ".pending-plan.json"), "utf8"),
+  );
+  assert.deepEqual(pending, plan);
+});
+
+test("family human output has the hash and preset name; invalid scope or provider exits 2", async () => {
+  const repo = familyRepo();
+  const deps = familySmokeDeps(repo);
+  const jsonOut = await dispatch(
+    ["family", "--provider", "github-copilot", "--prefix", "mycopilot", "--scope", "repo", "--json"],
+    deps,
+  );
+  assert.equal(jsonOut.code, 0, jsonOut.stderr);
+  const plan = JSON.parse(jsonOut.stdout);
+
+  const human = await dispatch(
+    ["family", "--provider", "github-copilot", "--prefix", "mycopilot", "--scope", "repo"],
+    deps,
+  );
+  assert.equal(human.code, 0, human.stderr);
+  assert.match(human.stdout, new RegExp(`hash: ${plan.hash}`));
+  assert.match(human.stdout, /mycopilot-fe-mid/);
+  assert.match(human.stdout, /fallback \(github-copilot\): myopencode-fe-mid -> myopencode-fe-base -> myopencode-quota-fallback/);
+
+  const badScope = await dispatch(["family", "--scope", "workspace", "--json"], deps);
+  assert.equal(badScope.code, 2);
+  assert.match(badScope.stderr, /unknown scope/);
+  const badProvider = await dispatch(["family", "--provider", "nope", "--json"], deps);
+  assert.equal(badProvider.code, 2);
+  assert.match(badProvider.stderr, /unknown provider/);
+  const badPrefix = await dispatch(["family", "--prefix", "Bad_Prefix", "--json"], deps);
+  assert.equal(badPrefix.code, 2);
+  assert.match(badPrefix.stderr, /invalid prefix/);
+});
+

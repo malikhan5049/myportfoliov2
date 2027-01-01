@@ -15,6 +15,7 @@ import { CAPABILITY_DIMENSIONS, buildFacts, capabilityCoverage } from "./lib/cap
 import { formatGoLimit } from "./lib/go-limits.mjs";
 import { findFreshDailyRefresh, loadLatestRanking, loadOverlayWithSha256, resolveRankingForPlan, saveRanking } from "./lib/ranking-store.mjs";
 import { buildPlan, planHash } from "./lib/plan.mjs";
+import { buildFamilyPlan, FAMILY_SCOPES } from "./lib/family.mjs";
 import { findRepoRoot, projectPaths } from "./lib/repo.mjs";
 import { readPresetSources } from "./lib/merge.mjs";
 import { applyPlan, snapshot } from "./lib/profile-file.mjs";
@@ -29,6 +30,7 @@ const USAGE = `usage:
   profile.mjs catalog [--provider <id>] [--offline]
   profile.mjs capabilities [--provider <id>] [--json] [--sort rank|general|reasoning|backend|frontend|multimodal|agentic]
   profile.mjs plan "<request>" [--provider <id>] [--tier medium] [--pct 30] [--focus ui] [--json]
+  profile.mjs family [--provider github-copilot] [--prefix mycopilot] [--scope repo|global|both] [--offline] [--json]
   profile.mjs apply --from-plan <hash>
   profile.mjs status [--json]
   profile.mjs list
@@ -298,6 +300,121 @@ function renderHuman(plan) {
   ];
   appendRankingNotes(lines, plan);
   return lines.join("\n");
+}
+
+function renderFamily(plan) {
+  const lines = [
+    `family:   ${plan.provider}`,
+    `prefix:   ${plan.prefix}`,
+    `scope:    ${plan.scope}`,
+    "presets:",
+  ];
+  for (const [name, body] of Object.entries(plan.presets ?? {})) {
+    const chain = plan.fallbackPresets?.[name]?.[plan.provider] ?? [];
+    lines.push(`  ${name}: fast=${body.fast.model}  medium=${body.medium.model}  heavy=${body.heavy.model}`);
+    lines.push(`    fallback (${plan.provider}): ${chain.join(" -> ")}`);
+  }
+  lines.push(`catalog:  ${plan.catalogSha256}`);
+  lines.push(`ranking:  ${plan.rankingSha256} (${plan.rankingFreshness ?? "unknown"})`);
+  for (const warning of plan.warnings ?? []) lines.push(`warning: ${warning}`);
+  lines.push(`hash: ${plan.hash}`);
+  return lines.join("\n");
+}
+
+async function cmdFamily(argv, deps) {
+  const repoRoot = deps.repoRoot ?? findRepoRoot(deps.cwd ?? process.cwd(), { homeDir: deps.homeDir ?? homedir() });
+  if (!repoRoot) return { code: 2, stdout: "", stderr: "not inside a repository (no .git found)" };
+  const paths = projectPaths(repoRoot);
+
+  const providerArg = flag(argv, "provider") ?? deps.provider ?? "github-copilot";
+  let providerId;
+  try {
+    providerId = getProvider(providerArg).id;
+  } catch (error) {
+    return { code: 2, stdout: "", stderr: error.message };
+  }
+  const prefix = flag(argv, "prefix") ?? "mycopilot";
+  if (!/^[a-z][a-z0-9-]*$/.test(prefix)) {
+    return { code: 2, stdout: "", stderr: `invalid prefix: ${prefix} (use lowercase letters, digits and dashes)` };
+  }
+  const scope = flag(argv, "scope") ?? "repo";
+  if (!FAMILY_SCOPES.includes(scope)) {
+    return { code: 2, stdout: "", stderr: `${USAGE}\nunknown scope: ${scope} (use ${FAMILY_SCOPES.join("|")})` };
+  }
+  const offline = has(argv, "offline") || Boolean(deps.offline);
+
+  let providerCatalog;
+  const override = providerCatalogOverride(deps, providerId);
+  if (override) {
+    providerCatalog = { path: null, catalog: withCatalogSha(override) };
+  } else {
+    const latestCatalog = loadLatestProviderCatalog(paths.profilesDir, providerId);
+    if (!latestCatalog?.catalog) {
+      return {
+        code: 3,
+        stdout: "",
+        stderr: `no cached catalog for ${providerId}: run profile.mjs refresh --provider ${providerId} first`,
+      };
+    }
+    providerCatalog = latestCatalog;
+  }
+
+  const now = deps.now ?? (() => new Date());
+  let ranking;
+  if (deps.rowsOverride !== undefined) {
+    ranking = {
+      rows: deps.rowsOverride,
+      source: "override",
+      sha256: createHash("sha256").update(JSON.stringify(deps.rowsOverride)).digest("hex"),
+      freshness: "override",
+      unranked: [],
+      warnings: [],
+    };
+  } else {
+    try {
+      ranking = resolveRankingForPlan({
+        profilesDir: paths.profilesDir,
+        bundledFile: RANKING_FILE,
+        offline,
+        now,
+      });
+    } catch (error) {
+      return { code: 3, stdout: "", stderr: error.message };
+    }
+  }
+
+  const globalFile = deps.globalFile ?? join(deps.homeDir ?? homedir(), ".config", "opencode", "opencode-model-router.overrides.jsonc");
+  const sources = deps.presetsOverride
+    ? { presets: deps.presetsOverride, fallbackPresets: {} }
+    : readPresetSources(globalFile, paths.overrideFile);
+
+  let plan;
+  try {
+    plan = buildFamilyPlan({
+      provider: providerId,
+      prefix,
+      scope,
+      catalog: providerCatalog.catalog,
+      catalogPath: providerCatalog.path,
+      ranking,
+      mergedPresets: sources.presets,
+      now,
+    });
+  } catch (error) {
+    return { code: 3, stdout: "", stderr: error.message };
+  }
+
+  plan = {
+    ...plan,
+    warnings: [...new Set([...(ranking.warnings ?? []), ...(plan.warnings ?? [])])],
+  };
+  const full = { ...plan, hash: planHash({ ...plan, request: undefined }) };
+  if (!deps.dryRun) {
+    mkdirSync(paths.profilesDir, { recursive: true });
+    writeFileSync(pendingPath(paths), JSON.stringify(full, null, 2), "utf8");
+  }
+
+  return { code: 0, stdout: has(argv, "json") ? JSON.stringify(full, null, 2) : renderFamily(full), stderr: "" };
 }
 
 async function cmdApply(argv, deps) {
@@ -857,6 +974,7 @@ export async function dispatch(argv, deps = {}) {
   switch (command) {
     case "refresh": return cmdRefresh(["refresh", ...rest], deps);
     case "plan": return cmdPlan(["plan", ...rest], deps);
+    case "family": return cmdFamily(["family", ...rest], deps);
     case "apply": return cmdApply(["apply", ...rest], deps);
     case "status": return cmdStatus(["status", ...rest], deps);
     case "list": return cmdList(["list", ...rest], deps);
