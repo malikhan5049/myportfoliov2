@@ -31,14 +31,23 @@
 - **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
 - **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2; deferred 2026-12-21 · owner decision at the PR #44 retro batch, re-listed at the next branch end · links: 3 open, 0 materialized
 
-### mirror-spring-config-block-in-test-profile
+### check-selected-state-contrast-in-host-themes
 
-- **Statement:** When adding a Spring configuration block to an app's main `application.yml`, mirror it in the app's test-profile `application.yml` in the same change.
+- **Statement:** Check a browse control's selected state for contrast in both light and dark host themes, covering chips, checkboxes, filter rows and the slider together before merge.
 - **Count:** 1 / threshold 2
 - **Status:** candidate
-- **Target:** `AGENTS.md` (repo root) — Build & test prerequisites
-- **Sources:** 2026-12-28 · Plan 31 · feat-mfg-plan-5 · Continue · `#43157c` (open)
-- **Meta:** first_seen 2026-12-28 · implementation_ref — · notes new from the feat-mfg-plan-5 branch: the new `mfg.metering` feature block was missing from `mfg/src/test/resources/config/application.yml`, whose test profile is standalone, so the fail-fast `MeteringProperties` constructor broke mfg CI tests until the block was copied in commit 8f04d17; target proposed for the root Build & test prerequisites section · links: 1 open, 0 materialized
+- **Target:** `mfg/AGENTS.md` — browse UI styles
+- **Sources:** 2027-01-02 · Plan 32 · feat-mfg-real-live-offers · Stop · `#af7932` (open)
+- **Meta:** first_seen 2027-01-02 · implementation_ref — · notes new from the feat-mfg-real-live-offers branch: selected-state styles for category chips, filter rows in the dark host theme, facet checkboxes and the radius slider each needed a follow-up contrast fix commit across issues #145, #147 and #141; target proposed for mfg/AGENTS.md browse UI styling notes · links: 1 open, 0 materialized
+
+### decouple-offer-search-total-from-candidate-window
+
+- **Statement:** Bound the offer-search candidate window by the requested page and compute totals and `hasMore` from an uncapped count independent of that window.
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** `mfg/AGENTS.md` — offer search serving notes
+- **Sources:** 2027-01-02 · Plan 32 · feat-mfg-real-live-offers · Went well · `#0a24fc` (open) · 2027-01-02 · Plan 32 · feat-mfg-real-live-offers · Continue · `#111a32` (open)
+- **Meta:** first_seen 2027-01-02 · implementation_ref — · notes new from the feat-mfg-real-live-offers branch: repeated hot-path fixes (bounded candidate window, cached facets and insights, phase 1 hardening) ended with the search response still deriving its total and `hasMore` from the fetched window, which mismatched the UI count until commit 6e1095e added uncapped SQL counts for both legacy and matching flows and grew the window with offset; target proposed for mfg/AGENTS.md offer search serving notes · links: 2 open, 0 materialized
 
 ## Materialized lessons
 
@@ -168,6 +177,28 @@
 - **Sources:** 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Continue · `#c44a9e` (materialized) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Stop · `#3701d5` (materialized) · 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Stop · `#f40708` (materialized)
 - **Meta:** first_seen 2026-12-22 · implementation_ref `AGENTS.md` § Conventions — Verify document contracts structurally · notes new from the harness teaching mode branch: independent review caught a malformed escaped-backtick opening line and broken relative links in the skill/spec/rubric even though the substring verifier passed; the verifier gained structural link and inline-code tests; matched at the 2026-12-25 feat-sdlc-project-sync analysis, where Prettier rewrote escaped backticks inside a plan's inline code span into broken text and only the branch-end review caught it; ready 2026-12-25 · feat/sdlc-project-sync; queued 2026-12-25 · feat/sdlc-project-sync; implemented 2026-12-28 · chore/retro-verify-document-contracts-structurally · links: 0 open, 3 materialized
 
+## 2027-01-02 · Plan 32 · feat-mfg-real-live-offers
+
+<!-- scanned: #e9c522 -->
+
+**Headline:** Delivered live KSA/Gulf offer ingestion, offer matching with taxonomy v1 and the browse redesign, hardened the offer-serving hot path, and fixed browse count totals and selected-state styles on PR #113.
+
+**Went well:**
+
+- Shipped live KSA/Gulf offer ingestion end to end (source/market schema, per-source identity and withdrawal, six live feed adapters and market/city-scoped deduped serving) after writing the ingestion, matching, taxonomy and browse UX design and plan first.
+- Delivered the matching engine, taxonomy v1, insights charts and the cards-only browse redesign with facet filters, chips and a mobile drawer, covered by Vitest/Cypress specs and full unit/webapp suites.
+- Hardened offer serving with a page-sized candidate window, cached facets and insights, bulkhead and deadline timers, a materialized insights snapshot and ArchUnit package boundaries, and fixed the KSA voucher issuer mapping (#143).
+- Committed the remaining browse/search work, SDLC docs and the installed microservices-architect skill as three logical commits and pushed PR #113.
+
+**Continue:**
+
+- Bound the offer-search candidate window by the requested page and compute totals and `hasMore` from an uncapped count independent of that window, so totals and deeper pages never depend on the fetched rows.
+- Complete shared in-flight Overpass lookups for late joiners when one subscriber cancels instead of leaving the probe half-open.
+
+**Stop:**
+
+- Shipping browse selected-state styles a control at a time — chips, checkboxes, filter rows and the radius slider each needed a follow-up contrast fix — instead of checking selected states in light and dark host themes together before merge.
+
 ## 2026-12-28 · Plan 31 · feat-mfg-plan-5
 
 <!-- scanned: #7df21f -->
@@ -206,22 +237,4 @@
 **Stop:**
 
 - Leaving escaped backticks inside a Markdown inline-code span for Prettier to rewrite into broken text.
-## 2026-12-25 · Ad-hoc · fix-budget-gate-options
 
-<!-- scanned: #686c0b -->
-
-**Headline:** Corrected budget-mode docs, documented verification ownership and the teaching-mode convention in `AGENTS.md`, and shipped mfg browser geolocation with a radius slider plus the dev static-locations override and its generator-skill notes.
-
-**Went well:**
-
-- Corrected the budget-mode list in `AGENTS.md` and placed the new verification-ownership subsection beside the existing task-loop and command bullets.
-- Replaced the mfg city picker with browser geolocation and a radius slider, updating specs, i18n (en, ar-ly) and styles in the same branch.
-- Documented the dev-only `static-locations` build-watch override in the `jhipster-create-microservice` skill alongside the five service dev configs.
-
-**Continue:**
-
-- Check the repo's configured prettier glob (it excludes `.html`) before formatting a changed file the script never checks.
-
-**Stop:**
-
-- Reflowing a whole mockup HTML document with Prettier instead of restoring its pre-existing one-line typo edit.

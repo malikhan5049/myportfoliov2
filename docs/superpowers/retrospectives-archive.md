@@ -2,6 +2,26 @@
 
 ## Archived retro entries
 
+## 2026-12-25 · Ad-hoc · fix-budget-gate-options
+
+<!-- scanned: #686c0b -->
+
+**Headline:** Corrected budget-mode docs, documented verification ownership and the teaching-mode convention in `AGENTS.md`, and shipped mfg browser geolocation with a radius slider plus the dev static-locations override and its generator-skill notes.
+
+**Went well:**
+
+- Corrected the budget-mode list in `AGENTS.md` and placed the new verification-ownership subsection beside the existing task-loop and command bullets.
+- Replaced the mfg city picker with browser geolocation and a radius slider, updating specs, i18n (en, ar-ly) and styles in the same branch.
+- Documented the dev-only `static-locations` build-watch override in the `jhipster-create-microservice` skill alongside the five service dev configs.
+
+**Continue:**
+
+- Check the repo's configured prettier glob (it excludes `.html`) before formatting a changed file the script never checks.
+
+**Stop:**
+
+- Reflowing a whole mockup HTML document with Prettier instead of restoring its pre-existing one-line typo edit.
+
 ## 2026-12-23 · Plan 29 · feat-mfg-offer-data-readiness
 
 <!-- scanned: #4dcc3f -->
@@ -1126,3 +1146,12 @@
 - **Target:** `docs/agentic-sdlc/projects.md`
 - **Sources:** 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Continue · `#fd2be3` (open)
 - **Meta:** first_seen 2026-12-25 · implementation_ref — · notes new from the SDLC project sync branch: plan task sub-issues initially reused slice targets and attached the umbrella to app-only tasks; the fix added resolveTaskTargets so app-only scopes target app projects only; evicted at the 2026-12-28 feat-mfg-plan-5 analysis under the five-active-slot cap (count 1 tie, earliest first_seen 2026-12-25) · links: 1 open, 0 materialized
+
+### mirror-spring-config-block-in-test-profile
+
+- **Statement:** When adding a Spring configuration block to an app's main `application.yml`, mirror it in the app's test-profile `application.yml` in the same change.
+- **Count:** 1 / threshold 2
+- **Status:** archived
+- **Target:** `AGENTS.md` (repo root) — Build & test prerequisites
+- **Sources:** 2026-12-28 · Plan 31 · feat-mfg-plan-5 · Continue · `#43157c` (open)
+- **Meta:** first_seen 2026-12-28 · implementation_ref — · notes new from the feat-mfg-plan-5 branch: the new `mfg.metering` feature block was missing from `mfg/src/test/resources/config/application.yml`, whose test profile is standalone, so the fail-fast `MeteringProperties` constructor broke mfg CI tests until the block was copied in commit 8f04d17; target proposed for the root Build & test prerequisites section; evicted at the 2027-01-02 feat-mfg-real-live-offers analysis under the five-active-slot cap (lowest-count candidate, count 1) · links: 1 open, 0 materialized
