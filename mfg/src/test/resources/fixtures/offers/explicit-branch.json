@@ -16,7 +16,7 @@
   "match": {
     "method": "BRANCH",
     "reasonCode": "EXPLICIT_BRANCH",
-    "confidence": 1.00,
+    "confidence": 1.0,
     "restriction": "BRANCH",
     "restrictionMatch": null,
     "anchor": {

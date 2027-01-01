@@ -49,6 +49,7 @@
 ### Task 1: Observation freshness (`last_observed_at`) and dedupe v2 (`dedupe_key_v2`)
 
 **Files:**
+
 - Create: `mfg/src/main/resources/config/liquibase/changelog/20261229120000_offer_observation_and_dedupe.xml`
 - Modify: `mfg/src/main/resources/config/liquibase/master.xml` (register the changelog before `<!-- jhipster-needle-liquibase-add-incremental-changelog ... -->`)
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/domain/Offer.java` (`lastObservedAt`, `dedupeKeyV2` fields + getters/setters)
@@ -63,6 +64,7 @@
 - Test: `mfg/src/test/java/com/okta/developer/mfg/config/OfferSchemaColumnsIT.java` (Modify expected columns), `mfg/src/test/java/com/okta/developer/mfg/config/SchemaIndexIT.java` (Modify index assertions)
 
 **Interfaces:**
+
 - Consumes: existing `OfferImportService.importOffers(SourceAdapter)` transaction (`persist` -> `upsert` -> `applyDraft`), existing `BranchSpatialRepository.FRESHNESS_FILTER` shared with `OfferDetailRepository`, existing `OfferDedupeKey.compute(...)` legacy key.
 - Produces:
   - `public final class OfferDedupeKeyV2 { public record Inputs(String merchantSlug, String merchantNameEn, String brandKey, OfferChannel channel, String marketScope, String countryCode, String cityKey, String titleEn, String titleAr, OfferBenefitType benefitType, BigDecimal benefitValue, String promoCode, LocalDate validFrom, LocalDate validTo, String daysOfWeek, LocalTime startTime, LocalTime endTime, EligibilityKind eligibilityKind, String cardFingerprint, String programmeKey, String eligibilityTextEn, String eligibilityTextAr) {} public static String compute(Inputs inputs); }`
@@ -72,6 +74,7 @@
 - [ ] **Step 1: Write failing tests**
 
 `OfferDedupeKeyV2Test`:
+
 ```java
 package com.okta.developer.mfg.service.importer;
 
@@ -124,7 +127,9 @@ class OfferDedupeKeyV2Test {
     }
 }
 ```
+
 `OfferImportServiceIT` add:
+
 ```java
 @Test
 void import_sets_last_observed_at_to_transaction_time_and_keeps_source_last_verified_at() { /* import row with last_verified_at 2026-11-01; assert offer.last_observed_at is within 5 min of Instant.now(), last_verified_at == 2026-11-01T00:00Z, dedupe_key_v2 is 64-char hex */ }
@@ -135,7 +140,9 @@ void failed_adapter_import_never_advances_last_observed_at() { /* import one row
 @Test
 void import_persists_distinct_dedupe_key_v2_for_different_titles_or_promos() { /* two rows same merchant/channel differing only title or promo -> dedupe_key_v2 differ; legacy dedupe_key may match */ }
 ```
+
 `OfferFreshnessIT` add:
+
 ```java
 @Test
 void old_source_date_with_current_observation_is_servable() {
@@ -148,6 +155,7 @@ void null_observation_falls_back_to_last_verified_at_legacy() {
     // last_observed_at NULL, last_verified_at = now - 1 hour -> servable; last_verified_at = now - 30 days -> excluded
 }
 ```
+
 `OfferSchemaColumnsIT` add `"last_observed_at"` (`timestamp without time zone`) and `"dedupe_key_v2"` (`character varying`, length 64) expected; `SchemaIndexIT` add assertions that `ix_offer__serving`, `ix_offer__dedupe_v2`, `ix_offer__merchant`, `ix_offer__source_freshness` exist.
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -158,6 +166,7 @@ Expected: FAIL — compilation error `OfferDedupeKeyV2` not found / assertions o
 - [ ] **Step 3: Implement changelog, entity fields, dedupe v2, freshness SQL**
 
 Changelog `20261229120000_offer_observation_and_dedupe.xml` changeSet `20261229120000-1`:
+
 - `addColumn tableName="offer"`: `last_observed_at timestamp` nullable, `dedupe_key_v2 varchar(64)` nullable.
 - `<sql>UPDATE offer SET last_observed_at = last_verified_at WHERE last_observed_at IS NULL</sql>`
 - indexes: `ix_offer__serving` (`status`, `last_observed_at`, `market_scope`, `country_code`), `ix_offer__dedupe_v2` (`dedupe_key_v2`), `ix_offer__merchant` (`merchant_id`), and `<sql>CREATE INDEX ix_offer__source_freshness ON offer (source_id, last_observed_at DESC)</sql>`.
@@ -183,6 +192,7 @@ git commit -m "feat(mfg): track offer observation time and v2 dedupe key"
 ### Task 2: Safe feed redirect handling (`SAUDI_CAR_OFFERS` 301 -> 200 and SSRF guard)
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/importer/live/FeedRedirectPolicy.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/SourceUrlPolicy.java` (add `isSafeRedirectUri(URI, boolean allowPrivateTargets)`)
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/live/FeedHttpClient.java` (add default 4-arg `getText(String sourceId, ...)`)
@@ -196,6 +206,7 @@ git commit -m "feat(mfg): track offer observation time and v2 dedupe key"
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/importer/live/SaudiCarOffersRssAdapterTest.java` (Modify — fixture mapping after redirect)
 
 **Interfaces:**
+
 - Consumes: `SourceUrlPolicy`, `OfferSourcesProperties`, `WebFeedClient.FeedHttpException`, adapter `sourceId` values (`SAUDI_CAR_OFFERS`, `COUPONS_RADAR`, `KSA_VOUCHER_BANK`, `KSA_VOUCHER_CODES`, `COUPON_KHASSM`, `SAUDI_TAWFEER`, etc. — use each adapter's existing source-id constant).
 - Produces:
   - `public final class FeedRedirectPolicy { public static final int MAX_HOPS = 3; public record Next(URI target) {} public static Next next(URI current, String locationHeader, java.util.Set<URI> visited, boolean allowPrivateTargets); }` — throws `IllegalArgumentException` for invalid scheme, missing/invalid Location, credentials (`userInfo != null`), disallowed private/loopback/link-local/site-local/multicast/unspecified host, loop (`visited.contains(target)`), or exceeding `MAX_HOPS` (caller counts hops).
@@ -208,6 +219,7 @@ git commit -m "feat(mfg): track offer observation time and v2 dedupe key"
 - [ ] **Step 1: Write failing tests**
 
 `FeedRedirectPolicyTest`:
+
 ```java
 package com.okta.developer.mfg.service.importer.live;
 
@@ -241,7 +253,9 @@ class FeedRedirectPolicyTest {
     }
 }
 ```
+
 Extend `WebFeedClientTest` (using local `HttpServer` + `new WebFeedClient(WebClient.builder(), true)`):
+
 ```java
 @Test
 void follows_301_to_200_and_records_redirect_metric() { /* /old -> 301 Location /feed ; /feed -> 200 body "ok"; assert body "ok"; assert registry counter mfg.feed.redirects{source,status="301"} == 1 */ }
@@ -258,6 +272,7 @@ void rejects_oversized_redirected_response() { /* /big -> 302 /large ; /large bo
 @Test
 void rejects_private_redirect_target_when_not_allowlisted() { /* new WebFeedClient(WebClient.builder()) hitting 127.0.0.1 redirect /old -> /feed on 127.0.0.1 must throw private-target error; direct 200 to 127.0.0.1 still works */ }
 ```
+
 `SaudiCarOffersRssAdapterTest`: add `maps_recorded_301_then_200_body_fixture()` reading `saudicar-redirect.rss` via `stub(body)` and asserting the parsed rows' `sourceUrl`/title are non-empty (same assertions as the existing fixture test).
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -268,6 +283,7 @@ Expected: FAIL — `FeedRedirectPolicy` missing, redirects not followed / privat
 - [ ] **Step 3: Implement redirect policy and WebFeedClient loop**
 
 Implement `FeedRedirectPolicy.next(...)` and `SourceUrlPolicy.isSafeRedirectUri(...)` per Interfaces. In `WebFeedClient.getText(sourceId, url, timeout, maxBytes)`:
+
 - Validate `timeout > 0`, `1 <= maxBytes <= MAX_BUFFER_BYTES`.
 - Build `WebClient` with Reactor Netty `HttpClient.create().followRedirect(false)` and connect timeout 1 s (keep 3 s connect or set `CONNECT_TIMEOUT_MILLIS` to min(connect, timeout)); per hop call `.exchangeToMono(...)`:
   - status `2xx`: read body, check `body.length > maxBytes` → `FeedPayloadTooLargeException`, return body.
@@ -293,6 +309,7 @@ git commit -m "fix(mfg): follow safe feed redirects explicitly with ssrf and loo
 ### Task 3: Eligibility contract, market semantics, candidate query, and feature/nearby properties
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/config/MfgFeatureProperties.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/config/NearbyProperties.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/MfgApp.java` (`@EnableConfigurationProperties` add both)
@@ -309,6 +326,7 @@ git commit -m "fix(mfg): follow safe feed redirects explicitly with ssrf and loo
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/search/OfferSearchMarketIT.java` (Modify), `mfg/src/test/java/com/okta/developer/mfg/web/rest/OfferSearchBrowseIT.java` (Modify), `mfg/src/test/java/com/okta/developer/mfg/web/rest/OfferDetailResourceIT.java` (Modify), `mfg/src/test/java/com/okta/developer/mfg/OfferFreshnessIT.java` (Modify)
 
 **Interfaces:**
+
 - Consumes: `GeoMarketResolver.resolveCountry(double, double) -> Optional<String>`; existing `BranchSpatialRepository.EXPIRY_FILTER`, `OfferDetailRepository.findServableById`.
 - Produces:
   - `MfgFeatureProperties` record bound to `mfg.features`: components `Toggle taxonomy`, `Toggle nearbyBusinessMatching`, `Toggle insights` with `public record Toggle(boolean enabled) {}`; compact constructor defaults null toggles to `new Toggle(false)`; accessors `taxonomyEnabled()`, `nearbyBusinessMatchingEnabled()`, `insightsEnabled()`.
@@ -317,38 +335,42 @@ git commit -m "fix(mfg): follow safe feed redirects explicitly with ssrf and loo
   - `OfferCandidateRepository` (`@Repository`): `public Flux<OfferSummary> findCandidates(NearbyQuery query, int freshnessTtlDays, int maxCandidates)` — returns servable candidates (no `LIMIT` below `maxCandidates = 2000`), columns include `last_observed_at`, `source_id`, `COALESCE(dedupe_key_v2, dedupe_key) AS dedupe_key`, nearest matching branch lateral (explicit `offer.branch_id` must match a branch within radius of the user point; branchless or merchant-branch offers get nearest branch of same merchant within radius for legacy grouping/anchor), and filters applied: status ACTIVE, `source_url IS NOT NULL`, `COALESCE(last_observed_at, last_verified_at)` freshness, `EXPIRY_FILTER`, market filter using `query.countryCode()` (empty means unresolved), `eligibilityKind`, card ids, merchantIds, issuers, `categories` legacy enum (`o.category`), `q`. `categoryCodes`/`offerTypeCodes`/`brandKeys` accepted but ignored until Tasks 7/16 add their tables/filters.
   - `NearbyQuery` fields (canonical 17 components): `double latitude, double longitude, int radiusMetres, EligibilityKind eligibilityKind, Long cardProductId, int limit, Set<OfferCategory> categories, String q, List<Long> cardProductIds, String countryCode, Set<String> cityKeys, int offset, Set<String> categoryCodes, Set<String> offerTypeCodes, Set<Long> merchantIds, Set<String> brandKeys, Set<String> issuers`; nulls normalized to empty sets/`0` offset; `countryCode` uppercased/trimmed as today.
 - Base `application.yml` addition (exact):
+
 ```yaml
-  features:
-    nearby-business-matching:
-      enabled: false
-    taxonomy:
-      enabled: false
-    insights:
-      enabled: false
-  nearby:
-    city-fallback-radius-metres: 15000
-    overpass:
-      enabled: false
-      url: https://overpass-api.de/api/interpreter
-      cache-ttl-hours: 24
-      stale-retention-days: 7
-      timeout-millis: 4000
-      max-concurrent-requests: 1
-      min-request-interval-millis: 2000
-      max-requests-per-hour: 120
+features:
+  nearby-business-matching:
+    enabled: false
+  taxonomy:
+    enabled: false
+  insights:
+    enabled: false
+nearby:
+  city-fallback-radius-metres: 15000
+  overpass:
+    enabled: false
+    url: https://overpass-api.de/api/interpreter
+    cache-ttl-hours: 24
+    stale-retention-days: 7
+    timeout-millis: 4000
+    max-concurrent-requests: 1
+    min-request-interval-millis: 2000
+    max-requests-per-hour: 120
 ```
 
 - [ ] **Step 1: Write failing tests**
 
 `MfgFeaturePropertiesTest` / `NearbyPropertiesTest`: construct records with values and assert defaults (`new MfgFeatureProperties(null, null, null).taxonomyEnabled()` false; `new NearbyProperties(0, null)` throws `IllegalArgumentException` containing `city-fallback-radius-metres`; invalid overpass timeout/limits throw). Use `ApplicationContextRunner` + `@EnableConfigurationProperties(MfgFeatureProperties.class)` with `mfg.features.taxonomy.enabled=true` to prove binding, and same for `NearbyProperties` with defaults.
 `OfferMarketPolicyTest`:
+
 ```java
 @Test void global_and_null_scope_visible_in_every_market_and_unresolved_country() { /* GLOBAL visible with resolution(false, null) and (true,"SA") */ }
 @Test void gcc_visible_only_for_gcc_resolved_countries() { /* GCC visible for SA,QAT etc? exact set SA,AE,KW,QA,BH,OM; not for "" */ }
 @Test void country_scope_requires_matching_resolved_country() { /* COUNTRY SA visible with SA, not AE; override AE changes resolution */ }
 @Test void invalid_country_code_override_is_rejected() { assertThatThrownBy(() -> policy.resolve(24.7, 46.7, "SAU")).isInstanceOf(IllegalArgumentException.class); }
 ```
+
 `OfferEligibilityIT` (real SQL, Testcontainers):
+
 ```java
 void dataset_tier_channel_category_and_eligibility_do_not_implicitly_filter() // insert BACKGROUND + ONLINE + NONE + no card + channel ONLINE and IN_STORE + active fresh; both returned by search near Riyadh and detail
 void withdrawn_expired_and_no_source_url_offers_are_excluded()
@@ -356,6 +378,7 @@ void explicit_market_restriction_is_honoured_for_all_channels() // COUNTRY SA vi
 void explicit_branch_restriction_outside_radius_excludes_offer_but_same_brand_branch_does_not_satisfy_it() // offer.branch_id = branch B outside radius, branch A same merchant inside radius -> absent
 void categories_enum_filter_still_filters_legacy_enum() // existing behavior retained
 ```
+
 Modify existing expectations: `OfferSearchMarketIT.online_market_gating_by_resolved_country` remains valid for ONLINE; add non-online market assertion; `OfferSearchBrowseIT.anonymous_nearby_returns_only_core_offers_and_never_background` is replaced by `anonymous_nearby_serves_background_and_core_offers` (assert a fresh BACKGROUND offer with source_url is returned); `OfferDetailResourceIT` adjust `non_servable_offers...` (BACKGROUND now servable; expired/withdrawn/missing source_url/stale remain 404).
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -368,6 +391,7 @@ Expected: FAIL — classes not found. (Integration tests in this task also fail 
 Implement the records exactly as in Interfaces; add `@ConfigurationProperties` annotations and validation in compact constructors. Register in `MfgApp` and `TechnicalStructureTest`. Apply `application.yml` block under `mfg:`.
 
 `OfferMarketPolicy` uses `GeoMarketResolver`; `OfferSearchService` uses it (in Task 4) to set `resolution`. `OfferCandidateRepository` builds SQL with the serving predicate:
+
 ```sql
 WHERE o.status = 'ACTIVE'
   AND o.source_url IS NOT NULL
@@ -377,6 +401,7 @@ WHERE o.status = 'ACTIVE'
        OR (o.market_scope = 'GCC' AND :country IN ('SA','AE','KW','QA','BH','OM'))
        OR (o.market_scope = 'COUNTRY' AND o.country_code = :country))
 ```
+
 with `LEFT JOIN LATERAL` nearest branch same merchant within `:radius_m` whose id equals `o.branch_id` when `o.branch_id IS NOT NULL`, filter `AND (o.branch_id IS NULL OR nb.branch_id IS NOT NULL)`; select branch fields from `nb` (`NULL` when none). Add explicit user filters: `merchantIds` (`o.merchant_id = ANY(string_to_array(:merchant_ids, ',')::bigint[])`), `issuers` (EXISTS `eligibility_rule er` with `er.kind='CARD'` and token match on `er.card_issuer` or joined `card_product.issuer`), legacy `categories`, `cardProductIds`, `eligibilityKind`, `q` (reuse `Q_FILTER` pattern from `BranchSpatialRepository`). Bound parameters only; never string-interpolate values.
 
 In `BranchSpatialRepository`, replace the old CORE/channel predicates with the serving predicate for the legacy flag-off queries (keep their group shape: branch-nearby, online, city-scoped non-online); add market filter to nearby/city queries; `OfferDetailRepository` drops `o.dataset_tier = 'CORE'` and continues using shared `EXPIRY_FILTER` + `FRESHNESS_FILTER`.
@@ -399,6 +424,7 @@ git commit -m "feat(mfg): enforce serving eligibility and explicit market semant
 ### Task 4: Ranking comparator, source diversity, global pagination stream, and response contract
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/search/OfferRankingService.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferCategoryTerm.java`, `OfferMatch.java`, `MatchAnchor.java`, `AppliedFilters.java`, `FacetEntry.java`, `FacetCounts.java` (all in `repository` package; `OfferMatch` and `MatchAnchor` may be created empty-shaped now and populated in Tasks 15/16)
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferSummary.java` (append `List<List<String>> categoryPaths, List<OfferCategoryTerm> categoryTerms, List<String> offerTypes, String brandKey, OfferMatch match, String anchorType`)
@@ -412,6 +438,7 @@ git commit -m "feat(mfg): enforce serving eligibility and explicit market semant
 - Test: `mfg/src/test/java/com/okta/developer/mfg/web/rest/OfferNearbyResourceIT.java` (Modify), `OfferSearchBrowseIT.java` (Modify), `OfferSearchMarketIT.java` (Modify)
 
 **Interfaces:**
+
 - Consumes: `OfferCandidateRepository.findCandidates(NearbyQuery, int, int)`; `OfferMarketPolicy.resolve(...)`; `BranchSpatialRepository` legacy flag-off queries; `OfferSummary` extended (Task 1 fields).
 - Produces:
   - `public class OfferRankingService { public OfferRankingService(Clock clock); public Comparator<OfferSummary> comparator(String q); public List<OfferSummary> rank(List<OfferSummary> candidates, String q); public List<OfferSummary> diversify(List<OfferSummary> ranked, int limit); public List<OfferSummary> page(List<OfferSummary> diversified, int offset, int limit); public static int sourceQuota(int limit); public static String servingDedupeKey(OfferSummary offer); }`
@@ -424,6 +451,7 @@ git commit -m "feat(mfg): enforce serving eligibility and explicit market semant
 - [ ] **Step 1: Write failing tests**
 
 `OfferRankingServiceTest`:
+
 ```java
 package com.okta.developer.mfg.service.search;
 
@@ -437,7 +465,9 @@ class OfferRankingServiceTest {
     @Test void page_slices_global_stream_by_offset_and_limit() { /* diversify 10 rows, page(0,3), page(3,3) disjoint, order stable */ }
 }
 ```
+
 `OfferSearchStreamIT`:
+
 ```java
 @Test void repo_does_not_limit_before_ranking_and_stream_pages_are_stable_with_total_and_next_offset() { /* insert 5 fresh eligible offers from 3 sources with fixed priorities; GET /api/offers/nearby?lat=24.7136&lon=46.6753&limit=2&offset=0 -> returned=2,total=5,hasMore=true,nextOffset=2; offset=2 -> next page disjoint and ordered; offset=4 -> nextOffset=5,hasMore=false */ }
 @Test void limit_six_includes_multiple_sources_from_same_day_imports() { /* 4 sources each 3 offers same-day identical timestamps; limit=6 -> first 6 contains at most 2 per source and >=3 distinct sources */ }
@@ -445,6 +475,7 @@ class OfferRankingServiceTest {
 @Test void market_resolved_and_resolved_country_are_reported() { /* Riyadh -> marketResolved=true,resolvedCountry="SA"; London -> marketResolved=false,resolvedCountry=null */ }
 @Test void country_code_override_changes_market_resolution_and_invalid_override_is_400() { /* countryCode=AE at Riyadh -> resolvedCountry AE; countryCode=SAU -> 400 */ }
 ```
+
 Update `OfferNearbyResourceIT` existing assertions that depended on defaults `returns_six_nearby_and_nine_online_core_offers_with_defaults` (new total includes BACKGROUND/non-CORE fresh eligible offers: assert groups by `channel`/branch presence and response fields `total`, `returned`, `hasMore`, `nextOffset`, `unmatched=[]`; keep counts consistent with seed data after recomputing expected counts from the new contract); add `clamps_offset_and_accepts_merchant_ids_and_issuers_filters`; `rejects_invalid_browse_filters` add invalid countryCode 400.
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -455,6 +486,7 @@ Expected: FAIL — `OfferRankingService` missing.
 - [ ] **Step 3: Implement ranking, stream, and response contract**
 
 Implement `OfferRankingService` exactly to the comparator order; use `Locale.ROOT` normalization for text comparison and `Clock` for freshness buckets. `OfferSearchService.search(NearbyQuery)`:
+
 - Resolve market: `OfferMarketPolicy.resolve(lat, lon, query country code override)`. When override present validate first via `OfferMarketPolicy` (maps `IllegalArgumentException` to `ResponseStatusException(BAD_REQUEST, ...)` in resource). Build effective query with `countryCode = resolution.resolvedCountry() == null ? "" : resolution.resolvedCountry()`, `offset` clamped, `limit` clamped.
 - Fetch candidates from `OfferCandidateRepository.findCandidates(effective, ttl, 2000)` (flag off and on both use candidate stream; flag-off grouping implemented in Task 16 semantics: `nearby` = non-online rows with `branchId != null` or city-scoped non-online with cityKey in `cityKeysWithin`, `online` = channel ONLINE, `unmatched` = empty; rows with no branch/city/non-online excluded).
 - Dedupe: sort candidates by `RANK_ORDER` then keep first per `OfferRankingService.servingDedupeKey`; rank with comparator(q); diversify(limit); page(offset, limit); partition page into groups; compute `total` = deduped eligible count; `returned` = page size; `hasMore = offset + returned < total`; `nextOffset = offset + returned`. Response `unmatched` is `List.of()` until Task 16 (flag off path); `applied` = `new AppliedFilters(List.copyOf(query.categoryCodes()), List.copyOf(query.offerTypeCodes()), List.copyOf(query.merchantIds()), List.copyOf(query.issuers()))`; `taxonomyVersion = 0` until Task 7; `facets = new FacetCounts(List.of(), List.of())` until Task 7.
@@ -480,6 +512,7 @@ git commit -m "feat(mfg): rank offers globally with source diversity and cursor 
 ### Task 5: Taxonomy schema, v1 seed terms, and weighted classifier
 
 **Files:**
+
 - Create: `mfg/src/main/resources/config/liquibase/changelog/20261229121000_offer_taxonomy.xml`
 - Modify: `mfg/src/main/resources/config/liquibase/master.xml` (register after the Task 1 changelog)
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/TaxonomyTerm.java`
@@ -492,6 +525,7 @@ git commit -m "feat(mfg): rank offers globally with source diversity and cursor 
 - Test: `mfg/src/test/java/com/okta/developer/mfg/config/OfferSchemaColumnsIT.java` (Modify expected `taxonomy_version` integer)
 
 **Interfaces:**
+
 - Consumes: `OfferCategory` (15 enum values `DINING, GROCERY, SHOPPING, ENTERTAINMENT, TRAVEL, AUTOMOTIVE, TELECOM, EDUCATION, FINANCE, HEALTH, BEAUTY, HOME, FAMILY, SERVICES, OTHER`), `EligibilityKind`, `OfferBenefitType`, `OfferChannel`.
 - Produces:
   - Changelog `20261229121000_offer_taxonomy.xml` changeSet `20261229121000-1`: `offer.taxonomy_version integer` nullable; `taxonomy_term` (`code varchar(64)` PK, `dimension varchar(16)` not null, `parent_code varchar(64)` FK `taxonomy_term(code)`, `label_en varchar(128)` not null, `label_ar varchar(128)` not null, `sort_order integer` not null, `active boolean` not null default true, unique `(dimension, parent_code, code)`); `offer_taxonomy_term` (`offer_id bigint` FK `offer(id)`, `term_code varchar(64)` FK `taxonomy_term(code)`, `confidence numeric(4,3)`, `derived_by varchar(24)`, `taxonomy_version integer`, `is_primary boolean` not null default false, PK `(offer_id, term_code)`); indexes `ix_offer_taxonomy_term__term(term_code, offer_id)`, `ix_offer_taxonomy_term__offer(offer_id)`. Seed **all 68** terms from spec §9.1 (55 `DOMAIN`: 11 roots + 44 children) and §9.3 (13 `OFFER_TYPE`: `card_offer, membership, coupon_code, discount, cashback, free_delivery, bogo, free_item, bundle, upgrade, trial, points, other`) with exact `label_en`/`label_ar`/`parent_code`; sibling `sort_order` 10, 20, 30, ... in table order; `active = true`.
@@ -504,6 +538,7 @@ git commit -m "feat(mfg): rank offers globally with source diversity and cursor 
 - [ ] **Step 1: Write failing tests**
 
 `OfferTaxonomySchemaIT`:
+
 ```java
 @IntegrationTest
 class OfferTaxonomySchemaIT {
@@ -513,7 +548,9 @@ class OfferTaxonomySchemaIT {
     @Test void every_parent_code_references_an_existing_root() { /* 11 DOMAIN roots have parent_code IS NULL; no orphan parent_code rows */ }
 }
 ```
+
 `OfferTaxonomyClassifierTest`:
+
 ```java
 class OfferTaxonomyClassifierTest {
     private final OfferTaxonomyClassifier classifier = new OfferTaxonomyClassifier();
@@ -524,6 +561,7 @@ class OfferTaxonomyClassifierTest {
     @Test void structured_fields_drive_offer_types() { /* CARD+cardProduct+PERCENT+promo -> card_offer, discount, coupon_code; FREE_DELIVERY -> free_delivery; PROGRAMME wording membership -> membership */ }
 }
 ```
+
 `OfferSchemaColumnsIT` add `"taxonomy_version"` expected integer nullable.
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -552,6 +590,7 @@ git commit -m "feat(mfg): add taxonomy v1 schema, seed terms and weighted classi
 ### Task 6: Taxonomy persistence and import-time recomputation
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/TaxonomyRepository.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/taxonomy/OfferTaxonomyService.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/importer/OfferImportService.java` (constructor gains `OfferTaxonomyService` and `MfgFeatureProperties`; inside the per-offer transaction after `replaceChildren`, recompute when `features.taxonomyEnabled()`, otherwise clear taxonomy rows and leave `offer.taxonomy_version` null)
@@ -559,6 +598,7 @@ git commit -m "feat(mfg): add taxonomy v1 schema, seed terms and weighted classi
 - Test: `mfg/src/test/java/com/okta/developer/mfg/repository/TaxonomyRepositoryIT.java` (Create)
 
 **Interfaces:**
+
 - Consumes: `OfferTaxonomyClassifier.TaxonomyInput`, `TaxonomyAssignment`, `OfferImportService` `persist`/`applyDraft`/`replaceChildren` transaction (`tx.transactional`), `MfgFeatureProperties.taxonomyEnabled()`.
 - Produces:
   - `public class TaxonomyRepository`:
@@ -576,10 +616,12 @@ git commit -m "feat(mfg): add taxonomy v1 schema, seed terms and weighted classi
 
 `TaxonomyRepositoryIT`: `replaceOfferTerms_replaces_rows_and_sets_offer_taxonomy_version`, `findOfferTaxonomy_builds_root_to_leaf_paths_and_primary_first_terms` (`food_drink.grocery` primary + `shopping` secondary + `coupon_code`,`discount` → paths `[["food_drink","food_drink.grocery"],["shopping"]]`, primary first, `offerTypes == ["coupon_code","discount"]`), `findOfferTaxonomy_returns_empty_view_when_no_rows`, `clearOfferTerms_removes_rows_and_nulls_version`.
 `OfferTaxonomyImportIT` (`@IntegrationTest @TestPropertySource(properties = "mfg.features.taxonomy.enabled=true")`):
+
 ```java
 @Test void import_writes_taxonomy_rows_and_version_one() { /* import CARD + promo SAVE10 + PERCENT draft via ListSourceAdapter; assert offer_taxonomy_term has primary domain, coupon_code, discount, card_offer; derived_by RULES; offer.taxonomy_version = 1 */ }
 @Test void reimport_replaces_prior_taxonomy_rows_without_duplicates() { /* re-import changed title/benefit; old terms gone, new set present */ }
 ```
+
 `OfferTaxonomyImportFlagOffIT` (default profile): `import_writes_no_taxonomy_rows_and_version_stays_null` (table count 0, `taxonomy_version IS NULL`).
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -608,6 +650,7 @@ git commit -m "feat(mfg): persist offer taxonomy on import and expose taxonomy v
 ### Task 7: Taxonomy filters (`category`, `offerTypes`), parent expansion, facets, and response taxonomy fields
 
 **Files:**
+
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/web/rest/OfferNearbyResource.java` (add `category` and `offerTypes`; validate; 400 `taxonomy_disabled` when flag off; unknown codes 400)
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferCandidateRepository.java` (taxonomy filters via `offer_taxonomy_term`; `computeFacets`)
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/repository/TaxonomyRepository.java` (`expandWithDescendants`, `fillZeroCounts`)
@@ -620,6 +663,7 @@ git commit -m "feat(mfg): persist offer taxonomy on import and expose taxonomy v
 - Test: `mfg/src/test/java/com/okta/developer/mfg/web/rest/OfferDetailResourceIT.java` (Modify assertions), `OfferNearbyResourceIT.java` (Modify)
 
 **Interfaces:**
+
 - Consumes: `OfferTaxonomyService`, `TaxonomyRepository`, `OfferSearchService`, `OfferSummary`/`OfferDetail` taxonomy components (Task 4), `NearbyQuery.categoryCodes`/`offerTypeCodes` (Task 3), `MfgFeatureProperties`.
 - Produces:
   - `OfferNearbyResource.nearby(...)` adds `@RequestParam(name = "category", required = false) List<String> category` and `@RequestParam(name = "offerTypes", required = false) List<String> offerTypes`.
@@ -634,6 +678,7 @@ git commit -m "feat(mfg): persist offer taxonomy on import and expose taxonomy v
 - [ ] **Step 1: Write failing tests**
 
 `OfferTaxonomyFilterIT` (`@TestPropertySource(properties = "mfg.features.taxonomy.enabled=true")`):
+
 ```java
 @Test void parent_category_includes_descendant_terms() { /* food_drink.grocery + food_drink.dining + shopping.fashion offers; category=food_drink -> first two, not fashion; applied.category == ["food_drink"] */ }
 @Test void leaf_category_excludes_siblings_and_or_within_dimension_and_across_dimensions() { /* category=food_drink.grocery,shopping.fashion -> grocery+fashion; + offerTypes=coupon_code -> grocery AND coupon_code only */ }
@@ -641,17 +686,22 @@ git commit -m "feat(mfg): persist offer taxonomy on import and expose taxonomy v
 @Test void unknown_category_or_offer_type_code_is_400() { /* category=not_a_term -> 400; offerTypes=not_a_type -> 400 */ }
 @Test void summary_carries_category_paths_terms_offer_types_and_brand_key() { /* categoryTerms[0].isPrimary == true; categoryPaths[0] == ["food_drink","food_drink.grocery"]; offerTypes contains coupon_code; taxonomyVersion == 1 */ }
 ```
+
 `OfferTaxonomyFlagOffIT` (default profile):
+
 ```java
 @Test void taxonomy_flag_off_rejects_category_and_offer_types_with_error_key() { /* GET ...?category=food_drink -> 400, JSONPath $.errorKey == "taxonomy_disabled"; GET ...?offerTypes=coupon_code -> 400 same errorKey */ }
 @Test void taxonomy_flag_off_returns_empty_taxonomy_fields_and_empty_facets() { /* via existing default-profile nearby answer: categoryPaths [], categoryTerms [], offerTypes [], brandKey null, taxonomyVersion 0, facets.domain [], facets.offerType [] */ }
 ```
+
 `OfferTaxonomyFacetIT`:
+
 ```java
 @Test void facets_count_distinct_offers_including_ancestors_and_zero_count_terms() { /* 2 grocery offers each also tagged shopping.general: food_drink ancestor == 2, shopping.general == 2, travel.flights present with count 0 */ }
 @Test void facets_apply_the_other_dimension_filter_but_not_their_own() { /* category=food_drink.grocery&offerTypes=coupon_code: domain facet reflects offerTypes filter (ignores category selection); offerType facet reflects category filter (ignores offerTypes selection) */ }
 @Test void facets_are_independent_of_limit_and_offset() { /* limit=1 vs limit=50 identical facets */ }
 ```
+
 `OfferDetailResourceIT`: flag-on detail has `categoryTerms`, `categoryPaths`, `offerTypes`, `brandKey`; default profile has empty arrays.
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -662,11 +712,13 @@ Expected: FAIL — `category`/`offerTypes` unhandled, facets empty, `FeatureDisa
 - [ ] **Step 3: Implement filters, facets, enrichment, error mapping**
 
 Add `FeatureDisabledException` + `ExceptionTranslator` handler:
+
 ```java
 ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.errorKey());
 problem.setProperty("errorKey", ex.errorKey());
 return ResponseEntity.badRequest().body(problem);
 ```
+
 In `OfferNearbyResource`: if flag off and (`category`/`offerTypes` non-null) throw `FeatureDisabledException("taxonomy_disabled")`; if on validate codes via `TaxonomyRepository.existsActiveCode`, expand parent codes with `OfferTaxonomyService.expandCodes`, map legacy `categories` to v1 defaults (only when flag on) and pass `categories = Set.of()` to `NearbyQuery` in that case; combine legacy-mapped codes with expanded `categoryCodes`. In `OfferCandidateRepository`, add `EXISTS (SELECT 1 FROM offer_taxonomy_term ott WHERE ott.offer_id = o.id AND ott.term_code = ANY(string_to_array(:category_codes, ',')))` and analogous offer-type predicate; implement `computeFacets`. In `OfferSearchService`, enrich page summaries using `OfferTaxonomyService.views(ids)` and set `facets` via `OfferTaxonomyService.facets(query, ttl)`; set `facets` to empty and taxonomy fields empty when flag off. `OfferDetailRepository`/`PublicCatalogueService` enrich detail with `views(List.of(id))` when flag on else `OfferTaxonomyView.empty()`.
 
 - [ ] **Step 4: Run tests to verify they pass**
@@ -686,6 +738,7 @@ git commit -m "feat(mfg): filter offers by taxonomy and return facet counts"
 ### Task 8: Taxonomy metadata endpoint and taxonomy i18n bundles
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/web/rest/TaxonomyResource.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/taxonomy/OfferTaxonomyService.java` (`public Mono<List<TaxonomyTerm>> activeTerms()` cached 60 s)
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/config/SecurityConfiguration.java` (`PUBLIC_GET_PATTERNS` add `"/api/public/offers/taxonomy"` and `"/api/offers/insights"`)
@@ -697,6 +750,7 @@ git commit -m "feat(mfg): filter offers by taxonomy and return facet counts"
 - Test: `mfg/src/main/webapp/app/modules/browse/taxonomy-i18n.spec.ts` (Create)
 
 **Interfaces:**
+
 - Consumes: `TaxonomyRepository.findActiveTerms()`, `MfgFeatureProperties.taxonomyEnabled()`, `SecurityConfiguration` public GET filter.
 - Produces:
   - `@RestController @RequestMapping("/api/public/offers") public class TaxonomyResource { public TaxonomyResource(OfferTaxonomyService taxonomy); @GetMapping("/taxonomy") public Mono<List<TaxonomyTerm>> taxonomy(); }` — active terms ordered `dimension, sort_order, code`; flag off → `ResponseStatusException(HttpStatus.NOT_FOUND)`.
@@ -740,6 +794,7 @@ git commit -m "feat(mfg): expose taxonomy metadata endpoint and taxonomy i18n bu
 ### Task 9: Nearby matching schema (`brand_registry`, `brand_alias`, `offer_brand`, `offer_match_term`, `business_place`, `nearby_grid_cell`, `city_boundary`)
 
 **Files:**
+
 - Create: `mfg/src/main/resources/config/liquibase/changelog/20261229122000_nearby_business_matching.xml`
 - Modify: `mfg/src/main/resources/config/liquibase/master.xml` (register after the Task 5 changelog)
 - Modify: `mfg/src/test/java/com/okta/developer/mfg/TestDataCleaner.java` (purge order add `offer_brand`, `offer_match_term` before `offer`; `business_place`, `brand_alias`, `brand_registry` after `branch`/`merchant`; `nearby_grid_cell`, `city_boundary` at end)
@@ -749,6 +804,7 @@ git commit -m "feat(mfg): expose taxonomy metadata endpoint and taxonomy i18n bu
 - Test: `mfg/src/test/java/com/okta/developer/mfg/config/NearbyMatchingSchemaIT.java` (Create)
 
 **Interfaces:**
+
 - Consumes: existing `branch`, `merchant`, `offer` tables; Task 5 taxonomy tables; `BrandNormalizer` (created in Task 10; schema itself has no code dependency).
 - Produces (exact changelog contents, all additive):
   - `brand_registry(brand_key varchar(64) PK, canonical_name_en varchar(160) not null, canonical_name_ar varchar(160), category_code varchar(64), active boolean not null default true)`
@@ -806,6 +862,7 @@ git commit -m "feat(mfg): add nearby business matching schema"
 ### Task 10: Brand normalization, brand reference data, city boundaries, and city resolution
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/BrandNormalizer.java`
 - Create: `mfg/src/main/resources/reference/brands.csv`, `mfg/src/main/resources/reference/brand_aliases.csv`
 - Create: `mfg/src/main/resources/reference/city-boundaries.geojson` (bundled simplified OSM-derived administrative boundaries; ODbL attribution header `© OpenStreetMap contributors — ODbL`; include a Feature per CityRegistry city available; missing cities are valid — the 15 km centre fallback covers them)
@@ -824,6 +881,7 @@ git commit -m "feat(mfg): add nearby business matching schema"
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/matching/CityResolverIT.java` (Create)
 
 **Interfaces:**
+
 - Consumes: `TaxonomyTerm` codes (`brand_registry.category_code` must be a taxonomy v1 `DOMAIN` leaf), `CityRegistry.City(key, nameEn, nameAr, latitude, longitude, region)`, `NearbyProperties.cityFallbackRadiusMetres()`, `CsvTable.read(...)`.
 - Produces:
   - `public final class BrandNormalizer { public static String normalize(String raw); public static String normalizeArabic(String raw); public static String websiteHost(String url); }` — lowercase English; strip punctuation, legal suffixes (`llc`, `l.l.c`, `co`, `company`, `inc`, `ltd`, `corp`, `establishment`, `مؤسسة`, `شركة`, `ذ.م.م`, `محدودة`), collapse whitespace; normalize Arabic diacritics/tatweel, alef variants `أإآٱ→ا`, ya `ى→ي`, ta marbuta `ة→ه`; preserve meaningful digits/model tokens (`iphone 15` stays `iphone 15`); `websiteHost`: strip protocol, `www.`, path/query/fragment, lowercase.
@@ -840,19 +898,23 @@ git commit -m "feat(mfg): add nearby business matching schema"
 - [ ] **Step 1: Write failing tests**
 
 `BrandNormalizerTest`:
+
 ```java
 @Test void normalizes_lulu_latin_and_arabic_variants_and_legal_suffixes() { assertThat(BrandNormalizer.normalize("LuLu")).isEqualTo("lulu"); assertThat(BrandNormalizer.normalize("LULU LLC")).isEqualTo("lulu"); assertThat(BrandNormalizer.normalize("Lulu   Hypermarket")).isEqualTo("lulu hypermarket"); assertThat(BrandNormalizer.normalize("لولو")).isEqualTo("لولو"); assertThat(BrandNormalizer.normalize("لُولُو")).isEqualTo("لولو"); }
 @Test void normalizes_arabic_alef_ya_and_ta_marbuta() { assertThat(BrandNormalizer.normalize("أحمد")).isEqualTo(BrandNormalizer.normalize("احمد")); assertThat(BrandNormalizer.normalize("مصطفى")).isEqualTo(BrandNormalizer.normalize("مصطفي")); assertThat(BrandNormalizer.normalize("مكتبة")).isEqualTo(BrandNormalizer.normalize("مكتبه")); }
 @Test void preserves_digits_and_model_tokens() { assertThat(BrandNormalizer.normalize("iPhone 15 Pro")).isEqualTo("iphone 15 pro"); }
 @Test void strips_protocol_www_path_and_query_from_website_host() { assertThat(BrandNormalizer.websiteHost("https://www.LuLu.com.sa/en/store?utm_source=x")).isEqualTo("lulu.com.sa"); }
 ```
+
 `BrandReferenceImportIT`: `import_bundled_seeds_lulu_and_top_brands_idempotently` (two imports → same row counts, `findAllAliases` contains `brandKey=lulu, aliasNorm="لولو"` and `aliasNorm="lulu"`, `brands.csv` category codes all exist in `taxonomy_term` where `dimension='DOMAIN'`), `import_bundled_normalizes_aliases_and_maps_lulu_hypermarket`.
 `CityBoundaryIT` (`@TestPropertySource` for path? use repository directly): `upserts_multipolygon_and_point_in_polygon_uses_srid_4326` (insert test GeoJSON polygon around Riyadh; inside point true, outside false).
 `CityResolverIT`:
+
 ```java
 @Test void uses_point_in_polygon_when_boundary_exists_and_does_not_fall_back_to_centre() { /* insert Riyadh boundary; point inside -> insideCity true centreProximity false; point 2km outside boundary (even within 15km centre) -> insideCity false centreProximity false */ }
 @Test void falls_back_to_nearest_city_centre_within_fifteen_km_when_boundary_missing() { /* no boundary for MECCA; point within 10km of Mecca centre -> insideCity true centreProximity true; 16km away near another city -> false; cityKey of different nearest city -> false */ }
 ```
+
 `OfferLifecycleServiceTest` add `reference_data_refresh_runs_before_sources_and_failure_does_not_block_ingestion`.
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -881,12 +943,14 @@ git commit -m "feat(mfg): add brand reference data, city boundaries and city res
 ### Task 11: Internal branch places and `NearbyBusinessService` (internal-only)
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/NearbyBusinessRepository.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/NearbyBusinessService.java`
 - Test: `mfg/src/test/java/com/okta/developer/mfg/repository/NearbyBusinessRepositoryIT.java` (Create)
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/matching/NearbyBusinessServiceTest.java` (Create)
 
 **Interfaces:**
+
 - Consumes: `BusinessPlace`, `BranchSpatialRepository` SRID-4326 geography idiom, `BrandNormalizer.normalize`/`websiteHost`, `MfgFeatureProperties`, `NearbyProperties`.
 - Produces:
   - `NearbyBusinessRepository` (`@Repository`):
@@ -898,14 +962,18 @@ git commit -m "feat(mfg): add brand reference data, city boundaries and city res
 - [ ] **Step 1: Write failing tests**
 
 `NearbyBusinessRepositoryIT`:
+
 ```java
 @Test void returns_internal_branch_places_within_radius_with_brand_category_and_website_host() { /* insert merchant (brand_key lulu seeded) + branch at 24.7136,46.6753; findInternalBranches(24.7136,46.6753,10000) returns one with source INTERNAL, branchId set, categoryCode food_drink.grocery, websiteHost stripped host, normalizedName lulu, distanceMetres ~0 */ }
 @Test void excludes_branches_outside_radius_and_uses_geography_4326() { /* branch 0.2 degrees away (> 20km) not returned for 10000m, returned for 50000m */ }
 ```
+
 `NearbyBusinessServiceTest`:
+
 ```java
 @Test void returns_sorted_internal_places_and_never_propagates_provider_errors() { /* stub repository returning two branches and one error flux; assert sorted by distance; when repository errors, findWithin returns empty list (mono completes) */ }
 ```
+
 (Use a test subclass/stub of `NearbyBusinessRepository` or Mockito `@Mock`; follow existing unit-test mocking style in `OfferLifecycleServiceTest`.)
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -934,6 +1002,7 @@ git commit -m "feat(mfg): serve internal branch business places within radius"
 ### Task 12: Overpass query, response parser, OSM tag mapping, and client
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/OsmCategoryMapper.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/OverpassQueryBuilder.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/OverpassResponseParser.java`
@@ -945,6 +1014,7 @@ git commit -m "feat(mfg): serve internal branch business places within radius"
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/matching/OverpassClientTest.java` (Create)
 
 **Interfaces:**
+
 - Consumes: `GeoBox.around(lat, lon, radius)` (`minLat, maxLat, minLon, maxLon`), `NearbyProperties.overpass()`, `OsmPlaceRow`, `ObjectMapper`.
 - Produces:
   - `OsmCategoryMapper.toTaxonomyCode(Map<String,String> tags) -> String`: check `shop` then `amenity` then `office` then `leisure` then `craft`; mapping table includes `shop=supermarket → food_drink.grocery`, `shop=convenience → food_drink.grocery`, `shop=bakery → food_drink.bakery`, `amenity=restaurant → food_drink.dining`, `amenity=fast_food → food_drink.dining`, `amenity=cafe → food_drink.cafe`, `shop=electronics → shopping.electronics`, `shop=mobile_phone → shopping.electronics`, `shop=clothes → shopping.fashion`, `shop=mall → shopping.general`, `shop=department_store → shopping.general`, `shop=furniture → shopping.home_goods`, `shop=toys → shopping.kids_products`, `shop=car_repair → automotive.maintenance`, `shop=car → automotive.car_deals`, `amenity=fuel → automotive.fuel`, `amenity=school → education_family.schools`, `amenity=college → education_family.classes`, `amenity=pharmacy → health_beauty.pharmacy`, `amenity=cinema → entertainment.cinema`, `office=bank → finance.banking`, `office=telecom → telecom.general`, `leisure=fitness_centre → health_beauty.fitness`, `shop=travel_agency → travel.general`, `craft=*` → `home_services.maintenance`; unmapped → `other.general`. All returned codes are taxonomy v1 `DOMAIN` codes.
@@ -958,12 +1028,15 @@ git commit -m "feat(mfg): serve internal branch business places within radius"
 `OverpassQueryBuilderTest`: query contains `[out:json][timeout:4]`, `"shop"`, `"amenity"` regex with restaurant/cafe/fast_food/school/college/cinema, `"office"`, `"leisure"`, `"craft"`, `out center tags;`, and bbox `(24.6,46.5,24.8,46.8)` for `new GeoBox(24.6, 24.8, 46.5, 46.8)`.
 `OsmCategoryMapperTest`: exact mapping assertions for all rules listed above + unknown `{"shop":"unknown_shop"}` → `other.general` + empty tags → `other.general`.
 `OverpassResponseParserTest`:
+
 ```java
 @Test void parses_nodes_ways_and_relations_from_recorded_riyadh_fixture() { /* parse fixture -> contains 9 valid places, osmType N/W/R, way/relation use center lat/lon, website host/text preserved */ }
 @Test void skips_malformed_records_without_throwing() { /* fixture has missing tags, missing name, way without center, unknown element type -> absent from result, valid records still returned */ }
 @Test void throws_overpass_response_exception_on_non_json_body() { assertThatThrownBy(() -> parser.parse("<html>bad gateway</html>")).isInstanceOf(OverpassResponseException.class); }
 ```
+
 `OverpassClientTest` (local `HttpServer`):
+
 ```java
 @Test void posts_form_data_query_and_parses_fixture_response() { /* server asserts method POST, body starts data=..., returns overpass-riyadh.json -> places non-empty */ }
 @Test void maps_429_and_504_with_retry_after_to_overpass_exception() { /* Retry-After: 7 -> OverpassException(429, 7000L); 504 -> status 504 */ }
@@ -996,6 +1069,7 @@ git commit -m "feat(mfg): add Overpass query, response parser, tag mapping and c
 ### Task 13: Overpass grid cache, rate limits, circuit breaker, single-flight, and degradation
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/NearbyGrid.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/OverpassRateLimiter.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/OverpassCircuitBreaker.java`
@@ -1009,6 +1083,7 @@ git commit -m "feat(mfg): add Overpass query, response parser, tag mapping and c
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/matching/NearbyBusinessServiceTest.java` (Modify — merge preference assertions)
 
 **Interfaces:**
+
 - Consumes: `OverpassClient`, `OverpassQueryBuilder`, `OsmCategoryMapper`, `BrandRepository.findAllAliases()`, `BrandNormalizer.normalize`, `NearbyBusinessRepository`, `NearbyProperties.overpass()`, `GeoBox`, `MeterRegistry`.
 - Produces:
   - `public final class NearbyGrid { public static final double CELL_DEGREES = 0.05; public static GridCell cellFor(double latitude, double longitude); public static List<GridCell> cellsFor(GeoBox box); public record GridCell(int gridX, int gridY) {} }` — `gridX = floor(lon / 0.05)`, `gridY = floor(lat / 0.05)`; `cellsFor` inclusive floor range between box corners.
@@ -1029,6 +1104,7 @@ git commit -m "feat(mfg): add Overpass query, response parser, tag mapping and c
 `OverpassRateLimiterTest`: `enforces_min_two_seconds_between_starts_and_hourly_cap_of_120` (with fake/mutable clock; 121st acquire in same hour fails with busy exception), `allows_only_one_concurrent_request` (second concurrent acquire fails/waits until release).
 `OverpassCircuitBreakerTest`: `opens_after_five_failures_in_five_minutes_and_half_opens_after_sixty_seconds` (success doesn't open; 5 failures open; `allowRequest` false; advance 60 s → true once (half-open); probe success closes; probe failure reopens).
 `OverpassPlaceServiceIT` (`@IntegrationTest`, local `HttpServer` with `@DynamicPropertySource` setting `mfg.nearby.overpass.url` to `http://127.0.0.1:<port>`, `@TestPropertySource(properties = {"mfg.nearby.overpass.enabled=true", "mfg.nearby.overpass.min-request-interval-millis=0", "mfg.nearby.overpass.max-requests-per-hour=120"})`):
+
 ```java
 @Test void fresh_cache_serves_second_lookup_without_another_provider_request() { /* server counts requests; call findPlaces twice same point -> requestCount == 1; second returns places; cache hit metric == 1 */ }
 @Test void provider_failure_serves_stale_cached_places_and_never_fails() { /* first call succeeds; advance cached? simulate stale by SQL updating grid cells status STALE/expires_at past and place expires_at future; server returns 504; call findPlaces -> returns cached places, grid cell status ERROR */ }
@@ -1036,6 +1112,7 @@ git commit -m "feat(mfg): add Overpass query, response parser, tag mapping and c
 @Test void concurrent_identical_lookups_issue_one_provider_request() { /* server handler sleeps 200ms and counts; two subscribe together (Mono.zip) -> requestCount == 1 and both get same places */ }
 @Test void provider_disabled_returns_empty_places_and_no_network() { /* separate service instance/properties enabled=false with a counting server or stub client -> no request, empty list */ }
 ```
+
 `NearbyBusinessServiceTest` additions: `prefers_internal_branch_over_equivalent_osm_place_within_150m` (lulu internal + OSM lulu same brand at 50m → one internal place), `keeps_dissimilar_osm_place` (different brand/name → both), `overpass_exception_returns_internal_branches_only`.
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1046,10 +1123,12 @@ Expected: FAIL — classes missing.
 - [ ] **Step 3: Implement grid, limiter, breaker, place service, merge, repository grid SQL**
 
 Implement per Interfaces. Use `Clock` injection for deterministic tests. Keep raw lat/lon out of logs; log `grid_x/grid_y` and country only. Ensure `OverpassPlaceService.findPlaces` returns `Mono<List<BusinessPlace>>` that completes with empty on all error paths. Implement cell/place SQL:
+
 ```sql
 SELECT grid_x, grid_y, provider, status, fetched_at, expires_at, result_count, last_error_code
 FROM nearby_grid_cell WHERE provider = :provider AND (grid_x, grid_y) IN (...)
 ```
+
 (prefer unnest arrays `grid_x = ANY(...) AND grid_y = ANY(...)` paired or one upsert per cell loop via `concatMap`); place upsert uses `ON CONFLICT (source, osm_type, osm_id) DO UPDATE SET ... last_seen_at = :lastSeen, expires_at = :expiresAt, geom = ST_SetSRID(ST_MakePoint(...), 4326)::geography`.
 
 - [ ] **Step 4: Run tests to verify they pass**
@@ -1071,6 +1150,7 @@ git commit -m "feat(mfg): cache and rate-limit Overpass lookups with safe degrad
 ### Task 14: Offer brand and match-term derivation at import
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/MatchDerivationInput.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/OfferDerivation.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/OfferMatchTermExtractor.java`
@@ -1084,6 +1164,7 @@ git commit -m "feat(mfg): cache and rate-limit Overpass lookups with safe degrad
 - Test: `mfg/src/test/java/com/okta/developer/mfg/web/rest/OfferNearbyResourceIT.java` (Modify — brandKeys filter test)
 
 **Interfaces:**
+
 - Consumes: `BrandRepository.findAllAliases()`, `BrandNormalizer.normalize`, `OfferMatchRepository`, `OfferImportService` `persist` transaction, `OfferBrandRow`, `OfferMatchTermRow`, `OfferMatchProfile`, `Merchant` `brandKey`.
 - Produces:
   - `public record MatchDerivationInput(Long offerId, Long merchantId, OfferCategory category, OfferChannel channel, String titleEn, String titleAr, String summaryEn, String summaryAr, String promoCode, OfferBenefitType benefitType, String merchantSlug, String merchantNameEn, String merchantNameAr, String merchantWebsite, String countryCode, String cityKey) {}`
@@ -1096,16 +1177,20 @@ git commit -m "feat(mfg): cache and rate-limit Overpass lookups with safe degrad
 - [ ] **Step 1: Write failing tests**
 
 `OfferMatchTermExtractorTest`:
+
 ```java
 @Test void detects_lulu_brand_in_english_and_arabic() { /* aliases from brands.csv lulu rows; title "LuLu weekend groceries" -> brandKey lulu, evidence TITLE; titleAr "عرض لولو الأسبوعي" -> brandKey lulu */ }
 @Test void extracts_products_models_and_generic_keywords_by_type() { /* title "iPhone 15 Pro 10% off weekend family sale" -> PRODUCT terms include iphone, 15, pro? (digits/models preserved; tokens >= 3), KEYWORD terms weekend/family/sale; no PRODUCT term for weekend/family/sale */ }
 @Test void merchant_name_and_website_host_feed_brand_and_terms() { /* merchant tamimi -> MERCHANT evidence 0.90; generic keyword only title "Weekend sale" gives KEYWORD terms only and no brand */ }
 ```
+
 `OfferMatchDerivationIT`:
+
 ```java
 @Test void import_persists_offer_brand_offer_match_terms_and_merchant_brand_key() { /* seed brand reference via BrandReferenceImportService; import Lulu offer draft; assert offer_brand(lulu, TITLE/TITLE?, confidence), offer_match_term has BRAND lulu + PRODUCT tokens + KEYWORD; merchant.brand_key == "lulu" */ }
 @Test void reimport_replaces_brand_and_match_term_rows_without_duplicates() { /* reimport changed title -> old product terms gone, new present */ }
 ```
+
 `OfferNearbyResourceIT` add `brand_keys_filter_returns_only_offers_for_that_brand` (with flag on class or `@TestPropertySource`; use internal brands seeded via `BrandReferenceImportService`/`BrandReferenceMaintenanceService.refresh`).
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1134,6 +1219,7 @@ git commit -m "feat(mfg): derive offer brand and match terms on import"
 ### Task 15: Offer matching engine — explicit restrictions, confidence tiers, and anchor selection
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/MatchContext.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/OfferMatchOutcome.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/matching/ProductCategoryRules.java`
@@ -1142,6 +1228,7 @@ git commit -m "feat(mfg): derive offer brand and match terms on import"
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/matching/OfferMatchServiceTest.java` (Create)
 
 **Interfaces:**
+
 - Consumes: `OfferSummary`, `OfferMatchProfile`, `OfferMatchTermRow`, `BusinessPlace`, `CityResolution`, `CityResolver.CityResolution`, `CityRegistry`, `OfferMatch`, `MatchAnchor`, `BrNormalizer`/`BrandNormalizer`.
 - Produces:
   - `public record MatchContext(double latitude, double longitude, int radiusMetres, String resolvedCountry, List<BusinessPlace> places, Map<String, CityResolver.CityResolution> cityResolutions) {}`
@@ -1156,6 +1243,7 @@ git commit -m "feat(mfg): derive offer brand and match terms on import"
 - [ ] **Step 1: Write failing tests**
 
 `OfferMatchServiceTest`:
+
 ```java
 class OfferMatchServiceTest {
     // helpers: offer(id, branchId, cityKey, channel), place(id, branchId, brandKey, nameEn, categoryCode, websiteHost, lat, lon, dist, source), profile(brandKey, websiteHost, terms)
@@ -1197,6 +1285,7 @@ git commit -m "feat(mfg): add offer matching engine with restrictions, confidenc
 ### Task 16: Nearby API integration — match groups, flag-off behaviour, metrics, and `brandKeys`
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/search/OfferSearchMetrics.java`
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/search/OfferSearchService.java` (inject `NearbyBusinessService`, `OfferMatchService`, `OfferMatchRepository`, `CityResolver`, `OfferSearchMetrics`, `Clock`; matching-enabled and matching-disabled flows; groups `nearby`/`online`/`unmatched`; match fields; metrics)
 - Modify: `mfg/src/test/java/com/okta/developer/mfg/service/search/OfferRankingServiceTest.java` if comparator needs match fields (no change expected)
@@ -1206,6 +1295,7 @@ git commit -m "feat(mfg): add offer matching engine with restrictions, confidenc
 - Test: existing `OfferNearbyResourceIT`, `OfferNearbyNationalIT`, `OfferSearchBrowseIT`, `OfferSearchMarketIT`, `OfferSearchStreamIT` (Modify expectations where flag-off/default grouping or match-null shapes change intentionally)
 
 **Interfaces:**
+
 - Consumes: `NearbyBusinessService.findWithin(lat, lon, radius) -> Mono<List<BusinessPlace>>`, `OfferMatchRepository.findProfiles(ids)`, `OfferMatchService.evaluate(OfferSummary, OfferMatchProfile, MatchContext)`, `CityResolver.resolve(cityKey, lat, lon)`, `OfferMatchProfile`, `OfferRankingService`, `OfferMarketPolicy`, `MfgFeatureProperties.nearbyBusinessMatchingEnabled()`, `OfferTaxonomyService`, `NearbyQuery`.
 - Produces:
   - `OfferSearchMetrics` (`@Component`): constructor `(MeterRegistry registry)`; methods `recordServable(long count)`, `recordFreshnessExcluded(String sourceId)`, `recordSourceDistribution(List<OfferSummary> page)` (tag `source`), `recordMatch(String method)` (tag `method`), `recordUnmatched(String channel)` (tag `channel`); Micrometer meter names `mfg.offers.servable` (counter, `mfg_offers_servable_total`), `mfg.offers.freshness.excluded` (counter `mfg_offers_freshness_excluded_total{source}`), `mfg.offer.search.source.distribution` (counter `mfg_offer_search_source_distribution{source}`), `mfg.offer.match` (counter `mfg_offer_match_total{method}`), `mfg.offer.unmatched` (counter `mfg_offer_unmatched_total{channel}`).
@@ -1221,6 +1311,7 @@ git commit -m "feat(mfg): add offer matching engine with restrictions, confidenc
 - [ ] **Step 1: Write failing tests**
 
 `OfferNearbyMatchIT` (`@IntegrationTest @TestPropertySource(properties = {"mfg.features.nearby-business-matching.enabled=true", "mfg.features.taxonomy.enabled=true"})`):
+
 ```java
 @Test void lulu_coupon_without_branch_appears_nearby_via_brand_match_with_business_anchor() { /* seed brands (BrandReferenceImportService), insert Lulu branch at 24.7121,46.6732 (biz), insert branchless ONLINE offer "10% off groceries at LuLu" imported with brand; insert branchless online offer with brand key lulu (profile); search Riyadh 10km -> nearby contains offer with match.method BRAND, reasonCode NEARBY_BRAND, confidence 0.90, anchor.type BUSINESS, anchor.nameEn LuLu, anchorType BUSINESS, distanceMetres numeric; online does not contain it */ }
 @Test void unmatched_online_enters_online_and_unmatched_non_online_enters_unmatched_without_anchor() { /* unmatched ONLINE offer -> online, match.method NONE, anchor null, anchorType NONE, distanceMetres null; unmatched IN_STORE/BOTH offer -> unmatched same null anchor; nearby does not contain either */ }
@@ -1230,14 +1321,19 @@ git commit -m "feat(mfg): add offer matching engine with restrictions, confidenc
 @Test void pagination_stream_is_shared_across_groups_and_global_offset_appends_rows() { /* 6 eligible offers (nearby/online/unmatched); limit=2 offset=0 then offset=2 then offset=4 -> returned 2 each, total 6, nextOffset 2/4/6, hasMore true/true/false; combined page rows preserve one stream order; no duplicate ids */ }
 @Test void brand_keys_filter_restricts_to_selected_brand() { /* GET /nearby?brandKeys=lulu -> only lulu-offer; unknown key -> empty list total 0 */ }
 ```
+
 `OfferNearbyMatchFlagOffIT` (default profile):
+
 ```java
 @Test void matching_flag_off_returns_legacy_two_groups_with_null_match_and_empty_unmatched() { /* insert branch-nearby non-online offer, city-scoped non-online offer, online offer, branchless non-online no-city offer; search -> nearby has branch + city-scoped offers (match null, anchorType NONE), online has online offer (match null, anchorType NONE), unmatched == [] and branchless no-city absent; total/returned/hasMore/nextOffset/taxonomyVersion consistent */ }
 ```
+
 `OfferSearchMetricsTest`:
+
 ```java
 @Test void records_servable_source_distribution_match_and_unmatched_with_expected_meter_names() { /* SimpleMeterRegistry; call methods; find counters by Prometheus-style names mfg_offers_servable_total etc or Micrometer names; assert tags source/method/channel */ }
 ```
+
 Update existing ITs only where the contract intentionally changes (e.g. `OfferNearbyResourceIT` default profile keeps legacy two groups so most existing assertions stay; `OfferNearbyNationalIT` city-scoped assertions stay).
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1248,6 +1344,7 @@ Expected: FAIL — `unmatched` always empty, no match fields, no matching groups
 - [ ] **Step 3: Implement integration flow and metrics**
 
 Implement per Interfaces. Add `NearbyBusinessRepository`/`OfferCandidateRepository` method `countFreshnessExcludedBySource(int freshnessTtlDays)`:
+
 ```sql
 SELECT source_id, count(*) FROM offer
 WHERE status = 'ACTIVE' AND source_url IS NOT NULL
@@ -1255,6 +1352,7 @@ WHERE status = 'ACTIVE' AND source_url IS NOT NULL
   AND last_observed_at < (now() AT TIME ZONE 'UTC') - make_interval(days => CAST(:freshness_ttl_days AS integer))
 GROUP BY source_id
 ```
+
 Call `OfferSearchMetrics.recordFreshnessExcluded` once per source on search when non-zero (cheap indexed aggregate; acceptable) or in lifecycle reconciliation if preferred — contract: metrics test verifies `recordFreshnessExcluded` registers `mfg_offers_freshness_excluded_total{source}`. Ensure `withCityScope` not needed for matching-enabled flow; Office/availability of `OfferMatchProfile` defaults empty maps before Task 14? Task 14 runs earlier, so present.
 
 - [ ] **Step 4: Run tests to verify they pass**
@@ -1274,6 +1372,7 @@ git commit -m "feat(mfg): match offers to nearby businesses in the nearby API"
 ### Task 17: Offer detail context parameters (`lat`, `lon`, `radius`) and match fields
 
 **Files:**
+
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/web/rest/OfferDetailResource.java` (`@RequestParam lat`, `lon`, `radius` optional default 10000; validation; pass context)
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/service/browse/PublicCatalogueService.java` (`offerDetail(Long, Double, Double, Integer)` overload; old `offerDetail(Long)` delegates with nulls; inject `NearbyBusinessService`, `OfferMatchRepository`, `OfferMatchService`, `CityResolver`, `MfgFeatureProperties`, `OfferTaxonomyService`)
 - Modify: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferDetailRepository.java` (select `o.last_observed_at`, taxonomy/brand placeholders; detail mapper; match fields filled by service)
@@ -1281,6 +1380,7 @@ git commit -m "feat(mfg): match offers to nearby businesses in the nearby API"
 - Test: `mfg/src/test/java/com/okta/developer/mfg/web/rest/OfferDetailResourceIT.java` (Modify assertions)
 
 **Interfaces:**
+
 - Consumes: `OfferMatchService.evaluate`, `NearbyBusinessService.findWithin`, `OfferMatchRepository.findProfile`, `CityResolver.resolve`, `TaxonomyRepository`/`OfferTaxonomyService`, `OfferDetail` extended (Task 4), `OfferMatch`, `MatchAnchor`.
 - Produces:
   - `OfferDetailResource.get(@PathVariable("id") Long id, @RequestParam(name="lat", required=false) Double lat, @RequestParam(name="lon", required=false) Double lon, @RequestParam(name="radius", required=false, defaultValue="10000") int radius)` — validation: lat/lon provided together (one only → 400), lat `-90..90`, lon `-180..180`, radius negative → 400, then clamp 1000..50000; all unmatched/absent → still 404/400 as existing.
@@ -1292,6 +1392,7 @@ git commit -m "feat(mfg): match offers to nearby businesses in the nearby API"
 - [ ] **Step 1: Write failing tests**
 
 `OfferDetailContextIT` (`@TestPropertySource(properties = {"mfg.features.nearby-business-matching.enabled=true", "mfg.features.taxonomy.enabled=true"})`):
+
 ```java
 @Test void detail_with_context_returns_match_anchor_and_distance_for_matched_offer() { /* Lulu branchless offer + Lulu internal branch within radius; GET /api/public/offers/{id}?lat=24.7136&lon=46.6753&radius=10000 -> match.method BRAND, anchor.source INTERNAL, anchorType BUSINESS, distanceMetres not null; taxonomy terms present */ }
 @Test void detail_without_context_returns_null_match_and_none_anchor_type() { /* GET /api/public/offers/{id} -> match null, anchorType NONE, distanceMetres null, no synthetic anchor */ }
@@ -1299,6 +1400,7 @@ git commit -m "feat(mfg): match offers to nearby businesses in the nearby API"
 @Test void detail_outside_explicit_restriction_returns_null_match_but_200() { /* explicit branch offer queried with far lat/lon -> 200, match null, anchorType NONE, distanceMetres null */ }
 @Test void detail_with_half_or_invalid_context_is_400() { /* lat only -> 400; lat=95 -> 400; negative radius -> 400; radius 500000 clamps to 50000 (echo not in detail; match still computed within 50km) */ }
 ```
+
 Update `OfferDetailResourceIT` existing field assertions for added JSON fields (additive; no existing removal).
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1329,6 +1431,7 @@ git commit -m "feat(mfg): supply location context to offer detail matching"
 ### Task 18: Global offer insights endpoint (`GET /api/offers/insights`) with cache and flag
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferInsightsRepository.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferInsightsAggregate.java`, `BankInsightRow.java`, `StoreInsightRow.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/search/OfferInsightsResponse.java` (with nested `BankInsight`, `StoreInsight`, `TermInsight`)
@@ -1340,6 +1443,7 @@ git commit -m "feat(mfg): supply location context to offer detail matching"
 - Test: `mfg/src/test/java/com/okta/developer/mfg/web/rest/OfferInsightsResourceIT.java` (Create), `OfferInsightsFlagOffIT.java` (Create)
 
 **Interfaces:**
+
 - Consumes: serving predicate columns (`last_observed_at`, `status`, `source_url`, `EXPIRY_FILTER`, `dedupe_key_v2`/`dedupe_key`), `eligibility_rule` + `card_product.issuer`, `offer_brand`/`merchant.brand_key`/`brand_registry`, `taxonomy_term`/`offer_taxonomy_term`, `MfgFeatureProperties.insightsEnabled()`, `MeterRegistry`, `Clock`, `SecurityConfiguration` public pattern `/api/offers/insights` (added Task 8), `ApiAccessControlMatrixIT.CUSTOM_RESOURCES` (added Task 8).
 - Produces:
   - `public record BankInsight(String issuer, long offerCount, long cardCount) {}`, `public record StoreInsight(Long merchantId, String merchantSlug, String brandKey, String nameEn, String nameAr, long offerCount) {}`, `public record TermInsight(String code, long offerCount) {}`; `public record OfferInsightsResponse(String scope, Instant asOf, long totalOffers, long totalStores, long totalIssuers, List<BankInsight> banks, List<StoreInsight> stores, List<TermInsight> categories, List<TermInsight> offerTypes) {}` (`scope = "ALL_ACTIVE"`, `asOf = clock.instant().truncatedTo(SECONDS)`).
@@ -1357,12 +1461,15 @@ git commit -m "feat(mfg): supply location context to offer detail matching"
 - [ ] **Step 1: Write failing tests**
 
 `OfferInsightsServiceTest`:
+
 ```java
 @Test void caches_aggregate_for_sixty_seconds_per_key_and_records_duration_metric() { /* counting fake repository; two calls same key within 60s -> one repo call; different countryCode -> second repo call; advance clock 61s -> repo called again; SimpleMeterRegistry timer mfg.offer.insights.duration exists */ }
 @Test void flag_off_returns_404() { /* features disabled -> Mono.error ResponseStatusException 404 */ }
 @Test void invalid_country_code_is_rejected() { assertThatThrownBy/StepVerifier -> BAD_REQUEST; accepts "sa" normalized "SA" */ }
 ```
+
 `OfferInsightsRepositoryIT` (real DB, servable offers inserted; taxonomy flag on for categories test via separate class or property):
+
 ```java
 @Test void aggregates_servable_active_offers_globally_excluding_expired_withdrawn_stale_and_duplicates() { /* offers: fresh SA active, fresh AE active, expired, withdrawn, stale last_observed_at 8d, duplicate pair same dedupe_key_v2 diff sources (winner lowest source_priority) -> totalOffers counts canonical fresh only; expired/withdrawn/stale absent */ }
 @Test void banks_count_offer_per_issuer_distinct_cards_and_multi_issuer_offers() { /* offer with CARD rules issuer SAIB + card_product SAIB card A; another offer multi-issuer SAIB|ALRAJHI; another with no card rules; banks rows: SAIB offerCount 2 cardCount distinct; ALRAJHI offerCount 1; no-card offer in no bank; totalIssuers 2; totalOffers includes no-card */ }
@@ -1370,11 +1477,14 @@ git commit -m "feat(mfg): supply location context to offer detail matching"
 @Test void categories_and_offer_types_roll_up_parents_and_count_distinct_offers_sorted_desc() { /* offers tagged food_drink.grocery and shopping.fashion: categories contain food_drink count >=1 and food_drink.grocery count; sorted desc; offerTypes contains coupon_code with count distinct */ }
 @Test void country_code_narrows_aggregate_to_offers_with_that_country_code() { /* countryCode=SA -> only SA offers counted */ }
 ```
+
 `OfferInsightsResourceIT` (`@TestPropertySource(properties = {"mfg.features.insights.enabled=true", "mfg.features.taxonomy.enabled=true"})`):
+
 ```java
 @Test void anonymous_get_returns_all_active_insights_shape_and_ignores_location_params() { /* GET /api/offers/insights -> 200: $.scope ALL_ACTIVE, $.asOf non-null, $.totalOffers, $.banks[*].issuer/offerCount/cardCount, $.stores[*].merchantId/merchantSlug/brandKey/nameEn/nameAr/offerCount, $.categories[*].code/offerCount, $.offerTypes[*].code/offerCount; GET with lat/lon/radius still 200 and does not require them */ }
 @Test void invalid_country_code_is_400_and_country_code_narrows() { /* ?countryCode=SAU -> 400; ?countryCode=SA -> 200 narrowed */ }
 ```
+
 `OfferInsightsFlagOffIT` (default profile): `insights_is_404_when_flag_off`.
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1405,6 +1515,7 @@ git commit -m "feat(mfg): add global offer insights endpoint with caching"
 ### Task 19: Shared radius/location components and removal of map toggle/city picker
 
 **Files:**
+
 - Modify: `mfg/src/main/webapp/app/modules/browse/location.ts` (`DEFAULT_RADIUS_M = 10000`, `MIN_RADIUS_M = 1000`, `MAX_RADIUS_M = 50000`, `MIN_RADIUS_KM = 1`, `MAX_RADIUS_KM = 50`, `DEFAULT_RADIUS_KM = 10`, `RADIUS_STEP_KM = 1`, `radiusKmToMetres`, `clampRadiusKm`; remove `LAST_VIEW_STORAGE_KEY`, `OfferView`, `readLastView`, `writeLastView`, `locationLabelKey`; keep `CITY_CENTRES`, `DEFAULT_CITY`, `getLocalStorage`; add `LAST_LOCATION_STORAGE_KEY = 'mfg.browse.location'`, `readLastLocation(storage): Coordinates | null`, `writeLastLocation(storage, coords): void` validating finite lat `-90..90`/lon `-180..180`; keep `readLastCity`/`writeLastCity` until Task 20 removes city persistence)
 - Create: `mfg/src/main/webapp/app/modules/browse/components/RadiusSlider.tsx`
 - Create: `mfg/src/main/webapp/app/modules/browse/components/LocationFallbackNotice.tsx`
@@ -1416,6 +1527,7 @@ git commit -m "feat(mfg): add global offer insights endpoint with caching"
 - Test: `mfg/src/main/webapp/app/modules/browse/location.spec.ts` (Modify), `browse-core.spec.ts` (Modify — location helper expectations), `BrowseResults.spec.tsx`, `UserHome.spec.tsx` (Modify — removed toggle/picker)
 
 **Interfaces:**
+
 - Consumes: `Coordinates` from `./api/types`, `getLocalStorage`, `translate` from `react-jhipster`.
 - Produces:
   - `export interface RadiusSliderProps { valueKm: number; onChange: (km: number) => void; minKm?: number; maxKm?: number; id?: string; className?: string; }` — default `minKm = MIN_RADIUS_KM (1)`, `maxKm = MAX_RADIUS_KM (50)`, step 1; `<input type="range">` with visible label `translate('mfgBrowse.radius.label', { km: valueKm })` and `aria-label={translate('mfgBrowse.radius.ariaLabel')}`; calls `onChange(clampRadiusKm(Number(event.target.value)))`.
@@ -1426,10 +1538,16 @@ git commit -m "feat(mfg): add global offer insights endpoint with caching"
 - [ ] **Step 1: Write failing tests**
 
 `RadiusSlider.spec.tsx`:
+
 ```tsx
-it('renders a 1-50 km slider with default 10 km label Within 10 km', () => { /* render <RadiusSlider valueKm={10} onChange={fn} />; expect slider min "1", max "50", step "1"; label text "Within 10 km" */ });
-it('clamps values to 1-50 and emits kilometres on change', () => { /* fireEvent.change to 50 -> onChange(50); value 60 -> onChange(50); 0 -> onChange(1) */ });
+it('renders a 1-50 km slider with default 10 km label Within 10 km', () => {
+  /* render <RadiusSlider valueKm={10} onChange={fn} />; expect slider min "1", max "50", step "1"; label text "Within 10 km" */
+});
+it('clamps values to 1-50 and emits kilometres on change', () => {
+  /* fireEvent.change to 50 -> onChange(50); value 60 -> onChange(50); 0 -> onChange(1) */
+});
 ```
+
 `LocationFallbackNotice.spec.tsx`: `shows the approximate area notice and retries geolocation` (renders fallback text; button calls `onRetry` once).
 `location.spec.ts`: rewrite removed view tests to `max radius is 50000 metres and 50 km`, `clampRadiusKm clamps 0 to 1 and 60 to 50`, `readLastLocation/writeLastLocation round-trips valid coordinates and ignores corrupt or out-of-range entries`, `readLastLocation returns null when storage throws`. Update `browse-core.spec.ts` `pins city centres, default city and radius bounds` to new MAX 50.
 
@@ -1460,6 +1578,7 @@ git commit -m "feat(mfg-web): add shared radius slider and location fallback not
 ### Task 20: Browse types/API client, taxonomy intent mapping, filters, slice pagination and URL mirror
 
 **Files:**
+
 - Modify: `mfg/src/main/webapp/app/modules/browse/api/types.ts` (add types below; extend `NearbyQueryParams`, `OfferSummary`, `NearbySearchResponse`, `OfferDetail`, add `TaxonomyTerm`, `OfferCategoryTerm`, `OfferMatch`, `MatchAnchor`, `FacetEntry`, `FacetCounts`, `AppliedFilters`, `OfferInsights` types, `OfferDetailContext`)
 - Modify: `mfg/src/main/webapp/app/modules/browse/api/browse-api.ts` (`serializeNearbyParams`; `fetchNearby`; `fetchTaxonomy`; `fetchInsights`; `fetchOfferDetail(id, context?)`)
 - Modify: `mfg/src/main/webapp/app/modules/browse/intent.ts` (`INTENT_CHIPS` taxonomy domain codes; `categoriesForChips` returns `string[]`)
@@ -1471,19 +1590,82 @@ git commit -m "feat(mfg-web): add shared radius slider and location fallback not
 - Test: `mfg/src/main/webapp/app/modules/browse/browse-slice.spec.ts` (Create)
 
 **Interfaces:**
+
 - Consumes: `TaxonomyTerm` from `/api/public/offers/taxonomy`; `OfferInsightsResponse` from `/api/offers/insights`; `OfferDetail`/`OfferMatch` from Task 17 response shapes; `RadiusSlider`/location helpers Task 19.
 - Produces (frontend types):
+
   ```ts
   export type TaxonomyDimension = 'DOMAIN' | 'OFFER_TYPE';
-  export interface TaxonomyTerm { code: string; dimension: TaxonomyDimension; parentCode?: string | null; labelEn: string; labelAr: string; sortOrder: number; active?: boolean; }
-  export interface OfferCategoryTerm { code: string; dimension: TaxonomyDimension; confidence: number; isPrimary: boolean; }
-  export interface MatchAnchor { type: 'BRANCH' | 'BUSINESS' | 'CITY'; businessPlaceId?: number | null; nameEn?: string | null; nameAr?: string | null; latitude?: number | null; longitude?: number | null; source: 'INTERNAL' | 'OSM' | 'CITY'; }
-  export interface OfferMatch { method: 'BRANCH'|'CITY'|'BRAND'|'PRODUCT_EXACT'|'WEBSITE'|'PRODUCT_CATEGORY'|'KEYWORD'|'NONE'; reasonCode: string; confidence: number; restriction: 'NONE'|'BRANCH'|'CITY'|'BRANCH_AND_CITY'; restrictionMatch?: string | null; anchor?: MatchAnchor | null; distanceMetres?: number | null; }
-  export interface FacetEntry { code: string; count: number; }
-  export interface FacetCounts { domain: FacetEntry[]; offerType: FacetEntry[]; }
-  export interface AppliedFilters { category: string[]; offerTypes: string[]; merchantIds: number[]; issuers: string[]; }
-  export interface OfferInsights { scope: 'ALL_ACTIVE'; asOf: string; totalOffers: number; totalStores: number; totalIssuers: number; banks: {issuer: string; offerCount: number; cardCount: number}[]; stores: {merchantId: number; merchantSlug?: string | null; brandKey?: string | null; nameEn?: string | null; nameAr?: string | null; offerCount: number}[]; categories: {code: string; offerCount: number}[]; offerTypes: {code: string; offerCount: number}[]; }
-  export interface OfferDetailContext { lat: number; lon: number; radius?: number; }
+  export interface TaxonomyTerm {
+    code: string;
+    dimension: TaxonomyDimension;
+    parentCode?: string | null;
+    labelEn: string;
+    labelAr: string;
+    sortOrder: number;
+    active?: boolean;
+  }
+  export interface OfferCategoryTerm {
+    code: string;
+    dimension: TaxonomyDimension;
+    confidence: number;
+    isPrimary: boolean;
+  }
+  export interface MatchAnchor {
+    type: 'BRANCH' | 'BUSINESS' | 'CITY';
+    businessPlaceId?: number | null;
+    nameEn?: string | null;
+    nameAr?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    source: 'INTERNAL' | 'OSM' | 'CITY';
+  }
+  export interface OfferMatch {
+    method: 'BRANCH' | 'CITY' | 'BRAND' | 'PRODUCT_EXACT' | 'WEBSITE' | 'PRODUCT_CATEGORY' | 'KEYWORD' | 'NONE';
+    reasonCode: string;
+    confidence: number;
+    restriction: 'NONE' | 'BRANCH' | 'CITY' | 'BRANCH_AND_CITY';
+    restrictionMatch?: string | null;
+    anchor?: MatchAnchor | null;
+    distanceMetres?: number | null;
+  }
+  export interface FacetEntry {
+    code: string;
+    count: number;
+  }
+  export interface FacetCounts {
+    domain: FacetEntry[];
+    offerType: FacetEntry[];
+  }
+  export interface AppliedFilters {
+    category: string[];
+    offerTypes: string[];
+    merchantIds: number[];
+    issuers: string[];
+  }
+  export interface OfferInsights {
+    scope: 'ALL_ACTIVE';
+    asOf: string;
+    totalOffers: number;
+    totalStores: number;
+    totalIssuers: number;
+    banks: { issuer: string; offerCount: number; cardCount: number }[];
+    stores: {
+      merchantId: number;
+      merchantSlug?: string | null;
+      brandKey?: string | null;
+      nameEn?: string | null;
+      nameAr?: string | null;
+      offerCount: number;
+    }[];
+    categories: { code: string; offerCount: number }[];
+    offerTypes: { code: string; offerCount: number }[];
+  }
+  export interface OfferDetailContext {
+    lat: number;
+    lon: number;
+    radius?: number;
+  }
   ```
   - `OfferSummary` additions: `lastObservedAt?: string | null; sourceId?: string | null; categoryPaths?: string[][]; categoryTerms?: OfferCategoryTerm[]; offerTypes?: string[]; brandKey?: string | null; match?: OfferMatch | null; anchorType?: 'BRANCH'|'BUSINESS'|'CITY'|'NONE'; distanceMetres?: number | null; sourceUrl/lastVerifiedAt existing`.
   - `NearbySearchResponse` additions: `unmatched: OfferSummary[]; total: number; returned: number; hasMore: boolean; nextOffset: number; marketResolved: boolean; resolvedCountry?: string | null; taxonomyVersion: number; applied: AppliedFilters; facets: FacetCounts;` (existing `nearby`, `online`, `centreLatitude`, `centreLongitude`, `radiusMetres` kept).
@@ -1496,15 +1678,34 @@ git commit -m "feat(mfg-web): add shared radius slider and location fallback not
   - `browse-slice.ts` `BrowseState`:
     ```ts
     export interface BrowseState {
-      coords: Coordinates | null; locationSource: 'default' | 'geolocation'; approximate: boolean;
-      radiusMetres: number; filters: BrowseFilters; selectedChips: IntentChip[]; queryText: string;
+      coords: Coordinates | null;
+      locationSource: 'default' | 'geolocation';
+      approximate: boolean;
+      radiusMetres: number;
+      filters: BrowseFilters;
+      selectedChips: IntentChip[];
+      queryText: string;
       taxonomyTerms: TaxonomyTerm[];
-      nearby: OfferSummary[]; online: OfferSummary[]; unmatched: OfferSummary[];
-      total: number; returned: number; hasMore: boolean; nextOffset: number;
-      facets: FacetCounts; applied: AppliedFilters; marketResolved: boolean; resolvedCountry: string | null; taxonomyVersion: number;
-      loading: boolean; loadingMore: boolean; error: string | null;
-      insights: OfferInsights | null; insightsUnavailable: boolean;
-      detail: OfferDetail | null; detailNotFound: boolean; socialProof?: SocialProof | null;
+      nearby: OfferSummary[];
+      online: OfferSummary[];
+      unmatched: OfferSummary[];
+      total: number;
+      returned: number;
+      hasMore: boolean;
+      nextOffset: number;
+      facets: FacetCounts;
+      applied: AppliedFilters;
+      marketResolved: boolean;
+      resolvedCountry: string | null;
+      taxonomyVersion: number;
+      loading: boolean;
+      loadingMore: boolean;
+      error: string | null;
+      insights: OfferInsights | null;
+      insightsUnavailable: boolean;
+      detail: OfferDetail | null;
+      detailNotFound: boolean;
+      socialProof?: SocialProof | null;
     }
     ```
     Initial state: `coords: null`, `locationSource: 'default'`, `approximate: false`, `radiusMetres: DEFAULT_RADIUS_M (10000)`, `filters: emptyFilters()`, lists empty, `total 0`, `hasMore false`, `nextOffset 0`, facets empty (`{domain: [], offerType: []}`), `taxonomyVersion 0`, `insights null`, `insightsUnavailable false`. Reducers: `setGeolocationCoords({lat,lon})` (persists last location; `approximate=false`), `setFallbackLocation()` (Riyadh centre from `CITY_CENTRES[DEFAULT_CITY]`, `locationSource='default'`, `approximate=true`), `setRadiusMetres(m)` (clamped 1000..50000), `setFilters(filters)` (resets `nextOffset=0` and triggers reload via thunk caller), `toggleDomainSelection(code)` (uses `taxonomyTerms` + `withDescendants`), `toggleOfferTypeSelection(code)`, `removeActiveFilter(kind, value?)`, `clearAllFilters()`, `setQueryText`, `applyInsightFilter(kind, item)` (resets nextOffset), `setIntentChips`, `clearIntent`. Thunks: `loadTaxonomy()` stores terms / catches silently leaving `[]`; `loadInsights()` stores insights or sets `insightsUnavailable=true` on error (including 404); `loadNearby(overrides?)` computes centre `coords ?? CITY_CENTRES[DEFAULT_CITY]`, sends `filters` (plus override `lat/lon/radius/limit/category/q`) with `offset: 0`, resets `loading`, keeps previous results on rejection and records `error`; success replaces `nearby/online/unmatched` + page metadata; `loadMoreNearby()` sends `offset: state.nextOffset` with current filters/centre/radius, sets `loadingMore`, appends arrays in order and updates `total/returned/hasMore/nextOffset`; `loadOfferDetail(arg: number | { id: number; context?: OfferDetailContext })` uses context when provided else active `coords` + `radiusMetres` when `coords` present, sends lat/lon/radius context; 404 sets `detailNotFound`.
@@ -1513,22 +1714,48 @@ git commit -m "feat(mfg-web): add shared radius slider and location fallback not
 - [ ] **Step 1: Write failing tests**
 
 `browse-filters.spec.ts`:
+
 ```ts
-it('serializes OR within a dimension as comma lists and AND across dimensions as separate params', () => { /* filters {category:['food_drink.grocery','shopping.fashion'], offerTypes:['coupon_code'], merchantIds:[42], issuers:['SAIB'], brandKeys:['lulu'], q:'coffee'} -> category=...grocery,fashion & offerTypes=coupon_code & merchantIds=42 & issuers=SAIB & brandKeys=lulu & q=coffee */ });
-it('round-trips filters through URLSearchParams and ignores empty values', () => { /* empty filters -> empty params; filtersFromSearchParams ignores blank, parses numbers safely */ });
-it('expands a parent category to all descendants from taxonomy terms', () => { /* terms food_drink root + food_drink.grocery + food_drink.dining + shopping root + shopping.fashion -> withDescendants('food_drink') == ['food_drink','food_drink.grocery','food_drink.dining']; withDescendants('food_drink.grocery') == ['food_drink.grocery'] */ });
-it('clear all resets category, offer type, merchant, issuer, brand and text filters', () => { /* hasActiveFilters(clearAllFilters()) === false */ });
-it('applies insights click-through filters', () => { /* bank -> issuers=[issuer]; store with brandKey -> brandKeys=[brandKey]; store without brandKey -> merchantIds=[merchantId]; category -> category=[code]; offerType -> offerTypes=[code] */ });
+it('serializes OR within a dimension as comma lists and AND across dimensions as separate params', () => {
+  /* filters {category:['food_drink.grocery','shopping.fashion'], offerTypes:['coupon_code'], merchantIds:[42], issuers:['SAIB'], brandKeys:['lulu'], q:'coffee'} -> category=...grocery,fashion & offerTypes=coupon_code & merchantIds=42 & issuers=SAIB & brandKeys=lulu & q=coffee */
+});
+it('round-trips filters through URLSearchParams and ignores empty values', () => {
+  /* empty filters -> empty params; filtersFromSearchParams ignores blank, parses numbers safely */
+});
+it('expands a parent category to all descendants from taxonomy terms', () => {
+  /* terms food_drink root + food_drink.grocery + food_drink.dining + shopping root + shopping.fashion -> withDescendants('food_drink') == ['food_drink','food_drink.grocery','food_drink.dining']; withDescendants('food_drink.grocery') == ['food_drink.grocery'] */
+});
+it('clear all resets category, offer type, merchant, issuer, brand and text filters', () => {
+  /* hasActiveFilters(clearAllFilters()) === false */
+});
+it('applies insights click-through filters', () => {
+  /* bank -> issuers=[issuer]; store with brandKey -> brandKeys=[brandKey]; store without brandKey -> merchantIds=[merchantId]; category -> category=[code]; offerType -> offerTypes=[code] */
+});
 ```
+
 `browse-slice.spec.ts`:
+
 ```ts
-it('starts with default radius 10000, empty filters, empty result arrays and no city state', () => { /* reducer.getInitialState() fields; radiusMetres 10000; coords null */ });
-it('loadNearby sends filters and offset 0 and loadMore sends nextOffset and appends groups', async () => { /* mock fetchNearby: page1 {nearby:[a], online:[b], unmatched:[c], total:4, returned:3, hasMore:true, nextOffset:3}; loadNearby fulfilled; dispatch loadMoreNearby with page2 {nearby:[d], online:[], unmatched:[], total:4, returned:1, hasMore:false, nextOffset:4} -> nearby [a,d], online [b], unmatched [c], nextOffset 4, hasMore false */ });
-it('filter changes reset offset to 0 and keep previous results on error', async () => { /* setFilters resets nextOffset; rejected fetch sets error and keeps previous nearby/online/unmatched */ });
-it('loadNearby serializes active taxonomy filters and default Riyadh centre', async () => { /* expect fetchNearby called with lat 24.7136, lon 46.6753, radius 10000, category codes, offerTypes codes */ });
-it('setFallbackLocation uses Riyadh centre with approximate notice and setGeolocationCoords persists last location', async () => { /* action state + localStorage mfg.browse.location */ });
-it('loadInsights hides section on error and loadOfferDetail forwards active context', async () => { /* fetchInsights rejects -> insightsUnavailable true; coords set -> fetchOfferDetail called with {lat,lon,radius} */ });
+it('starts with default radius 10000, empty filters, empty result arrays and no city state', () => {
+  /* reducer.getInitialState() fields; radiusMetres 10000; coords null */
+});
+it('loadNearby sends filters and offset 0 and loadMore sends nextOffset and appends groups', async () => {
+  /* mock fetchNearby: page1 {nearby:[a], online:[b], unmatched:[c], total:4, returned:3, hasMore:true, nextOffset:3}; loadNearby fulfilled; dispatch loadMoreNearby with page2 {nearby:[d], online:[], unmatched:[], total:4, returned:1, hasMore:false, nextOffset:4} -> nearby [a,d], online [b], unmatched [c], nextOffset 4, hasMore false */
+});
+it('filter changes reset offset to 0 and keep previous results on error', async () => {
+  /* setFilters resets nextOffset; rejected fetch sets error and keeps previous nearby/online/unmatched */
+});
+it('loadNearby serializes active taxonomy filters and default Riyadh centre', async () => {
+  /* expect fetchNearby called with lat 24.7136, lon 46.6753, radius 10000, category codes, offerTypes codes */
+});
+it('setFallbackLocation uses Riyadh centre with approximate notice and setGeolocationCoords persists last location', async () => {
+  /* action state + localStorage mfg.browse.location */
+});
+it('loadInsights hides section on error and loadOfferDetail forwards active context', async () => {
+  /* fetchInsights rejects -> insightsUnavailable true; coords set -> fetchOfferDetail called with {lat,lon,radius} */
+});
 ```
+
 `browse-core.spec.ts` updates: `serializeNearbyParams` sends `category` codes not legacy `categories`, supports `offerTypes/merchantIds/brandKeys/issuers/offset`, omits empty values; `intent` maps chips to taxonomy codes `['food_drink']`, `['entertainment']`, `['shopping']`; `fetchTaxonomy`, `fetchInsights` URL assertions; `fetchOfferDetail` context params. Existing `PINNED_KEYS` extends with `mfgBrowse.filters.title`, `mfgBrowse.filters.domain`, `mfgBrowse.filters.offerType`, `mfgBrowse.filters.clearAll`, `mfgBrowse.radius.label`, `mfgBrowse.results.showing`, `mfgBrowse.location.fallback`, `mfgBrowse.insights.title`, `mfgBrowse.insights.banks`, `mfgBrowse.insights.stores`, `mfgBrowse.insights.categories`, `mfgBrowse.insights.offerTypes`, `mfgBrowse.match.nearbyBrand`, `mfgBrowse.match.nearbyProduct`, `mfgBrowse.match.cityOffer`, `mfgBrowse.attribution.osm` (add these keys to both en/ar-ly JSON in Tasks 19–24 before this spec passes; add all `mfgBrowse` keys in this task except those owned by later tasks listed below — coordinate by adding every pinned key across Tasks 19–24, with final parity green at Task 24).
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1558,6 +1785,7 @@ git commit -m "feat(mfg-web): add taxonomy-aware browse client, filters and page
 ### Task 21: Cards-only browse layout with radius, counts, load more, and states
 
 **Files:**
+
 - Modify: `mfg/src/main/webapp/app/modules/browse/components/BrowseResults.tsx` (cards-only redesign; remove `OfferMap`/`OfferMapLoader`/map session metering and map mode; location fallback; radius slider; counts; load-more; skeletons; error; empty; ARIA live; URL mirror via `useSearchParams`; left rail slot + mobile filter drawer integration hook for Task 22)
 - Delete: `mfg/src/main/webapp/app/modules/browse/components/BrowseResults.metering.spec.tsx` (browse map session no longer exists)
 - Modify: `mfg/src/main/webapp/app/modules/browse/browse.tsx` (only ensure `BrowsePage` renders redesigned `BrowseResults`; no route change)
@@ -1566,6 +1794,7 @@ git commit -m "feat(mfg-web): add taxonomy-aware browse client, filters and page
 - Test: `mfg/src/main/webapp/app/modules/browse/components/BrowseResults.spec.tsx` (Rewrite/modify)
 
 **Interfaces:**
+
 - Consumes: `browse-slice` state/thunks (`loadNearby`, `loadMoreNearby`, `loadTaxonomy`, `setGeolocationCoords`, `setFallbackLocation`, `setRadiusMetres`, `setFilters`), `browse-filters.ts` (`filtersFromSearchParams`, `filtersToSearchParams`), `RadiusSlider`, `LocationFallbackNotice`, `ResultCard`, `readLastLocation`/`writeLastLocation`, `CITY_CENTRES[DEFAULT_CITY]`.
 - Produces: `BrowseResults` component hooks:
   - On mount: taxonomy load; read URL filters (`filtersFromSearchParams`); read `readLastLocation(localStorage)` else request `navigator.geolocation.getCurrentPosition`; on success `setGeolocationCoords`; on denial/unavailable/error `setFallbackLocation()` (Riyadh centre + `approximate=true`) and show `LocationFallbackNotice onRetry={requestLocation}`; load nearby with resolved centre/radius/filters; `loadInsights()` once on mount (Task 23 renders section).
@@ -1579,16 +1808,34 @@ git commit -m "feat(mfg-web): add taxonomy-aware browse client, filters and page
 - [ ] **Step 1: Write failing tests**
 
 `BrowseResults.spec.tsx`:
+
 ```tsx
-it('renders cards-only browse with radius slider label Within 10 km, count Showing 50 of 342 offers and no map toggle or city list', async () => { /* mock fetchNearby response {nearby:[...], online:[...], unmatched:[...], total:342, returned:50, hasMore:true, nextOffset:50, facets..., applied...}; render; expect queryByTestId('offer-map') null; queryByText(/map/i) null; queryByRole('combobox') null; getByText('Within 10 km'); getByText('Showing 50 of 342 offers') */ });
-it('renders all three groups nearby online unmatched and never shows distance on unmatched or online without anchor', async () => { /* response with offer in each group; assert headings/order and ResultCard data-testids; unmatched card has no distance text */ });
-it('requests initial page of 50 and load more appends 50 via offset', async () => { /* fetchNearby mock resolves page1 then page2; click Load more -> second call has offset 50, limit 50; new card appears after existing; button disappears when hasMore false */ });
-it('radius slider changes query radius in metres and resets offset to 0', async () => { /* change slider to 25 -> fetchNearby called with radius 25000, offset 0; label Within 25 km */ });
-it('location denial falls back to Riyadh with approximate notice and retry action', async () => { /* geolocation error -> fetchNearby with Riyadh coords; notice visible; click Use my location -> geolocation called again; success clears notice */ });
-it('uses last approved location from localStorage before geolocation fallback', async () => { /* localStorage mfg.browse.location set -> fetchNearby called with those coords without requesting geolocation */ });
-it('shows skeleton cards while loading, retains previous results on error with retry, and suggests clearing filters when empty', async () => { /* delayed promise -> skeletons; reject second call -> old cards remain + alert + retry works; empty response -> widen/clear hint */ });
-it('mirrors active filters into URL query string and reads them on mount', async () => { /* MemoryRouter initialEntries with ?category=food_drink.grocery&offerTypes=coupon_code -> fetchNearby called with those codes; changing filter updates URL search */ });
+it('renders cards-only browse with radius slider label Within 10 km, count Showing 50 of 342 offers and no map toggle or city list', async () => {
+  /* mock fetchNearby response {nearby:[...], online:[...], unmatched:[...], total:342, returned:50, hasMore:true, nextOffset:50, facets..., applied...}; render; expect queryByTestId('offer-map') null; queryByText(/map/i) null; queryByRole('combobox') null; getByText('Within 10 km'); getByText('Showing 50 of 342 offers') */
+});
+it('renders all three groups nearby online unmatched and never shows distance on unmatched or online without anchor', async () => {
+  /* response with offer in each group; assert headings/order and ResultCard data-testids; unmatched card has no distance text */
+});
+it('requests initial page of 50 and load more appends 50 via offset', async () => {
+  /* fetchNearby mock resolves page1 then page2; click Load more -> second call has offset 50, limit 50; new card appears after existing; button disappears when hasMore false */
+});
+it('radius slider changes query radius in metres and resets offset to 0', async () => {
+  /* change slider to 25 -> fetchNearby called with radius 25000, offset 0; label Within 25 km */
+});
+it('location denial falls back to Riyadh with approximate notice and retry action', async () => {
+  /* geolocation error -> fetchNearby with Riyadh coords; notice visible; click Use my location -> geolocation called again; success clears notice */
+});
+it('uses last approved location from localStorage before geolocation fallback', async () => {
+  /* localStorage mfg.browse.location set -> fetchNearby called with those coords without requesting geolocation */
+});
+it('shows skeleton cards while loading, retains previous results on error with retry, and suggests clearing filters when empty', async () => {
+  /* delayed promise -> skeletons; reject second call -> old cards remain + alert + retry works; empty response -> widen/clear hint */
+});
+it('mirrors active filters into URL query string and reads them on mount', async () => {
+  /* MemoryRouter initialEntries with ?category=food_drink.grocery&offerTypes=coupon_code -> fetchNearby called with those codes; changing filter updates URL search */
+});
 ```
+
 Remove tests for map toggle, city picker, city labels, saved view.
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1618,6 +1865,7 @@ git commit -m "feat(mfg-web): redesign browse as cards-only with radius, counts 
 ### Task 22: Facet filter components (`FacetFilterPanel`, `FacetGroup`, `ActiveFilterChips`)
 
 **Files:**
+
 - Create: `mfg/src/main/webapp/app/modules/browse/components/FacetGroup.tsx`
 - Create: `mfg/src/main/webapp/app/modules/browse/components/FacetFilterPanel.tsx`
 - Create: `mfg/src/main/webapp/app/modules/browse/components/ActiveFilterChips.tsx`
@@ -1629,6 +1877,7 @@ git commit -m "feat(mfg-web): redesign browse as cards-only with radius, counts 
 - Test: `mfg/src/main/webapp/app/modules/browse/components/BrowseResults.spec.tsx` (Modify — integration assertions)
 
 **Interfaces:**
+
 - Consumes: `TaxonomyTerm`, `FacetEntry`, `FacetCounts`, `AppliedFilters` types; `BrowseFilters`, `withDescendants`, `emptyFilters`; `taxonomyLabelKey` helper; `translate`.
 - Produces:
   - `FacetGroupProps`: `{ titleKey: string; dimension: TaxonomyDimension; terms: TaxonomyTerm[]; counts: FacetEntry[]; selected: string[]; onToggle: (code: string) => void; locale: string; idPrefix: string; }` — renders parent/child tree from `terms` (`parentCode`); each term checkbox `id={`${idPrefix}-${code}`}` with label resolved by `translate(taxonomyLabelKey(code, dimension), { defaultValue: locale === 'ar-ly' ? term.labelAr : term.labelEn })`; count badge from `counts` (default 0); checkbox disabled when `count === 0 && !selected.includes(code)` (zero-count visible, disabled); checked when selected; onChange calls `onToggle(code)`; helper `descendantsOf(code, terms)` for parent expansion; aria group label `translate(titleKey)`.
@@ -1640,20 +1889,37 @@ git commit -m "feat(mfg-web): redesign browse as cards-only with radius, counts 
 - [ ] **Step 1: Write failing tests**
 
 `FacetGroup.spec.tsx`:
+
 ```tsx
-it('renders zero-count terms visible but disabled and counts labels as checkboxes', () => { /* terms root+child with counts [child: 3, other: 0] -> checkbox disabled for count 0 unchecked; enabled count 3; label text from locale; count text 3 */ });
-it('parent toggle selects all descendants and reports checkbox state', () => { /* click root -> onToggle(root); selected=['root','root.child1','root.child2'] -> all checked */ });
+it('renders zero-count terms visible but disabled and counts labels as checkboxes', () => {
+  /* terms root+child with counts [child: 3, other: 0] -> checkbox disabled for count 0 unchecked; enabled count 3; label text from locale; count text 3 */
+});
+it('parent toggle selects all descendants and reports checkbox state', () => {
+  /* click root -> onToggle(root); selected=['root','root.child1','root.child2'] -> all checked */
+});
 ```
+
 `FacetFilterPanel.spec.tsx`:
+
 ```tsx
-it('shows domain and offer-type groups, active chips and clear all, invoking callbacks', () => { /* selected category + offerType -> chips visible; click remove chip -> onRemoveFilter('category', code); click Clear all -> onClearAll; filters disabled state when no active filters */ });
-it('opens as an accessible modal drawer on mobile with Escape close and focus', () => { /* open -> role dialog aria-modal true; focus close button; keyDown Escape -> onClose; unmount restores focus to trigger element if provided */ });
+it('shows domain and offer-type groups, active chips and clear all, invoking callbacks', () => {
+  /* selected category + offerType -> chips visible; click remove chip -> onRemoveFilter('category', code); click Clear all -> onClearAll; filters disabled state when no active filters */
+});
+it('opens as an accessible modal drawer on mobile with Escape close and focus', () => {
+  /* open -> role dialog aria-modal true; focus close button; keyDown Escape -> onClose; unmount restores focus to trigger element if provided */
+});
 ```
+
 `ActiveFilterChips.spec.tsx`: `renders one removable chip per active filter value with localized taxonomy labels and removes individual chips` (category child label from Arabic/English term, offer type, merchant, issuer, brand, query; removing query clears q; clear all button calls onClearAll).
 `BrowseResults.spec.tsx` additions:
+
 ```tsx
-it('applies OR within and AND across dimensions in the API request and resets offset on every filter change', async () => { /* check category child A then B -> fetchNearby called with category "A,B"; check offerType -> called with category and offerTypes both; offset 0; load more to offset 50 then toggle filter -> next request offset 0 */ });
-it('selects a parent category and all descendants, shows active chips, removes a chip and clears all', async () => { /* taxonomy terms food_drink + grocery + dining; click parent -> fetchNearby category includes food_drink and both children (comma); chips rendered; click chip remove -> category without that code; Clear all -> no category/offerType/merchant/issuer/brand/q params */ });
+it('applies OR within and AND across dimensions in the API request and resets offset on every filter change', async () => {
+  /* check category child A then B -> fetchNearby called with category "A,B"; check offerType -> called with category and offerTypes both; offset 0; load more to offset 50 then toggle filter -> next request offset 0 */
+});
+it('selects a parent category and all descendants, shows active chips, removes a chip and clears all', async () => {
+  /* taxonomy terms food_drink + grocery + dining; click parent -> fetchNearby category includes food_drink and both children (comma); chips rendered; click chip remove -> category without that code; Clear all -> no category/offerType/merchant/issuer/brand/q params */
+});
 ```
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1682,6 +1948,7 @@ git commit -m "feat(mfg-web): add facet filter panel, chips and mobile drawer"
 ### Task 23: Offer insights graphs (`OfferInsights`, `InsightBarChart`)
 
 **Files:**
+
 - Create: `mfg/src/main/webapp/app/modules/browse/components/InsightBarChart.tsx`
 - Create: `mfg/src/main/webapp/app/modules/browse/components/OfferInsights.tsx`
 - Modify: `mfg/src/main/webapp/app/modules/browse/components/BrowseResults.tsx` (render collapsible insights section above results count; hide when `insightsUnavailable` or `insights === null`; clicking an insight applies filter + scrolls results)
@@ -1691,6 +1958,7 @@ git commit -m "feat(mfg-web): add facet filter panel, chips and mobile drawer"
 - Test: `mfg/src/main/webapp/app/modules/browse/components/BrowseResults.spec.tsx` (Modify — insights integration assertions)
 
 **Interfaces:**
+
 - Consumes: `OfferInsights` type, `InsightBarChart` pure CSS/SVG (no chart library), `applyInsightFilter(filters, kind, item)` from `browse-filters.ts`, slice thunk `loadInsights()`, `applyInsightFilter` reducer (or dispatch `setFilters(applyInsightFilter(...))`), `translate`.
 - Produces:
   - `InsightBarChartProps`: `{ titleKey: string; entries: { key: string; label: string; count: number }[]; onSelect?: (key: string) => void; }` — takes all entries, computes top 8 by count desc then label, aggregates remainder into one `Other` entry labelled `translate('mfgBrowse.insights.other')` when > 8; renders horizontal bars as CSS divs (or inline SVG) with numeric count text always visible (`data-testid="insight-bar"`, `data-testid="insight-bar-value"`); each bar (or `Other`) is a button when `onSelect` provided (Other not clickable) calling `onSelect(key)`; includes visually hidden (or `<details>`) accessible `<table>` with caption `translate('mfgBrowse.insights.tableCaption', { title: translate(titleKey) })`, columns label/count; `aria-label` chart group `translate('mfgBrowse.insights.chartAria', { title: translate(titleKey) })`.
@@ -1701,20 +1969,39 @@ git commit -m "feat(mfg-web): add facet filter panel, chips and mobile drawer"
 - [ ] **Step 1: Write failing tests**
 
 `InsightBarChart.spec.tsx`:
+
 ```tsx
-it('shows top 8 entries plus Other with always-visible numeric labels', () => { /* 10 entries counts 100..1 -> 8 ranked bars, 9th/10th aggregated into Other count sum; every bar has visible count text */ });
-it('renders an accessible table alternative and invokes onSelect for non-Other bars', () => { /* getByRole('table') rows count; click bar -> onSelect(key); click Other -> no onSelect */ });
+it('shows top 8 entries plus Other with always-visible numeric labels', () => {
+  /* 10 entries counts 100..1 -> 8 ranked bars, 9th/10th aggregated into Other count sum; every bar has visible count text */
+});
+it('renders an accessible table alternative and invokes onSelect for non-Other bars', () => {
+  /* getByRole('table') rows count; click bar -> onSelect(key); click Other -> no onSelect */
+});
 ```
+
 `OfferInsights.spec.tsx`:
+
 ```tsx
-it('renders four charts banks stores categories offer types with title and total', () => { /* insights payload -> headings translated, four chart regions, titles via titleKey */ });
-it('is collapsible and returns null without insights', () => { /* click toggle -> bars hidden/aria-expanded false; render with null -> container empty */ });
-it('applies click-through filters for bank store category and offer type', () => { /* click bank bar -> onApplyFilter('bank',{issuer}); store brandKey -> {brandKey}; store no brandKey -> {merchantId}; category -> {code}; offerType -> {code} */ });
+it('renders four charts banks stores categories offer types with title and total', () => {
+  /* insights payload -> headings translated, four chart regions, titles via titleKey */
+});
+it('is collapsible and returns null without insights', () => {
+  /* click toggle -> bars hidden/aria-expanded false; render with null -> container empty */
+});
+it('applies click-through filters for bank store category and offer type', () => {
+  /* click bank bar -> onApplyFilter('bank',{issuer}); store brandKey -> {brandKey}; store no brandKey -> {merchantId}; category -> {code}; offerType -> {code} */
+});
 ```
+
 `BrowseResults.spec.tsx` additions:
+
 ```tsx
-it('loads insights once, keeps graph values when filters or pagination change, and hides the section on failure', async () => { /* fetchInsights called once on mount; apply filter triggers new nearby request but no new insights request; rejected fetchInsights (404) hides section and cards still render */ });
-it('clicking an insight bar applies the corresponding API filter and scrolls to results', async () => { /* click bank bar -> fetchNearby called with issuers=issuer; scrollIntoView called on #browse-results */ });
+it('loads insights once, keeps graph values when filters or pagination change, and hides the section on failure', async () => {
+  /* fetchInsights called once on mount; apply filter triggers new nearby request but no new insights request; rejected fetchInsights (404) hides section and cards still render */
+});
+it('clicking an insight bar applies the corresponding API filter and scrolls to results', async () => {
+  /* click bank bar -> fetchNearby called with issuers=issuer; scrollIntoView called on #browse-results */
+});
 ```
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1743,6 +2030,7 @@ git commit -m "feat(mfg-web): add pure CSS/SVG offer insights charts with click-
 ### Task 24: Match reason and taxonomy presentation on cards and detail
 
 **Files:**
+
 - Create: `mfg/src/main/webapp/app/modules/browse/components/MatchReason.tsx`
 - Modify: `mfg/src/main/webapp/app/modules/browse/components/ResultCard.tsx` (category breadcrumb/path, offer-type badges, brand name when available, `MatchReason`, distance to matched business, lower-confidence label, source credit/license link unchanged, OSM attribution when anchor source OSM)
 - Modify: `mfg/src/main/webapp/app/modules/browse/components/OfferDetail.tsx` (pass active browse context `{lat, lon, radius}` to `loadOfferDetail` when coords present; render category path, offer-type badges, brand, `MatchReason`, distance, OSM attribution when anchor OSM; keep source credit/license)
@@ -1752,6 +2040,7 @@ git commit -m "feat(mfg-web): add pure CSS/SVG offer insights charts with click-
 - Test: `mfg/src/main/webapp/app/modules/browse/browse-core.spec.ts` (i18n pinned keys final; full parity test green)
 
 **Interfaces:**
+
 - Consumes: `OfferMatch`, `MatchAnchor`, `OfferSummary`/`OfferDetail` taxonomy fields and `match`/`anchorType`/`distanceMetres`, `taxonomyLabelKey`, `taxonomyTerms` from browse slice, `translate`.
 - Produces:
   - `MatchReasonProps`: `{ match?: OfferMatch | null; locale: string; terms?: TaxonomyTerm[]; }` — returns null when `!match` or `match.method === 'NONE'`; localized text:
@@ -1768,11 +2057,19 @@ git commit -m "feat(mfg-web): add pure CSS/SVG offer insights charts with click-
 - [ ] **Step 1: Write failing tests**
 
 `MatchReason.spec.tsx`:
+
 ```tsx
-it('renders Nearby LuLu for BRANCH, Lulu brand match for BRAND, Product match at nearby store for PRODUCT modes and Riyadh city offer for CITY', () => { /* four renders with fixture matches (lulu-coupon.json shapes); assert exact English strings; Arabic locale renders Arabic translations */ });
-it('shows lower-confidence label for PRODUCT_CATEGORY and distance formatting', () => { /* PRODUCT_CATEGORY 0.60 -> lower confidence testid + "820 m away"/"1.2 km away" */ });
-it('renders OSM attribution link only when anchor source is OSM', () => { /* anchor.source OSM -> link href https://www.openstreetmap.org/copyright text © OpenStreetMap contributors; INTERNAL/CITY -> absent */ });
+it('renders Nearby LuLu for BRANCH, Lulu brand match for BRAND, Product match at nearby store for PRODUCT modes and Riyadh city offer for CITY', () => {
+  /* four renders with fixture matches (lulu-coupon.json shapes); assert exact English strings; Arabic locale renders Arabic translations */
+});
+it('shows lower-confidence label for PRODUCT_CATEGORY and distance formatting', () => {
+  /* PRODUCT_CATEGORY 0.60 -> lower confidence testid + "820 m away"/"1.2 km away" */
+});
+it('renders OSM attribution link only when anchor source is OSM', () => {
+  /* anchor.source OSM -> link href https://www.openstreetmap.org/copyright text © OpenStreetMap contributors; INTERNAL/CITY -> absent */
+});
 ```
+
 `ResultCard.spec.tsx` additions: category breadcrumb/path labels from categoryPaths, offer-type badges, brand name, match reason, distance, lower-confidence label, OSM attribution when anchor OSM, source credit/license link still present, legacy offer without new fields renders without error.
 `OfferDetail.spec.tsx` additions: detail with taxonomy fields + match context renders breadcrumb/badges/brand/MatchReason/distance/OSM attribution; detail with null match renders no reason/attribution; `loadOfferDetail` called with active browse coords/radius when present, without context when no coords.
 `browse-core.spec.ts`: pinned keys include every spec §9.5 `mfgBrowse.*` key and parity deep-equals en/ar-ly.
@@ -1805,6 +2102,7 @@ git commit -m "feat(mfg-web): show match reasons, taxonomy paths, offer types an
 ### Task 25: Home map anchors/clustering/attribution and `UserHome` redesign
 
 **Files:**
+
 - Modify: `mfg/src/main/webapp/app/modules/browse/components/OfferMap.tsx` (anchor-based pins for every matched offer in `nearby`, incl matched `ONLINE`; never pin offers without anchor/branch coords; clustering of same-business anchors; cluster popup up to 3 offers + browse link; OSM attribution overlay)
 - Modify: `mfg/src/main/webapp/app/modules/browse/components/OfferMapLoader.tsx` (only if props need passing; keep lazy-load pattern and `maplibre-gl` out of federation shared config)
 - Modify: `mfg/src/main/webapp/app/modules/home/components/UserHome.tsx` (shared `RadiusSlider` max 50 km; keep map default; request preview `limit: 6`; render `nearby` incl matched online on map; below map matched cards and `More offers` section for `online`/`unmatched`; geolocation denial → Riyadh fallback + `LocationFallbackNotice` + retry; remove `OfferViewToggle`/view persistence; no fabricated pins; empty state with radius explanatory text)
@@ -1816,6 +2114,7 @@ git commit -m "feat(mfg-web): show match reasons, taxonomy paths, offer types an
 - Test: `mfg/src/main/webapp/app/modules/home/home-a11y.spec.tsx`, `mfg/src/main/webapp/app/modules/browse/browse-a11y.spec.tsx` (Modify)
 
 **Interfaces:**
+
 - Consumes: `OfferSummary.match?.anchor`, `anchorType`, `distanceMetres`, `branchLatitude`/`branchLongitude` (legacy branch anchor), `MatchReason`, `ResultCard`, `RadiusSlider`, `LocationFallbackNotice`, `browse-filters`/slice for filter links, existing `OfferMapProps { offers: OfferSummary[]; centre: Coordinates; locale: string; onOpen: (offer: OfferSummary) => void; radiusMetres?: number }`.
 - Produces:
   - `OfferMap` anchor rule: `pinOf(offer)` returns `{ latitude, longitude, anchorKey, source, placeId, nameEn, nameAr }` only when offer has `match?.anchor` with finite lat/lon and `match.anchor.type` in `BRANCH|BUSINESS|CITY` (city centroid allowed), OR (legacy/no match) offer has finite `branchLatitude`/`branchLongitude` and is passed in the matched/nearby list; never derives a pin from `cityKey`, merchant, or centre. `anchorKey = anchor.businessPlaceId != null ? "place:" + id : "anchor:" + anchor.type + ":" + round(lat,5) + ":" + round(lon,5)`. Group pins by `anchorKey`; group size 1 → normal marker; > 1 → cluster marker showing count (`data-testid="offer-map-cluster"`), clicking opens popup listing up to 3 offers (`data-testid="offer-map-popup"`, each with `MatchReason`/title and open action) plus `View all matching offers` link to browse route with filter (`brandKeys` when all clustered offers share a non-blank brandKey, else `merchantIds` when shared merchant slug maps, else plain browse route; use existing mount-aware path pattern) (`data-testid="cluster-browse-link"`). Popup still accessible dialog (`role="dialog"`, Escape closes, focus close button as existing). OSM attribution overlay `<a href="https://www.openstreetmap.org/copyright" ...>{translate('mfgBrowse.attribution.osm')}</a>` shown whenever any rendered pin `source === 'OSM'` (`data-testid="osm-attribution"`).
@@ -1831,19 +2130,39 @@ git commit -m "feat(mfg-web): show match reasons, taxonomy paths, offer types an
 - [ ] **Step 1: Write failing tests**
 
 `OfferMap.spec.tsx` (keep existing geolocation/radius/style tests, update pin tests):
+
 ```tsx
-it('pins matched online offers at their business anchor and never pins unmatched or anchorless offers', () => { /* offers: matched ONLINE offer with match.anchor BUSINESS lat/lon -> one marker at anchor; unmatched ONLINE without anchor -> no marker; IN_STORE branchless no anchor -> no marker; legacy branch offer with branchLatitude/Longitude -> marker at branch */ });
-it('clusters overlapping business anchors into a count marker with popup up to three offers and browse link', () => { /* three offers same anchor.businessPlaceId -> one cluster marker "3"; click -> popup shows 3 cards/titles (max 3 of 4), cluster-browse-link href contains brandKeys=lulu when shared brandKey; four offers -> popup shows exactly 3 */ });
-it('shows OSM attribution only when an OSM anchor is rendered and links to the copyright page', () => { /* anchor source OSM -> osm-attribution link href https://www.openstreetmap.org/copyright; all INTERNAL -> absent */ });
+it('pins matched online offers at their business anchor and never pins unmatched or anchorless offers', () => {
+  /* offers: matched ONLINE offer with match.anchor BUSINESS lat/lon -> one marker at anchor; unmatched ONLINE without anchor -> no marker; IN_STORE branchless no anchor -> no marker; legacy branch offer with branchLatitude/Longitude -> marker at branch */
+});
+it('clusters overlapping business anchors into a count marker with popup up to three offers and browse link', () => {
+  /* three offers same anchor.businessPlaceId -> one cluster marker "3"; click -> popup shows 3 cards/titles (max 3 of 4), cluster-browse-link href contains brandKeys=lulu when shared brandKey; four offers -> popup shows exactly 3 */
+});
+it('shows OSM attribution only when an OSM anchor is rendered and links to the copyright page', () => {
+  /* anchor source OSM -> osm-attribution link href https://www.openstreetmap.org/copyright; all INTERNAL -> absent */
+});
 ```
+
 `UserHome.spec.tsx`:
+
 ```tsx
-it('keeps the map as the only home view with a 1-50 km radius slider, 10 km default and preview limit 6', async () => { /* geolocation granted -> fetchNearby call includes radius 10000 and limit 6; slider max 50; no OfferViewToggle/map-card toggle; change slider to 50 -> radius 50000 and limit 6 */ });
-it('renders nearby matched offers (including matched online) on the map and cards below, and online/unmatched only under More offers', async () => { /* response with nearby including matched ONLINE anchor offer, online unmatched, unmatched non-online -> OfferMap receives only nearby list; matched cards below map; More offers lists online+unmatched; map receives no unmatched/online-only offers */ });
-it('falls back to Riyadh with the approximate notice when geolocation is denied and retries on demand', async () => { /* geolocation error -> fetchNearby called with Riyadh coords; LocationFallbackNotice visible; click Use my location -> geolocation called again -> success updates coords and clears notice */ });
-it('shows an explanatory empty map state without fabricated pins when no business matches exist', async () => { /* response nearby [] online [x] -> map rendered with radius circle, no markers, noMatchedTitle text; More offers shows x */ });
-it('resolves every mfgHome and mfgBrowse key in both en and ar-ly locales', async () => { /* resolve all keys used, including new mfgHome.json keys */ });
+it('keeps the map as the only home view with a 1-50 km radius slider, 10 km default and preview limit 6', async () => {
+  /* geolocation granted -> fetchNearby call includes radius 10000 and limit 6; slider max 50; no OfferViewToggle/map-card toggle; change slider to 50 -> radius 50000 and limit 6 */
+});
+it('renders nearby matched offers (including matched online) on the map and cards below, and online/unmatched only under More offers', async () => {
+  /* response with nearby including matched ONLINE anchor offer, online unmatched, unmatched non-online -> OfferMap receives only nearby list; matched cards below map; More offers lists online+unmatched; map receives no unmatched/online-only offers */
+});
+it('falls back to Riyadh with the approximate notice when geolocation is denied and retries on demand', async () => {
+  /* geolocation error -> fetchNearby called with Riyadh coords; LocationFallbackNotice visible; click Use my location -> geolocation called again -> success updates coords and clears notice */
+});
+it('shows an explanatory empty map state without fabricated pins when no business matches exist', async () => {
+  /* response nearby [] online [x] -> map rendered with radius circle, no markers, noMatchedTitle text; More offers shows x */
+});
+it('resolves every mfgHome and mfgBrowse key in both en and ar-ly locales', async () => {
+  /* resolve all keys used, including new mfgHome.json keys */
+});
 ```
+
 `browse-a11y.spec.tsx`/`home-a11y.spec.tsx` updates: new controls have labels/roles; live region; drawer dialog; charts table; OSM attribution link accessible; Arabic RTL renders.
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1874,6 +2193,7 @@ git commit -m "feat(mfg-web): anchor home map pins, cluster businesses and show 
 ### Task 26: Backfill/recompute service, lifecycle hook, dev/prod rollout config, and metrics check
 
 **Files:**
+
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/BackfillOffer.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/repository/OfferBackfillRepository.java`
 - Create: `mfg/src/main/java/com/okta/developer/mfg/service/lifecycle/OfferBackfillService.java`
@@ -1884,6 +2204,7 @@ git commit -m "feat(mfg-web): anchor home map pins, cluster businesses and show 
 - Test: `mfg/src/test/java/com/okta/developer/mfg/service/lifecycle/OfferLifecycleServiceTest.java` (Modify)
 
 **Interfaces:**
+
 - Consumes: `OfferTaxonomyService.recompute/clear`, `OfferMatchTermService.refresh`, `OfferDedupeKeyV2.compute(OfferDedupeKeyV2.Inputs)`, `TaxonomyInput`, `MatchDerivationInput`, `MfgFeatureProperties`, `BrandRepository`/`BrandReferenceImportService`, `OfferLifecycleService` constructor/mocks, `OfferLifecycleScheduler` cron `0 0 * * * *`.
 - Produces:
   - `public record BackfillOffer(Long id, Long merchantId, String sourceId, String offerKey, OfferCategory category, OfferChannel channel, String titleEn, String titleAr, String summaryEn, String summaryAr, OfferBenefitType benefitType, BigDecimal benefitValue, String promoCode, EligibilityKind eligibilityKind, String countryCode, String marketScope, String cityKey, LocalDate validFrom, LocalDate validTo, String daysOfWeek, LocalTime startTime, LocalTime endTime, String cardFingerprint, boolean hasCardProduct, boolean hasProgramme, String merchantSlug, String merchantNameEn, String merchantNameAr, String merchantWebsite, Integer taxonomyVersion, String dedupeKeyV2) {}`
@@ -1909,17 +2230,22 @@ git commit -m "feat(mfg-web): anchor home map pins, cluster businesses and show 
 - [ ] **Step 1: Write failing tests**
 
 `OfferBackfillServiceIT` (`@IntegrationTest @TestPropertySource(properties = {"mfg.features.taxonomy.enabled=true", "mfg.features.nearby-business-matching.enabled=true"})`):
+
 ```java
 @Test void recomputes_stale_rows_in_batches_of_configured_size_and_is_idempotent() { /* seed 5 offers with taxonomy_version NULL, dedupe_key_v2 NULL, no taxonomy/match rows; run recomputeAll(2) -> batches read 2,2,1; report offersScanned 5, dedupeUpdated 5, taxonomyUpdated 5, matchTermsUpdated 5; second call scans 0 rows (dedupeUpdated 0) */ }
 @Test void recomputes_only_stale_taxonomy_versions_and_sets_backfill_derived_by() { /* offer taxonomy_version 1 vs 0/NULL -> version 0 recomputed with derived_by BACKFILL and version set 1; version 1 skipped by taxonomy but dedupe kept if null */ }
 @Test void recomputes_dedupe_key_v2_distinguishing_titles_windows_and_promos_from_stored_rules_and_windows() { /* existing rows with different window/rule fingerprint -> different dedupe_key_v2 persisted */ }
 ```
+
 `ProfileRolloutConfigTest` (reads YAML resources via `YamlPropertySourceLoader` / simple parser):
+
 ```java
 @Test void base_application_keeps_all_feature_flags_false_and_overpass_disabled_with_spec_defaults() { /* mfg.features.*.enabled false; mfg.nearby.overpass.enabled false; url https://overpass-api.de/api/interpreter; cache-ttl-hours 24; stale-retention-days 7; timeout-millis 4000; min-request-interval-millis 2000; max-requests-per-hour 120; city-fallback-radius-metres 15000 */ }
 @Test void dev_and_prod_enable_taxonomy_matching_and_insights_and_wire_overpass_kill_switch() { /* dev/prod flags true; dev overpass enabled default true with env placeholder MFG_NEARBY_OVERPASS_ENABLED; prod overpass enabled default false with env placeholder */ }
 ```
+
 `OfferLifecycleServiceTest` add:
+
 ```java
 @Test void backfill_runs_after_reconciliation_and_a_backfill_error_does_not_fail_the_pass() { /* verify invocation order reconcile then backfill; backfill error logged, run completes and releases lock */ }
 ```
@@ -1950,6 +2276,7 @@ git commit -m "feat(mfg): backfill stale offer derivations and enable rollout fl
 ### Task 27: Cypress e2e updates, a11y/locale parity, and final verification
 
 **Files:**
+
 - Modify: `mfg/src/test/javascript/cypress/e2e/browse.cy.ts` (cards-only browse: remove map toggle/city picker/view-persistence specs; assert radius slider `Within 10 km`, count `Showing ... of ...`, facets, insights, load more, location fallback; update selectors/testids)
 - Modify: `mfg/src/test/javascript/cypress/e2e/browse-arabic.cy.ts` (Arabic RTL layout, new keys, no English-only leaks)
 - Create: `mfg/src/test/javascript/cypress/e2e/offer-matching.cy.ts`
@@ -1959,6 +2286,7 @@ git commit -m "feat(mfg): backfill stale offer derivations and enable rollout fl
 - Test: `mfg/src/test/javascript/cypress/e2e/offer-matching.cy.ts` (Create)
 
 **Interfaces:**
+
 - Consumes: all prior tasks' UI test ids and API response shapes; existing Cypress support (`cypress.config.ts`, `browsePath` mount-prefix pattern `/mfg/browse` vs standalone `/browse`, `baseUrl`); existing backend server awaited by `pree2e:headless` (`ci:server:await`).
 - Produces: Cypress specs never call Overpass or live feeds; every `/services/mfg/api/offers/nearby*`, `/services/mfg/api/public/offers/taxonomy`, `/services/mfg/api/offers/insights`, `/services/mfg/api/public/offers/*` request is either served by intercepted fixture or the seeded backend without any external feed/Overpass request (add `cy.intercept` assertions that no request URL matches `overpass` or `https?://(?!127\\.0\\.0\\.1|localhost)` external feed hosts; map tiles remain stubbed as in `browse.cy.ts`).
 - Scenario mapping (spec §12.4):
@@ -1991,6 +2319,7 @@ Adjust components/keys/aria labels so all updated specs pass; keep every new str
 - [ ] **Step 4: Run final verification commands**
 
 Run in order:
+
 ```bash
 npm run backend:unit:test --workspace mfg
 npm run backend:integration:test --workspace mfg
@@ -1998,6 +2327,7 @@ npm run webapp:test --workspace mfg
 npm run e2e:headless --workspace mfg
 git diff --check
 ```
+
 Expected: PASS for all four test commands; `git diff --check` silent. If any Cypress spec is environment-bound and cannot start the stack, report the exact command output rather than claiming pass.
 
 - [ ] **Step 5: Commit**
@@ -2015,4 +2345,3 @@ git commit -m "test(mfg-web): cover matching, browse redesign, home map and a11y
 - **Known data gaps carried into plan content:** `mfg/src/main/resources/reference/city-boundaries.geojson` bundled loader + fixture + 15 km fallback (Task 10); `reference/brands.csv`/`brand_aliases.csv` starter seed including `lulu`/`لولو` and top KSA/GCC brands (Task 10); real OSM boundary geometry expansion and top-50 brand expansion remain data curation with the documented fallback.
 - **Type consistency check:** `OfferSummary`/`OfferDetail`/`NearbySearchResponse`/`NearbyQuery` component names are fixed in Tasks 1, 3, 4 and reused unchanged in Tasks 7, 16, 17; `TaxonomyTerm`/`TaxonomyAssignment`/`OfferTaxonomyView` fixed in Task 5 and reused in Tasks 6–8, 18; `BusinessPlace`/`OfferMatchProfile`/`OfferMatch`/`MatchAnchor` fixed in Tasks 9/15 and reused in Tasks 13–17/24–25; error key `taxonomy_disabled` pinned in Tasks 7 and 22.
 - **Review Focus tests present:** redirect SSRF/loop/scheme/size (Task 2 `FeedRedirectPolicyTest`/`WebFeedClientTest`); malformed Overpass records (Task 12 `OverpassResponseParserTest`); Overpass outage/429/504/degradation (Task 13 `OverpassPlaceServiceIT`, Task 15 `OfferMatchServiceTest`); single-flight concurrent lookup (Task 13 `OverpassPlaceServiceIT`); unmatched never pinned (Task 16 `OfferNearbyMatchIT`, Task 25 `OfferMap.spec.tsx`); zero-count taxonomy terms/own-dimension facets/flag error key (Task 7 `OfferTaxonomyFacetIT`/`OfferTaxonomyFlagOffIT`, Task 22 `FacetGroup.spec.tsx`/`FacetFilterPanel.spec.tsx`).
-

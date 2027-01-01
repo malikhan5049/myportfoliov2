@@ -311,16 +311,16 @@ Aliases are data, not scattered Java conditionals.
 
 ### 7.4 Match signals and confidence
 
-| Priority | Signal | Tier | Confidence | Pin allowed |
-|---|---|---|---:|---|
-| 1 | `offer.branch_id` matches branch and branch is within radius | `BRANCH` | 1.00 | Yes |
-| 2 | Explicit `city_key` resolved for user point | `CITY` | 0.95 | Yes, city anchor |
-| 3 | Exact normalized merchant/brand/alias match | `BRAND` | 0.90 | Yes |
-| 4 | Product term equals business name/brand token | `PRODUCT_EXACT` | 0.85 | Yes |
-| 5 | Merchant/OSM website host match | `WEBSITE` | 0.80 | Yes |
-| 6 | Product term compatible with business category | `PRODUCT_CATEGORY` | 0.60 | Yes, lower-confidence label |
-| 7 | Generic keyword only | `KEYWORD` | 0.20 | No |
-| 8 | No match | `NONE` | 0.00 | No |
+| Priority | Signal                                                       | Tier               | Confidence | Pin allowed                 |
+| -------- | ------------------------------------------------------------ | ------------------ | ---------: | --------------------------- |
+| 1        | `offer.branch_id` matches branch and branch is within radius | `BRANCH`           |       1.00 | Yes                         |
+| 2        | Explicit `city_key` resolved for user point                  | `CITY`             |       0.95 | Yes, city anchor            |
+| 3        | Exact normalized merchant/brand/alias match                  | `BRAND`            |       0.90 | Yes                         |
+| 4        | Product term equals business name/brand token                | `PRODUCT_EXACT`    |       0.85 | Yes                         |
+| 5        | Merchant/OSM website host match                              | `WEBSITE`          |       0.80 | Yes                         |
+| 6        | Product term compatible with business category               | `PRODUCT_CATEGORY` |       0.60 | Yes, lower-confidence label |
+| 7        | Generic keyword only                                         | `KEYWORD`          |       0.20 | No                          |
+| 8        | No match                                                     | `NONE`             |       0.00 | No                          |
 
 Examples of compatible product/category rules (all using taxonomy v1 codes):
 
@@ -434,12 +434,12 @@ All changes are additive Liquibase migrations.
 
 ### 8.1 Offer and merchant columns
 
-| Column | Type | Notes |
-|---|---|---|
-| `offer.last_observed_at` | `timestamp` | Successful observation time; indexed |
-| `offer.taxonomy_version` | `integer` | Classifier version |
-| `offer.dedupe_key_v2` | `varchar(64)` | Exact-duplicate key |
-| `merchant.brand_key` | `varchar(64)` | Nullable canonical brand link |
+| Column                   | Type          | Notes                                |
+| ------------------------ | ------------- | ------------------------------------ |
+| `offer.last_observed_at` | `timestamp`   | Successful observation time; indexed |
+| `offer.taxonomy_version` | `integer`     | Classifier version                   |
+| `offer.dedupe_key_v2`    | `varchar(64)` | Exact-duplicate key                  |
+| `merchant.brand_key`     | `varchar(64)` | Nullable canonical brand link        |
 
 Indexes:
 
@@ -591,101 +591,101 @@ Register all three in `src/main/resources/config/liquibase/master.xml`.
 
 Domains are multi-valued. Parent selection includes descendants.
 
-| Code | Parent | English | Arabic |
-|---|---|---|---|
-| `food_drink` | — | Food & drink | الطعام والشراب |
-| `food_drink.dining` | `food_drink` | Dining | المطاعم |
-| `food_drink.cafe` | `food_drink` | Cafes | المقاهي |
-| `food_drink.bakery` | `food_drink` | Bakeries | المخابز |
-| `food_drink.grocery` | `food_drink` | Groceries | البقالة |
-| `shopping` | — | Shopping | التسوق |
-| `shopping.fashion` | `shopping` | Fashion | الأزياء |
-| `shopping.electronics` | `shopping` | Electronics | الإلكترونيات |
-| `shopping.marketplace` | `shopping` | Marketplaces | المتاجر الإلكترونية |
-| `shopping.home_goods` | `shopping` | Home goods | مستلزمات المنزل |
-| `shopping.kids_products` | `shopping` | Kids products | منتجات الأطفال |
-| `shopping.general` | `shopping` | General shopping | تسوق عام |
-| `education_family` | — | Education & family | التعليم والأسرة |
-| `education_family.schools` | `education_family` | Schools | المدارس |
-| `education_family.classes` | `education_family` | Classes | الدورات |
-| `education_family.kids_activities` | `education_family` | Kids activities | أنشطة الأطفال |
-| `education_family.family_services` | `education_family` | Family services | خدمات الأسرة |
-| `automotive` | — | Automotive | السيارات |
-| `automotive.car_deals` | `automotive` | Car offers | عروض السيارات |
-| `automotive.maintenance` | `automotive` | Maintenance | الصيانة |
-| `automotive.fuel` | `automotive` | Fuel | الوقود |
-| `automotive.general` | `automotive` | General automotive | سيارات عام |
-| `travel` | — | Travel | السفر |
-| `travel.flights` | `travel` | Flights | الطيران |
-| `travel.hotels` | `travel` | Hotels | الفنادق |
-| `travel.experiences` | `travel` | Experiences | التجارب |
-| `travel.general` | `travel` | General travel | سفر عام |
-| `health_beauty` | — | Health & beauty | الصحة والجمال |
-| `health_beauty.pharmacy` | `health_beauty` | Pharmacy | الصيدليات |
-| `health_beauty.fitness` | `health_beauty` | Fitness | اللياقة |
-| `health_beauty.personal_care` | `health_beauty` | Personal care | العناية الشخصية |
-| `health_beauty.general` | `health_beauty` | General health | صحة عامة |
-| `entertainment` | — | Entertainment | الترفيه |
-| `entertainment.cinema` | `entertainment` | Cinema | السينما |
-| `entertainment.events` | `entertainment` | Events | الفعاليات |
-| `entertainment.attractions` | `entertainment` | Attractions | المعالم |
-| `entertainment.general` | `entertainment` | General entertainment | ترفيه عام |
-| `telecom` | — | Telecom | الاتصالات |
-| `telecom.mobile` | `telecom` | Mobile | الجوال |
-| `telecom.internet` | `telecom` | Internet | الإنترنت |
-| `telecom.bundles` | `telecom` | Bundles | الباقات |
-| `telecom.general` | `telecom` | General telecom | اتصالات عامة |
-| `finance` | — | Finance | المالية |
-| `finance.banking` | `finance` | Banking | الخدمات المصرفية |
-| `finance.cards` | `finance` | Cards | البطاقات |
-| `finance.payments` | `finance` | Payments | المدفوعات |
-| `finance.general` | `finance` | General finance | ماليه عامة |
-| `home_services` | — | Home services | خدمات المنزل |
-| `home_services.home` | `home_services` | Home | المنزل |
-| `home_services.maintenance` | `home_services` | Maintenance | الصيانة |
-| `home_services.cleaning` | `home_services` | Cleaning | التنظيف |
-| `home_services.utilities` | `home_services` | Utilities | الخدمات |
-| `home_services.general` | `home_services` | General services | خدمات عامة |
-| `other` | — | Other | أخرى |
-| `other.general` | `other` | General | عام |
+| Code                               | Parent             | English               | Arabic              |
+| ---------------------------------- | ------------------ | --------------------- | ------------------- |
+| `food_drink`                       | —                  | Food & drink          | الطعام والشراب      |
+| `food_drink.dining`                | `food_drink`       | Dining                | المطاعم             |
+| `food_drink.cafe`                  | `food_drink`       | Cafes                 | المقاهي             |
+| `food_drink.bakery`                | `food_drink`       | Bakeries              | المخابز             |
+| `food_drink.grocery`               | `food_drink`       | Groceries             | البقالة             |
+| `shopping`                         | —                  | Shopping              | التسوق              |
+| `shopping.fashion`                 | `shopping`         | Fashion               | الأزياء             |
+| `shopping.electronics`             | `shopping`         | Electronics           | الإلكترونيات        |
+| `shopping.marketplace`             | `shopping`         | Marketplaces          | المتاجر الإلكترونية |
+| `shopping.home_goods`              | `shopping`         | Home goods            | مستلزمات المنزل     |
+| `shopping.kids_products`           | `shopping`         | Kids products         | منتجات الأطفال      |
+| `shopping.general`                 | `shopping`         | General shopping      | تسوق عام            |
+| `education_family`                 | —                  | Education & family    | التعليم والأسرة     |
+| `education_family.schools`         | `education_family` | Schools               | المدارس             |
+| `education_family.classes`         | `education_family` | Classes               | الدورات             |
+| `education_family.kids_activities` | `education_family` | Kids activities       | أنشطة الأطفال       |
+| `education_family.family_services` | `education_family` | Family services       | خدمات الأسرة        |
+| `automotive`                       | —                  | Automotive            | السيارات            |
+| `automotive.car_deals`             | `automotive`       | Car offers            | عروض السيارات       |
+| `automotive.maintenance`           | `automotive`       | Maintenance           | الصيانة             |
+| `automotive.fuel`                  | `automotive`       | Fuel                  | الوقود              |
+| `automotive.general`               | `automotive`       | General automotive    | سيارات عام          |
+| `travel`                           | —                  | Travel                | السفر               |
+| `travel.flights`                   | `travel`           | Flights               | الطيران             |
+| `travel.hotels`                    | `travel`           | Hotels                | الفنادق             |
+| `travel.experiences`               | `travel`           | Experiences           | التجارب             |
+| `travel.general`                   | `travel`           | General travel        | سفر عام             |
+| `health_beauty`                    | —                  | Health & beauty       | الصحة والجمال       |
+| `health_beauty.pharmacy`           | `health_beauty`    | Pharmacy              | الصيدليات           |
+| `health_beauty.fitness`            | `health_beauty`    | Fitness               | اللياقة             |
+| `health_beauty.personal_care`      | `health_beauty`    | Personal care         | العناية الشخصية     |
+| `health_beauty.general`            | `health_beauty`    | General health        | صحة عامة            |
+| `entertainment`                    | —                  | Entertainment         | الترفيه             |
+| `entertainment.cinema`             | `entertainment`    | Cinema                | السينما             |
+| `entertainment.events`             | `entertainment`    | Events                | الفعاليات           |
+| `entertainment.attractions`        | `entertainment`    | Attractions           | المعالم             |
+| `entertainment.general`            | `entertainment`    | General entertainment | ترفيه عام           |
+| `telecom`                          | —                  | Telecom               | الاتصالات           |
+| `telecom.mobile`                   | `telecom`          | Mobile                | الجوال              |
+| `telecom.internet`                 | `telecom`          | Internet              | الإنترنت            |
+| `telecom.bundles`                  | `telecom`          | Bundles               | الباقات             |
+| `telecom.general`                  | `telecom`          | General telecom       | اتصالات عامة        |
+| `finance`                          | —                  | Finance               | المالية             |
+| `finance.banking`                  | `finance`          | Banking               | الخدمات المصرفية    |
+| `finance.cards`                    | `finance`          | Cards                 | البطاقات            |
+| `finance.payments`                 | `finance`          | Payments              | المدفوعات           |
+| `finance.general`                  | `finance`          | General finance       | ماليه عامة          |
+| `home_services`                    | —                  | Home services         | خدمات المنزل        |
+| `home_services.home`               | `home_services`    | Home                  | المنزل              |
+| `home_services.maintenance`        | `home_services`    | Maintenance           | الصيانة             |
+| `home_services.cleaning`           | `home_services`    | Cleaning              | التنظيف             |
+| `home_services.utilities`          | `home_services`    | Utilities             | الخدمات             |
+| `home_services.general`            | `home_services`    | General services      | خدمات عامة          |
+| `other`                            | —                  | Other                 | أخرى                |
+| `other.general`                    | `other`            | General               | عام                 |
 
 ### 9.2 Legacy enum mapping
 
-| Existing `OfferCategory` | Default v1 term |
-|---|---|
-| `DINING` | `food_drink.dining` |
-| `GROCERY` | `food_drink.grocery` |
-| `SHOPPING` | `shopping.general` only with shopping evidence; otherwise `other.general` |
-| `ENTERTAINMENT` | `entertainment.general` |
-| `TRAVEL` | `travel.general` |
-| `AUTOMOTIVE` | `automotive.general` |
-| `TELECOM` | `telecom.general` |
-| `EDUCATION` | `education_family.schools` or `.classes` by keywords |
-| `FINANCE` | `finance.general` |
-| `HEALTH` | `health_beauty.general` |
-| `BEAUTY` | `health_beauty.personal_care` |
-| `HOME` | `home_services.home` |
-| `FAMILY` | `education_family.family_services` |
-| `SERVICES` | `home_services.general` |
-| `OTHER` | `other.general` |
+| Existing `OfferCategory` | Default v1 term                                                           |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `DINING`                 | `food_drink.dining`                                                       |
+| `GROCERY`                | `food_drink.grocery`                                                      |
+| `SHOPPING`               | `shopping.general` only with shopping evidence; otherwise `other.general` |
+| `ENTERTAINMENT`          | `entertainment.general`                                                   |
+| `TRAVEL`                 | `travel.general`                                                          |
+| `AUTOMOTIVE`             | `automotive.general`                                                      |
+| `TELECOM`                | `telecom.general`                                                         |
+| `EDUCATION`              | `education_family.schools` or `.classes` by keywords                      |
+| `FINANCE`                | `finance.general`                                                         |
+| `HEALTH`                 | `health_beauty.general`                                                   |
+| `BEAUTY`                 | `health_beauty.personal_care`                                             |
+| `HOME`                   | `home_services.home`                                                      |
+| `FAMILY`                 | `education_family.family_services`                                        |
+| `SERVICES`               | `home_services.general`                                                   |
+| `OTHER`                  | `other.general`                                                           |
 
 ### 9.3 Offer-type terms
 
-| Code | Derivation |
-|---|---|
-| `card_offer` | CARD eligibility or linked card product |
-| `membership` | PROGRAMME eligibility, programme link, or explicit membership wording |
-| `coupon_code` | Non-blank promo code |
-| `discount` | PERCENT, FIXED_AMOUNT, or PROMO_PRICE benefit |
-| `cashback` | CASHBACK benefit |
-| `free_delivery` | FREE_DELIVERY benefit |
-| `bogo` | BOGO benefit |
-| `free_item` | FREE_ITEM benefit |
-| `bundle` | BUNDLE benefit |
-| `upgrade` | UPGRADE benefit |
-| `trial` | TRIAL benefit |
-| `points` | POINTS benefit |
-| `other` | OTHER or no stronger type evidence |
+| Code            | Derivation                                                            |
+| --------------- | --------------------------------------------------------------------- |
+| `card_offer`    | CARD eligibility or linked card product                               |
+| `membership`    | PROGRAMME eligibility, programme link, or explicit membership wording |
+| `coupon_code`   | Non-blank promo code                                                  |
+| `discount`      | PERCENT, FIXED_AMOUNT, or PROMO_PRICE benefit                         |
+| `cashback`      | CASHBACK benefit                                                      |
+| `free_delivery` | FREE_DELIVERY benefit                                                 |
+| `bogo`          | BOGO benefit                                                          |
+| `free_item`     | FREE_ITEM benefit                                                     |
+| `bundle`        | BUNDLE benefit                                                        |
+| `upgrade`       | UPGRADE benefit                                                       |
+| `trial`         | TRIAL benefit                                                         |
+| `points`        | POINTS benefit                                                        |
+| `other`         | OTHER or no stronger type evidence                                    |
 
 Offer types are multi-valued: a coupon code may also be `discount`, `cashback`, or `card_offer`.
 
@@ -747,22 +747,22 @@ mfgBrowse.attribution.osm
 
 `GET /api/offers/nearby`
 
-| Parameter | Default | Rules |
-|---|---:|---|
-| `lat`, `lon` | required | Valid WGS84 coordinates |
-| `radius` | `10000` | Metres; clamp `1000..50000` |
-| `limit` | `50` | Clamp `1..200` |
-| `offset` | `0` | Non-negative; used by browse load-more |
-| `category` | — | Comma-separated taxonomy codes; parents include descendants |
-| `categories` | — | Deprecated enum alias; mapped to v1 terms |
-| `offerTypes` | — | Comma-separated offer-type codes |
-| `q` | — | Existing text search |
-| `cardProductIds` | — | Explicit user filter only |
-| `eligibilityKind` | — | Explicit user filter only |
-| `merchantIds` | — | Comma-separated merchant IDs |
-| `brandKeys` | — | Comma-separated canonical brand keys |
-| `issuers` | — | Comma-separated issuer codes |
-| `countryCode` | — | Optional validated override |
+| Parameter         |  Default | Rules                                                       |
+| ----------------- | -------: | ----------------------------------------------------------- |
+| `lat`, `lon`      | required | Valid WGS84 coordinates                                     |
+| `radius`          |  `10000` | Metres; clamp `1000..50000`                                 |
+| `limit`           |     `50` | Clamp `1..200`                                              |
+| `offset`          |      `0` | Non-negative; used by browse load-more                      |
+| `category`        |        — | Comma-separated taxonomy codes; parents include descendants |
+| `categories`      |        — | Deprecated enum alias; mapped to v1 terms                   |
+| `offerTypes`      |        — | Comma-separated offer-type codes                            |
+| `q`               |        — | Existing text search                                        |
+| `cardProductIds`  |        — | Explicit user filter only                                   |
+| `eligibilityKind` |        — | Explicit user filter only                                   |
+| `merchantIds`     |        — | Comma-separated merchant IDs                                |
+| `brandKeys`       |        — | Comma-separated canonical brand keys                        |
+| `issuers`         |        — | Comma-separated issuer codes                                |
+| `countryCode`     |        — | Optional validated override                                 |
 
 Response additions:
 
@@ -788,12 +788,8 @@ Response additions:
     "issuers": []
   },
   "facets": {
-    "domain": [
-      { "code": "food_drink.grocery", "count": 84 }
-    ],
-    "offerType": [
-      { "code": "coupon_code", "count": 126 }
-    ]
+    "domain": [{ "code": "food_drink.grocery", "count": 84 }],
+    "offerType": [{ "code": "coupon_code", "count": 126 }]
   }
 }
 ```
@@ -832,9 +828,7 @@ Insights are **global aggregates over all servable-active offers across all mark
   "totalOffers": 307,
   "totalStores": 143,
   "totalIssuers": 9,
-  "banks": [
-    { "issuer": "SAIB", "offerCount": 18, "cardCount": 4 }
-  ],
+  "banks": [{ "issuer": "SAIB", "offerCount": 18, "cardCount": 4 }],
   "stores": [
     {
       "merchantId": 42,
@@ -845,12 +839,8 @@ Insights are **global aggregates over all servable-active offers across all mark
       "offerCount": 7
     }
   ],
-  "categories": [
-    { "code": "food_drink.grocery", "offerCount": 58 }
-  ],
-  "offerTypes": [
-    { "code": "coupon_code", "offerCount": 121 }
-  ]
+  "categories": [{ "code": "food_drink.grocery", "offerCount": 58 }],
+  "offerTypes": [{ "code": "coupon_code", "offerCount": 121 }]
 }
 ```
 
@@ -1109,17 +1099,17 @@ Integration tests require Docker/Testcontainers and are required for migration a
 
 ## 13. Acceptance-criteria mapping
 
-| Issue #115 criterion | Primary verification |
-|---|---|
-| Fresh returned, stale excluded | `OfferEligibilityServiceTest` + nearby IT |
+| Issue #115 criterion                           | Primary verification                                     |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| Fresh returned, stale excluded                 | `OfferEligibilityServiceTest` + nearby IT                |
 | Same-day small limit includes multiple sources | `OfferRankingServiceTest` + import IT at limits 6/50/120 |
-| Lulu coupon without branch appears nearby | `OfferMatchServiceTest` + Overpass fixture IT |
-| Explicit branch/city honoured | Match unit tests + PostGIS city/branch IT |
-| All offer kinds eligible and filterable | Taxonomy unit tests + map/browse Vitest |
-| Browse cards-only, radius, count, graphs | Browse Vitest + Cypress |
-| SAUDI_CAR_OFFERS 301 fixed | `FeedRedirectPolicyTest` + local redirect fixture |
-| KSA_VOUCHER_BANK freshness addressed | Observation/freshness unit and IT |
-| Backend/frontend suites pass | Commands in section 12.5 |
+| Lulu coupon without branch appears nearby      | `OfferMatchServiceTest` + Overpass fixture IT            |
+| Explicit branch/city honoured                  | Match unit tests + PostGIS city/branch IT                |
+| All offer kinds eligible and filterable        | Taxonomy unit tests + map/browse Vitest                  |
+| Browse cards-only, radius, count, graphs       | Browse Vitest + Cypress                                  |
+| SAUDI_CAR_OFFERS 301 fixed                     | `FeedRedirectPolicyTest` + local redirect fixture        |
+| KSA_VOUCHER_BANK freshness addressed           | Observation/freshness unit and IT                        |
+| Backend/frontend suites pass                   | Commands in section 12.5                                 |
 
 ## 14. Rollout and backfill
 
@@ -1211,19 +1201,19 @@ Do not log raw latitude/longitude. Log coarse grid keys and country only.
 
 ## 16. Risks and mitigations
 
-| Risk | Mitigation |
-|---|---|
-| OSM coverage is uneven | Internal branches plus aliases; visible match method; safe fallback |
-| ODbL obligations | Attribution, source IDs, retention limits, owner review before production |
-| Overpass rate limits | Cache, single-flight, request budget, circuit breaker, stale fallback |
-| False-positive product matches | Category compatibility rules, confidence threshold, lower-confidence label |
-| Generic keyword matches | Never pin on generic keywords |
-| Source diversity hurts relevance | Diversity only after explicit filters; comparator remains relevance-first |
-| Taxonomy misclassification | Structured fields first, weighted rules, versioned lexicons, fixture eval set |
-| Aggregate queries are expensive | Indexed eligibility columns, 60-second insights cache, no per-page aggregation |
-| Location privacy | Coarse grid cache, no raw query logging, short stale retention |
-| City boundaries incomplete | Point-in-polygon first; labelled 15 km centre fallback |
-| Migration/backfill load | Additive schema, batched recompute, normal lifecycle import |
+| Risk                             | Mitigation                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| OSM coverage is uneven           | Internal branches plus aliases; visible match method; safe fallback            |
+| ODbL obligations                 | Attribution, source IDs, retention limits, owner review before production      |
+| Overpass rate limits             | Cache, single-flight, request budget, circuit breaker, stale fallback          |
+| False-positive product matches   | Category compatibility rules, confidence threshold, lower-confidence label     |
+| Generic keyword matches          | Never pin on generic keywords                                                  |
+| Source diversity hurts relevance | Diversity only after explicit filters; comparator remains relevance-first      |
+| Taxonomy misclassification       | Structured fields first, weighted rules, versioned lexicons, fixture eval set  |
+| Aggregate queries are expensive  | Indexed eligibility columns, 60-second insights cache, no per-page aggregation |
+| Location privacy                 | Coarse grid cache, no raw query logging, short stale retention                 |
+| City boundaries incomplete       | Point-in-polygon first; labelled 15 km centre fallback                         |
+| Migration/backfill load          | Additive schema, batched recompute, normal lifecycle import                    |
 
 ## 17. Open questions and builder-check calls
 

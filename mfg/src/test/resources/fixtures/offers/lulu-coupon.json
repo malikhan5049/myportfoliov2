@@ -16,7 +16,7 @@
   "match": {
     "method": "BRAND",
     "reasonCode": "NEARBY_BRAND",
-    "confidence": 0.90,
+    "confidence": 0.9,
     "restriction": "NONE",
     "restrictionMatch": null,
     "anchor": {
