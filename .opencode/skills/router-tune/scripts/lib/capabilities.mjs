@@ -1,7 +1,7 @@
-export const CAPABILITY_DIMENSIONS = ["general", "reasoning", "backend", "frontend", "multimodal", "agentic"];
+export const CAPABILITY_DIMENSIONS = ['general', 'reasoning', 'backend', 'frontend', 'multimodal', 'agentic'];
 
-const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
-const isPositiveNumber = (value) => isFiniteNumber(value) && value > 0;
+const isFiniteNumber = value => typeof value === 'number' && Number.isFinite(value);
+const isPositiveNumber = value => isFiniteNumber(value) && value > 0;
 
 function blendOf(model) {
   if (isFiniteNumber(model.blendUsd)) return model.blendUsd;
@@ -12,10 +12,10 @@ function blendOf(model) {
 }
 
 function booleanOrNull(value) {
-  return typeof value === "boolean" ? value : null;
+  return typeof value === 'boolean' ? value : null;
 }
 
-function buildFacts(model) {
+export function buildFacts(model) {
   return {
     context: isFiniteNumber(model.context) ? model.context : null,
     tools: booleanOrNull(model.tools),
@@ -62,33 +62,24 @@ function scoreCandidates(id, maps, dates) {
   const benchlm = maps.benchlmById.get(id);
   const swebench = maps.swebenchById.get(id);
 
-  const candidate = (value, scale, source, metric, date) => (isPositiveNumber(value)
-    ? { value, scale, source, metric, date: date ?? null }
-    : null);
+  const candidate = (value, scale, source, metric, date) =>
+    isPositiveNumber(value) ? { value, scale, source, metric, date: date ?? null } : null;
 
-  const livebenchMetric = (value, metric) => candidate(
-    value, "livebench-score", "livebench", metric, dates.livebench,
-  );
-  const benchlmMetric = (value, metric) => candidate(
-    value, "benchlm-score", "benchlm", metric, dates.benchlm,
-  );
-  const webdevMetric = candidate(
-    webdev?.rating, "lmarena-rating", "lmarena", "webdev.overall", dates.lmarenaWebdev,
-  );
+  const livebenchMetric = (value, metric) => candidate(value, 'livebench-score', 'livebench', metric, dates.livebench);
+  const benchlmMetric = (value, metric) => candidate(value, 'benchlm-score', 'benchlm', metric, dates.benchlm);
+  const webdevMetric = candidate(webdev?.rating, 'lmarena-rating', 'lmarena', 'webdev.overall', dates.lmarenaWebdev);
 
   return {
-    general: livebenchMetric(livebenchCompositeOf(livebench), "composite")
-      ?? benchlmMetric(benchlmCompositeOf(benchlm), "composite"),
-    reasoning: livebenchMetric(livebench?.reasoning, "reasoning")
-      ?? benchlmMetric(benchlm?.reasoning, "reasoning"),
-    backend: candidate(swebench?.score, "swebench-resolve", "swebench-multilingual", "resolve", dates.swebenchMultilingual)
-      ?? livebenchMetric(livebench?.coding, "coding")
-      ?? benchlmMetric(benchlm?.coding, "coding")
-      ?? webdevMetric,
+    general: livebenchMetric(livebenchCompositeOf(livebench), 'composite') ?? benchlmMetric(benchlmCompositeOf(benchlm), 'composite'),
+    reasoning: livebenchMetric(livebench?.reasoning, 'reasoning') ?? benchlmMetric(benchlm?.reasoning, 'reasoning'),
+    backend:
+      candidate(swebench?.score, 'swebench-resolve', 'swebench-multilingual', 'resolve', dates.swebenchMultilingual) ??
+      livebenchMetric(livebench?.coding, 'coding') ??
+      benchlmMetric(benchlm?.coding, 'coding') ??
+      webdevMetric,
     frontend: webdevMetric,
     multimodal: null,
-    agentic: livebenchMetric(livebench?.longAgentic, "long_agentic")
-      ?? benchlmMetric(benchlm?.agentic, "agentic"),
+    agentic: livebenchMetric(livebench?.longAgentic, 'long_agentic') ?? benchlmMetric(benchlm?.agentic, 'agentic'),
   };
 }
 
@@ -99,7 +90,7 @@ function metricKey(candidate) {
 function percentileFor(value, population) {
   const values = population ? [...population.values()] : [];
   if (values.length === 0) return 50;
-  const count = values.filter((entry) => entry <= value).length;
+  const count = values.filter(entry => entry <= value).length;
   return Math.round((100 * count) / values.length);
 }
 
@@ -122,7 +113,7 @@ export function buildCapabilities({
   const populations = new Map();
 
   for (const model of models) {
-    if (!model || typeof model.id !== "string" || !model.id) continue;
+    if (!model || typeof model.id !== 'string' || !model.id) continue;
     const candidates = scoreCandidates(model.id, maps, resolvedDates);
     rawByModel.set(model.id, candidates);
     for (const dim of CAPABILITY_DIMENSIONS) {
@@ -137,7 +128,7 @@ export function buildCapabilities({
 
   const capabilities = {};
   for (const model of models) {
-    if (!model || typeof model.id !== "string" || !model.id) continue;
+    if (!model || typeof model.id !== 'string' || !model.id) continue;
     const candidates = rawByModel.get(model.id) ?? {};
     const scores = {};
     for (const dim of CAPABILITY_DIMENSIONS) {
@@ -153,14 +144,12 @@ export function buildCapabilities({
         source: candidate.source,
         metric: candidate.metric,
         date: candidate.date ?? null,
-        confidence: "measured",
+        confidence: 'measured',
       };
     }
     capabilities[model.id] = {
       id: model.id,
       name: model.name ?? model.id,
-      provider: model.provider ?? null,
-      facts: buildFacts(model),
       scores,
     };
   }
@@ -172,7 +161,7 @@ export function capabilityCoverage(capabilities = {}) {
   const measured = {};
   const unknown = {};
   for (const dim of CAPABILITY_DIMENSIONS) {
-    measured[dim] = entries.filter((entry) => entry?.scores?.[dim] != null).length;
+    measured[dim] = entries.filter(entry => entry?.scores?.[dim] != null).length;
     unknown[dim] = entries.length - measured[dim];
   }
   return { total: entries.length, measured, unknown };

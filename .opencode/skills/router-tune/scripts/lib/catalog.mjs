@@ -1,10 +1,12 @@
-import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from 'node:crypto';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const PROVIDER_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 export const CATALOG_SOURCES = [
-  { provider: "opencode-go", url: "https://opencode.ai/inference/go/v1/models" },
-  { provider: "opencode", url: "https://opencode.ai/inference/v1/models" },
+  { provider: 'opencode-go', url: 'https://opencode.ai/inference/go/v1/models' },
+  { provider: 'opencode', url: 'https://opencode.ai/inference/v1/models' },
 ];
 
 export function blendUsd(model) {
@@ -18,10 +20,16 @@ export function resolveConfigId(provider, id) {
 }
 
 export function isAccessibleModel(model) {
-  if (!model || typeof model !== "object") return false;
+  if (!model || typeof model !== 'object') return false;
   // Go models are accessible on the subscription even when they carry prices;
+  // github-copilot models are already joined with the locally selectable IDs,
+  // and are usable only when their blended token price is known;
   // Console (provider "opencode") models are accessible only when free.
-  return model.provider === "opencode-go" || (model.inUsd === 0 && model.outUsd === 0);
+  if (model.provider === 'opencode-go') return true;
+  if (model.provider === 'github-copilot') {
+    return typeof model.blendUsd === 'number' && Number.isFinite(model.blendUsd);
+  }
+  return model.inUsd === 0 && model.outUsd === 0;
 }
 
 function outputModalities(item) {
@@ -31,7 +39,7 @@ function outputModalities(item) {
 
 function inputModalities(item) {
   const raw = item.modalities?.input;
-  if (!Array.isArray(raw)) return ["text"];
+  if (!Array.isArray(raw)) return ['text'];
   return raw;
 }
 
@@ -39,8 +47,8 @@ function monthlyUsageOf(item) {
   // Live shape: { go: 100, "go-plus": 200, "go-teams": 105 }. Older/flat
   // shapes gave a number. The $10 Go plan is the relevant meter here.
   const raw = item.go?.monthly_usage;
-  if (typeof raw === "number") return raw;
-  if (raw && typeof raw === "object") return raw.go ?? null;
+  if (typeof raw === 'number') return raw;
+  if (raw && typeof raw === 'object') return raw.go ?? null;
   return null;
 }
 
@@ -49,7 +57,7 @@ export function normalizeItems(provider, payload) {
   const out = [];
 
   for (const item of rows) {
-    if (!item || item.type !== "chat") continue;
+    if (!item || item.type !== 'chat') continue;
     const inUsd = item.cost?.text?.input?.price ?? 0;
     const outUsd = item.cost?.text?.output?.price ?? 0;
     if (!isAccessibleModel({ provider, inUsd, outUsd })) continue;
@@ -64,8 +72,8 @@ export function normalizeItems(provider, payload) {
       modalities: inputModalities(item),
       outputModalities: outputModalities(item),
       reasoningEffort: Array.isArray(item.capabilities?.reasoning?.effort) ? item.capabilities.reasoning.effort : null,
-      structuredOutput: typeof item.capabilities?.structured_output === "boolean" ? item.capabilities.structured_output : null,
-      openWeights: typeof item.open_weights === "boolean" ? item.open_weights : null,
+      structuredOutput: typeof item.capabilities?.structured_output === 'boolean' ? item.capabilities.structured_output : null,
+      openWeights: typeof item.open_weights === 'boolean' ? item.open_weights : null,
       knowledge: item.knowledge ?? null,
       family: item.family ?? null,
       inUsd,
@@ -84,16 +92,16 @@ export function normalizeItems(provider, payload) {
 }
 
 function stableStringify(value) {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
     const keys = Object.keys(value).sort();
-    return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(",")}}`;
+    return `{${keys.map(k => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(',')}}`;
   }
   return JSON.stringify(value);
 }
 
 export function catalogSha256(catalog) {
-  return createHash("sha256").update(stableStringify(catalog)).digest("hex");
+  return createHash('sha256').update(stableStringify(catalog)).digest('hex');
 }
 
 export async function fetchCatalogs(opts = {}) {
@@ -102,7 +110,7 @@ export async function fetchCatalogs(opts = {}) {
   const models = [];
 
   for (const source of CATALOG_SOURCES) {
-    const res = await fetchImpl(source.url, { headers: { accept: "application/json" } });
+    const res = await fetchImpl(source.url, { headers: { accept: 'application/json' } });
     if (!res.ok) throw new Error(`catalog fetch failed for ${source.provider}: HTTP ${res.status}`);
     const payload = await res.json();
     models.push(...normalizeItems(source.provider, payload));
@@ -110,40 +118,66 @@ export async function fetchCatalogs(opts = {}) {
 
   const accessible = models.filter(isAccessibleModel);
   const catalog = { fetchedAt: now().toISOString(), models: accessible };
-  if (!accessible.some((m) => m.inUsd > 0 || m.outUsd > 0)) {
-    throw new Error("catalog returned no prices; refusing to treat every model as free");
+  if (!accessible.some(m => m.inUsd > 0 || m.outUsd > 0)) {
+    throw new Error('catalog returned no prices; refusing to treat every model as free');
   }
   return { ...catalog, sha256: catalogSha256(catalog) };
 }
 
 function stampOf(iso) {
-  return iso.replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
+  return iso.replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-');
 }
 
-export function saveCatalog(dir, catalog) {
+function assertProviderId(providerId) {
+  if (typeof providerId !== 'string' || !PROVIDER_ID_RE.test(providerId)) {
+    throw new Error(`invalid provider id: ${providerId}`);
+  }
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function saveProviderCatalog(dir, providerId, catalog, { now = () => new Date() } = {}) {
+  assertProviderId(providerId);
+  const nowDate = typeof now === 'function' ? now() : now;
+  const fallback = (nowDate instanceof Date ? nowDate : new Date(nowDate)).toISOString();
+  const fetchedAt = typeof catalog?.fetchedAt === 'string' && catalog.fetchedAt ? catalog.fetchedAt : fallback;
+  const models = Array.isArray(catalog?.models) ? catalog.models : [];
+  const sha256 = typeof catalog?.sha256 === 'string' && catalog.sha256 ? catalog.sha256 : catalogSha256({ fetchedAt, models });
   mkdirSync(dir, { recursive: true });
-  const path = join(dir, `catalog-${stampOf(catalog.fetchedAt)}.json`);
-  writeFileSync(path, `${JSON.stringify({ fetchedAt: catalog.fetchedAt, sha256: catalog.sha256, models: catalog.models }, null, 2)}\n`, "utf8");
+  const path = join(dir, `catalog-${providerId}-${stampOf(fetchedAt)}.json`);
+  writeFileSync(path, `${JSON.stringify({ fetchedAt, sha256, models }, null, 2)}\n`, 'utf8');
   return path;
 }
 
-export function loadLatestCatalog(dir) {
+export function loadLatestProviderCatalog(dir, providerId) {
+  assertProviderId(providerId);
+  const pattern = new RegExp(`^catalog-${escapeRegExp(providerId)}-\\d{8}-\\d{6}\\.json$`);
   let names;
   try {
-    names = readdirSync(dir).filter((n) => /^catalog-.*\.json$/.test(n)).sort();
+    names = readdirSync(dir)
+      .filter(name => pattern.test(name))
+      .sort();
   } catch {
     return null;
   }
   if (names.length === 0) return null;
 
   const path = join(dir, names[names.length - 1]);
-  const raw = readFileSync(path, "utf8");
+  const raw = readFileSync(path, 'utf8');
   const parsed = JSON.parse(raw);
   const rawModels = Array.isArray(parsed.models) ? parsed.models : [];
-  const models = rawModels.filter((model) => typeof model?.provider !== "string" || isAccessibleModel(model));
-  const catalog = models.length === rawModels.length
-    ? parsed
-    : { ...parsed, models, sha256: catalogSha256({ fetchedAt: parsed.fetchedAt, models }) };
+  const models = rawModels.filter(model => typeof model?.provider !== 'string' || isAccessibleModel(model));
+  const contentSha256 = catalogSha256({ fetchedAt: parsed.fetchedAt, models });
+  const storedSha256 = typeof parsed.sha256 === 'string' ? parsed.sha256 : null;
+  const intact = storedSha256 !== null && storedSha256 === contentSha256;
   const ageHours = (Date.now() - statSync(path).mtimeMs) / 3_600_000;
-  return { path, catalog, ageHours };
+  return {
+    path,
+    catalog: { fetchedAt: parsed.fetchedAt, sha256: contentSha256, models },
+    ageHours,
+    storedSha256,
+    intact,
+  };
 }

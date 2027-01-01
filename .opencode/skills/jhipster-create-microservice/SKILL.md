@@ -49,7 +49,7 @@ With front-end: the service-catalog card is gateway-owned data, not generated â€
 
 ## JDL-first workflow
 
-1. Isolate and bootstrap per root `AGENTS.md` (Worktree policy): `npm ci` and `npm run build` before the first write; never work on `main`.
+1. Isolate per root `AGENTS.md` (Worktree policy); this generated-service workflow needs installed dependencies/build, so bootstrap with `npm ci` and `npm run build` before the first write. Never work on `main`.
 2. Write `<baseName>.jdl` inside `<baseName>/` with exactly one application config block and no deployment blocks.
 3. From inside `<baseName>/` run `jhipster jdl <baseName>.jdl --skip-git --skip-install`. Keep it there as the generation record (`orders/orders.jdl` is the existing example); never leave a second copy at the repo root.
 4. Work the convergence checklist.
