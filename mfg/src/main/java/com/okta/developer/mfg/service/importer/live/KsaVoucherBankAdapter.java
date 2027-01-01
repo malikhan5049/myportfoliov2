@@ -197,6 +197,7 @@ public class KsaVoucherBankAdapter implements SourceAdapter {
         // The bank name is the card issuer, not the merchant category: including it would file every bank offer
         // under FINANCE because the keyword list matches "bank".
         OfferCategory category = OfferSourceSupport.classifyCategory(store, storeName, card);
+        List<String> cardIssuers = bankName == null ? List.of() : List.of(bankName);
         String merchantSlug = OfferSourceSupport.slug(storeName);
         String merchantNameEn = OfferSourceSupport.truncate(storeName, MERCHANT_MAX);
         boolean specific = OfferSourceSupport.isSpecificSourceUrl(sourceUri);
@@ -244,7 +245,7 @@ public class KsaVoucherBankAdapter implements SourceAdapter {
             null,
             EligibilityKind.CARD,
             List.of(),
-            List.of(),
+            cardIssuers,
             List.of(),
             List.of(),
             null,

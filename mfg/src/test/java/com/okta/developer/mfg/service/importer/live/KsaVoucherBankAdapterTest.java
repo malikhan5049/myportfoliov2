@@ -121,6 +121,7 @@ class KsaVoucherBankAdapterTest {
         assertThat(almatarDraft.benefitValue()).isEqualByComparingTo("10");
         assertThat(almatarDraft.eligibilityKind()).isEqualTo(EligibilityKind.CARD);
         assertThat(almatarDraft.cardKeys()).isEmpty();
+        assertThat(almatarDraft.cardIssuers()).containsExactly("Bank Albilad");
         assertThat(almatarDraft.programmeKey()).isNull();
         assertThat(almatarDraft.eligibilityTextEn())
             .contains("Requires Bank Albilad card")
@@ -164,6 +165,8 @@ class KsaVoucherBankAdapterTest {
         assertThat(farfetchDraft.benefitValue()).isEqualByComparingTo("500");
         assertThat(farfetchDraft.promoCode()).isEqualTo("VISAME26");
         assertThat(farfetchDraft.eligibilityKind()).isEqualTo(EligibilityKind.CARD);
+        assertThat(farfetchDraft.cardKeys()).isEmpty();
+        assertThat(farfetchDraft.cardIssuers()).containsExactly("Al Rajhi Bank");
         assertThat(farfetchDraft.eligibilityTextEn())
             .contains("Requires Al Rajhi Bank card (All Al Rajhi credit cards)")
             .contains("SAR 1000 min");
@@ -185,6 +188,28 @@ class KsaVoucherBankAdapterTest {
         );
         assertThat(expired.sourceTier()).isEqualTo(SourceTier.PUBLIC_FEED);
         assertThat(expired.reasons()).containsExactly("EXPIRED");
+    }
+
+    @Test
+    void blank_or_missing_bank_name_yields_empty_card_issuers() {
+        String body = """
+        [
+          {"bank":"albilad","bank_name":"  ","store":"almatar","store_name":"Almatar","card":"Albilad cards","code":"X1","percent":10,"ends":"2026-12-31","read_on":"2026-12-28","source":"https://www.bankalbilad.com/en/offers/x"},
+          {"bank":"albilad","store":"almatar","store_name":"Almatar","card":"Albilad cards","code":"X2","percent":10,"ends":"2026-12-31","read_on":"2026-12-28","source":"https://www.bankalbilad.com/en/offers/y"}
+        ]
+        """;
+
+        List<SourceRow> rows = adapter(stub(body)).fetch().collectList().block();
+
+        assertThat(rows).hasSize(2);
+        assertThat(rows).allMatch(SourceRow.Valid.class::isInstance);
+        for (SourceRow row : rows) {
+            SourceRow.Valid valid = (SourceRow.Valid) row;
+            assertThat(valid.draft().cardIssuers()).isEmpty();
+            assertThat(valid.draft().cardKeys()).isEmpty();
+            assertThat(valid.draft().eligibilityKind()).isEqualTo(EligibilityKind.CARD);
+            assertThat(valid.warnings()).contains(WarningCode.CARD_WITHOUT_CARD_KEYS);
+        }
     }
 
     @Test
