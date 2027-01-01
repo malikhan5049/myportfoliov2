@@ -20,8 +20,14 @@ export function resolveConfigId(provider, id) {
 export function isAccessibleModel(model) {
   if (!model || typeof model !== "object") return false;
   // Go models are accessible on the subscription even when they carry prices;
+  // github-copilot models are already joined with the locally selectable IDs,
+  // and are usable only when their blended token price is known;
   // Console (provider "opencode") models are accessible only when free.
-  return model.provider === "opencode-go" || (model.inUsd === 0 && model.outUsd === 0);
+  if (model.provider === "opencode-go") return true;
+  if (model.provider === "github-copilot") {
+    return typeof model.blendUsd === "number" && Number.isFinite(model.blendUsd);
+  }
+  return model.inUsd === 0 && model.outUsd === 0;
 }
 
 function outputModalities(item) {
