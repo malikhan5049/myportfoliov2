@@ -16,9 +16,9 @@ import { formatGoLimit } from "./lib/go-limits.mjs";
 import { findFreshDailyRefresh, loadLatestRanking, loadOverlayWithSha256, resolveRankingForPlan, saveRanking } from "./lib/ranking-store.mjs";
 import { buildPlan, planHash } from "./lib/plan.mjs";
 import { buildFamilyPlan, FAMILY_SCOPES } from "./lib/family.mjs";
-import { findRepoRoot, projectPaths } from "./lib/repo.mjs";
+import { findRepoRoot, globalPaths, projectPaths } from "./lib/repo.mjs";
 import { readPresetSources } from "./lib/merge.mjs";
-import { applyPlan, snapshot } from "./lib/profile-file.mjs";
+import { applyPlan, atomicWrite, snapshot } from "./lib/profile-file.mjs";
 import { parseJsonc } from "./lib/jsonc.mjs";
 import { assessHazard, readGlobalState } from "./lib/state.mjs";
 
@@ -32,9 +32,9 @@ const USAGE = `usage:
   profile.mjs plan "<request>" [--provider <id>] [--tier medium] [--pct 30] [--focus ui] [--json]
   profile.mjs family [--provider github-copilot] [--prefix mycopilot] [--scope repo|global|both] [--offline] [--json]
   profile.mjs apply --from-plan <hash>
-  profile.mjs status [--json]
+  profile.mjs status [--scope repo|global|both] [--json]
   profile.mjs list
-  profile.mjs revert [preset]`;
+  profile.mjs revert [preset] [--scope repo|global|both]`;
 
 function flag(argv, name, fallback = null) {
   const index = argv.indexOf(`--${name}`);
@@ -421,7 +421,8 @@ async function cmdApply(argv, deps) {
   const fromPlan = flag(argv, "from-plan");
   if (!fromPlan) return { code: 2, stdout: "", stderr: `${USAGE}\napply needs --from-plan <hash>` };
 
-  const repoRoot = deps.repoRoot ?? findRepoRoot(deps.cwd ?? process.cwd(), { homeDir: deps.homeDir ?? homedir() });
+  const homeDir = deps.homeDir ?? homedir();
+  const repoRoot = deps.repoRoot ?? findRepoRoot(deps.cwd ?? process.cwd(), { homeDir });
   if (!repoRoot) return { code: 2, stdout: "", stderr: "not inside a repository (no .git found)" };
   const paths = projectPaths(repoRoot);
 
@@ -436,6 +437,31 @@ async function cmdApply(argv, deps) {
   if (hash !== fromPlan || current !== hash) {
     return { code: 3, stdout: "", stderr: `stale plan: hash mismatch (have ${hash}, expected ${fromPlan})` };
   }
+
+  const planScope = typeof plan.scope === "string" ? plan.scope : null;
+  const requestedScope = flag(argv, "scope");
+  if (requestedScope && !FAMILY_SCOPES.includes(requestedScope)) {
+    return {
+      code: 2,
+      stdout: "",
+      stderr: `${USAGE}\nunknown scope: ${requestedScope} (use ${FAMILY_SCOPES.join("|")})`,
+    };
+  }
+  if (planScope && !FAMILY_SCOPES.includes(planScope)) {
+    return {
+      code: 3,
+      stdout: "",
+      stderr: `stale plan: invalid scope ${planScope} (use ${FAMILY_SCOPES.join("|")}); re-run plan`,
+    };
+  }
+  if (planScope && requestedScope && requestedScope !== planScope) {
+    return {
+      code: 2,
+      stdout: "",
+      stderr: `scope mismatch: plan was made for --scope ${planScope}, but --scope ${requestedScope} was given; re-run plan with --scope ${requestedScope}`,
+    };
+  }
+  const scope = planScope ?? requestedScope ?? "repo";
 
   if (!plan.rankingSha256 || !plan.rankingSource) {
     return { code: 3, stdout: "", stderr: "stale plan: missing ranking pin; run plan again" };
@@ -470,7 +496,8 @@ async function cmdApply(argv, deps) {
 
   let providerId;
   try {
-    providerId = getProvider(plan.catalogProvider ?? DEFAULT_PROVIDER).id;
+    const catalogProvider = plan.catalogProvider ?? (plan.kind === "family" ? plan.provider : null) ?? DEFAULT_PROVIDER;
+    providerId = getProvider(catalogProvider).id;
   } catch (error) {
     return { code: 3, stdout: "", stderr: `stale plan: ${error.message}` };
   }
@@ -495,25 +522,82 @@ async function cmdApply(argv, deps) {
     }
   }
 
-  try {
-    applyPlan({ paths, plan, catalog, stamp: stamp() });
-  } catch (error) {
-    return { code: 3, stdout: "", stderr: error.message };
+  const globalTargetPaths = globalPaths(homeDir);
+  if (deps.globalFile) globalTargetPaths.overrideFile = deps.globalFile;
+  const targets = [];
+  if (scope === "repo" || scope === "both") targets.push({ scope: "repo", paths });
+  if (scope === "global" || scope === "both") targets.push({ scope: "global", paths: globalTargetPaths });
+
+  let mergedPresets;
+  if (deps.presetsOverride) {
+    mergedPresets = deps.presetsOverride;
+  } else {
+    try {
+      mergedPresets = readPresetSources(globalTargetPaths.overrideFile, paths.overrideFile).presets;
+    } catch (error) {
+      return { code: 3, stdout: "", stderr: `cannot read existing preset overrides: ${error.message}` };
+    }
+  }
+
+  const applied = [];
+  for (const target of targets) {
+    const file = target.paths.overrideFile;
+    const existedBefore = existsSync(file);
+    const beforeBytes = existedBefore ? readFileSync(file) : null;
+    try {
+      applyPlan({ paths: target.paths, plan, catalog, stamp: stamp(), mergedPresets });
+      applied.push({ target, existedBefore, beforeBytes });
+    } catch (error) {
+      const rollbackErrors = [];
+      for (const entry of [...applied].reverse()) {
+        const earlierFile = entry.target.paths.overrideFile;
+        try {
+          if (entry.existedBefore) atomicWrite(earlierFile, entry.beforeBytes);
+          else if (existsSync(earlierFile)) unlinkSync(earlierFile);
+        } catch (rollbackError) {
+          rollbackErrors.push(`${earlierFile}: ${rollbackError.message}`);
+        }
+      }
+      const suffix = rollbackErrors.length ? `; rollback failed for ${rollbackErrors.join("; ")}` : "";
+      return { code: 3, stdout: "", stderr: `${error.message}${suffix}` };
+    }
   }
 
   try { unlinkSync(pending); } catch { /* already gone */ }
-  return { code: 0, stdout: `applied ${plan.preset} to ${paths.overrideFile}\n${plan.activate}\n${plan.reset}`, stderr: "" };
+  const writtenFiles = applied.map((entry) => entry.target.paths.overrideFile);
+  if (plan.kind === "family") {
+    const names = Object.keys(plan.presets ?? {}).join(", ");
+    return { code: 0, stdout: `applied family presets (${names}) to ${writtenFiles.join(", ")}\n/router-reload`, stderr: "" };
+  }
+  return { code: 0, stdout: `applied ${plan.preset} to ${writtenFiles.join(", ")}\n${plan.activate}\n${plan.reset}`, stderr: "" };
 }
 
 async function cmdStatus(argv, deps) {
-  const repoRoot = deps.repoRoot ?? findRepoRoot(deps.cwd ?? process.cwd(), { homeDir: deps.homeDir ?? homedir() });
-  if (!repoRoot) return { code: 2, stdout: "", stderr: "not inside a repository (no .git found)" };
-  const paths = projectPaths(repoRoot);
-  const globalFile = deps.globalFile ?? join(deps.homeDir ?? homedir(), ".config", "opencode", "opencode-model-router.overrides.jsonc");
-  const sources = deps.presetsOverride
-    ? { presets: deps.presetsOverride, fallbackPresets: {} }
-    : readPresetSources(globalFile, paths.overrideFile);
-  const state = deps.stateOverride ?? readGlobalState(deps.homeDir ?? homedir());
+  const scope = flag(argv, "scope") ?? "repo";
+  if (!FAMILY_SCOPES.includes(scope)) {
+    return { code: 2, stdout: "", stderr: `${USAGE}\nunknown scope: ${scope} (use ${FAMILY_SCOPES.join("|")})` };
+  }
+  const homeDir = deps.homeDir ?? homedir();
+  const globalTargetPaths = globalPaths(homeDir);
+  if (deps.globalFile) globalTargetPaths.overrideFile = deps.globalFile;
+  const globalFile = globalTargetPaths.overrideFile;
+
+  let paths = null;
+  if (scope !== "global") {
+    const repoRoot = deps.repoRoot ?? findRepoRoot(deps.cwd ?? process.cwd(), { homeDir });
+    if (!repoRoot) return { code: 2, stdout: "", stderr: "not inside a repository (no .git found)" };
+    paths = projectPaths(repoRoot);
+  }
+
+  let sources;
+  if (deps.presetsOverride) {
+    sources = { presets: deps.presetsOverride, fallbackPresets: {} };
+  } else if (scope === "global") {
+    sources = readPresetSources(globalFile, null);
+  } else {
+    sources = readPresetSources(globalFile, paths.overrideFile);
+  }
+  const state = deps.stateOverride ?? readGlobalState(homeDir);
   const assessment = assessHazard({
     activePreset: state.activePreset,
     activeMode: state.activeMode,
@@ -523,9 +607,14 @@ async function cmdStatus(argv, deps) {
   });
 
   if (has(argv, "json")) {
-    return { code: 0, stdout: JSON.stringify({ ...assessment, activePreset: state.activePreset, activeMode: state.activeMode }, null, 2), stderr: "" };
+    return {
+      code: 0,
+      stdout: JSON.stringify({ scope, ...assessment, activePreset: state.activePreset, activeMode: state.activeMode }, null, 2),
+      stderr: "",
+    };
   }
-  return { code: 0, stdout: `${assessment.level}: ${assessment.message}`, stderr: "" };
+  const prefix = scope === "repo" ? "" : `[${scope}] `;
+  return { code: 0, stdout: `${prefix}${assessment.level}: ${assessment.message}`, stderr: "" };
 }
 
 async function cmdList(argv, deps) {
@@ -537,49 +626,111 @@ async function cmdList(argv, deps) {
   return { code: 0, stdout: names.length ? names.join("\n") : "no versions yet", stderr: "" };
 }
 
-async function cmdRevert(argv, deps) {
-  const repoRoot = deps.repoRoot ?? findRepoRoot(deps.cwd ?? process.cwd(), { homeDir: deps.homeDir ?? homedir() });
-  if (!repoRoot) return { code: 2, stdout: "", stderr: "not inside a repository (no .git found)" };
-  const paths = projectPaths(repoRoot);
-  const state = deps.stateOverride ?? readGlobalState(deps.homeDir ?? homedir());
-  const wanted = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
-  const reset = `/preset ${deps.activePreset ?? "myopencode-mix"}`;
-
-  const filePresets = existsSync(paths.overrideFile)
-    ? Object.keys(parseJsonc(readFileSync(paths.overrideFile, "utf8"))?.presets ?? {})
-    : [];
-  const removesActive = Boolean(state.activePreset)
-    && filePresets.includes(state.activePreset)
-    && (!wanted || state.activePreset === wanted);
-  if (removesActive) {
-    return { code: 3, stdout: "", stderr: `refusing to remove ${state.activePreset} while it is the active preset; run ${reset} first` };
-  }
-
+function performRevert(paths, wanted, stampValue) {
   // Keep the current file recoverable before replacing it.
-  snapshot(paths.overrideFile, paths.versionsDir, stamp(), `pre-revert-${wanted ?? "baseline"}`);
+  snapshot(paths.overrideFile, paths.versionsDir, stampValue, `pre-revert-${wanted ?? "baseline"}`);
   const baselineDir = join(paths.profilesDir, "baseline");
 
   if (wanted && existsSync(paths.versionsDir)) {
     const match = readdirSync(paths.versionsDir)
-      .filter((n) => n.endsWith(`-${wanted}.jsonc`))
+      .filter((n) => n.endsWith(`-${wanted}.jsonc`) && !n.includes("-pre-revert-"))
       .sort()
       .pop();
     if (match) {
-      const { atomicWrite } = await import("./lib/profile-file.mjs");
       atomicWrite(paths.overrideFile, readFileSync(join(paths.versionsDir, match), "utf8"));
-      return { code: 0, stdout: `restored ${wanted} from ${match}\n/router-reload\n${reset}`, stderr: "" };
+      return { status: "version", match };
     }
   }
 
   if (existsSync(paths.baselineFile)) {
     copyFileSync(paths.baselineFile, paths.overrideFile);
-    return { code: 0, stdout: `reverted ${paths.overrideFile} to baseline\n/router-reload`, stderr: "" };
+    return { status: "baseline" };
   }
   if (existsSync(join(baselineDir, "absent"))) {
     if (existsSync(paths.overrideFile)) unlinkSync(paths.overrideFile);
-    return { code: 0, stdout: `removed ${paths.overrideFile} (it did not exist before this skill)\n/router-reload`, stderr: "" };
+    return { status: "absent" };
   }
-  return { code: 3, stdout: "", stderr: "no baseline captured yet; nothing to revert to" };
+  return { status: "none" };
+}
+
+async function cmdRevert(argv, deps) {
+  const scope = flag(argv, "scope") ?? "repo";
+  if (!FAMILY_SCOPES.includes(scope)) {
+    return { code: 2, stdout: "", stderr: `${USAGE}\nunknown scope: ${scope} (use ${FAMILY_SCOPES.join("|")})` };
+  }
+  const homeDir = deps.homeDir ?? homedir();
+  const globalTargetPaths = globalPaths(homeDir);
+  if (deps.globalFile) globalTargetPaths.overrideFile = deps.globalFile;
+
+  let repoPaths = null;
+  if (scope !== "global") {
+    const repoRoot = deps.repoRoot ?? findRepoRoot(deps.cwd ?? process.cwd(), { homeDir });
+    if (!repoRoot) return { code: 2, stdout: "", stderr: "not inside a repository (no .git found)" };
+    repoPaths = projectPaths(repoRoot);
+  }
+
+  const targets = [];
+  if (scope === "repo" || scope === "both") targets.push({ scope: "repo", paths: repoPaths });
+  if (scope === "global" || scope === "both") targets.push({ scope: "global", paths: globalTargetPaths });
+
+  const state = deps.stateOverride ?? readGlobalState(homeDir);
+  const wanted = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
+  const reset = `/preset ${deps.activePreset ?? "myopencode-mix"}`;
+
+  let removesActive = false;
+  if (state.activePreset && (!wanted || state.activePreset === wanted)) {
+    for (const target of targets) {
+      const filePresets = existsSync(target.paths.overrideFile)
+        ? Object.keys(parseJsonc(readFileSync(target.paths.overrideFile, "utf8"))?.presets ?? {})
+        : [];
+      if (filePresets.includes(state.activePreset)) {
+        removesActive = true;
+        break;
+      }
+    }
+  }
+  if (removesActive) {
+    return { code: 3, stdout: "", stderr: `refusing to remove ${state.activePreset} while it is the active preset; run ${reset} first` };
+  }
+
+  const stampValue = stamp();
+  const outcomes = targets.map((target) => ({
+    target,
+    ...performRevert(target.paths, wanted, stampValue),
+  }));
+
+  if (scope !== "both") {
+    const { target, status, match } = outcomes[0];
+    if (status === "version") {
+      return { code: 0, stdout: `restored ${wanted} from ${match}\n/router-reload\n${reset}`, stderr: "" };
+    }
+    if (status === "baseline") {
+      return { code: 0, stdout: `reverted ${target.paths.overrideFile} to baseline\n/router-reload`, stderr: "" };
+    }
+    if (status === "absent") {
+      return { code: 0, stdout: `removed ${target.paths.overrideFile} (it did not exist before this skill)\n/router-reload`, stderr: "" };
+    }
+    return { code: 3, stdout: "", stderr: "no baseline captured yet; nothing to revert to" };
+  }
+
+  if (!outcomes.some((outcome) => outcome.status !== "none")) {
+    return { code: 3, stdout: "", stderr: "no baseline captured yet; nothing to revert to" };
+  }
+  const lines = outcomes.map(({ target, status, match }) => {
+    if (status === "version") {
+      return `[${target.scope}] restored ${wanted} from ${match} -> ${target.paths.overrideFile}`;
+    }
+    if (status === "baseline") {
+      return `[${target.scope}] reverted ${target.paths.overrideFile} to baseline`;
+    }
+    if (status === "absent") {
+      return `[${target.scope}] removed ${target.paths.overrideFile} (it did not exist before this skill)`;
+    }
+    return `[${target.scope}] nothing to revert in ${target.paths.overrideFile}`;
+  });
+  lines.push("/router-reload");
+  if (outcomes.some((outcome) => outcome.status === "version")) lines.push(reset);
+  return { code: 0, stdout: lines.join("\n"), stderr: "" };
 }
 
 async function cmdCatalog(argv, deps) {

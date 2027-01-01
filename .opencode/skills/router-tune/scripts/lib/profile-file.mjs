@@ -142,26 +142,44 @@ function markerBlock(eol, depth, region) {
   return `${pad}${region.open}${eol}${pad}${region.close}`;
 }
 
-function ensureRegion(text, name) {
+function markerStatus(text, name) {
   const region = REGIONS[name];
-  if (text.includes(region.open) && text.includes(region.close)) return text;
-  const eol = detectEol(text);
-  const path = name === "presets" ? ["presets"] : ["fallback", "presets"];
-  let brace = findObjectBrace(text, path);
+  const openCount = text.split(region.open).length - 1;
+  const closeCount = text.split(region.close).length - 1;
+  if (openCount > 1 || closeCount > 1) throw new Error(`duplicate region markers for ${name}`);
+  if (openCount !== closeCount) throw new Error(`malformed region markers for ${name}`);
+  if (openCount === 0) return "absent";
+  return findRegion(text, name) ? "present" : "absent";
+}
 
-  if (brace !== null) {
-    const depth = (name === "presets" ? 1 : 2) + 1;
-    const block = markerBlock(eol, depth, region);
-    const rest = text.slice(brace + 1);
-    const sep = /^\s*\r?\n/.test(rest) ? "" : `${eol}${indentUnit(depth - 1)}`;
-    return `${text.slice(0, brace + 1)}${eol}${block}${sep}${rest}`;
-  }
+function insertMarkersIntoObject(text, brace, depth, region, eol) {
+  const block = markerBlock(eol, depth, region);
+  const rest = text.slice(brace + 1);
+  const sep = /^\s*\r?\n/.test(rest) ? "" : `${eol}${indentUnit(depth - 1)}`;
+  return `${text.slice(0, brace + 1)}${eol}${block}${sep}${rest}`;
+}
+
+function ensureRegion(text, name) {
+  if (markerStatus(text, name) === "present") return text;
+  const region = REGIONS[name];
+  const eol = detectEol(text);
 
   if (name === "presets") {
+    const brace = findObjectBrace(text, ["presets"]);
+    if (brace !== null) return insertMarkersIntoObject(text, brace, 2, region, eol);
     const block = `${indentUnit(1)}"presets": {${eol}${markerBlock(eol, 2, region)}${eol}${indentUnit(1)}}`;
     return insertAtStart(text, rootBrace(text), block, eol);
   }
 
+  const fallbackPresetsBrace = findObjectBrace(text, ["fallback", "presets"]);
+  if (fallbackPresetsBrace !== null) {
+    return insertMarkersIntoObject(text, fallbackPresetsBrace, 3, region, eol);
+  }
+  const fallbackBrace = findObjectBrace(text, ["fallback"]);
+  if (fallbackBrace !== null) {
+    const block = `${indentUnit(2)}"presets": {${eol}${markerBlock(eol, 3, region)}${eol}${indentUnit(2)}}`;
+    return insertAtStart(text, fallbackBrace, block, eol);
+  }
   const block = `${indentUnit(1)}"fallback": {${eol}${indentUnit(2)}"presets": {${eol}${markerBlock(eol, 3, region)}${eol}${indentUnit(2)}}${eol}${indentUnit(1)}}`;
   return insertAtStart(text, rootBrace(text), block, eol);
 }
@@ -287,7 +305,119 @@ function resolvesInCatalog(model, catalog) {
     && (entry.id === id || (!entry.id.endsWith("-free") && `${entry.id}-free` === id)));
 }
 
-export function validateCandidate({ text, plan, catalog, before }) {
+function collectFallbackTargets(mapping) {
+  const targets = [];
+  if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) return targets;
+  for (const chain of Object.values(mapping)) {
+    if (!Array.isArray(chain)) continue;
+    for (const target of chain) if (typeof target === "string" && target) targets.push(target);
+  }
+  return targets;
+}
+
+// Names in a family plan that already exist as hand-written presets outside the
+// managed region; writing them would shadow the user's own preset.
+export function findPresetConflicts(text, plan) {
+  const names = Object.keys(plan?.presets ?? {});
+  if (names.length === 0) return [];
+  let parsed;
+  try {
+    parsed = parseJsonc(text);
+  } catch {
+    return ["override text could not be parsed"];
+  }
+  const managed = readRegionEntries(text, "presets");
+  const outside = new Set(
+    Object.keys(parsed?.presets ?? {}).filter((name) => !Object.prototype.hasOwnProperty.call(managed, name)),
+  );
+  return names
+    .filter((name) => outside.has(name))
+    .map((name) => `preset already exists outside the managed region: ${name}`);
+}
+
+function validateFamilyCandidate({ text, plan, catalog, before, mergedPresets }) {
+  const errors = [];
+  const provider = plan?.provider;
+  if (typeof provider !== "string" || !provider) errors.push("family plan missing provider");
+  const presets = plan?.presets && typeof plan.presets === "object" && !Array.isArray(plan.presets)
+    ? plan.presets
+    : null;
+  const fallbackPresets = plan?.fallbackPresets
+    && typeof plan.fallbackPresets === "object"
+    && !Array.isArray(plan.fallbackPresets)
+    ? plan.fallbackPresets
+    : {};
+  if (!presets) errors.push("family plan has no presets");
+  const names = presets ? Object.keys(presets) : [];
+  if (presets && names.length === 0) errors.push("family plan has no presets");
+  const merged = mergedPresets && typeof mergedPresets === "object" ? mergedPresets : {};
+  const ownNames = new Set(names);
+
+  let parsed;
+  try {
+    parsed = parseJsonc(text);
+  } catch (error) {
+    errors.push(`parse failed: ${error.message}`);
+    return errors;
+  }
+
+  const checkModel = (label, model) => {
+    if (typeof model !== "string" || !model) {
+      errors.push(`generated tier missing: ${label}`);
+      return;
+    }
+    const { provider: modelProvider, parts } = providerAndId(model);
+    if (parts.length !== 2) {
+      errors.push(`double or missing provider prefix: ${label}: ${model}`);
+      return;
+    }
+    if (provider && modelProvider !== provider) {
+      errors.push(`model provider mismatch: ${label}: ${model} (expected ${provider})`);
+      return;
+    }
+    if (!resolvesInCatalog(model, catalog)) errors.push(`model not in catalog: ${label}: ${model}`);
+  };
+
+  for (const name of names) {
+    const generated = presets[name] ?? {};
+    const parsedPreset = parsed?.presets?.[name];
+    if (!parsedPreset) errors.push(`generated preset missing: ${name}`);
+    for (const tier of TIERS) {
+      const expected = generated?.[tier]?.model;
+      if (!expected) errors.push(`generated tier missing: ${name}.${tier}`);
+      else checkModel(`${name}.${tier}`, expected);
+      if (!parsedPreset) continue;
+      const written = parsedPreset[tier]?.model;
+      if (!written) errors.push(`generated tier missing: ${name}.${tier}`);
+      else if (expected && written !== expected) errors.push(`written tier differs from plan: ${name}.${tier}`);
+    }
+
+    const mapping = fallbackPresets[name];
+    if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) {
+      errors.push(`fallback mapping missing: ${name}`);
+    } else {
+      for (const target of collectFallbackTargets(mapping)) {
+        if (!ownNames.has(target) && !Object.prototype.hasOwnProperty.call(merged, target)) {
+          errors.push(`fallback target not found: ${name} -> ${target}`);
+        }
+      }
+    }
+    if (parsedPreset && !parsed?.fallback?.presets?.[name]) {
+      errors.push(`written fallback mapping missing: ${name}`);
+    }
+  }
+
+  if (before && outsideText(before) !== outsideText(text)) {
+    errors.push("bytes outside the managed regions changed");
+  }
+
+  return errors;
+}
+
+export function validateCandidate({ text, plan, catalog, before, mergedPresets }) {
+  if (plan?.kind === "family") {
+    return validateFamilyCandidate({ text, plan, catalog, before, mergedPresets });
+  }
   const errors = [];
   const target = providerAndId(plan?.tierConfig?.model);
 
@@ -361,12 +491,17 @@ function canonical(value) {
 // Stronger than a byte comparison: every key that existed before must still
 // exist, unchanged, apart from the managed names this run adds.
 export function assertPreserved(beforeText, afterText, managedName) {
+  const managedNames = Array.isArray(managedName)
+    ? managedName
+    : (managedName == null ? [] : [managedName]);
   const strip = (text) => {
     let doc;
     try { doc = parseJsonc(text); } catch { return null; }
     const copy = canonical(doc ?? {});
-    if (copy.presets && managedName in copy.presets) delete copy.presets[managedName];
-    if (copy.fallback?.presets && managedName in copy.fallback.presets) delete copy.fallback.presets[managedName];
+    for (const name of managedNames) {
+      if (copy.presets && name in copy.presets) delete copy.presets[name];
+      if (copy.fallback?.presets && name in copy.fallback.presets) delete copy.fallback.presets[name];
+    }
     // Regions the skill had to create are structural, not user content.
     if (copy.presets && Object.keys(copy.presets).length === 0) delete copy.presets;
     if (copy.fallback?.presets && Object.keys(copy.fallback.presets).length === 0) delete copy.fallback.presets;
@@ -397,14 +532,25 @@ function acquireLock(lockFile) {
   return () => { try { unlinkSync(lockFile); } catch { /* already released */ } };
 }
 
-export function applyPlan({ paths, plan, catalog, stamp }) {
+export function applyPlan({ paths, plan, catalog, stamp, mergedPresets }) {
   const file = paths.overrideFile;
+  const isFamily = plan?.kind === "family";
+  const presetNames = isFamily ? Object.keys(plan.presets ?? {}) : [plan.preset];
+  const label = isFamily ? (plan.prefix ? `${plan.prefix}-family` : "family") : plan.preset;
   const release = acquireLock(paths.lockFile ?? join(paths.profilesDir, ".router-tune.lock"));
 
   try {
     const existed = existsSync(file);
     const before = existed ? readFileSync(file, "utf8") : "{\r\n}\r\n";
-    const backup = snapshot(file, paths.versionsDir, stamp, plan.preset);
+    const baselineText = ensureRegions(before);
+    const eol = detectEol(baselineText);
+
+    if (isFamily) {
+      const conflicts = findPresetConflicts(baselineText, plan);
+      if (conflicts.length > 0) throw new Error(`write rejected: ${conflicts.join("; ")}`);
+    }
+
+    const backup = snapshot(file, paths.versionsDir, stamp, label);
 
     const baselineDir = dirname(paths.baselineFile);
     const absentMarker = join(baselineDir, "absent");
@@ -414,14 +560,18 @@ export function applyPlan({ paths, plan, catalog, stamp }) {
       else writeFileSync(absentMarker, "the override file did not exist when the baseline was captured\n", "utf8");
     }
 
-    const baselineText = ensureRegions(before);
-    const eol = detectEol(baselineText);
-
     // Accumulate: a second profile must never erase the first.
     const presets = readRegionEntries(baselineText, "presets");
-    presets[plan.preset] = plan.presetBody;
     const fallbacks = readRegionEntries(baselineText, "fallback");
-    fallbacks[plan.preset] = plan.fallbackMapping ?? {};
+    if (isFamily) {
+      for (const name of presetNames) {
+        presets[name] = plan.presets[name];
+        fallbacks[name] = plan.fallbackPresets?.[name] ?? {};
+      }
+    } else {
+      presets[plan.preset] = plan.presetBody;
+      fallbacks[plan.preset] = plan.fallbackMapping ?? {};
+    }
 
     let text = replaceRegion(baselineText, "presets", renderRegion("presets", presets, eol));
     text = replaceRegion(text, "fallback", renderRegion("fallback", fallbacks, eol));
@@ -429,8 +579,14 @@ export function applyPlan({ paths, plan, catalog, stamp }) {
     atomicWrite(file, text);
 
     const written = readFileSync(file, "utf8");
-    const errors = validateCandidate({ text: written, plan, catalog, before: baselineText });
-    errors.push(...assertPreserved(before, written, plan.preset));
+    const errors = validateCandidate({
+      text: written,
+      plan,
+      catalog,
+      before: baselineText,
+      mergedPresets,
+    });
+    errors.push(...assertPreserved(before, written, presetNames));
 
     if (errors.length > 0) {
       if (backup) atomicWrite(file, readFileSync(backup, "utf8"));

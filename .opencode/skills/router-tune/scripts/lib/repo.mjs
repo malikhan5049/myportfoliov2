@@ -34,3 +34,16 @@ export function projectPaths(repoRoot) {
     versionsDir: join(profilesDir, "versions"),
   };
 }
+
+export function globalPaths(homeDir = homedir()) {
+  const opencodeDir = join(homeDir, ".config", "opencode");
+  const profilesDir = join(opencodeDir, "router-tune");
+  return {
+    opencodeDir,
+    overrideFile: join(opencodeDir, "opencode-model-router.overrides.jsonc"),
+    profilesDir,
+    lockFile: join(opencodeDir, ".router-tune.lock"),
+    baselineFile: join(profilesDir, "baseline", "opencode-model-router.overrides.jsonc"),
+    versionsDir: join(profilesDir, "versions"),
+  };
+}

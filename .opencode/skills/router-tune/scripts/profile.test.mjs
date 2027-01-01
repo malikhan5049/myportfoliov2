@@ -1,12 +1,13 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, existsSync, unlinkSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dispatch } from "./profile.mjs";
 import { saveRanking } from "./lib/ranking-store.mjs";
 import { normalizeItems, saveProviderCatalog } from "./lib/catalog.mjs";
+import { parseJsonc } from "./lib/jsonc.mjs";
 
 const payload = JSON.parse(readFileSync(new URL("../fixtures/catalog-sample.json", import.meta.url)));
 const catalog = { models: normalizeItems("opencode-go", payload), fetchedAt: "2026-12-13T10:00:00.000Z", sha256: "fixture" };
@@ -1194,5 +1195,329 @@ test("family human output has the hash and preset name; invalid scope or provide
   const badPrefix = await dispatch(["family", "--prefix", "Bad_Prefix", "--json"], deps);
   assert.equal(badPrefix.code, 2);
   assert.match(badPrefix.stderr, /invalid prefix/);
+});
+
+const FAMILY_PRESET_NAMES = ["mycopilot-fe-mid", "mycopilot-fe-top", "mycopilot-ms-mid", "mycopilot-ms-top"];
+const HAND_WRITTEN_PRESETS = {
+  "myopencode-fe-mid": { fast: { model: "github-copilot/econ", costRatio: 1, steps: 30 } },
+  "myopencode-fe-base": { fast: { model: "github-copilot/econ", costRatio: 1, steps: 30 } },
+  "myopencode-fe-top": { fast: { model: "github-copilot/econ", costRatio: 1, steps: 30 } },
+  "myopencode-ms-mid": { fast: { model: "github-copilot/econ", costRatio: 1, steps: 30 } },
+  "myopencode-ms-base": { fast: { model: "github-copilot/econ", costRatio: 1, steps: 30 } },
+  "myopencode-ms-top": { fast: { model: "github-copilot/econ", costRatio: 1, steps: 30 } },
+  "myopencode-quota-fallback": { fast: { model: "github-copilot/econ", costRatio: 1, steps: 30 } },
+};
+
+function familyHome() {
+  return mkdtempSync(join(tmpdir(), "rt-family-home-"));
+}
+
+function writeGlobalOverride(home, extraPresets = {}) {
+  const dir = join(home, ".config", "opencode");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "opencode-model-router.overrides.jsonc");
+  const presets = { ...HAND_WRITTEN_PRESETS, ...extraPresets };
+  const body = Object.entries(presets)
+    .map(([name, value]) => `    ${JSON.stringify(name)}: ${JSON.stringify(value)}`)
+    .join(",\n");
+  const text = `// hand-written global overrides\n{\n  "handWritten": true,\n  "presets": {\n${body}\n  }\n}\n`;
+  writeFileSync(file, text, "utf8");
+  return { file, text };
+}
+
+function expectedChain(family, band) {
+  return [`myopencode-${family}-${band}`, `myopencode-${family}-base`, "myopencode-quota-fallback"];
+}
+
+async function familyPlanFor(repo, home, scope) {
+  const deps = { repoRoot: repo, homeDir: home, now: FAMILY_NOW };
+  const out = await dispatch(
+    ["family", "--provider", "github-copilot", "--prefix", "mycopilot", "--scope", scope, "--json"],
+    deps,
+  );
+  assert.equal(out.code, 0, out.stderr);
+  return { deps, plan: JSON.parse(out.stdout) };
+}
+
+function assertFamilyWritten(file, expectedNames = FAMILY_PRESET_NAMES) {
+  const raw = readFileSync(file, "utf8");
+  const doc = parseJsonc(raw);
+  for (const name of expectedNames) {
+    assert.ok(doc.presets?.[name], `missing preset ${name}`);
+    const [, family, band] = name.split("-");
+    assert.deepEqual(doc.fallback?.presets?.[name]?.["github-copilot"], expectedChain(family, band));
+  }
+  const markers = (raw.match(/router-tune:presets \(managed\)/g) ?? []).length;
+  assert.equal(markers, 1);
+}
+
+test("apply family plan with scope both writes repo and global overrides and preserves hand-written global bytes", async () => {
+  const repo = familyRepo();
+  const home = familyHome();
+  const globalFile = writeGlobalOverride(home);
+  const { deps, plan } = await familyPlanFor(repo, home, "both");
+  assert.equal(plan.scope, "both");
+
+  const out = await dispatch(["apply", "--from-plan", plan.hash], deps);
+  assert.equal(out.code, 0, out.stderr);
+
+  const repoFile = join(repo, ".opencode", "opencode-model-router.overrides.jsonc");
+  assertFamilyWritten(repoFile);
+  assertFamilyWritten(globalFile.file);
+  assert.ok(out.stdout.includes(repoFile));
+  assert.ok(out.stdout.includes(globalFile.file));
+
+  const globalRaw = readFileSync(globalFile.file, "utf8");
+  assert.ok(globalRaw.includes("// hand-written global overrides"));
+  assert.ok(globalRaw.includes('"handWritten": true'));
+  const globalDoc = parseJsonc(globalRaw);
+  assert.equal(globalDoc.handWritten, true);
+  assert.deepEqual(globalDoc.presets["myopencode-fe-mid"], HAND_WRITTEN_PRESETS["myopencode-fe-mid"]);
+  assert.equal(existsSync(join(repo, ".opencode", "router-profiles", ".pending-plan.json")), false);
+});
+
+test("apply family plan with scope global writes only the global override file", async () => {
+  const repo = familyRepo();
+  const home = familyHome();
+  const globalFile = writeGlobalOverride(home);
+  const { deps, plan } = await familyPlanFor(repo, home, "global");
+
+  const out = await dispatch(["apply", "--from-plan", plan.hash], deps);
+  assert.equal(out.code, 0, out.stderr);
+  assertFamilyWritten(globalFile.file);
+  assert.equal(existsSync(join(repo, ".opencode", "opencode-model-router.overrides.jsonc")), false);
+  assert.equal(existsSync(join(repo, ".opencode", "router-profiles", ".pending-plan.json")), false);
+});
+
+test("apply rejects a --scope that conflicts with the plan scope or is unknown", async () => {
+  const repo = familyRepo();
+  const home = familyHome();
+  writeGlobalOverride(home);
+  const { deps, plan } = await familyPlanFor(repo, home, "both");
+
+  const mismatch = await dispatch(["apply", "--from-plan", plan.hash, "--scope", "repo"], deps);
+  assert.notEqual(mismatch.code, 0);
+  assert.match(mismatch.stderr, /scope/i);
+  assert.equal(existsSync(join(repo, ".opencode", "opencode-model-router.overrides.jsonc")), false);
+  assert.equal(existsSync(join(repo, ".opencode", "router-profiles", ".pending-plan.json")), true);
+
+  const unknown = await dispatch(["apply", "--from-plan", plan.hash, "--scope", "workspace"], deps);
+  assert.equal(unknown.code, 2);
+  assert.match(unknown.stderr, /unknown scope/);
+});
+
+test("apply family scope both rolls back the repo file when global write conflicts and keeps pending", async () => {
+  const repo = familyRepo();
+  const home = familyHome();
+  const globalFile = writeGlobalOverride(home, { "mycopilot-fe-mid": { fast: { model: "github-copilot/econ" } } });
+  const { deps, plan } = await familyPlanFor(repo, home, "both");
+
+  const out = await dispatch(["apply", "--from-plan", plan.hash], deps);
+  assert.notEqual(out.code, 0);
+  assert.match(out.stderr, /preset already exists outside the managed region: mycopilot-fe-mid/);
+  const repoFile = join(repo, ".opencode", "opencode-model-router.overrides.jsonc");
+  assert.equal(existsSync(repoFile), false);
+  assert.equal(readFileSync(globalFile.file, "utf8"), globalFile.text);
+  assert.equal(existsSync(join(repo, ".opencode", "router-profiles", ".pending-plan.json")), true);
+});
+
+test("apply family scope both restores a pre-existing repo file when global write conflicts", async () => {
+  const repo = familyRepo();
+  const home = familyHome();
+  const repoFile = join(repo, ".opencode", "opencode-model-router.overrides.jsonc");
+  const original = '// repo override\n{\r\n  "handWritten": "keep-me"\r\n}\r\n';
+  mkdirSync(join(repo, ".opencode"), { recursive: true });
+  writeFileSync(repoFile, original, "utf8");
+  writeGlobalOverride(home, { "mycopilot-fe-mid": { fast: { model: "github-copilot/econ" } } });
+  const { deps, plan } = await familyPlanFor(repo, home, "both");
+
+  const out = await dispatch(["apply", "--from-plan", plan.hash], deps);
+  assert.notEqual(out.code, 0);
+  assert.match(out.stderr, /preset already exists outside the managed region: mycopilot-fe-mid/);
+  assert.equal(readFileSync(repoFile, "utf8"), original);
+  assert.equal(existsSync(join(repo, ".opencode", "router-profiles", ".pending-plan.json")), true);
+});
+
+function scopePaths(repo, home) {
+  return {
+    repoOverride: join(repo, ".opencode", "opencode-model-router.overrides.jsonc"),
+    repoBaseline: join(repo, ".opencode", "router-profiles", "baseline", "opencode-model-router.overrides.jsonc"),
+    repoAbsent: join(repo, ".opencode", "router-profiles", "baseline", "absent"),
+    repoVersions: join(repo, ".opencode", "router-profiles", "versions"),
+    globalOverride: join(home, ".config", "opencode", "opencode-model-router.overrides.jsonc"),
+    globalBaseline: join(home, ".config", "opencode", "router-tune", "baseline", "opencode-model-router.overrides.jsonc"),
+    globalAbsent: join(home, ".config", "opencode", "router-tune", "baseline", "absent"),
+    globalVersions: join(home, ".config", "opencode", "router-tune", "versions"),
+  };
+}
+
+function scopeRepoAndHome() {
+  const repo = mkdtempSync(join(tmpdir(), "rt-scope-repo-"));
+  mkdirSync(join(repo, ".git"), { recursive: true });
+  const home = mkdtempSync(join(tmpdir(), "rt-scope-home-"));
+  return { repo, home, paths: scopePaths(repo, home) };
+}
+
+test("status --scope both and global resolve presets from the right override files", async () => {
+  const { repo, home, paths } = scopeRepoAndHome();
+  mkdirSync(join(repo, ".opencode"), { recursive: true });
+  mkdirSync(join(home, ".config", "opencode"), { recursive: true });
+  writeFileSync(paths.repoOverride, '{\n  "presets": { "repo-only": { "fast": { "model": "opencode-go/deepseek-v4.1-flash" } } }\n}\n', "utf8");
+  writeFileSync(paths.globalOverride, '{\n  "presets": { "global-only": { "fast": { "model": "opencode-go/deepseek-v4.1-flash" } } }\n}\n', "utf8");
+
+  const bothOk = await dispatch(["status", "--scope", "both", "--json"], {
+    repoRoot: repo,
+    homeDir: home,
+    stateOverride: { activePreset: "global-only" },
+  });
+  assert.equal(bothOk.code, 0, bothOk.stderr);
+  const bothBody = JSON.parse(bothOk.stdout);
+  assert.equal(bothBody.scope, "both");
+  assert.equal(bothBody.level, "ok");
+
+  const globalOk = await dispatch(["status", "--scope", "global", "--json"], {
+    homeDir: home,
+    stateOverride: { activePreset: "global-only" },
+  });
+  assert.equal(globalOk.code, 0, globalOk.stderr);
+  assert.equal(JSON.parse(globalOk.stdout).level, "ok");
+
+  const globalHazard = await dispatch(["status", "--scope", "global", "--json"], {
+    homeDir: home,
+    stateOverride: { activePreset: "repo-only" },
+  });
+  assert.equal(globalHazard.code, 0, globalHazard.stderr);
+  assert.equal(JSON.parse(globalHazard.stdout).level, "hazard");
+
+  const bothHuman = await dispatch(["status", "--scope", "both"], {
+    repoRoot: repo,
+    homeDir: home,
+    stateOverride: { activePreset: "global-only" },
+  });
+  assert.equal(bothHuman.code, 0, bothHuman.stderr);
+  assert.match(bothHuman.stdout, /^\[both\] ok:/);
+});
+
+test("status and revert reject an unknown scope with exit 2", async () => {
+  const { repo, home } = scopeRepoAndHome();
+  const status = await dispatch(["status", "--scope", "workspace"], { repoRoot: repo, homeDir: home, stateOverride: {} });
+  assert.equal(status.code, 2);
+  assert.match(status.stderr, /unknown scope/);
+  const revert = await dispatch(["revert", "--scope", "workspace"], { repoRoot: repo, homeDir: home, stateOverride: {} });
+  assert.equal(revert.code, 2);
+  assert.match(revert.stderr, /unknown scope/);
+});
+
+test("revert --scope global restores the global version, baseline, or removes a never-existing override", async () => {
+  const { repo, home, paths } = scopeRepoAndHome();
+  mkdirSync(join(repo, ".opencode"), { recursive: true });
+  writeFileSync(paths.repoOverride, '{"repo":true}\n', "utf8");
+  mkdirSync(join(home, ".config", "opencode", "router-tune", "baseline"), { recursive: true });
+  writeFileSync(paths.globalBaseline, '{"baseline":true}\n', "utf8");
+  writeFileSync(paths.globalOverride, '{"current":true}\n', "utf8");
+
+  const baselineOut = await dispatch(["revert", "--scope", "global"], {
+    repoRoot: repo,
+    homeDir: home,
+    stateOverride: {},
+  });
+  assert.equal(baselineOut.code, 0, baselineOut.stderr);
+  assert.match(baselineOut.stdout, /to baseline/);
+  assert.ok(baselineOut.stdout.includes(paths.globalOverride));
+  assert.equal(readFileSync(paths.globalOverride, "utf8"), '{"baseline":true}\n');
+  assert.equal(readFileSync(paths.repoOverride, "utf8"), '{"repo":true}\n');
+  assert.ok(readdirSync(paths.globalVersions).some((n) => n.includes("-pre-revert-baseline")));
+
+  mkdirSync(paths.globalVersions, { recursive: true });
+  writeFileSync(join(paths.globalVersions, "20260101-000000-mycopilot-fe-mid.jsonc"), '{"versioned":true}\n', "utf8");
+  writeFileSync(paths.globalOverride, '{"current":true}\n', "utf8");
+  const versionOut = await dispatch(["revert", "mycopilot-fe-mid", "--scope", "global"], {
+    repoRoot: repo,
+    homeDir: home,
+    stateOverride: {},
+  });
+  assert.equal(versionOut.code, 0, versionOut.stderr);
+  assert.match(versionOut.stdout, /restored mycopilot-fe-mid from 20260101-000000-mycopilot-fe-mid\.jsonc/);
+  assert.equal(readFileSync(paths.globalOverride, "utf8"), '{"versioned":true}\n');
+
+  unlinkSync(paths.globalBaseline);
+  mkdirSync(join(home, ".config", "opencode", "router-tune", "baseline"), { recursive: true });
+  writeFileSync(paths.globalAbsent, "absent\n", "utf8");
+  writeFileSync(paths.globalOverride, '{"current":true}\n', "utf8");
+  const absentOut = await dispatch(["revert", "--scope", "global"], {
+    repoRoot: repo,
+    homeDir: home,
+    stateOverride: {},
+  });
+  assert.equal(absentOut.code, 0, absentOut.stderr);
+  assert.match(absentOut.stdout, /removed/);
+  assert.equal(existsSync(paths.globalOverride), false);
+});
+
+test("revert --scope both restores repo and global baselines and reports both paths", async () => {
+  const { repo, home, paths } = scopeRepoAndHome();
+  mkdirSync(join(repo, ".opencode", "router-profiles", "baseline"), { recursive: true });
+  writeFileSync(paths.repoBaseline, '{"repoBaseline":true}\n', "utf8");
+  writeFileSync(paths.repoOverride, '{"repoCurrent":true}\n', "utf8");
+  mkdirSync(join(home, ".config", "opencode", "router-tune", "baseline"), { recursive: true });
+  writeFileSync(paths.globalBaseline, '{"globalBaseline":true}\n', "utf8");
+  writeFileSync(paths.globalOverride, '{"globalCurrent":true}\n', "utf8");
+
+  const out = await dispatch(["revert", "--scope", "both"], {
+    repoRoot: repo,
+    homeDir: home,
+    stateOverride: {},
+  });
+  assert.equal(out.code, 0, out.stderr);
+  assert.equal(readFileSync(paths.repoOverride, "utf8"), '{"repoBaseline":true}\n');
+  assert.equal(readFileSync(paths.globalOverride, "utf8"), '{"globalBaseline":true}\n');
+  assert.ok(out.stdout.includes(`[repo] reverted ${paths.repoOverride} to baseline`));
+  assert.ok(out.stdout.includes(`[global] reverted ${paths.globalOverride} to baseline`));
+  assert.ok(out.stdout.includes("/router-reload"));
+});
+
+test("revert --scope both keeps the other target when one has nothing to revert", async () => {
+  const { repo, home, paths } = scopeRepoAndHome();
+  mkdirSync(join(repo, ".opencode", "router-profiles", "baseline"), { recursive: true });
+  writeFileSync(paths.repoBaseline, '{"repoBaseline":true}\n', "utf8");
+  writeFileSync(paths.repoOverride, '{"repoCurrent":true}\n', "utf8");
+  mkdirSync(join(home, ".config", "opencode"), { recursive: true });
+  writeFileSync(paths.globalOverride, '{"globalCurrent":true}\n', "utf8");
+
+  const out = await dispatch(["revert", "--scope", "both"], {
+    repoRoot: repo,
+    homeDir: home,
+    stateOverride: {},
+  });
+  assert.equal(out.code, 0, out.stderr);
+  assert.equal(readFileSync(paths.repoOverride, "utf8"), '{"repoBaseline":true}\n');
+  assert.equal(readFileSync(paths.globalOverride, "utf8"), '{"globalCurrent":true}\n');
+  assert.ok(out.stdout.includes(`[global] nothing to revert in ${paths.globalOverride}`));
+});
+
+test("revert --scope both or global refuses while the active preset would be removed", async () => {
+  const { repo, home, paths } = scopeRepoAndHome();
+  mkdirSync(join(repo, ".opencode"), { recursive: true });
+  writeFileSync(paths.repoOverride, '{\n  "presets": { "repo-only": { "fast": { "model": "a" } } }\n}\n', "utf8");
+  mkdirSync(join(home, ".config", "opencode"), { recursive: true });
+  writeFileSync(paths.globalOverride, '{\n  "presets": { "mix-global-q10": { "fast": { "model": "a" } } }\n}\n', "utf8");
+
+  const bothOut = await dispatch(["revert", "--scope", "both"], {
+    repoRoot: repo,
+    homeDir: home,
+    stateOverride: { activePreset: "mix-global-q10" },
+  });
+  assert.equal(bothOut.code, 3);
+  assert.match(bothOut.stderr, /\/preset/);
+  assert.equal(existsSync(paths.repoVersions), false);
+  assert.equal(existsSync(paths.globalVersions), false);
+  assert.match(readFileSync(paths.globalOverride, "utf8"), /mix-global-q10/);
+
+  const globalOut = await dispatch(["revert", "mix-global-q10", "--scope", "global"], {
+    homeDir: home,
+    stateOverride: { activePreset: "mix-global-q10" },
+  });
+  assert.equal(globalOut.code, 3);
+  assert.match(globalOut.stderr, /\/preset/);
 });
 
