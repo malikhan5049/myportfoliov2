@@ -1,7 +1,10 @@
 # Catalog API reference
 
-Prices and availability come from the live OpenCode catalogs, never from a hard-coded list and never
-from a model's name. Two public endpoints, no key required:
+Prices and availability come from live provider-scoped catalogs, never from a hard-coded list and
+never from a model's name.
+
+- `opencode-go` and `opencode` keep the existing OpenCode catalog sources (two public endpoints, no
+  key required):
 
 | URL | Provider label used in config |
 | --- | --- |
@@ -9,6 +12,16 @@ from a model's name. Two public endpoints, no key required:
 | `https://opencode.ai/inference/v1/models` | `opencode` |
 
 Both return OpenAI's list shape: `{ "object": "list", "data": [ ... ] }`.
+
+- `github-copilot` fetches the public `https://models.dev/api.json` `github-copilot.models` section
+  and joins its selectable models against the local `opencode models` probe (`github-copilot/<id>`).
+  `auto`, unavailable, unranked, deprecated/retired, unknown-cost and tool-less models are excluded.
+  A probe failure fails closed (no candidates rather than partial or stale ones); cached availability
+  is used only with `--offline`.
+
+Provider catalogs are stored per provider as `catalog-<provider>-<stamp>.json`. The ranking snapshot
+(v2) is shared once-daily across providers by model ID and carries no provider-specific catalog
+facts.
 
 ## Fields consumed
 
@@ -41,14 +54,28 @@ ceiling comparison becomes a coin toss.
 Listed prices in the marketing pages and the prices in this API differ: the API is authoritative, and
 all comparisons use API values so ratios stay honest.
 
+For `github-copilot` the same blend is a **blended token-price proxy**. Copilot publishes no monthly
+quota or Go limit, so allowance and burn are `null`/unavailable and the `Copilot cost` column reports
+the proxy with no Go limit or burn. GitHub Copilot moved to usage-based billing on 2026-06-01; legacy
+premium-request multipliers are not modeled. `opencode-go` retains Go quota, burn and 5h/week/month
+figures; `opencode` shows a plain `Cost` column.
+
 ## Allowance burn
 
 ```
 burn% per 1M = blend / go.monthly_usage.go * 100
 ```
 
-On a Go subscription, price is a proxy for how fast the monthly allowance is consumed, not for money
-leaving the account. The skill shows both.
+On a Go subscription (`opencode-go`), price is a proxy for how fast the monthly allowance is consumed,
+not for money leaving the account. The skill shows both; Copilot reports burn as unavailable.
+
+## Provider-scoped `capabilities` columns
+
+| Provider | Columns |
+| --- | --- |
+| `opencode-go` | `Rank \| Model ID \| Capabilities \| Context \| Go limit` |
+| `github-copilot` | `Rank \| Model ID \| Capabilities \| Context \| Copilot cost` (no Go limit/burn) |
+| `opencode` | `Rank \| Model ID \| Capabilities \| Context \| Cost` |
 
 ## Known limitations
 

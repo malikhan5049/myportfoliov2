@@ -2,19 +2,53 @@
 
 Bundled seed/fallback ordering of model capability. Fresh rankings are generated into
 `.opencode/router-profiles/ranking-<stamp>.json` by `profile.mjs refresh`, which fetches the live
-OpenCode catalog and re-scores every catalog model from the measured sources (LMArena Code/WebDev
-Arena webdev, LiveBench 2.0 + BenchLM, SWE-bench Multilingual) plus
+provider-scoped catalogs and re-scores every catalog model from the measured sources (LMArena
+Code/WebDev Arena webdev, LiveBench 2.0 + BenchLM, SWE-bench Multilingual) plus
 `.opencode/router-profiles/ranking-overlay.json`; see `references/ranking-sources.md` for the sources
-and formulas. This table was regenerated on 2026-12-16 from the blended new-source ranking snapshot
-and limited to the OpenCode Go plan models plus free models. It serves as the bundled fallback: it is
-used only when no measured source or overlay match exists for an id — for example with `plan --offline`
-and no snapshot.
+and formulas. The ranking snapshot (v2) is shared once-daily across `opencode-go`, `opencode` and
+`github-copilot` by model ID and carries no provider-specific catalog facts; provider catalogs
+(`catalog-<provider>-<stamp>.json`) supply availability and provider-scoped pricing. This table was
+regenerated on 2026-12-16 from the blended new-source ranking snapshot and limited to the OpenCode Go
+plan models plus free models. It serves as the bundled fallback: it is used only when no measured
+source or overlay match exists for an id — for example with `plan --offline` and no snapshot.
 
 Selection semantics are unchanged: ranks are relative within the whole catalog, `0` is unusable, and a
 higher rank is better. The `ui`, `general` and `backend` columns are focus weights added to `rank` when
 the request names that focus. A `1` means "notably stronger for this kind of work", `0` means "no
 advantage". Any model absent from the ranking ranks `-1` and is never selected; it is reported instead.
 `refresh` re-checks ids against the live catalog and reports unranked models.
+
+## Eligible models and presets
+
+Preset selection (`mycopilot-fe-mid`, `mycopilot-fe-top`, `mycopilot-ms-mid`, `mycopilot-ms-top` only
+— no base) uses only models that are: selectable, ranked, non-deprecated, non-`auto`, have a known
+finite blend price, support tools, have a context window ≥ 128000, and are not training on request
+data. Within that set:
+
+- **fast:** cheapest eligible model.
+- **medium:** best focus-weighted rank within 2x fast's price, else fast.
+- **mid heavy:** best rank strictly better than medium within 5x fast's price, else medium.
+- **top heavy:** best overall eligible model.
+- `costRatio` 1/2/2, `steps` 30/60/120.
+- Metadata is copied from the matching `myopencode` template when present; a `variant` is never
+  invented.
+
+Full fallback chains (plugin 2.17 fallback is advisory prompt guidance only, provider-keyed and
+non-recursive):
+
+```
+mycopilot-fe-top -> myopencode-fe-top -> myopencode-fe-base -> myopencode-quota-fallback
+mycopilot-fe-mid -> myopencode-fe-mid -> myopencode-fe-base -> myopencode-quota-fallback
+mycopilot-ms-top -> myopencode-ms-top -> myopencode-ms-base -> myopencode-quota-fallback
+mycopilot-ms-mid -> myopencode-ms-mid -> myopencode-ms-base -> myopencode-quota-fallback
+```
+
+`github-copilot` candidates come from `https://models.dev/api.json` `github-copilot.models` joined
+with the local `opencode models` probe; `auto`, unavailable, unranked, deprecated/retired,
+unknown-cost and tool-less models are excluded, a probe failure fails closed, and cached availability
+is used only with `--offline`. Its cost is a blended token-price proxy with no published monthly
+quota (`allowance` and `burn` are `null`/unavailable); Copilot moved to usage-based billing on
+2026-06-01 and legacy premium-request multipliers are not modeled.
 
 | id | rank | ui | general | backend | notes | updated |
 | --- | --- | --- | --- | --- | --- | --- |
