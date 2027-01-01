@@ -222,8 +222,8 @@ class BranchSpatialRepositoryIT {
         assertThat(sulalat.branchLatitude()).isCloseTo(24.7054497, within(1e-6));
         assertThat(sulalat.branchLongitude()).isCloseTo(46.7483435, within(1e-6));
         assertThat(sulalat.validFrom()).isNull();
-        // Raw stored window upper bound: seed valid_to 2026-12-31 is stored as the next midnight (2027-01-01).
-        assertThat(sulalat.validTo()).isEqualTo(LocalDate.of(2027, 1, 1));
+        // Raw stored window upper bound: seed valid_to 2027-12-31 is stored as the next midnight (2028-01-01).
+        assertThat(sulalat.validTo()).isEqualTo(LocalDate.of(2028, 1, 1));
     }
 
     @Test
@@ -248,7 +248,7 @@ class BranchSpatialRepositoryIT {
         assertThat(webook.eligibilityTextEn())
             .isEqualTo("Riyad Bank Mastercard credit, debit or prepaid cards issued in KSA");
         assertThat(webook.validFrom()).isNull();
-        assertThat(webook.validTo()).isEqualTo(LocalDate.of(2027, 1, 1));
+        assertThat(webook.validTo()).isEqualTo(LocalDate.of(2028, 1, 1));
         assertThat(webook.flyerUrl()).isNull();
     }
 

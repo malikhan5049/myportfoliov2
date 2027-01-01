@@ -1,6 +1,10 @@
 package com.okta.developer.mfg.service.search;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.okta.developer.mfg.config.MfgFeatureProperties;
 import com.okta.developer.mfg.config.OfferLifecycleProperties;
@@ -39,12 +43,31 @@ class OfferInsightsServiceTest {
         List.of(new FacetEntry("coupon_code", 1L))
     );
 
+    private static final OfferInsightsResponse SNAPSHOT_RESPONSE = new OfferInsightsResponse(
+        "ALL_ACTIVE",
+        Instant.parse("2026-12-29T18:39:00Z"),
+        9L,
+        2L,
+        1L,
+        List.of(new OfferInsightsResponse.BankInsight("SAIB", 1L, 1L)),
+        List.of(new OfferInsightsResponse.StoreInsight(7L, "snapshot-store", null, "Snapshot", null, 9L)),
+        List.of(new OfferInsightsResponse.TermInsight("food_drink", 9L)),
+        List.of(new OfferInsightsResponse.TermInsight("coupon_code", 9L))
+    );
+
     @Test
     void caches_aggregate_for_sixty_seconds_per_key_and_records_duration_metric() {
         CountingRepository repository = new CountingRepository();
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         TestClock clock = new TestClock(START);
-        OfferInsightsService service = new OfferInsightsService(repository, lifecycle(7), features(true, true), registry, clock);
+        OfferInsightsService service = new OfferInsightsService(
+            repository,
+            emptySnapshots(),
+            lifecycle(7),
+            features(true, true),
+            registry,
+            clock
+        );
 
         OfferInsightsResponse first = service.insights(null).block();
         assertThat(first).isNotNull();
@@ -83,8 +106,10 @@ class OfferInsightsServiceTest {
     void flag_off_returns_404() {
         CountingRepository repository = new CountingRepository();
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        OfferInsightsSnapshotService snapshots = emptySnapshots();
         OfferInsightsService service = new OfferInsightsService(
             repository,
+            snapshots,
             lifecycle(7),
             features(false, true),
             registry,
@@ -114,13 +139,14 @@ class OfferInsightsServiceTest {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         OfferInsightsService service = new OfferInsightsService(
             repository,
+            emptySnapshots(),
             lifecycle(7),
             features(true, true),
             registry,
             new TestClock(START)
         );
 
-        for (String invalid : List.of("SAU", "A", "S1", "  ", "S-A", "ÉA")) {
+        for (String invalid : List.of("SAU", "A", "S1", "  ", "S-A", "A%A")) {
             StepVerifier.create(service.insights(invalid))
                 .expectErrorSatisfies(error -> {
                     assertThat(error).isInstanceOf(ResponseStatusException.class);
@@ -142,6 +168,7 @@ class OfferInsightsServiceTest {
         CountingRepository repository = new CountingRepository();
         OfferInsightsService service = new OfferInsightsService(
             repository,
+            emptySnapshots(),
             lifecycle(7),
             features(true, false),
             new SimpleMeterRegistry(),
@@ -171,16 +198,14 @@ class OfferInsightsServiceTest {
         };
         OfferInsightsService service = new OfferInsightsService(
             repository,
+            emptySnapshots(),
             lifecycle(7),
             features(true, true),
             new SimpleMeterRegistry(),
             new TestClock(START)
         );
 
-        List<OfferInsightsResponse> responses = Flux
-            .merge(service.insights(null), service.insights(null))
-            .collectList()
-            .block();
+        List<OfferInsightsResponse> responses = Flux.merge(service.insights(null), service.insights(null)).collectList().block();
 
         assertThat(responses).hasSize(2);
         assertThat(aggregateCalls.get()).as("concurrent cold calls must share one aggregation").isEqualTo(1);
@@ -204,6 +229,7 @@ class OfferInsightsServiceTest {
         };
         OfferInsightsService service = new OfferInsightsService(
             repository,
+            emptySnapshots(),
             lifecycle(7),
             features(true, true),
             new SimpleMeterRegistry(),
@@ -217,8 +243,122 @@ class OfferInsightsServiceTest {
         assertThat(calls.get()).isEqualTo(2);
     }
 
+    @Test
+    void fresh_snapshot_is_served_without_querying_the_aggregate() {
+        CountingRepository repository = new CountingRepository();
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        OfferInsightsSnapshotService snapshots = mock(OfferInsightsSnapshotService.class);
+        when(snapshots.read(any())).thenReturn(Mono.just(SNAPSHOT_RESPONSE));
+        OfferInsightsService service = new OfferInsightsService(
+            repository,
+            snapshots,
+            lifecycle(7),
+            features(true, true),
+            registry,
+            new TestClock(START)
+        );
+
+        OfferInsightsResponse response = service.insights(" sa ").block();
+
+        assertThat(response).isSameAs(SNAPSHOT_RESPONSE);
+        assertThat(repository.calls.get()).as("a fresh snapshot must bypass the live aggregate").isZero();
+        verify(snapshots).read("SA");
+        assertThat(registry.find("mfg.offer.insights.duration").timer()).isNull();
+
+        OfferInsightsResponse global = service.insights(null).block();
+        assertThat(global).isSameAs(SNAPSHOT_RESPONSE);
+        verify(snapshots).read(null);
+        assertThat(repository.calls.get()).isZero();
+    }
+
+    @Test
+    void stale_or_missing_snapshot_falls_back_to_the_live_aggregate() {
+        CountingRepository repository = new CountingRepository();
+        OfferInsightsSnapshotService snapshots = mock(OfferInsightsSnapshotService.class);
+        when(snapshots.read(any())).thenReturn(Mono.empty());
+        OfferInsightsService service = new OfferInsightsService(
+            repository,
+            snapshots,
+            lifecycle(7),
+            features(true, true),
+            new SimpleMeterRegistry(),
+            new TestClock(START)
+        );
+
+        OfferInsightsResponse response = service.insights("SA").block();
+
+        assertThat(response).isNotNull();
+        assertThat(response.totalOffers()).isEqualTo(3L);
+        assertThat(repository.calls.get()).isEqualTo(1);
+        verify(snapshots).read("SA");
+    }
+
+    @Test
+    void snapshot_read_error_falls_back_to_the_live_aggregate_instead_of_failing() {
+        CountingRepository repository = new CountingRepository();
+        OfferInsightsSnapshotService snapshots = mock(OfferInsightsSnapshotService.class);
+        when(snapshots.read(any())).thenReturn(Mono.error(new IllegalStateException("snapshot store down")));
+        OfferInsightsService service = new OfferInsightsService(
+            repository,
+            snapshots,
+            lifecycle(7),
+            features(true, true),
+            new SimpleMeterRegistry(),
+            new TestClock(START)
+        );
+
+        OfferInsightsResponse response = service.insights(null).block();
+
+        assertThat(response).isNotNull();
+        assertThat(response.totalOffers()).isEqualTo(3L);
+        assertThat(repository.calls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void snapshot_is_not_read_when_flag_is_off_or_country_code_is_invalid() {
+        CountingRepository repository = new CountingRepository();
+        OfferInsightsSnapshotService snapshots = emptySnapshots();
+        OfferInsightsService flagOff = new OfferInsightsService(
+            repository,
+            snapshots,
+            lifecycle(7),
+            features(false, true),
+            new SimpleMeterRegistry(),
+            new TestClock(START)
+        );
+        StepVerifier.create(flagOff.insights(null)).expectError(ResponseStatusException.class).verify();
+
+        OfferInsightsService enabled = new OfferInsightsService(
+            repository,
+            snapshots,
+            lifecycle(7),
+            features(true, true),
+            new SimpleMeterRegistry(),
+            new TestClock(START)
+        );
+        StepVerifier.create(enabled.insights("SAU")).expectError(ResponseStatusException.class).verify();
+
+        verify(snapshots, org.mockito.Mockito.never()).read(any());
+    }
+
+    private static OfferInsightsSnapshotService emptySnapshots() {
+        OfferInsightsSnapshotService snapshots = mock(OfferInsightsSnapshotService.class);
+        when(snapshots.read(any())).thenReturn(Mono.empty());
+        return snapshots;
+    }
+
     private static OfferLifecycleProperties lifecycle(int freshnessTtlDays) {
-        return new OfferLifecycleProperties(true, "0 0 * * * *", "", freshnessTtlDays, 3, Duration.ofSeconds(30));
+        return new OfferLifecycleProperties(
+            true,
+            "0 0 * * * *",
+            "",
+            freshnessTtlDays,
+            3,
+            Duration.ofSeconds(30),
+            Duration.ofMinutes(2),
+            200,
+            Duration.ofMinutes(2)
+        );
     }
 
     private static MfgFeatureProperties features(boolean insights, boolean taxonomy) {

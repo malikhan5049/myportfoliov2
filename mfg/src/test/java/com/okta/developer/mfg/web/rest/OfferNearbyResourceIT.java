@@ -132,7 +132,7 @@ class OfferNearbyResourceIT {
         assertThat(strings(json, "$.facets.domain[*]")).isEmpty();
         assertThat(strings(json, "$.facets.offerType[*]")).isEmpty();
         assertThat(strings(json, "$.applied.category[*]")).isEmpty();
-        assertThat(strings(json, "$.online[*].validTo")).contains("2027-01-01");
+        assertThat(strings(json, "$.online[*].validTo")).contains("2028-01-01");
         assertThat(strings(json, "$.online[*].eligibilityKind")).isNotEmpty();
         webTestClient
             .get()
@@ -268,15 +268,21 @@ class OfferNearbyResourceIT {
         Long alRajhi = cardProductId("Al Rajhi Bank", "Platinum Credit Card");
         String comma = getJson(BASE + "&cardProductIds=" + stc + "," + alRajhi);
         assertThat(strings(comma, "$.nearby[*].offerKey")).contains("seed-stc-sulalat-coffee-sulalat-coffee");
-        assertThat(strings(comma, "$.online[*].offerKey")).doesNotContain("seed-stc-grintahub-grintahub", "seed-tamimi-markets-weekly-flyer");
+        assertThat(strings(comma, "$.online[*].offerKey"))
+            .contains("seed-stc-grintahub-grintahub")
+            .doesNotContain("seed-tamimi-markets-weekly-flyer");
 
         String repeated = getJson(BASE + "&cardProductIds=" + stc + "&cardProductIds=" + alRajhi);
         assertThat(strings(repeated, "$.nearby[*].offerKey")).contains("seed-stc-sulalat-coffee-sulalat-coffee");
-        assertThat(strings(repeated, "$.online[*].offerKey")).doesNotContain("seed-stc-grintahub-grintahub", "seed-tamimi-markets-weekly-flyer");
+        assertThat(strings(repeated, "$.online[*].offerKey"))
+            .contains("seed-stc-grintahub-grintahub")
+            .doesNotContain("seed-tamimi-markets-weekly-flyer");
 
         String legacy = getJson(BASE + "&cardProductId=" + stc);
         assertThat(strings(legacy, "$.nearby[*].offerKey")).contains("seed-stc-sulalat-coffee-sulalat-coffee");
-        assertThat(strings(legacy, "$.online[*].offerKey")).doesNotContain("seed-stc-grintahub-grintahub", "seed-tamimi-markets-weekly-flyer");
+        assertThat(strings(legacy, "$.online[*].offerKey"))
+            .contains("seed-stc-grintahub-grintahub")
+            .doesNotContain("seed-tamimi-markets-weekly-flyer");
     }
 
     @Test

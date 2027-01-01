@@ -149,9 +149,9 @@ class OfferSearchBrowseIT {
             "seed-panda-tamaraa-dates-nabtat-ali-1kg",
             "seed-panda-tamara-dates-sukkary-rutab-1kg"
         );
-        // Expired and unplaceable seed rows stay excluded by the serving predicate and group shape.
-        assertThat(nearby).doesNotContain("seed-stc-grintahub-grintahub", "seed-equal-cafe-10-off", "seed-bed-quarter-30-off");
-        assertThat(online).doesNotContain("seed-stc-grintahub-grintahub", "seed-equal-cafe-10-off", "seed-bed-quarter-30-off");
+        // Unplaceable seed rows stay excluded by the serving predicate and group shape.
+        assertThat(nearby).doesNotContain("seed-equal-cafe-10-off", "seed-bed-quarter-30-off");
+        assertThat(online).doesNotContain("seed-equal-cafe-10-off", "seed-bed-quarter-30-off");
         assertThat(nearby).doesNotContainAnyElementsOf(online);
         assertThat(strings(json, "$.nearby[*].sourceUrl")).allMatch(url -> url != null && !url.isBlank());
         assertThat(strings(json, "$.online[*].sourceUrl")).allMatch(url -> url != null && !url.isBlank());

@@ -7,6 +7,7 @@ Microservice behind the gateway. Owns the finance-companion domain: offers, merc
 ## Structure map
 
 - `src/main/java` — Spring WebFlux backend; fifteen entities behind generated REST resources (`/api/**`), admin-only by design (D14).
+- **Bounded contexts (modular monolith)** — `service.lifecycle` + `service.importer` own catalogue ingestion/backfill; `service.search` owns discovery search, ranking and insights; `service.matching` + `service.taxonomy` own nearby-business matching and taxonomy; `service.me`/`calendar`/`timing` own personalisation. `TechnicalStructureTest` forbids `service.search` depending on `service.lifecycle`, services depending on `web.rest`, and repositories depending on services. `OfferInsightsService` reads the precomputed `offer_insights_snapshot` table (refreshed at the end of the hourly lifecycle pass) before falling back to live aggregation. Search is guarded by a bounded concurrency bulkhead and request timeout (`mfg.search.*`) with Micrometer phase timers.
 - `src/main/webapp` — React frontend, a federation remote of the gateway shell (never a gateway itself). Entity screens are the generator's; product screens arrive in Plan 3.
 - `src/main/resources/config/` — per-profile configuration.
 - `src/main/resources/config/liquibase/` — all schema changes; `master.xml` registry.

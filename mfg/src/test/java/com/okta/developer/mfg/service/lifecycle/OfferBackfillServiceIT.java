@@ -6,6 +6,7 @@ import com.okta.developer.mfg.Fixtures;
 import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.config.MfgFeatureProperties;
+import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
@@ -48,6 +49,9 @@ class OfferBackfillServiceIT {
 
     @Autowired
     OfferMatchTermService matchTerms;
+
+    @Autowired
+    OfferLifecycleProperties properties;
 
     @Autowired
     DatabaseClient db;
@@ -153,7 +157,8 @@ class OfferBackfillServiceIT {
             repository,
             taxonomy,
             matchTerms,
-            new MfgFeatureProperties(null, null, null)
+            new MfgFeatureProperties(null, null, null),
+            properties
         );
         Long merchantId = seedLuluMerchant();
         Long fillableId = seedOffer(merchantId, "backfill-flags-off-null-key", "LuLu offer without key");

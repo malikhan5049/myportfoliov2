@@ -2,6 +2,7 @@ package com.okta.developer.mfg.service.search;
 
 import com.okta.developer.mfg.config.MfgFeatureProperties;
 import com.okta.developer.mfg.config.OfferLifecycleProperties;
+import com.okta.developer.mfg.config.OfferSearchProperties;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.repository.AppliedFilters;
 import com.okta.developer.mfg.repository.BusinessPlace;
@@ -21,9 +22,7 @@ import com.okta.developer.mfg.service.matching.OfferMatchOutcome;
 import com.okta.developer.mfg.service.matching.OfferMatchService;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyClassifier;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -32,9 +31,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -63,9 +67,12 @@ import reactor.core.scheduler.Schedulers;
 @Service
 public class OfferSearchService {
 
+    private static final Logger LOG = LoggerFactory.getLogger(OfferSearchService.class);
+
     private static final double EARTH_RADIUS_METRES = 6_371_000d;
     private static final int DEFAULT_SOURCE_PRIORITY = 100;
     private static final int MAX_CANDIDATES = 2_000;
+    private static final int CANDIDATE_WINDOW = 500;
     private static final int MIN_LIMIT = 1;
     private static final int MAX_LIMIT = 200;
     private static final int MIN_OFFSET = 0;
@@ -73,7 +80,6 @@ public class OfferSearchService {
     private static final int TAXONOMY_VERSION_OFF = 0;
     private static final String ANCHOR_TYPE_NONE = "NONE";
     private static final Duration SEARCH_BUILD_TIMEOUT = Duration.ofSeconds(3);
-    private static final Duration FRESHNESS_METRIC_CACHE_TTL = Duration.ofSeconds(60);
 
     /** Lower source priority wins; ties break on freshness, closeness and id. Used to pick legacy dedupe winners. */
     private static final Comparator<OfferSummary> RANK_ORDER = Comparator
@@ -100,12 +106,13 @@ public class OfferSearchService {
     private final OfferMatchRepository matchProfiles;
     private final CityResolver cityResolver;
     private final OfferSearchMetrics metrics;
-    private final Clock clock;
-    private final Map<Integer, CachedFreshness> freshnessCache = new ConcurrentHashMap<>();
+    private final OfferSearchProperties searchProperties;
+    private final Semaphore bulkhead;
 
     public OfferSearchService(
         OfferCandidateRepository candidates,
         OfferLifecycleProperties properties,
+        OfferSearchProperties searchProperties,
         CityRegistry cityRegistry,
         OfferMarketPolicy marketPolicy,
         OfferRankingService ranking,
@@ -115,11 +122,12 @@ public class OfferSearchService {
         OfferMatchService matchService,
         OfferMatchRepository matchProfiles,
         CityResolver cityResolver,
-        OfferSearchMetrics metrics,
-        Clock clock
+        OfferSearchMetrics metrics
     ) {
         this.candidates = candidates;
         this.properties = properties;
+        this.searchProperties = searchProperties;
+        this.bulkhead = new Semaphore(Math.max(1, searchProperties.maxConcurrent()));
         this.cityRegistry = cityRegistry;
         this.marketPolicy = marketPolicy;
         this.ranking = ranking;
@@ -130,7 +138,6 @@ public class OfferSearchService {
         this.matchProfiles = matchProfiles;
         this.cityResolver = cityResolver;
         this.metrics = metrics;
-        this.clock = clock;
     }
 
     public Mono<NearbySearchResponse> search(NearbyQuery query) {
@@ -165,42 +172,76 @@ public class OfferSearchService {
         boolean taxonomyEnabled = features.taxonomyEnabled();
         boolean matchingEnabled = features.nearbyBusinessMatchingEnabled();
         int maxCandidates = candidateCap(limit, offset);
-        Mono<Void> freshnessExcluded = freshnessExcluded(ttl);
-        Mono<List<OfferSummary>> loaded = matchingEnabled
-            ? candidates.findMatchingCandidates(effective, ttl, maxCandidates).collectList()
-            : candidates.findCandidates(effective, ttl, maxCandidates).collectList();
-        return freshnessExcluded
-            .then(loaded)
-            .flatMap(rows ->
-                Mono
-                    .defer(() -> {
-                        if (matchingEnabled) {
-                            return buildMatchingResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
-                        }
-                        return buildLegacyResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
-                    })
-                    .subscribeOn(Schedulers.boundedElastic())
-                    .timeout(SEARCH_BUILD_TIMEOUT)
+        String context = "limit=" + limit + " offset=" + offset + " country=" + country;
+        Duration deadline = searchProperties.timeout();
+        return Mono.defer(() -> {
+            if (!bulkhead.tryAcquire()) {
+                metrics.recordRejected("busy");
+                return Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "search_busy"));
+            }
+            long startedAt = System.nanoTime();
+            Mono<Void> freshnessExcluded = freshnessExcluded(ttl);
+            Mono<List<OfferSummary>> loaded = Mono.defer(() -> {
+                long phaseStart = System.nanoTime();
+                Mono<List<OfferSummary>> fetch = matchingEnabled
+                    ? candidates.findMatchingCandidates(effective, ttl, maxCandidates).collectList()
+                    : candidates.findCandidates(effective, ttl, maxCandidates).collectList();
+                return fetch.doOnNext(rows ->
+                    recordPhase("candidate_fetch", elapsedSince(phaseStart), context + " candidates=" + rows.size())
+                );
+            });
+            return freshnessExcluded
+                .then(loaded)
+                .flatMap(rows -> {
+                    long phaseStart = System.nanoTime();
+                    return Mono
+                        .defer(() -> {
+                            if (matchingEnabled) {
+                                return buildMatchingResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
+                            }
+                            return buildLegacyResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
+                        })
+                        .subscribeOn(Schedulers.boundedElastic())
+                        .timeout(SEARCH_BUILD_TIMEOUT)
+                        .doOnNext(response ->
+                            recordPhase("build_response", elapsedSince(phaseStart), context + " candidates=" + rows.size())
+                        );
+                })
+                .timeout(deadline)
+                .doFinally(signal -> bulkhead.release())
+                .onErrorMap(TimeoutException.class, error -> {
+                    metrics.recordTimeout();
+                    return new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "search_timeout");
+                })
+                .doOnSuccess(response -> recordPhase("total", elapsedSince(startedAt), context));
+        });
+    }
+
+    private void recordPhase(String phase, Duration duration, String context) {
+        metrics.recordPhase(phase, duration);
+        Duration slowThreshold = searchProperties.slowThreshold();
+        if (slowThreshold != null && duration.compareTo(slowThreshold) > 0) {
+            LOG.warn(
+                "Offer search phase '{}' took {}ms (slow threshold {}ms, {})",
+                phase,
+                duration.toMillis(),
+                slowThreshold.toMillis(),
+                context
             );
+        }
+    }
+
+    private static Duration elapsedSince(long startNanos) {
+        return Duration.ofNanos(Math.max(0L, System.nanoTime() - startNanos));
     }
 
     private Mono<Void> freshnessExcluded(int ttl) {
-        Instant now = clock.instant();
-        CachedFreshness cached = freshnessCache.get(ttl);
-        if (cached != null && now.isBefore(cached.expiresAt())) {
-            return Mono.empty();
-        }
         return candidates
             .countFreshnessExcludedBySource(ttl)
             .doOnNext(this::recordFreshnessExcluded)
-            .doOnNext(counts ->
-                freshnessCache.put(ttl, new CachedFreshness(counts, clock.instant().plus(FRESHNESS_METRIC_CACHE_TTL)))
-            )
             .onErrorResume(error -> Mono.empty())
             .then();
     }
-
-    private record CachedFreshness(Map<String, Long> counts, Instant expiresAt) {}
 
     private void recordFreshnessExcluded(Map<String, Long> counts) {
         if (counts == null || counts.isEmpty()) {
@@ -664,9 +705,7 @@ public class OfferSearchService {
     }
 
     static int candidateCap(int limit, int offset) {
-        int effectiveLimit = clamp(limit, MIN_LIMIT, MAX_LIMIT);
-        int effectiveOffset = clamp(offset, MIN_OFFSET, MAX_OFFSET);
-        return Math.min(MAX_CANDIDATES, Math.max(effectiveLimit * 5, effectiveOffset + effectiveLimit));
+        return Math.min(MAX_CANDIDATES, CANDIDATE_WINDOW);
     }
 
     private static int clamp(int value, int min, int max) {

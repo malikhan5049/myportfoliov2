@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.service.lifecycle;
 
 import com.okta.developer.mfg.config.MfgFeatureProperties;
+import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.repository.BackfillOffer;
 import com.okta.developer.mfg.repository.OfferBackfillRepository;
 import com.okta.developer.mfg.service.importer.OfferDedupeKeyV2;
@@ -30,34 +31,45 @@ public class OfferBackfillService {
     private final OfferTaxonomyService taxonomy;
     private final OfferMatchTermService matchTerms;
     private final MfgFeatureProperties features;
+    private final OfferLifecycleProperties properties;
 
     public OfferBackfillService(
         OfferBackfillRepository repository,
         OfferTaxonomyService taxonomy,
         OfferMatchTermService matchTerms,
-        MfgFeatureProperties features
+        MfgFeatureProperties features,
+        OfferLifecycleProperties properties
     ) {
         this.repository = repository;
         this.taxonomy = taxonomy;
         this.matchTerms = matchTerms;
         this.features = features;
+        this.properties = properties;
     }
 
     /** One backfill report: offers visited and successful updates per derivation. */
     public record BackfillReport(int offersScanned, int dedupeUpdated, int taxonomyUpdated, int matchTermsUpdated) {}
 
+    /**
+     * Runs the converging backfill bounded by the configured maximum batch count and wall-clock deadline. When
+     * either limit is reached the recursion stops and the partial totals visited so far are returned.
+     */
     public Mono<BackfillReport> recomputeAll() {
         return recomputeAll(BATCH_SIZE);
     }
 
     public Mono<BackfillReport> recomputeAll(int batchSize) {
         int size = batchSize > 0 ? batchSize : BATCH_SIZE;
-        return runBatch(0L, size, new Totals(0, 0, 0, 0)).map(totals ->
+        Budget budget = new Budget(System.nanoTime(), 0);
+        return runBatch(0L, size, new Totals(0, 0, 0, 0), budget).map(totals ->
             new BackfillReport(totals.scanned(), totals.dedupe(), totals.taxonomy(), totals.match())
         );
     }
 
-    private Mono<Totals> runBatch(long afterId, int batchSize, Totals totals) {
+    private Mono<Totals> runBatch(long afterId, int batchSize, Totals totals, Budget budget) {
+        if (budget.exhausted(properties)) {
+            return Mono.just(totals);
+        }
         return repository
             .findNextBatch(
                 afterId,
@@ -73,11 +85,26 @@ public class OfferBackfillService {
                     return Mono.just(totals);
                 }
                 long lastId = batch.get(batch.size() - 1).id();
+                Budget nextBudget = budget.afterBatch();
                 return Flux.fromIterable(batch)
                     .concatMap(this::recomputeOffer)
                     .reduce(totals, Totals::plus)
-                    .flatMap(next -> runBatch(lastId, batchSize, next));
+                    .flatMap(next -> runBatch(lastId, batchSize, next, nextBudget));
             });
+    }
+
+    /** Elapsed-time and batch-count budget for one {@link #recomputeAll} run. */
+    private record Budget(long startNanos, int batchesCompleted) {
+        Budget afterBatch() {
+            return new Budget(startNanos, batchesCompleted + 1);
+        }
+
+        boolean exhausted(OfferLifecycleProperties properties) {
+            if (batchesCompleted >= properties.backfillMaxBatches()) {
+                return true;
+            }
+            return System.nanoTime() - startNanos >= properties.backfillTimeout().toNanos();
+        }
     }
 
     private Mono<Totals> recomputeOffer(BackfillOffer offer) {
@@ -90,8 +117,8 @@ public class OfferBackfillService {
             offer.dedupeKeyV2() != null
                 ? Mono.just(0)
                 : repository
-                    .updateDedupeKeyV2(offer.id(), OfferDedupeKeyV2.fallbackKey(offer.sourceId(), offer.offerKey()))
-                    .map(updated -> updated == null ? 0 : updated.intValue());
+                      .updateDedupeKeyV2(offer.id(), OfferDedupeKeyV2.fallbackKey(offer.sourceId(), offer.offerKey()))
+                      .map(updated -> updated == null ? 0 : updated.intValue());
 
         boolean taxonomyStale = !Objects.equals(offer.taxonomyVersion(), OfferTaxonomyClassifier.VERSION);
         Mono<Integer> taxonomyStep =
@@ -99,11 +126,11 @@ public class OfferBackfillService {
                 ? taxonomy.recompute(offer.id(), taxonomyInput(offer), DERIVED_BY_BACKFILL).thenReturn(1)
                 : Mono.just(0);
 
-        boolean matchStale =
-            offer.matchDerivedVersion() == null || offer.matchDerivedVersion() < OfferMatchTermService.DERIVATION_VERSION;
-        Mono<Integer> matchStep = features.nearbyBusinessMatchingEnabled() && matchStale
-            ? matchTerms.refresh(offer.id(), offer.merchantId(), matchInput(offer)).thenReturn(1)
-            : Mono.just(0);
+        boolean matchStale = offer.matchDerivedVersion() == null || offer.matchDerivedVersion() < OfferMatchTermService.DERIVATION_VERSION;
+        Mono<Integer> matchStep =
+            features.nearbyBusinessMatchingEnabled() && matchStale
+                ? matchTerms.refresh(offer.id(), offer.merchantId(), matchInput(offer)).thenReturn(1)
+                : Mono.just(0);
 
         return dedupeStep.flatMap(dedupe -> taxonomyStep.flatMap(tax -> matchStep.map(match -> new Totals(1, dedupe, tax, match))));
     }

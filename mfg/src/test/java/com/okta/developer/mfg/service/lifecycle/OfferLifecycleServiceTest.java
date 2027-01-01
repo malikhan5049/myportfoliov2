@@ -24,6 +24,7 @@ import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
 import com.okta.developer.mfg.service.importer.live.SourceAdapterFactory;
 import com.okta.developer.mfg.service.matching.ReferenceDataMaintenanceReport;
 import com.okta.developer.mfg.service.matching.ReferenceDataMaintenanceService;
+import com.okta.developer.mfg.service.search.OfferInsightsSnapshotService;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,6 +54,7 @@ class OfferLifecycleServiceTest {
     private final SourceAdapterFactory sourceAdapterFactory = mock(SourceAdapterFactory.class);
     private final ReferenceDataMaintenanceService referenceData = mock(ReferenceDataMaintenanceService.class);
     private final OfferBackfillService backfill = mock(OfferBackfillService.class);
+    private final OfferInsightsSnapshotService insightsSnapshots = mock(OfferInsightsSnapshotService.class);
 
     private LifecycleLockRepository.LockHandle handle;
     private OfferLifecycleService service;
@@ -68,13 +70,17 @@ class OfferLifecycleServiceTest {
         when(sourceAdapterFactory.enabledAdapters()).thenReturn(List.of());
         when(referenceData.refresh()).thenReturn(Mono.just(new ReferenceDataMaintenanceReport(20, 42, 8)));
         when(backfill.recomputeAll()).thenReturn(Mono.just(new OfferBackfillService.BackfillReport(0, 0, 0, 0)));
+        when(insightsSnapshots.refresh()).thenReturn(Mono.empty());
         OfferLifecycleProperties properties = new OfferLifecycleProperties(
             true,
             "0 0 * * * *",
             dir.toString(),
             7,
             3,
-            Duration.ofSeconds(30)
+            Duration.ofSeconds(30),
+            Duration.ofMinutes(2),
+            200,
+            Duration.ofMinutes(2)
         );
         service = new OfferLifecycleService(
             properties,
@@ -84,7 +90,8 @@ class OfferLifecycleServiceTest {
             metrics,
             sourceAdapterFactory,
             referenceData,
-            backfill
+            backfill,
+            insightsSnapshots
         );
     }
 
@@ -219,7 +226,7 @@ class OfferLifecycleServiceTest {
         assertThat(summary.reconciliation()).isEqualTo(new ReconciliationReport(0, 0));
 
         verify(metrics).recordIngestionSkipped("LOCKED");
-        verifyNoInteractions(ingestion, reconciliation, backfill);
+        verifyNoInteractions(ingestion, reconciliation, backfill, insightsSnapshots);
         verify(locks, never()).release(any());
     }
 
@@ -397,5 +404,120 @@ class OfferLifecycleServiceTest {
         assertThat(afterBackfillError.reconciliation()).isEqualTo(new ReconciliationReport(2, 1));
         verify(backfill, times(2)).recomputeAll();
         verify(locks, times(2)).release(handle);
+    }
+
+    @Test
+    void a_timed_out_configured_source_is_marked_failed_and_the_next_source_and_reconciliation_still_run() {
+        SourceAdapter hanging = () -> Flux.empty();
+        SourceAdapter succeeding = () -> Flux.empty();
+        ImportRunOutcome dropOutcome = new ImportRunOutcome(60L, ImportRunStatus.SUCCEEDED, 1, report(), null);
+        ImportReport okReport = otherReport();
+        ImportRunOutcome okOutcome = new ImportRunOutcome(61L, ImportRunStatus.SUCCEEDED, 1, okReport, null);
+        when(sourceAdapterFactory.enabledAdapters()).thenReturn(List.of(hanging, succeeding));
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.just(dropOutcome));
+        when(ingestion.ingest(hanging)).thenReturn(Mono.never());
+        when(ingestion.ingest(succeeding)).thenReturn(Mono.just(okOutcome));
+        OfferLifecycleProperties shortTimeout = new OfferLifecycleProperties(
+            true,
+            "0 0 * * * *",
+            dir.toString(),
+            7,
+            3,
+            Duration.ofSeconds(30),
+            Duration.ofMillis(50),
+            200,
+            Duration.ofMinutes(2)
+        );
+        OfferLifecycleService timeoutService = new OfferLifecycleService(
+            shortTimeout,
+            locks,
+            ingestion,
+            reconciliation,
+            metrics,
+            sourceAdapterFactory,
+            referenceData,
+            backfill,
+            insightsSnapshots
+        );
+
+        LifecycleRunSummary summary = timeoutService.runOnce(NOW).block();
+
+        assertThat(summary).isNotNull();
+        assertThat(summary.acquiredLock()).isTrue();
+        assertThat(summary.ingestion()).isEqualTo(dropOutcome);
+        assertThat(summary.reconciliation()).isEqualTo(new ReconciliationReport(2, 1));
+
+        verify(ingestion).ingest(hanging);
+        verify(ingestion).ingest(succeeding);
+        verify(metrics).recordIngestion(eq("FAILED"), isNull());
+        verify(metrics).recordIngestion("SUCCEEDED", okReport);
+        verify(reconciliation).reconcile(NOW);
+        verify(locks).release(handle);
+    }
+
+    @Test
+    void lifecycle_run_and_backfill_durations_are_recorded() {
+        ImportRunOutcome outcome = new ImportRunOutcome(62L, ImportRunStatus.SUCCEEDED, 1, report(), null);
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.just(outcome));
+
+        LifecycleRunSummary summary = service.runOnce(NOW).block();
+
+        assertThat(summary).isNotNull();
+        verify(metrics).recordRun(any(Duration.class));
+        verify(metrics).recordBackfill(any(Duration.class));
+    }
+
+    @Test
+    void a_held_lock_does_not_record_a_run_or_backfill_duration() {
+        when(locks.tryAcquire(LifecycleLockRepository.SCHEDULER_LOCK_KEY)).thenReturn(Mono.empty());
+
+        service.runOnce(NOW).block();
+
+        verify(metrics, never()).recordRun(any());
+        verify(metrics, never()).recordBackfill(any());
+        verify(insightsSnapshots, never()).refresh();
+    }
+
+    @Test
+    void insights_snapshot_refresh_runs_after_backfill_in_a_successful_pass() {
+        ImportRunOutcome outcome = new ImportRunOutcome(70L, ImportRunStatus.SUCCEEDED, 1, report(), null);
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.just(outcome));
+
+        LifecycleRunSummary summary = service.runOnce(NOW).block();
+
+        assertThat(summary).isNotNull();
+        InOrder order = inOrder(reconciliation, backfill, insightsSnapshots);
+        order.verify(reconciliation).reconcile(NOW);
+        order.verify(backfill).recomputeAll();
+        order.verify(insightsSnapshots).refresh();
+    }
+
+    @Test
+    void insights_snapshot_refresh_runs_after_an_ingestion_error_with_reconciliation() {
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.error(new IllegalStateException("ingest boom")));
+
+        assertThatThrownBy(() -> service.runOnce(NOW).block())
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("ingest boom");
+
+        InOrder order = inOrder(reconciliation, backfill, insightsSnapshots);
+        order.verify(reconciliation).reconcile(NOW);
+        order.verify(backfill).recomputeAll();
+        order.verify(insightsSnapshots).refresh();
+    }
+
+    @Test
+    void an_insights_snapshot_refresh_error_is_logged_and_swallowed() {
+        ImportRunOutcome outcome = new ImportRunOutcome(71L, ImportRunStatus.SUCCEEDED, 1, report(), null);
+        when(ingestion.ingest(any(), anyString())).thenReturn(Mono.just(outcome));
+        when(insightsSnapshots.refresh()).thenReturn(Mono.error(new IllegalStateException("snapshot store down")));
+
+        LifecycleRunSummary summary = service.runOnce(NOW).block();
+
+        assertThat(summary).isNotNull();
+        assertThat(summary.acquiredLock()).isTrue();
+        assertThat(summary.reconciliation()).isEqualTo(new ReconciliationReport(2, 1));
+        verify(insightsSnapshots).refresh();
+        verify(locks).release(handle);
     }
 }

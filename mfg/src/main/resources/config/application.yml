@@ -240,6 +240,13 @@ mfg:
     freshness-ttl-days: 7
     max-attempts: 3
     retry-backoff: PT30S
+    source-timeout: PT2M
+    backfill-max-batches: 200
+    backfill-timeout: PT2M
+  search:
+    timeout: PT5S
+    max-concurrent: 32
+    slow-threshold: PT1S
   features:
     nearby-business-matching:
       enabled: false

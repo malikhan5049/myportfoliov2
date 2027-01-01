@@ -2,34 +2,34 @@ package com.okta.developer.mfg.service.search;
 
 import com.okta.developer.mfg.config.MfgFeatureProperties;
 import com.okta.developer.mfg.config.OfferLifecycleProperties;
-import com.okta.developer.mfg.repository.FacetEntry;
-import com.okta.developer.mfg.repository.OfferInsightsAggregate;
 import com.okta.developer.mfg.repository.OfferInsightsRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 
 /**
- * Serves the global offer insights response: validates the optional country code, returns 404 while the insights
- * feature flag is off, caches the aggregate for 60 seconds per key (global or country code) using the injected
- * {@link Clock}, and records the repository call duration under {@code mfg.offer.insights.duration}. When the taxonomy
- * feature flag is off the response carries empty category and offer-type lists.
+ * Serves the offer insights response: validates the optional country code, returns 404 while the insights feature
+ * flag is off, serves a fresh precomputed snapshot when available and otherwise falls back to the live aggregate,
+ * which is cached for 60 seconds per key (global or country code) using the injected {@link Clock} and records the
+ * repository call duration under {@code mfg.offer.insights.duration}. Snapshot read failures never fail the request;
+ * they are logged and treated as a miss.
  */
 @Service
 public class OfferInsightsService {
 
-    static final String SCOPE_ALL_ACTIVE = "ALL_ACTIVE";
+    private static final Logger LOG = LoggerFactory.getLogger(OfferInsightsService.class);
+    static final String SCOPE_ALL_ACTIVE = OfferInsightsResponseMapper.SCOPE_ALL_ACTIVE;
     static final String DURATION_METRIC = "mfg.offer.insights.duration";
 
     private static final Duration CACHE_TTL = Duration.ofSeconds(60);
@@ -37,6 +37,7 @@ public class OfferInsightsService {
     private static final String COUNTRY_CODE_ERROR = "countryCode must be a 2-letter ISO code";
 
     private final OfferInsightsRepository repository;
+    private final OfferInsightsSnapshotService snapshots;
     private final OfferLifecycleProperties lifecycle;
     private final MfgFeatureProperties features;
     private final MeterRegistry registry;
@@ -46,12 +47,14 @@ public class OfferInsightsService {
 
     public OfferInsightsService(
         OfferInsightsRepository repository,
+        OfferInsightsSnapshotService snapshots,
         OfferLifecycleProperties lifecycle,
         MfgFeatureProperties features,
         MeterRegistry registry,
         Clock clock
     ) {
         this.repository = repository;
+        this.snapshots = snapshots;
         this.lifecycle = lifecycle;
         this.features = features;
         this.registry = registry;
@@ -72,20 +75,29 @@ public class OfferInsightsService {
             }
             country = normalized;
         }
+        return Mono
+            .defer(() -> snapshots.read(country))
+            .onErrorResume(error -> {
+                LOG.warn("offer insights: snapshot read failed; falling back to live aggregate", error);
+                return Mono.empty();
+            })
+            .switchIfEmpty(Mono.defer(() -> cachedOrAggregate(country)));
+    }
+
+    private Mono<OfferInsightsResponse> cachedOrAggregate(String country) {
         String cacheKey = country == null ? CACHE_KEY_ALL : country;
         Instant now = clock.instant();
         CachedInsights cached = cache.get(cacheKey);
         if (cached != null && now.isBefore(cached.expiresAt())) {
             return Mono.just(cached.response());
         }
-        String requestedCountry = country;
         return Mono.defer(() -> {
             Instant checkNow = clock.instant();
             CachedInsights again = cache.get(cacheKey);
             if (again != null && checkNow.isBefore(again.expiresAt())) {
                 return Mono.just(again.response());
             }
-            return inFlight.computeIfAbsent(cacheKey, key -> loadAggregate(key, requestedCountry, checkNow));
+            return inFlight.computeIfAbsent(cacheKey, key -> loadAggregate(key, country, checkNow));
         });
     }
 
@@ -95,63 +107,10 @@ public class OfferInsightsService {
         return repository
             .aggregate(country, lifecycle.freshnessTtlDays())
             .doFinally(signal -> sample.stop(timer))
-            .map(this::toResponse)
+            .map(aggregate -> OfferInsightsResponseMapper.toResponse(aggregate, features.taxonomyEnabled(), clock))
             .doOnNext(response -> cache.put(cacheKey, new CachedInsights(response, now.plus(CACHE_TTL))))
             .doFinally(signal -> inFlight.remove(cacheKey))
             .cache();
-    }
-
-    private OfferInsightsResponse toResponse(OfferInsightsAggregate aggregate) {
-        List<OfferInsightsResponse.BankInsight> banks =
-            aggregate.banks() == null
-                ? List.of()
-                : aggregate
-                      .banks()
-                      .stream()
-                      .map(row -> new OfferInsightsResponse.BankInsight(row.issuer(), row.offerCount(), row.cardCount()))
-                      .toList();
-        List<OfferInsightsResponse.StoreInsight> stores =
-            aggregate.stores() == null
-                ? List.of()
-                : aggregate
-                      .stores()
-                      .stream()
-                      .map(row ->
-                          new OfferInsightsResponse.StoreInsight(
-                              row.merchantId(),
-                              row.merchantSlug(),
-                              row.brandKey(),
-                              row.nameEn(),
-                              row.nameAr(),
-                              row.offerCount()
-                          )
-                      )
-                      .toList();
-        boolean taxonomyEnabled = features.taxonomyEnabled();
-        List<OfferInsightsResponse.TermInsight> categories = taxonomyEnabled ? toTerms(aggregate.categories()) : List.of();
-        List<OfferInsightsResponse.TermInsight> offerTypes = taxonomyEnabled ? toTerms(aggregate.offerTypes()) : List.of();
-        Instant asOf = clock.instant().truncatedTo(ChronoUnit.SECONDS);
-        return new OfferInsightsResponse(
-            SCOPE_ALL_ACTIVE,
-            asOf,
-            aggregate.totalOffers(),
-            stores.size(),
-            banks.size(),
-            banks,
-            stores,
-            categories,
-            offerTypes
-        );
-    }
-
-    private static List<OfferInsightsResponse.TermInsight> toTerms(List<FacetEntry> entries) {
-        if (entries == null) {
-            return List.of();
-        }
-        return entries
-            .stream()
-            .map(entry -> new OfferInsightsResponse.TermInsight(entry.code(), entry.count()))
-            .toList();
     }
 
     private record CachedInsights(OfferInsightsResponse response, Instant expiresAt) {}

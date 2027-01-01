@@ -43,6 +43,7 @@ class OfferInsightsResourceIT {
     @BeforeEach
     void seed() {
         cleaner.purgeAll().block();
+        db.sql("DELETE FROM offer_insights_snapshot").fetch().rowsUpdated().block();
         db.sql("INSERT INTO brand_registry (brand_key, canonical_name_en, canonical_name_ar) VALUES ('lulu', 'LuLu', 'LuLu AR')")
             .fetch()
             .rowsUpdated()
@@ -64,6 +65,7 @@ class OfferInsightsResourceIT {
 
     @AfterEach
     void purge() {
+        db.sql("DELETE FROM offer_insights_snapshot").fetch().rowsUpdated().block();
         cleaner.purgeAll().block();
     }
 

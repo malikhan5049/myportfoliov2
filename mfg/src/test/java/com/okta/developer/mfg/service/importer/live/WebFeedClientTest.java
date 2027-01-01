@@ -121,15 +121,10 @@ class WebFeedClientTest {
         server.createContext("/feed", exchange -> respond(exchange, 200, "ok".getBytes(StandardCharsets.UTF_8)));
         server.start();
 
-        String body = redirectClient
-            .getText("SAUDI_CAR_OFFERS", url("/old"), Duration.ofSeconds(5), 1024)
-            .block();
+        String body = redirectClient.getText("SAUDI_CAR_OFFERS", url("/old"), Duration.ofSeconds(5), 1024).block();
 
         assertThat(body).isEqualTo("ok");
-        Counter counter = registry
-            .find("mfg.feed.redirects")
-            .tags("source", "SAUDI_CAR_OFFERS", "status", "301")
-            .counter();
+        Counter counter = registry.find("mfg.feed.redirects").tags("source", "SAUDI_CAR_OFFERS", "status", "301").counter();
         assertThat(counter).isNotNull();
         assertThat(counter.count()).isEqualTo(1.0);
     }
@@ -158,19 +153,11 @@ class WebFeedClientTest {
         server.createContext("/h5", exchange -> respond(exchange, 200, "done".getBytes(StandardCharsets.UTF_8)));
         server.start();
 
-        Throwable loop = catchThrowable(() ->
-            redirectClient.getText(url("/loop"), Duration.ofSeconds(5), 1024).block()
-        );
-        assertThat(Exceptions.unwrap(loop))
-            .isInstanceOf(WebFeedClient.FeedRedirectException.class)
-            .hasMessageContaining("loop");
+        Throwable loop = catchThrowable(() -> redirectClient.getText(url("/loop"), Duration.ofSeconds(5), 1024).block());
+        assertThat(Exceptions.unwrap(loop)).isInstanceOf(WebFeedClient.FeedRedirectException.class).hasMessageContaining("loop");
 
-        Throwable hops = catchThrowable(() ->
-            redirectClient.getText(url("/h1"), Duration.ofSeconds(5), 1024).block()
-        );
-        assertThat(Exceptions.unwrap(hops))
-            .isInstanceOf(WebFeedClient.FeedRedirectException.class)
-            .hasMessageContaining("hops");
+        Throwable hops = catchThrowable(() -> redirectClient.getText(url("/h1"), Duration.ofSeconds(5), 1024).block());
+        assertThat(Exceptions.unwrap(hops)).isInstanceOf(WebFeedClient.FeedRedirectException.class).hasMessageContaining("hops");
     }
 
     @Test
@@ -180,16 +167,10 @@ class WebFeedClientTest {
         server.createContext("/to-cred", exchange -> redirect(exchange, 302, "http://u:p@127.0.0.1/feed"));
         server.start();
 
-        Throwable scheme = catchThrowable(() ->
-            redirectClient.getText(url("/to-ftp"), Duration.ofSeconds(5), 1024).block()
-        );
-        assertThat(Exceptions.unwrap(scheme))
-            .isInstanceOf(WebFeedClient.FeedRedirectException.class)
-            .hasMessageContaining("scheme");
+        Throwable scheme = catchThrowable(() -> redirectClient.getText(url("/to-ftp"), Duration.ofSeconds(5), 1024).block());
+        assertThat(Exceptions.unwrap(scheme)).isInstanceOf(WebFeedClient.FeedRedirectException.class).hasMessageContaining("scheme");
 
-        Throwable credentials = catchThrowable(() ->
-            redirectClient.getText(url("/to-cred"), Duration.ofSeconds(5), 1024).block()
-        );
+        Throwable credentials = catchThrowable(() -> redirectClient.getText(url("/to-cred"), Duration.ofSeconds(5), 1024).block());
         assertThat(Exceptions.unwrap(credentials))
             .isInstanceOf(WebFeedClient.FeedRedirectException.class)
             .hasMessageContaining("credentials");
@@ -204,9 +185,7 @@ class WebFeedClientTest {
         server.createContext("/large", exchange -> respond(exchange, 200, large));
         server.start();
 
-        Throwable thrown = catchThrowable(() ->
-            redirectClient.getText(url("/big"), Duration.ofSeconds(5), 64).block()
-        );
+        Throwable thrown = catchThrowable(() -> redirectClient.getText(url("/big"), Duration.ofSeconds(5), 64).block());
         assertThat(Exceptions.unwrap(thrown))
             .isInstanceOf(WebFeedClient.FeedPayloadTooLargeException.class)
             .hasMessageContaining("256")
@@ -220,12 +199,8 @@ class WebFeedClientTest {
         server.createContext("/strict-feed", exchange -> respond(exchange, 200, "ok".getBytes(StandardCharsets.UTF_8)));
         server.start();
 
-        Throwable thrown = catchThrowable(() ->
-            strictClient.getText(url("/strict-old"), Duration.ofSeconds(5), 1024).block()
-        );
-        assertThat(Exceptions.unwrap(thrown))
-            .isInstanceOf(WebFeedClient.FeedRedirectException.class)
-            .hasMessageContaining("private");
+        Throwable thrown = catchThrowable(() -> strictClient.getText(url("/strict-old"), Duration.ofSeconds(5), 1024).block());
+        assertThat(Exceptions.unwrap(thrown)).isInstanceOf(WebFeedClient.FeedRedirectException.class).hasMessageContaining("private");
 
         String direct = strictClient.getText(url("/strict-feed"), Duration.ofSeconds(5), 1024).block();
         assertThat(direct).isEqualTo("ok");
@@ -249,5 +224,46 @@ class WebFeedClientTest {
 
         assertThat(thrown).isNotNull();
         assertThat(Exceptions.unwrap(thrown)).isInstanceOf(TimeoutException.class);
+    }
+
+    @Test
+    void rejects_chunked_body_larger_than_max_bytes_while_streaming() {
+        byte[] body = new byte[256];
+        Arrays.fill(body, (byte) 'c');
+        server.createContext("/chunked-large", exchange -> {
+            exchange.sendResponseHeaders(200, 0);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        server.start();
+
+        Throwable thrown = catchThrowable(() -> client.getText(url("/chunked-large"), Duration.ofSeconds(5), 64).block());
+
+        assertThat(Exceptions.unwrap(thrown)).isInstanceOf(WebFeedClient.FeedPayloadTooLargeException.class);
+        WebFeedClient.FeedPayloadTooLargeException tooLarge = (WebFeedClient.FeedPayloadTooLargeException) Exceptions.unwrap(thrown);
+        assertThat(tooLarge.actualBytes()).isGreaterThan(64);
+        assertThat(tooLarge.maxBytes()).isEqualTo(64);
+    }
+
+    @Test
+    void records_fetch_duration_tagged_by_source_on_success_and_failure() {
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        WebFeedClient timedClient = new WebFeedClient(WebClient.builder(), registry, true);
+        server.createContext("/timed-ok", exchange -> respond(exchange, 200, "ok".getBytes(StandardCharsets.UTF_8)));
+        server.createContext("/timed-missing", exchange -> respond(exchange, 404, "missing".getBytes(StandardCharsets.UTF_8)));
+        server.start();
+
+        String body = timedClient.getText("SAUDI_CAR_OFFERS", url("/timed-ok"), Duration.ofSeconds(5), 1024).block();
+        assertThat(body).isEqualTo("ok");
+
+        Throwable thrown = catchThrowable(() ->
+            timedClient.getText("SAUDI_CAR_OFFERS", url("/timed-missing"), Duration.ofSeconds(5), 1024).block()
+        );
+        assertThat(thrown).isInstanceOf(WebFeedClient.FeedHttpException.class);
+
+        var timer = registry.find("mfg.feed.fetch.duration").tag("source", "SAUDI_CAR_OFFERS").timer();
+        assertThat(timer).isNotNull();
+        assertThat(timer.count()).isEqualTo(2L);
     }
 }
