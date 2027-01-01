@@ -32,8 +32,9 @@ Emit notes only at these milestones (skip any that does not occur):
    verification (e.g. checking the selected tier/preset in session output or router
    logs). No new provider or routing change.
 3. **Worktree pre-flight and isolation** — `git rev-parse --git-dir` vs
-   `git rev-parse --git-common-dir`, branch state, reuse vs create, and bootstrap
-   `npm ci` + `npm run build`.
+   `git rev-parse --git-common-dir`, branch state, reuse vs create, and the
+   conditional bootstrap (`npm ci` + `npm run build` only when the task needs
+   installed dependencies or a build, otherwise note why it was skipped).
 4. **SDLC phase gates when present/used** — optional DoR, spec, ADR, plan,
    owner sign-off, producer ≠ grader independent review, and the review-fix
    loop; minimal verification policy applies (targeted tests only, no mandatory

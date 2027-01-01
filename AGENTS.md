@@ -139,7 +139,7 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 - A worktree with uncommitted changes **is** the task's workspace. Reuse it; never start a fresh tree beside it.
 - Do not hand-roll worktrees with `git worktree add` unless the native tool is unavailable — and if you must, still place them in one of the two allowed locations above.
 
-**Bootstrap a new worktree — always:** immediately after a worktree is created, run `npm ci` and then `npm run build` from the repo root, before any other work in it. Both must succeed; a failing install or build is fixed first, never worked around. Small tasks working on a branch in the main checkout skip the worktree bootstrap.
+**Bootstrap a new worktree — only when the task needs it:** immediately after a worktree is created, run `npm ci` and then `npm run build` from the repo root before work that depends on installed dependencies, workspace build outputs, application code, shared frontend/build inputs, dependency manifests/lockfiles, or application test/build commands. Both must succeed; a failing install or build is fixed first, never worked around. Skip `npm ci` and `npm run build` for docs-only, plan-only, issue-only, or standalone Node-script/skill edits that use only built-in Node tooling and do not require `node_modules` or a build; record the skip reason. When in doubt, if the task may need installed dependencies or a build, treat bootstrap as required. Small tasks working on a branch in the main checkout skip the worktree bootstrap.
 
 ## Where rules live
 
