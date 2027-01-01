@@ -33,6 +33,286 @@
   },
 
   "presets": {
+    // >>> router-tune:presets (managed) >>>
+    "mycopilot-fe-mid": {
+      "fast": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "front-end mid fast tier for github-copilot (ui focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (read-only exploration; blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "search",
+          "read",
+          "git-info",
+          "path verification",
+          "diff inspection"
+        ]
+      },
+      "medium": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "front-end mid medium tier for github-copilot (ui focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine frontend",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ]
+      },
+      "heavy": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "front-end mid high-reasoning tier for github-copilot (ui focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "cross-microfrontend integration",
+          "migration strategy",
+          "complex UI/UX",
+          "design system",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+    "mycopilot-fe-top": {
+      "fast": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "front-end top fast tier for github-copilot (ui focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (read-only exploration; blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "search",
+          "read",
+          "git-info",
+          "path verification",
+          "diff inspection"
+        ]
+      },
+      "medium": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "front-end top medium tier for github-copilot (ui focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine frontend",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ]
+      },
+      "heavy": {
+        "model": "github-copilot/claude-opus-5.5",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "front-end top high-reasoning tier for github-copilot (ui focus, rank 99/99): github-copilot/claude-opus-5.5 at $16.000/1M (blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "cross-microfrontend integration",
+          "migration strategy",
+          "complex UI/UX",
+          "design system",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+    "mycopilot-ms-mid": {
+      "fast": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "microservice mid fast tier for github-copilot (backend focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (read-only exploration; blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "search",
+          "read",
+          "git-info",
+          "path verification",
+          "diff inspection"
+        ]
+      },
+      "medium": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "microservice mid medium tier for github-copilot (backend focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine API changes",
+          "routine data changes",
+          "cross-service wiring",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ]
+      },
+      "heavy": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "microservice mid high-reasoning tier for github-copilot (backend focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "migration strategy",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+    "mycopilot-ms-top": {
+      "fast": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 1,
+        "steps": 30,
+        "readOnly": true,
+        "description": "microservice top fast tier for github-copilot (backend focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (read-only exploration; blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "search",
+          "read",
+          "git-info",
+          "path verification",
+          "diff inspection"
+        ]
+      },
+      "medium": {
+        "model": "github-copilot/gpt-6-luna",
+        "costRatio": 2,
+        "steps": 60,
+        "description": "microservice top medium tier for github-copilot (backend focus, rank 48/99): github-copilot/gpt-6-luna at $0.400/1M (blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "routine feature implementation",
+          "TDD",
+          "routine refactor",
+          "write tests",
+          "build fix",
+          "run verification",
+          "routine backend",
+          "routine API changes",
+          "routine data changes",
+          "cross-service wiring",
+          "routine database changes",
+          "Docker",
+          "CI",
+          "CRUD",
+          "API endpoint",
+          "ordinary integration",
+          "implementation within approved architecture"
+        ]
+      },
+      "heavy": {
+        "model": "github-copilot/claude-opus-5.5",
+        "costRatio": 2,
+        "steps": 120,
+        "description": "microservice top high-reasoning tier for github-copilot (backend focus, rank 99/99): github-copilot/claude-opus-5.5 at $16.000/1M (blended token-price proxy; no published quota).",
+        "whenToUse": [
+          "architecture",
+          "complex implementation",
+          "complex domain modelling",
+          "service boundary design",
+          "distributed systems",
+          "distributed transactions",
+          "data consistency",
+          "concurrency",
+          "cross-service contracts",
+          "event-driven architecture",
+          "resilience design",
+          "security architecture",
+          "security audit",
+          "performance architecture",
+          "complex performance optimization",
+          "RCA",
+          "cross-service integration",
+          "migration strategy",
+          "system-wide review",
+          "consequential technical trade-offs"
+        ]
+      }
+    },
+    // <<< router-tune:presets <<<
     // Preset tier notes: free-first exploration, quota-conscious implementation,
     // and premium reasoning for consequential engineering decisions.
     // costRatio: 1 means free. `candidates` is a same-model variant ladder in
@@ -591,6 +871,44 @@
   // Never silently switch to an unapproved provider or invent model IDs.
   "fallback": {
     "presets": {
+      // >>> router-tune:fallback (managed) >>>
+    "mycopilot-fe-mid": {
+      "github-copilot": [
+        "myopencode-fe-mid",
+        "myopencode-fe-base",
+        "myopencode-quota-fallback"
+      ],
+      "opencode": [],
+      "opencode-go": []
+    },
+    "mycopilot-fe-top": {
+      "github-copilot": [
+        "myopencode-fe-top",
+        "myopencode-fe-base",
+        "myopencode-quota-fallback"
+      ],
+      "opencode": [],
+      "opencode-go": []
+    },
+    "mycopilot-ms-mid": {
+      "github-copilot": [
+        "myopencode-ms-mid",
+        "myopencode-ms-base",
+        "myopencode-quota-fallback"
+      ],
+      "opencode": [],
+      "opencode-go": []
+    },
+    "mycopilot-ms-top": {
+      "github-copilot": [
+        "myopencode-ms-top",
+        "myopencode-ms-base",
+        "myopencode-quota-fallback"
+      ],
+      "opencode": [],
+      "opencode-go": []
+    },
+      // <<< router-tune:fallback <<<
       "myopencode-fe-top": {
         // fast: deepseek-v4.1-flash-free · medium: deepseek-v4.1-flash (high) · heavy: kimi-k3.2-flash (max); Go ladder: -fe-base → free quota-fallback
         "opencode": [],
