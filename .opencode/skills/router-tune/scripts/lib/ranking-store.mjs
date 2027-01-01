@@ -1,38 +1,41 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { parseRankingTable } from "./rank.mjs";
-import { validateSnapshot } from "./rank-refresh.mjs";
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseRankingTable } from './rank.mjs';
+import { validateSnapshot } from './rank-refresh.mjs';
 
 const RANKING_FILE_RE = /^ranking-\d{8}-\d{6}\.json$/;
 const HOUR_MS = 3600000;
 
-const sha256 = (raw) => createHash("sha256").update(raw, "utf8").digest("hex");
+const sha256 = raw => createHash('sha256').update(raw, 'utf8').digest('hex');
 
 function stampOf(date) {
-  return date.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+  return date.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
 }
 
 export function saveRanking(dir, snapshot, { now = () => new Date() } = {}) {
   validateSnapshot(snapshot);
-  const nowDate = typeof now === "function" ? now() : now;
+  const nowDate = typeof now === 'function' ? now() : now;
   const date = nowDate instanceof Date ? nowDate : new Date(nowDate);
   const filename = `ranking-${stampOf(date)}.json`;
   const raw = JSON.stringify(snapshot, null, 2);
   mkdirSync(dir, { recursive: true });
   const target = join(dir, filename);
   const tmp = join(dir, `.${filename}.tmp`);
-  writeFileSync(tmp, raw, "utf8");
+  writeFileSync(tmp, raw, 'utf8');
   renameSync(tmp, target);
   return { path: target, sha256: sha256(raw) };
 }
 
 export function loadLatestRanking(dir) {
   if (!dir || !existsSync(dir)) return null;
-  const files = readdirSync(dir).filter((name) => RANKING_FILE_RE.test(name)).sort().reverse();
+  const files = readdirSync(dir)
+    .filter(name => RANKING_FILE_RE.test(name))
+    .sort()
+    .reverse();
   if (files.length === 0) return null;
   const path = join(dir, files[0]);
-  const raw = readFileSync(path, "utf8");
+  const raw = readFileSync(path, 'utf8');
   let snapshot;
   try {
     snapshot = JSON.parse(raw);
@@ -49,7 +52,7 @@ export function findFreshDailyRefresh(dir, { now = () => new Date(), maxAgeHours
     if (!loaded) return null;
     const snapshot = loaded.snapshot;
     if (snapshot.measured !== true || snapshot.offline !== false) return null;
-    const nowDate = typeof now === "function" ? now() : now;
+    const nowDate = typeof now === 'function' ? now() : now;
     const date = nowDate instanceof Date ? nowDate : new Date(nowDate);
     const ageHours = (date.getTime() - Date.parse(snapshot.fetchedAt)) / HOUR_MS;
     if (!Number.isFinite(ageHours) || ageHours > maxAgeHours || ageHours < -maxAgeHours) return null;
@@ -65,17 +68,17 @@ export function findFreshDailyRefresh(dir, { now = () => new Date(), maxAgeHours
 }
 
 function overlayFile(dir) {
-  return join(dir, "ranking-overlay.json");
+  return join(dir, 'ranking-overlay.json');
 }
 
 export function currentOverlaySha256(dir) {
   const file = overlayFile(dir);
   if (!existsSync(file)) return null;
-  return sha256(readFileSync(file, "utf8"));
+  return sha256(readFileSync(file, 'utf8'));
 }
 
 function parseOverlay(raw, file) {
-  const fail = (reason) => {
+  const fail = reason => {
     throw new Error(`invalid ranking overlay ${file}: ${reason}`);
   };
   let parsed;
@@ -84,17 +87,17 @@ function parseOverlay(raw, file) {
   } catch (error) {
     fail(error.message);
   }
-  if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.rows)) fail("rows must be an array");
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.rows)) fail('rows must be an array');
   for (const row of parsed.rows) {
-    if (!row || typeof row.id !== "string" || !row.id) fail("row id must be a non-empty string");
-    if (row.rank !== undefined && (typeof row.rank !== "number" || !Number.isFinite(row.rank) || row.rank < 0 || row.rank > 99)) {
+    if (!row || typeof row.id !== 'string' || !row.id) fail('row id must be a non-empty string');
+    if (row.rank !== undefined && (typeof row.rank !== 'number' || !Number.isFinite(row.rank) || row.rank < 0 || row.rank > 99)) {
       fail(`rank must be 0..99 for ${row.id}`);
     }
-    for (const flag of ["ui", "general", "backend"]) {
-      if (row[flag] !== undefined && typeof row[flag] !== "number" && typeof row[flag] !== "boolean") {
+    for (const flag of ['ui', 'general', 'backend']) {
+      if (row[flag] !== undefined && typeof row[flag] !== 'number' && typeof row[flag] !== 'boolean') {
         fail(`${flag} must be numeric or boolean for ${row.id}`);
       }
-      if (typeof row[flag] === "number" && !Number.isFinite(row[flag])) fail(`${flag} must be finite for ${row.id}`);
+      if (typeof row[flag] === 'number' && !Number.isFinite(row[flag])) fail(`${flag} must be finite for ${row.id}`);
     }
   }
   return parsed;
@@ -103,7 +106,7 @@ function parseOverlay(raw, file) {
 export function loadOverlayWithSha256(dir) {
   const file = overlayFile(dir);
   if (!existsSync(file)) return { overlay: null, sha256: null };
-  const raw = readFileSync(file, "utf8");
+  const raw = readFileSync(file, 'utf8');
   return { overlay: parseOverlay(raw, file), sha256: sha256(raw) };
 }
 
@@ -111,15 +114,10 @@ export function loadOverlay(dir) {
   return loadOverlayWithSha256(dir).overlay;
 }
 
-export function resolveRankingForPlan({
-  profilesDir,
-  bundledFile,
-  offline = false,
-  now = () => new Date(),
-}) {
+export function resolveRankingForPlan({ profilesDir, bundledFile, offline = false, now = () => new Date() }) {
   const loaded = loadLatestRanking(profilesDir);
   if (loaded) {
-    const nowDate = typeof now === "function" ? now() : now;
+    const nowDate = typeof now === 'function' ? now() : now;
     const date = nowDate instanceof Date ? nowDate : new Date(nowDate);
     const ageHours = (date.getTime() - Date.parse(loaded.snapshot.fetchedAt)) / HOUR_MS;
     const common = {
@@ -131,28 +129,28 @@ export function resolveRankingForPlan({
       warnings: loaded.snapshot.warnings ?? [],
     };
     if (loaded.snapshot.measured && Number.isFinite(ageHours) && ageHours <= 24) {
-      return { ...common, freshness: "fresh" };
+      return { ...common, freshness: 'fresh' };
     }
     if (offline && Number.isFinite(ageHours) && ageHours <= 168) {
-      return { ...common, freshness: "offline" };
+      return { ...common, freshness: 'offline' };
     }
     throw new Error(
       loaded.snapshot.measured
-        ? "ranking is stale: run profile.mjs refresh first"
-        : "ranking is not measured-fresh: run profile.mjs refresh first",
+        ? 'ranking is stale: run profile.mjs refresh first'
+        : 'ranking is not measured-fresh: run profile.mjs refresh first',
     );
   }
   if (offline && bundledFile && existsSync(bundledFile)) {
-    const raw = readFileSync(bundledFile, "utf8");
+    const raw = readFileSync(bundledFile, 'utf8');
     return {
       rows: parseRankingTable(raw),
       source: bundledFile,
       sha256: sha256(raw),
-      freshness: "bundled",
+      freshness: 'bundled',
       unranked: [],
       fetchedAt: null,
-      warnings: ["using bundled quality-ranking.md (offline)"],
+      warnings: ['using bundled quality-ranking.md (offline)'],
     };
   }
-  throw new Error("no fresh ranking: run profile.mjs refresh first");
+  throw new Error('no fresh ranking: run profile.mjs refresh first');
 }

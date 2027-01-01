@@ -27,31 +27,31 @@
  * Each item is the deterministic variant selected for that catalog id while
  * matching the source payload.
  */
-import { buildCapabilities } from "./capabilities.mjs";
-import { isAccessibleModel } from "./catalog.mjs";
+import { buildCapabilities } from './capabilities.mjs';
+import { isAccessibleModel } from './catalog.mjs';
 
-const FLAGS = ["ui", "general", "backend"];
+const FLAGS = ['ui', 'general', 'backend'];
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
-const isPositiveNumber = (value) => typeof value === "number" && Number.isFinite(value) && value > 0;
-const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
-const isOkStatus = (status) => status === "ok" || status === "partial";
+const isPositiveNumber = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
+const isFiniteNumber = value => typeof value === 'number' && Number.isFinite(value);
+const isOkStatus = status => status === 'ok' || status === 'partial';
 
 export function normaliseId(text) {
-  return String(text ?? "")
+  return String(text ?? '')
     .toLowerCase()
-    .split("/")
+    .split('/')
     .pop()
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 function uniqueModels(models = [], catalogs = []) {
   const out = [];
   const seen = new Set();
-  const add = (model) => {
-    if (!model || typeof model.id !== "string" || !model.id) return;
-    if (typeof model.provider === "string" && !isAccessibleModel(model)) return;
+  const add = model => {
+    if (!model || typeof model.id !== 'string' || !model.id) return;
+    if (typeof model.provider === 'string' && !isAccessibleModel(model)) return;
     if (seen.has(model.id)) return;
     seen.add(model.id);
     out.push(model);
@@ -65,9 +65,9 @@ function uniqueModels(models = [], catalogs = []) {
 
 function stripVersionSuffix(key) {
   return key
-    .replace(/-20\d{2}-\d{2}-\d{2}$/, "")
-    .replace(/-20\d{6}$/, "")
-    .replace(/-v\d+$/, "");
+    .replace(/-20\d{2}-\d{2}-\d{2}$/, '')
+    .replace(/-20\d{6}$/, '')
+    .replace(/-v\d+$/, '');
 }
 
 function addAlias(index, key, id) {
@@ -104,11 +104,11 @@ function resolveMatch(index, keys) {
     }
     return ids;
   };
-  let ids = collect(index.exact, (key) => key);
+  let ids = collect(index.exact, key => key);
   if (ids.size === 0) ids = collect(index.stripped, stripVersionSuffix);
-  if (ids.size === 0) return { status: "none" };
-  if (ids.size > 1) return { status: "ambiguous", ids: [...ids].sort() };
-  return { status: "ok", id: [...ids][0] };
+  if (ids.size === 0) return { status: 'none' };
+  if (ids.size > 1) return { status: 'ambiguous', ids: [...ids].sort() };
+  return { status: 'ok', id: [...ids][0] };
 }
 
 function compareNumbersDesc(a, b) {
@@ -139,13 +139,13 @@ function groupMatches(alias, items, keysOf, describe, label, warnings) {
   const groups = new Map();
   if (!Array.isArray(items)) return groups;
   for (const item of items) {
-    if (!item || typeof item !== "object") continue;
-    const keys = keysOf(item).filter((key) => key != null && key !== "");
+    if (!item || typeof item !== 'object') continue;
+    const keys = keysOf(item).filter(key => key != null && key !== '');
     if (keys.length === 0) continue;
     const match = resolveMatch(alias, keys);
-    if (match.status === "none") continue;
-    if (match.status === "ambiguous") {
-      warnings.push(`${label} record ${describe(item)} matches multiple catalog models (${match.ids.join(", ")}); skipped`);
+    if (match.status === 'none') continue;
+    if (match.status === 'ambiguous') {
+      warnings.push(`${label} record ${describe(item)} matches multiple catalog models (${match.ids.join(', ')}); skipped`);
       continue;
     }
     if (!groups.has(match.id)) groups.set(match.id, []);
@@ -158,7 +158,7 @@ function pickBest(items, scoreFn, tieBreakFn) {
   return [...items].sort((a, b) => {
     const scoreCompare = compareNumbersDesc(scoreFn(a), scoreFn(b));
     if (scoreCompare !== 0) return scoreCompare;
-    return String(tieBreakFn(a) ?? "").localeCompare(String(tieBreakFn(b) ?? ""));
+    return String(tieBreakFn(a) ?? '').localeCompare(String(tieBreakFn(b) ?? ''));
   })[0];
 }
 
@@ -166,19 +166,26 @@ function matchLmarenaWebdev(alias, lmarena, warnings) {
   const selected = new Map();
   if (!lmarena || !isOkStatus(lmarena.status)) return selected;
   const entry = lmarena.configs?.webdev;
-  if (!entry || entry.status !== "ok" || !Array.isArray(entry.items)) return selected;
+  if (!entry || entry.status !== 'ok' || !Array.isArray(entry.items)) return selected;
   const groups = groupMatches(
     alias,
     entry.items,
-    (item) => [item.modelName],
-    (item) => item.modelName ?? "unknown",
-    "LMArena webdev",
+    item => [item.modelName],
+    item => item.modelName ?? 'unknown',
+    'LMArena webdev',
     warnings,
   );
   for (const [id, items] of groups) {
-    const scored = items.filter((item) => isFiniteNumber(item.rating));
+    const scored = items.filter(item => isFiniteNumber(item.rating));
     if (scored.length === 0) continue;
-    selected.set(id, pickBest(scored, (item) => item.rating, (item) => item.modelName));
+    selected.set(
+      id,
+      pickBest(
+        scored,
+        item => item.rating,
+        item => item.modelName,
+      ),
+    );
   }
   return selected;
 }
@@ -189,13 +196,16 @@ function matchLivebench(alias, livebench, warnings) {
   const groups = groupMatches(
     alias,
     livebench.items ?? [],
-    (item) => [item.slug],
-    (item) => item.slug ?? item.name ?? "unknown",
-    "LiveBench",
+    item => [item.slug],
+    item => item.slug ?? item.name ?? 'unknown',
+    'LiveBench',
     warnings,
   );
   for (const [id, items] of groups) {
-    selected.set(id, pickBest(items, livebenchComposite, (item) => item.slug ?? item.name));
+    selected.set(
+      id,
+      pickBest(items, livebenchComposite, item => item.slug ?? item.name),
+    );
   }
   return selected;
 }
@@ -206,13 +216,16 @@ function matchBenchlm(alias, benchlm, warnings) {
   const groups = groupMatches(
     alias,
     benchlm.items ?? [],
-    (item) => [item.slug, item.name],
-    (item) => item.slug ?? item.name ?? "unknown",
-    "BenchLM",
+    item => [item.slug, item.name],
+    item => item.slug ?? item.name ?? 'unknown',
+    'BenchLM',
     warnings,
   );
   for (const [id, items] of groups) {
-    selected.set(id, pickBest(items, benchlmComposite, (item) => item.slug ?? item.name));
+    selected.set(
+      id,
+      pickBest(items, benchlmComposite, item => item.slug ?? item.name),
+    );
   }
   return selected;
 }
@@ -223,13 +236,20 @@ function matchSwebench(alias, swebench, warnings) {
   const groups = groupMatches(
     alias,
     swebench.items ?? [],
-    (item) => [item.slug, item.name],
-    (item) => item.slug ?? item.name ?? "unknown",
-    "SWE-bench Multilingual",
+    item => [item.slug, item.name],
+    item => item.slug ?? item.name ?? 'unknown',
+    'SWE-bench Multilingual',
     warnings,
   );
   for (const [id, items] of groups) {
-    selected.set(id, pickBest(items, (item) => (isFiniteNumber(item.score) ? item.score : null), (item) => item.slug ?? item.name));
+    selected.set(
+      id,
+      pickBest(
+        items,
+        item => (isFiniteNumber(item.score) ? item.score : null),
+        item => item.slug ?? item.name,
+      ),
+    );
   }
   return selected;
 }
@@ -265,21 +285,21 @@ function topQuartile(byId) {
   if (pairs.length === 0) return null;
   pairs.sort((a, b) => b.value - a.value || a.id.localeCompare(b.id));
   const cutoff = Math.max(1, Math.ceil(pairs.length * 0.25));
-  return new Set(pairs.slice(0, cutoff).map((entry) => entry.id));
+  return new Set(pairs.slice(0, cutoff).map(entry => entry.id));
 }
 
 function carryFlag(id, flag, overlayById, bundledById, sources, notes) {
   const overlayRow = overlayById.get(id);
-  if (overlayRow && (typeof overlayRow[flag] === "boolean" || isFiniteNumber(overlayRow[flag]))) {
-    if (!sources.includes("agent-overlay")) sources.push("agent-overlay");
-    const value = typeof overlayRow[flag] === "boolean" ? (overlayRow[flag] ? 1 : 0) : overlayRow[flag];
+  if (overlayRow && (typeof overlayRow[flag] === 'boolean' || isFiniteNumber(overlayRow[flag]))) {
+    if (!sources.includes('agent-overlay')) sources.push('agent-overlay');
+    const value = typeof overlayRow[flag] === 'boolean' ? (overlayRow[flag] ? 1 : 0) : overlayRow[flag];
     notes.push(`${flag} carried from agent-overlay`);
     return value;
   }
   const bundledRow = bundledById.get(id);
   const bundledValue = bundledRow?.focusWeights?.[flag];
   if (isFiniteNumber(bundledValue)) {
-    if (!sources.includes("bundled")) sources.push("bundled");
+    if (!sources.includes('bundled')) sources.push('bundled');
     notes.push(`${flag} carried from bundled`);
     return bundledValue;
   }
@@ -287,14 +307,14 @@ function carryFlag(id, flag, overlayById, bundledById, sources, notes) {
 }
 
 function resolveFlags({ id, flag, signals, overlayById, bundledById, sources, notes }) {
-  if (flag === "ui") {
+  if (flag === 'ui') {
     if (signals.lmarena.has(id)) {
-      if (!sources.includes("lmarena")) sources.push("lmarena");
+      if (!sources.includes('lmarena')) sources.push('lmarena');
       return signals.top.lmarena?.has(id) ? 1 : 0;
     }
     return carryFlag(id, flag, overlayById, bundledById, sources, notes);
   }
-  if (flag === "backend") {
+  if (flag === 'backend') {
     if (signals.backend.has(id)) {
       for (const source of signals.backendSources.get(id) ?? []) {
         if (!sources.includes(source)) sources.push(source);
@@ -303,7 +323,7 @@ function resolveFlags({ id, flag, signals, overlayById, bundledById, sources, no
     }
     return carryFlag(id, flag, overlayById, bundledById, sources, notes);
   }
-  if (flag === "general") {
+  if (flag === 'general') {
     if (signals.finalRank.has(id)) {
       return signals.top.general?.has(id) ? 1 : 0;
     }
@@ -313,53 +333,53 @@ function resolveFlags({ id, flag, signals, overlayById, bundledById, sources, no
 }
 
 export function validateSnapshot(snapshot) {
-  const fail = (reason) => {
+  const fail = reason => {
     throw new Error(`invalid ranking snapshot: ${reason}`);
   };
-  if (!snapshot || typeof snapshot !== "object") fail("not an object");
-  if (snapshot.version !== 2) fail("version must be 2");
+  if (!snapshot || typeof snapshot !== 'object') fail('not an object');
+  if (snapshot.version !== 2) fail('version must be 2');
   if (snapshot.catalogPath !== undefined || snapshot.catalogSha256 !== undefined) {
-    fail("catalogPath/catalogSha256 are not part of ranking snapshot v2 (pin provider catalogs in plans)");
+    fail('catalogPath/catalogSha256 are not part of ranking snapshot v2 (pin provider catalogs in plans)');
   }
-  if (!Array.isArray(snapshot.rows)) fail("rows must be an array");
+  if (!Array.isArray(snapshot.rows)) fail('rows must be an array');
   const seen = new Set();
   for (const row of snapshot.rows) {
-    if (!row || typeof row.id !== "string" || !row.id) fail("row id must be a non-empty string");
+    if (!row || typeof row.id !== 'string' || !row.id) fail('row id must be a non-empty string');
     if (seen.has(row.id)) fail(`duplicate row id ${row.id}`);
     seen.add(row.id);
     if (!Number.isInteger(row.rank) || row.rank < 0 || row.rank > 99) fail(`rank must be an integer 0..99 for ${row.id}`);
-    if (!row.focusWeights || typeof row.focusWeights !== "object") fail(`focusWeights missing for ${row.id}`);
+    if (!row.focusWeights || typeof row.focusWeights !== 'object') fail(`focusWeights missing for ${row.id}`);
     for (const [name, value] of Object.entries(row.focusWeights)) {
       if (!isFiniteNumber(value)) fail(`focusWeights.${name} must be finite for ${row.id}`);
     }
   }
-  if (!Array.isArray(snapshot.unranked) || snapshot.unranked.some((id) => typeof id !== "string")) {
-    fail("unranked must be an array of ids");
+  if (!Array.isArray(snapshot.unranked) || snapshot.unranked.some(id => typeof id !== 'string')) {
+    fail('unranked must be an array of ids');
   }
-  if (new Set(snapshot.unranked).size !== snapshot.unranked.length) fail("unranked contains duplicates");
+  if (new Set(snapshot.unranked).size !== snapshot.unranked.length) fail('unranked contains duplicates');
   for (const id of snapshot.unranked) {
     if (seen.has(id)) fail(`id ${id} is both ranked and unranked`);
   }
-  if (!Array.isArray(snapshot.sources)) fail("sources must be an array");
-  if (typeof snapshot.fetchedAt !== "string" || Number.isNaN(Date.parse(snapshot.fetchedAt))) {
-    fail("fetchedAt must be a date string");
+  if (!Array.isArray(snapshot.sources)) fail('sources must be an array');
+  if (typeof snapshot.fetchedAt !== 'string' || Number.isNaN(Date.parse(snapshot.fetchedAt))) {
+    fail('fetchedAt must be a date string');
   }
-  if (typeof snapshot.measured !== "boolean") fail("measured must be a boolean");
-  if (typeof snapshot.offline !== "boolean") fail("offline must be a boolean");
-  if (!snapshot.inputs || typeof snapshot.inputs !== "object") fail("inputs must be an object");
+  if (typeof snapshot.measured !== 'boolean') fail('measured must be a boolean');
+  if (typeof snapshot.offline !== 'boolean') fail('offline must be a boolean');
+  if (!snapshot.inputs || typeof snapshot.inputs !== 'object') fail('inputs must be an object');
   if (
-    snapshot.overlaySha256 !== undefined
-    && snapshot.overlaySha256 !== null
-    && (typeof snapshot.overlaySha256 !== "string" || !snapshot.overlaySha256)
+    snapshot.overlaySha256 !== undefined &&
+    snapshot.overlaySha256 !== null &&
+    (typeof snapshot.overlaySha256 !== 'string' || !snapshot.overlaySha256)
   ) {
-    fail("overlaySha256 must be a non-empty string or null");
+    fail('overlaySha256 must be a non-empty string or null');
   }
   if (snapshot.capabilities !== undefined) {
-    if (!snapshot.capabilities || typeof snapshot.capabilities !== "object" || Array.isArray(snapshot.capabilities)) {
-      fail("capabilities must be a plain object");
+    if (!snapshot.capabilities || typeof snapshot.capabilities !== 'object' || Array.isArray(snapshot.capabilities)) {
+      fail('capabilities must be a plain object');
     }
     for (const [id, entry] of Object.entries(snapshot.capabilities)) {
-      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
         fail(`capability entry ${id} must be an object`);
       }
       if (entry.provider !== undefined) {
@@ -368,12 +388,12 @@ export function validateSnapshot(snapshot) {
       if (entry.facts !== undefined) {
         fail(`capability entry ${id} must not contain facts (provider facts live in provider catalogs)`);
       }
-      if (!entry.scores || typeof entry.scores !== "object" || Array.isArray(entry.scores)) {
+      if (!entry.scores || typeof entry.scores !== 'object' || Array.isArray(entry.scores)) {
         fail(`capability scores for ${id} must be an object`);
       }
       for (const [dim, metric] of Object.entries(entry.scores)) {
         if (metric === null) continue;
-        if (!metric || typeof metric !== "object" || Array.isArray(metric)) {
+        if (!metric || typeof metric !== 'object' || Array.isArray(metric)) {
           fail(`capability score ${id}.${dim} must be an object or null`);
         }
         if (!isFiniteNumber(metric.value)) {
@@ -394,7 +414,7 @@ function overlayRowsOf(overlay) {
 }
 
 function dateOnly(value) {
-  return typeof value === "string" && value ? value.slice(0, 10) : null;
+  return typeof value === 'string' && value ? value.slice(0, 10) : null;
 }
 
 export function buildCapabilityInputs({
@@ -426,23 +446,23 @@ export function buildCapabilityInputs({
 function hasUsableLmarenaItems(lmarena) {
   if (!lmarena || !isOkStatus(lmarena.status)) return false;
   const entry = lmarena.configs?.webdev;
-  if (!entry || entry.status !== "ok" || !Array.isArray(entry.items)) return false;
-  return entry.items.some((item) => item && isFiniteNumber(item.rating));
+  if (!entry || entry.status !== 'ok' || !Array.isArray(entry.items)) return false;
+  return entry.items.some(item => item && isFiniteNumber(item.rating));
 }
 
 function hasUsableLivebenchItems(livebench) {
   if (!livebench || !isOkStatus(livebench.status) || !Array.isArray(livebench.items)) return false;
-  return livebench.items.some((item) => item && isFiniteNumber(livebenchComposite(item)));
+  return livebench.items.some(item => item && isFiniteNumber(livebenchComposite(item)));
 }
 
 function hasUsableBenchlmItems(benchlm) {
   if (!benchlm || !isOkStatus(benchlm.status) || !Array.isArray(benchlm.items)) return false;
-  return benchlm.items.some((item) => item && isFiniteNumber(benchlmComposite(item)));
+  return benchlm.items.some(item => item && isFiniteNumber(benchlmComposite(item)));
 }
 
 function hasUsableSwebenchItems(swebench) {
   if (!swebench || !isOkStatus(swebench.status) || !Array.isArray(swebench.items)) return false;
-  return swebench.items.some((item) => item && isFiniteNumber(item.score));
+  return swebench.items.some(item => item && isFiniteNumber(item.score));
 }
 
 export function scoreSnapshot({
@@ -459,7 +479,7 @@ export function scoreSnapshot({
   previousFetchedAt = null,
   overlaySha256 = null,
 } = {}) {
-  const nowDate = typeof now === "function" ? now() : now;
+  const nowDate = typeof now === 'function' ? now() : now;
   const currentIso = (nowDate instanceof Date ? nowDate : new Date(nowDate)).toISOString();
   const fetchedAt = previousFetchedAt ?? currentIso;
   const updatedToday = fetchedAt.slice(0, 10);
@@ -475,11 +495,11 @@ export function scoreSnapshot({
   const overlayById = new Map();
   const overlayRows = overlayRowsOf(overlay);
   for (const row of overlayRows) {
-    if (row && typeof row.id === "string") overlayById.set(row.id, row);
+    if (row && typeof row.id === 'string') overlayById.set(row.id, row);
   }
   const bundledById = new Map();
   for (const row of bundledRows ?? []) {
-    if (row && typeof row.id === "string") bundledById.set(row.id, row);
+    if (row && typeof row.id === 'string') bundledById.set(row.id, row);
   }
 
   // Family raw scores and their 0..99 normalized maps.
@@ -505,10 +525,10 @@ export function scoreSnapshot({
   for (const id of familyIds) {
     if (livebenchFamilyRaw.has(id)) {
       livebenchBenchlmRaw.set(id, livebenchFamilyRaw.get(id));
-      livebenchBenchlmSupplier.set(id, "livebench");
+      livebenchBenchlmSupplier.set(id, 'livebench');
     } else if (benchlmFamilyRaw.has(id)) {
       livebenchBenchlmRaw.set(id, benchlmFamilyRaw.get(id));
-      livebenchBenchlmSupplier.set(id, "benchlm");
+      livebenchBenchlmSupplier.set(id, 'benchlm');
     }
   }
   const livebenchBenchlmNorm = percentileMap(livebenchBenchlmRaw);
@@ -520,12 +540,12 @@ export function scoreSnapshot({
   const swebenchNorm = percentileMap(swebenchRaw);
 
   // Extra percentile maps used by the backend focus signal and capabilities.
-  const livebenchCodingPercentiles = percentileMap(rawFieldMap(livebenchById, "coding"));
-  const benchlmCodingPercentiles = percentileMap(rawFieldMap(benchlmById, "coding"));
-  const livebenchReasoningPercentiles = percentileMap(rawFieldMap(livebenchById, "reasoning"));
-  const livebenchLongAgenticPercentiles = percentileMap(rawFieldMap(livebenchById, "longAgentic"));
-  const benchlmReasoningPercentiles = percentileMap(rawFieldMap(benchlmById, "reasoning"));
-  const benchlmAgenticPercentiles = percentileMap(rawFieldMap(benchlmById, "agentic"));
+  const livebenchCodingPercentiles = percentileMap(rawFieldMap(livebenchById, 'coding'));
+  const benchlmCodingPercentiles = percentileMap(rawFieldMap(benchlmById, 'coding'));
+  const livebenchReasoningPercentiles = percentileMap(rawFieldMap(livebenchById, 'reasoning'));
+  const livebenchLongAgenticPercentiles = percentileMap(rawFieldMap(livebenchById, 'longAgentic'));
+  const benchlmReasoningPercentiles = percentileMap(rawFieldMap(benchlmById, 'reasoning'));
+  const benchlmAgenticPercentiles = percentileMap(rawFieldMap(benchlmById, 'agentic'));
 
   const finalRankById = new Map();
   const plans = new Map();
@@ -533,21 +553,21 @@ export function scoreSnapshot({
     const id = model.id;
     const components = [];
     if (lmarenaNorm.has(id)) {
-      components.push({ family: "lmarena", source: "lmarena", value: lmarenaNorm.get(id) });
+      components.push({ family: 'lmarena', source: 'lmarena', value: lmarenaNorm.get(id) });
     }
     if (livebenchBenchlmNorm.has(id)) {
       components.push({
-        family: "livebench-benchlm",
+        family: 'livebench-benchlm',
         source: livebenchBenchlmSupplier.get(id),
         value: livebenchBenchlmNorm.get(id),
       });
     }
     if (swebenchNorm.has(id)) {
-      components.push({ family: "swebench-multilingual", source: "swebench-multilingual", value: swebenchNorm.get(id) });
+      components.push({ family: 'swebench-multilingual', source: 'swebench-multilingual', value: swebenchNorm.get(id) });
     }
     plans.set(id, components);
     if (components.length > 0) {
-      finalRankById.set(id, clamp(Math.round(meanOf(components.map((component) => component.value))), 1, 99));
+      finalRankById.set(id, clamp(Math.round(meanOf(components.map(component => component.value))), 1, 99));
     }
   }
 
@@ -559,15 +579,15 @@ export function scoreSnapshot({
     const signalSources = [];
     if (swebenchNorm.has(id)) {
       signalParts.push(swebenchNorm.get(id));
-      signalSources.push("swebench-multilingual");
+      signalSources.push('swebench-multilingual');
     }
     if (livebenchCodingPercentiles.has(id)) {
       signalParts.push(livebenchCodingPercentiles.get(id));
-      signalSources.push("livebench");
+      signalSources.push('livebench');
     }
     if (benchlmCodingPercentiles.has(id)) {
       signalParts.push(benchlmCodingPercentiles.get(id));
-      signalSources.push("benchlm");
+      signalSources.push('benchlm');
     }
     if (signalParts.length > 0) {
       backendSignals.set(id, meanOf(signalParts));
@@ -600,18 +620,18 @@ export function scoreSnapshot({
     if (components.length > 0) {
       rank = finalRankById.get(id);
       if (components.length >= 2) {
-        basis = "blended";
+        basis = 'blended';
       } else {
         const [only] = components;
-        if (only.family === "lmarena") basis = "lmarena-webdev";
-        else if (only.family === "livebench-benchlm") basis = only.source;
-        else basis = "swebench-multilingual";
+        if (only.family === 'lmarena') basis = 'lmarena-webdev';
+        else if (only.family === 'livebench-benchlm') basis = only.source;
+        else basis = 'swebench-multilingual';
       }
       for (const component of components) {
         if (!rowSources.includes(component.source)) rowSources.push(component.source);
       }
       if (components.length >= 2) {
-        noteParts.push(`blended: ${components.map((component) => `${component.family} ${component.value}`).join(", ")}`);
+        noteParts.push(`blended: ${components.map(component => `${component.family} ${component.value}`).join(', ')}`);
       } else {
         noteParts.push(`${components[0].family} ${components[0].value}`);
       }
@@ -619,15 +639,15 @@ export function scoreSnapshot({
       const overlayRow = overlayById.get(id);
       const bundledRow = bundledById.get(id);
       if (overlayRow && isFiniteNumber(overlayRow.rank) && overlayRow.rank >= 0 && overlayRow.rank <= 99) {
-        basis = "agent-overlay";
+        basis = 'agent-overlay';
         rank = Math.round(overlayRow.rank);
-        rowSources.push("agent-overlay");
-        noteParts.push(overlayRow.notes || "agent-scored");
+        rowSources.push('agent-overlay');
+        noteParts.push(overlayRow.notes || 'agent-scored');
       } else if (bundledRow && isFiniteNumber(bundledRow.rank)) {
-        basis = "bundled";
+        basis = 'bundled';
         rank = bundledRow.rank;
-        rowSources.push("bundled");
-        noteParts.push("carried from bundled table");
+        rowSources.push('bundled');
+        noteParts.push('carried from bundled table');
       }
     }
 
@@ -653,7 +673,7 @@ export function scoreSnapshot({
       id,
       rank,
       focusWeights,
-      notes: noteParts.join("; "),
+      notes: noteParts.join('; '),
       updated: updatedToday,
       sources: rowSources,
       basis,
@@ -675,70 +695,69 @@ export function scoreSnapshot({
 
   const warnings = [];
   const payloads = [
-    ["lmarena", lmarena],
-    ["livebench", livebench],
-    ["benchlm", benchlm],
-    ["swebench-multilingual", swebenchMultilingual],
+    ['lmarena', lmarena],
+    ['livebench', livebench],
+    ['benchlm', benchlm],
+    ['swebench-multilingual', swebenchMultilingual],
   ];
   for (const [name, payload] of payloads) {
     if (Array.isArray(payload?.warnings)) {
       for (const warning of payload.warnings) {
-        if (typeof warning === "string" && warning) warnings.push(warning);
+        if (typeof warning === 'string' && warning) warnings.push(warning);
       }
     }
-    if (typeof payload?.error === "string" && payload.error) warnings.push(`${name}: ${payload.error}`);
+    if (typeof payload?.error === 'string' && payload.error) warnings.push(`${name}: ${payload.error}`);
   }
   for (const warning of sourceWarnings) warnings.push(warning);
   if (unranked.length > 0) {
-    warnings.push(`${unranked.length} unranked model(s) excluded (rank -1): ${unranked.join(", ")}`);
+    warnings.push(`${unranked.length} unranked model(s) excluded (rank -1): ${unranked.join(', ')}`);
   }
   const uniqueWarnings = [...new Set(warnings)];
 
   const lmarenaWebdevConfig = lmarena?.configs?.webdev;
-  const benchlmWarnings = Array.isArray(benchlm?.warnings) && benchlm.warnings.length > 0
-    ? { warnings: benchlm.warnings }
-    : {};
+  const benchlmWarnings = Array.isArray(benchlm?.warnings) && benchlm.warnings.length > 0 ? { warnings: benchlm.warnings } : {};
   const sources = [
     {
-      name: "lmarena",
-      status: lmarena?.status ?? "error",
+      name: 'lmarena',
+      status: lmarena?.status ?? 'error',
       configs: {
         webdev: {
-          status: lmarenaWebdevConfig?.status ?? "error",
+          status: lmarenaWebdevConfig?.status ?? 'error',
           publishDate: lmarenaWebdevConfig?.publishDate ?? null,
         },
       },
       fetchedAt: lmarena?.fetchedAt ?? null,
     },
     {
-      name: "livebench",
-      status: livebench?.status ?? "error",
+      name: 'livebench',
+      status: livebench?.status ?? 'error',
       releaseDate: livebench?.releaseDate ?? null,
       fetchedAt: livebench?.fetchedAt ?? null,
       items: livebench?.items?.length ?? 0,
     },
     {
-      name: "benchlm",
-      status: benchlm?.status ?? "error",
+      name: 'benchlm',
+      status: benchlm?.status ?? 'error',
       fetchedAt: benchlm?.fetchedAt ?? null,
       items: benchlm?.items?.length ?? 0,
-      attribution: "Data from BenchLM.ai",
+      attribution: 'Data from BenchLM.ai',
       ...benchlmWarnings,
     },
     {
-      name: "swebench-multilingual",
-      status: swebenchMultilingual?.status ?? "error",
+      name: 'swebench-multilingual',
+      status: swebenchMultilingual?.status ?? 'error',
       fetchedAt: swebenchMultilingual?.fetchedAt ?? null,
       items: swebenchMultilingual?.items?.length ?? 0,
     },
-    { name: "agent-overlay", status: overlay ? "ok" : "skipped", items: overlayRows.length },
-    { name: "bundled", status: "ok", items: bundledRows.length },
+    { name: 'agent-overlay', status: overlay ? 'ok' : 'skipped', items: overlayRows.length },
+    { name: 'bundled', status: 'ok', items: bundledRows.length },
   ];
 
-  const measured = hasUsableLmarenaItems(lmarena)
-    || hasUsableLivebenchItems(livebench)
-    || hasUsableBenchlmItems(benchlm)
-    || hasUsableSwebenchItems(swebenchMultilingual);
+  const measured =
+    hasUsableLmarenaItems(lmarena) ||
+    hasUsableLivebenchItems(livebench) ||
+    hasUsableBenchlmItems(benchlm) ||
+    hasUsableSwebenchItems(swebenchMultilingual);
 
   const snapshot = {
     version: 2,
@@ -749,24 +768,24 @@ export function scoreSnapshot({
     sources,
     inputs: {
       lmarena: {
-        status: lmarena?.status ?? "error",
+        status: lmarena?.status ?? 'error',
         fetchedAt: lmarena?.fetchedAt ?? null,
         configs: lmarena?.configs ?? {},
       },
       livebench: {
-        status: livebench?.status ?? "error",
+        status: livebench?.status ?? 'error',
         fetchedAt: livebench?.fetchedAt ?? null,
         releaseDate: livebench?.releaseDate ?? null,
         items: livebench?.items ?? [],
       },
       benchlm: {
-        status: benchlm?.status ?? "error",
+        status: benchlm?.status ?? 'error',
         fetchedAt: benchlm?.fetchedAt ?? null,
         items: benchlm?.items ?? [],
-        attribution: "Data from BenchLM.ai",
+        attribution: 'Data from BenchLM.ai',
       },
       swebenchMultilingual: {
-        status: swebenchMultilingual?.status ?? "error",
+        status: swebenchMultilingual?.status ?? 'error',
         fetchedAt: swebenchMultilingual?.fetchedAt ?? null,
         items: swebenchMultilingual?.items ?? [],
       },

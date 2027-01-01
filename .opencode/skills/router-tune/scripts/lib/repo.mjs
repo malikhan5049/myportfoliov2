@@ -1,8 +1,8 @@
-import { existsSync } from "node:fs";
-import { dirname, join, parse, resolve } from "node:path";
-import { homedir } from "node:os";
+import { existsSync } from 'node:fs';
+import { dirname, join, parse, resolve } from 'node:path';
+import { homedir } from 'node:os';
 
-const REPO_MARKERS = [".git", ".hg", ".svn"];
+const REPO_MARKERS = ['.git', '.hg', '.svn'];
 const MAX_WALK_DEPTH = 16;
 
 export function findRepoRoot(startDir, opts = {}) {
@@ -12,7 +12,7 @@ export function findRepoRoot(startDir, opts = {}) {
   const root = parse(dir).root;
 
   for (let depth = 0; depth <= maxDepth; depth += 1) {
-    if (REPO_MARKERS.some((marker) => existsSync(join(dir, marker)))) return dir;
+    if (REPO_MARKERS.some(marker => existsSync(join(dir, marker)))) return dir;
     if (dir === home || dir === root) return null;
     const parent = dirname(dir);
     if (parent === dir) return null;
@@ -23,27 +23,27 @@ export function findRepoRoot(startDir, opts = {}) {
 }
 
 export function projectPaths(repoRoot) {
-  const opencode = join(repoRoot, ".opencode");
-  const profilesDir = join(opencode, "router-profiles");
+  const opencode = join(repoRoot, '.opencode');
+  const profilesDir = join(opencode, 'router-profiles');
   return {
     opencodeDir: opencode,
-    overrideFile: join(opencode, "opencode-model-router.overrides.jsonc"),
+    overrideFile: join(opencode, 'opencode-model-router.overrides.jsonc'),
     profilesDir,
-    lockFile: join(profilesDir, ".router-tune.lock"),
-    baselineFile: join(profilesDir, "baseline", "opencode-model-router.overrides.jsonc"),
-    versionsDir: join(profilesDir, "versions"),
+    lockFile: join(profilesDir, '.router-tune.lock'),
+    baselineFile: join(profilesDir, 'baseline', 'opencode-model-router.overrides.jsonc'),
+    versionsDir: join(profilesDir, 'versions'),
   };
 }
 
 export function globalPaths(homeDir = homedir()) {
-  const opencodeDir = join(homeDir, ".config", "opencode");
-  const profilesDir = join(opencodeDir, "router-tune");
+  const opencodeDir = join(homeDir, '.config', 'opencode');
+  const profilesDir = join(opencodeDir, 'router-tune');
   return {
     opencodeDir,
-    overrideFile: join(opencodeDir, "opencode-model-router.overrides.jsonc"),
+    overrideFile: join(opencodeDir, 'opencode-model-router.overrides.jsonc'),
     profilesDir,
-    lockFile: join(opencodeDir, ".router-tune.lock"),
-    baselineFile: join(profilesDir, "baseline", "opencode-model-router.overrides.jsonc"),
-    versionsDir: join(profilesDir, "versions"),
+    lockFile: join(opencodeDir, '.router-tune.lock'),
+    baselineFile: join(profilesDir, 'baseline', 'opencode-model-router.overrides.jsonc'),
+    versionsDir: join(profilesDir, 'versions'),
   };
 }

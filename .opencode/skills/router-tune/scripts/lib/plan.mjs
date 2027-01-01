@@ -1,31 +1,26 @@
-import { createHash } from "node:crypto";
-import { selectWinner, rankOf } from "./rank.mjs";
-import { getProvider } from "./providers.mjs";
+import { createHash } from 'node:crypto';
+import { selectWinner, rankOf } from './rank.mjs';
+import { getProvider } from './providers.mjs';
 
-const TIERS = ["fast", "medium", "heavy"];
+const TIERS = ['fast', 'medium', 'heavy'];
 
 function quotaFor(providerId, model) {
   const policy = getProvider(providerId);
-  if (policy.costPolicy === "blend-proxy") {
-    return { kind: "none", allowance: null, burnPct: null };
+  if (policy.costPolicy === 'blend-proxy') {
+    return { kind: 'none', allowance: null, burnPct: null };
   }
-  const allowance = typeof model?.monthlyUsage === "number"
-    && Number.isFinite(model.monthlyUsage)
-    && model.monthlyUsage > 0
-    ? model.monthlyUsage
-    : null;
-  const burnPct = allowance === null || !Number.isFinite(model?.blendUsd)
-    ? null
-    : Math.round((model.blendUsd / allowance) * 10000) / 100;
-  return { kind: "go-monthly", allowance, burnPct };
+  const allowance =
+    typeof model?.monthlyUsage === 'number' && Number.isFinite(model.monthlyUsage) && model.monthlyUsage > 0 ? model.monthlyUsage : null;
+  const burnPct = allowance === null || !Number.isFinite(model?.blendUsd) ? null : Math.round((model.blendUsd / allowance) * 10000) / 100;
+  return { kind: 'go-monthly', allowance, burnPct };
 }
 
 export function slugify(text, max = 40) {
   const slug = String(text)
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug.slice(0, max).replace(/-+$/g, "");
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug.slice(0, max).replace(/-+$/g, '');
 }
 
 export function clampPct(pct) {
@@ -35,47 +30,60 @@ export function clampPct(pct) {
 }
 
 export function presetName({ focus, pct, existing = [] }) {
-  const slug = slugify(focus) || "general";
-  const band = pct === 0 ? "goal" : `q${String(pct).replace(".", "_")}`;
-  const stem = `mix-${slug}-${band}`.slice(0, 40).replace(/-+$/g, "");
+  const slug = slugify(focus) || 'general';
+  const band = pct === 0 ? 'goal' : `q${String(pct).replace('.', '_')}`;
+  const stem = `mix-${slug}-${band}`.slice(0, 40).replace(/-+$/g, '');
   if (!existing.includes(stem)) return stem;
   for (let n = 2; n < 100; n += 1) {
     const candidate = `${stem.slice(0, 38)}-${n}`;
     if (!existing.includes(candidate)) return candidate;
   }
-  throw new Error("too many presets with the same name");
+  throw new Error('too many presets with the same name');
 }
 
 function providerOf(configId) {
-  const index = String(configId ?? "").indexOf("/");
-  return index === -1 ? "" : configId.slice(0, index);
+  const index = String(configId ?? '').indexOf('/');
+  return index === -1 ? '' : configId.slice(0, index);
 }
 
 function catalogIdOf(configId) {
-  const index = String(configId ?? "").indexOf("/");
-  return index === -1 ? String(configId ?? "") : configId.slice(index + 1);
+  const index = String(configId ?? '').indexOf('/');
+  return index === -1 ? String(configId ?? '') : configId.slice(index + 1);
 }
 
 function stableStringify(value) {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(",")}}`;
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value)
+      .sort()
+      .map(k => `${JSON.stringify(k)}:${stableStringify(value[k])}`)
+      .join(',')}}`;
   }
   return JSON.stringify(value);
 }
 
 export function planHash(plan) {
-  return createHash("sha256").update(stableStringify(plan)).digest("hex").slice(0, 12);
+  return createHash('sha256').update(stableStringify(plan)).digest('hex').slice(0, 12);
 }
 
 export function buildPlan(input) {
   const {
-    request, focus, tier = "medium", activePreset = "myopencode-mix",
-    presets, fallbackPresets = {}, models, rows,
+    request,
+    focus,
+    tier = 'medium',
+    activePreset = 'myopencode-mix',
+    presets,
+    fallbackPresets = {},
+    models,
+    rows,
     provider: requestedProvider = null,
-    catalogProvider = null, catalogPath = null,
-    catalogFetchedAt, catalogSha256,
-    rankingSource = null, rankingSha256 = null, rankingFreshness = null,
+    catalogProvider = null,
+    catalogPath = null,
+    catalogFetchedAt,
+    catalogSha256,
+    rankingSource = null,
+    rankingSha256 = null,
+    rankingFreshness = null,
     unranked = [],
   } = input;
 
@@ -88,8 +96,8 @@ export function buildPlan(input) {
   const baselineId = catalogIdOf(baselineTier.model);
   const baselineProvider = providerOf(baselineTier.model);
   const baseline = baselineProvider
-    ? models.find((m) => m.id === baselineId && m.provider === baselineProvider)
-    : models.find((m) => m.id === baselineId);
+    ? models.find(m => m.id === baselineId && m.provider === baselineProvider)
+    : models.find(m => m.id === baselineId);
   if (!baseline) throw new Error(`baseline model not in catalog: ${baselineTier.model}`);
   const provider = baseline.provider ?? baselineProvider ?? requestedProvider ?? catalogProvider;
   if (requestedProvider && baseline.provider && requestedProvider !== baseline.provider) {
@@ -108,9 +116,8 @@ export function buildPlan(input) {
   const selection = selectWinner({ models, baseline, pct, focus, rows, provider });
   const existing = Object.keys(presets);
   const unrankedModels = Array.isArray(unranked) ? [...unranked] : [];
-  const unrankedWarnings = unrankedModels.length > 0
-    ? [`${unrankedModels.length} unranked model(s) excluded (rank -1): ${unrankedModels.join(", ")}`]
-    : [];
+  const unrankedWarnings =
+    unrankedModels.length > 0 ? [`${unrankedModels.length} unranked model(s) excluded (rank -1): ${unrankedModels.join(', ')}`] : [];
   const rankingPin = {
     rankingSource,
     rankingSha256,
@@ -148,7 +155,7 @@ export function buildPlan(input) {
     ...(baselineTier.steps ? { steps: baselineTier.steps } : {}),
     description: `${focus} focus, +${pct}% ceiling vs ${baselineId}; ranked above baseline.`,
     whenToUse: Array.isArray(baselineTier.whenToUse) ? baselineTier.whenToUse : [],
-    candidates: selection.candidates.map((c) => ({
+    candidates: selection.candidates.map(c => ({
       model: c.configId,
       costRatio: Math.max(1, Math.round(baseRatio * (c.blendUsd / baseline.blendUsd) * 10) / 10),
     })),
@@ -183,7 +190,7 @@ export function buildPlan(input) {
     },
     tierConfig,
     presetBody,
-    fallbackMapping: fallbackPresets?.[activePreset] ?? { opencode: [activePreset], "opencode-go": [activePreset] },
+    fallbackMapping: fallbackPresets?.[activePreset] ?? { opencode: [activePreset], 'opencode-go': [activePreset] },
     activate: `/preset ${preset}`,
     reset: `/preset ${activePreset}`,
     warnings: [...unrankedWarnings],

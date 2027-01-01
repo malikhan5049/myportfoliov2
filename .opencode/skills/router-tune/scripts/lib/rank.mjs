@@ -1,19 +1,27 @@
-const IMAGE_INPUT = "image/png";
+const IMAGE_INPUT = 'image/png';
 
 export function parseRankingTable(markdown) {
-  const lines = String(markdown).split(/\r?\n/).filter((line) => line.trim().startsWith("|"));
+  const lines = String(markdown)
+    .split(/\r?\n/)
+    .filter(line => line.trim().startsWith('|'));
   if (lines.length < 2) return [];
 
-  const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
-  const header = cells(lines[0]).map((h) => h.toLowerCase());
-  const idIndex = header.indexOf("id");
-  const rankIndex = header.indexOf("rank");
+  const cells = line =>
+    line
+      .trim()
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split('|')
+      .map(c => c.trim());
+  const header = cells(lines[0]).map(h => h.toLowerCase());
+  const idIndex = header.indexOf('id');
+  const rankIndex = header.indexOf('rank');
   if (idIndex === -1 || rankIndex === -1) return [];
 
   const focusIndexes = header
     .map((name, index) => ({ name, index }))
-    .filter(({ name, index }) => index !== idIndex && index !== rankIndex && name !== "notes" && name !== "updated" && name !== "family");
-  const updatedIndex = header.indexOf("updated");
+    .filter(({ name, index }) => index !== idIndex && index !== rankIndex && name !== 'notes' && name !== 'updated' && name !== 'family');
+  const updatedIndex = header.indexOf('updated');
 
   const rows = [];
   for (const line of lines.slice(1)) {
@@ -36,14 +44,14 @@ export function parseRankingTable(markdown) {
 }
 
 export function rankOf(rows, id) {
-  const row = rows.find((r) => r.id === id);
+  const row = rows.find(r => r.id === id);
   return row ? row.rank : -1;
 }
 
 export function effectiveRank(row, model, focus) {
   if (!row) return -1;
   const focusBonus = Number.isFinite(row.focusWeights?.[focus]) ? row.focusWeights[focus] : 0;
-  const imageBonus = focus === "ui" && Array.isArray(model.modalities) && model.modalities.includes(IMAGE_INPUT) ? 1 : 0;
+  const imageBonus = focus === 'ui' && Array.isArray(model.modalities) && model.modalities.includes(IMAGE_INPUT) ? 1 : 0;
   return row.rank + focusBonus + imageBonus;
 }
 
@@ -56,7 +64,7 @@ export function selectWinner({ models, baseline, pct, focus, rows, provider = nu
   if (provider && baseline.provider && provider !== baseline.provider) {
     throw new Error(`baseline provider ${baseline.provider} does not match selected provider ${provider}`);
   }
-  const rowsById = new Map(rows.map((r) => [r.id, r]));
+  const rowsById = new Map(rows.map(r => [r.id, r]));
   const baselineRow = rowsById.get(catalogueId(baseline));
   const baselineRank = baselineRow ? effectiveRank(baselineRow, baseline, focus) : -1;
   const ceiling = Math.round(baseline.blendUsd * (1 + pct / 100) * 1e6) / 1e6;
@@ -90,22 +98,22 @@ export function selectWinner({ models, baseline, pct, focus, rows, provider = nu
       });
     }
     rungs.sort((a, b) => a.model.blendUsd - b.model.blendUsd);
-    return { rungs: rungs.slice(0, 3), reason: "no-upgrade-in-budget" };
+    return { rungs: rungs.slice(0, 3), reason: 'no-upgrade-in-budget' };
   }
 
   eligible.sort((a, b) => {
     if (b.rank !== a.rank) return b.rank - a.rank;
     if (b.model.blendUsd !== a.model.blendUsd) return b.model.blendUsd - a.model.blendUsd;
-    return String(b.model.releaseDate ?? "").localeCompare(String(a.model.releaseDate ?? ""));
+    return String(b.model.releaseDate ?? '').localeCompare(String(a.model.releaseDate ?? ''));
   });
 
   const winner = eligible[0].model;
   const candidates = eligible
     .slice(1)
-    .filter((entry) => entry.model.blendUsd <= winner.blendUsd)
+    .filter(entry => entry.model.blendUsd <= winner.blendUsd)
     .sort((a, b) => a.model.blendUsd - b.model.blendUsd)
     .slice(0, limit)
-    .map((entry) => entry.model);
+    .map(entry => entry.model);
 
   return { winner, candidates };
 }

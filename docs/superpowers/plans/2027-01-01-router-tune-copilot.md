@@ -35,6 +35,7 @@
 ### Task 1: Provider adapter and Copilot catalog ingestion
 
 **Files:**
+
 - Create: `.opencode/skills/router-tune/scripts/lib/providers.mjs`
 - Modify: `.opencode/skills/router-tune/scripts/lib/catalog.mjs`
 - Test: `.opencode/skills/router-tune/scripts/lib/providers.test.mjs`
@@ -42,6 +43,7 @@
 - Fixture: `.opencode/skills/router-tune/fixtures/opencode-models-copilot.txt`
 
 **Interfaces:**
+
 - Consumes: existing `catalog.mjs` OpenCode normalization/`blendUsd` helpers.
 - Produces: `PROVIDERS`, `getProvider(id)`, `probeOpenCodeCopilotModels({ execFileImpl, timeoutMs })`, `normalizeModelsDevCopilotCatalog(payload, { availableIds, now })`, `fetchProviderCatalog(providerId, deps)`.
 
@@ -54,6 +56,7 @@
 ### Task 2: Provider-scoped catalog snapshots and shared ranking view
 
 **Files:**
+
 - Modify: `.opencode/skills/router-tune/scripts/lib/catalog.mjs`
 - Modify: `.opencode/skills/router-tune/scripts/lib/ranking-store.mjs`
 - Modify: `.opencode/skills/router-tune/scripts/lib/rank-refresh.mjs`
@@ -62,6 +65,7 @@
 - Test: `.opencode/skills/router-tune/scripts/profile.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `fetchProviderCatalog` and registry from Task 1.
 - Produces: `saveProviderCatalog(dir, providerId, catalog, { now })`, `loadLatestProviderCatalog(dir, providerId)`, ranking snapshot `version: 2` without provider-specific catalog facts, and `capabilities --provider <id>` joining latest ranking with that provider catalog.
 
@@ -74,6 +78,7 @@
 ### Task 3: Provider-aware selection and Copilot cost policy
 
 **Files:**
+
 - Modify: `.opencode/skills/router-tune/scripts/lib/rank.mjs`
 - Modify: `.opencode/skills/router-tune/scripts/lib/plan.mjs`
 - Modify: `.opencode/skills/router-tune/scripts/profile.mjs`
@@ -81,6 +86,7 @@
 - Test: `.opencode/skills/router-tune/scripts/lib/plan.test.mjs`
 
 **Interfaces:**
+
 - Consumes: provider catalogs and ranking rows from Task 2.
 - Produces: `selectWinner({ models, baseline, pct, focus, rows, provider, limit })`; `buildPlan` output adds `provider` and `quota: { kind, allowance, burnPct }`.
 
@@ -93,11 +99,13 @@
 ### Task 4: `family` command for four `mycopilot-*` presets
 
 **Files:**
+
 - Create: `.opencode/skills/router-tune/scripts/lib/family.mjs`
 - Modify: `.opencode/skills/router-tune/scripts/profile.mjs`
 - Test: `.opencode/skills/router-tune/scripts/lib/family.test.mjs`
 
 **Interfaces:**
+
 - Consumes: Task 1–3 provider catalog, ranking rows, focus weighting and provider policy.
 - Produces: `buildFamilyPlan({ provider, prefix, scope, catalog, ranking, mergedPresets, now })` returning `{ kind: "family", provider, prefix, scope, presets, fallbackPresets, catalogSha256, rankingSha256 }`; CLI `profile.mjs family --provider github-copilot --prefix mycopilot --scope repo|global|both [--json]`.
 
@@ -110,6 +118,7 @@
 ### Task 5: Dual-scope managed-region writer, validation, status and revert
 
 **Files:**
+
 - Modify: `.opencode/skills/router-tune/scripts/lib/profile-file.mjs`
 - Modify: `.opencode/skills/router-tune/scripts/lib/repo.mjs`
 - Modify: `.opencode/skills/router-tune/scripts/lib/merge.mjs`
@@ -118,6 +127,7 @@
 - Fixture: `.opencode/skills/router-tune/fixtures/overrides-global-no-markers.jsonc`
 
 **Interfaces:**
+
 - Consumes: family/single plans from Task 4 and merged preset config.
 - Produces: `globalPaths(homeDir)`, `ensureManagedRegions(text)`, `applyPlan({ targets, plan, stamp })`, and `--scope repo|global|both` for `apply`, `status`, `revert`.
 
@@ -130,6 +140,7 @@
 ### Task 6: Docs, full generated-family verification and apply
 
 **Files:**
+
 - Modify: `.opencode/skills/router-tune/SKILL.md`
 - Modify: `.opencode/skills/router-tune/references/catalog-api.md`
 - Modify: `.opencode/skills/router-tune/references/quality-ranking.md`
@@ -137,14 +148,15 @@
 - Apply: `~/.config/opencode/opencode-model-router.overrides.jsonc` (via the skill; do not hand-edit)
 
 **Interfaces:**
+
 - Consumes all Tasks 1–5.
 - Produces documented provider-scoped workflow and applied `mycopilot-*` presets in both override files.
 
 - [ ] **Step 1: Update documentation** for models.dev Copilot source + availability join + token-price proxy/no quota, provider-scoped capability columns, `family`/`--scope` commands, four `mycopilot` presets, full fallback chains, and the revised global-write safety contract.
 - [ ] **Step 2: Run the complete router-tune test set** (`node --test` over changed `.test.mjs` files); expected all PASS.
 - [ ] **Step 3: Generate and inspect the pending family plan**:
-  `node .opencode/skills/router-tune/scripts/profile.mjs refresh --provider github-copilot --force --json`
-  then `node .opencode/skills/router-tune/scripts/profile.mjs family --provider github-copilot --prefix mycopilot --scope both --json`.
+      `node .opencode/skills/router-tune/scripts/profile.mjs refresh --provider github-copilot --force --json`
+      then `node .opencode/skills/router-tune/scripts/profile.mjs family --provider github-copilot --prefix mycopilot --scope both --json`.
 - [ ] **Step 4: Apply the printed hash** with `profile.mjs apply --from-plan <hash>` and verify `status --scope both`; both override files contain only the four expected `mycopilot-*` presets and fallback chains, and hand-written content outside managed regions is unchanged.
 - [ ] **Step 5: Verify activation guidance** (`/router-reload`, `/preset mycopilot-ms-mid`, `/router models`, restore `/preset myopencode-ms-base` when leaving) without editing global state automatically.
 - [ ] **Step 6: Commit** docs and applied repo-local preset override (global file remains untracked user config).

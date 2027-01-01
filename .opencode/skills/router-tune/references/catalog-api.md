@@ -6,10 +6,10 @@ never from a model's name.
 - `opencode-go` and `opencode` keep the existing OpenCode catalog sources (two public endpoints, no
   key required):
 
-| URL | Provider label used in config |
-| --- | --- |
-| `https://opencode.ai/inference/go/v1/models` | `opencode-go` |
-| `https://opencode.ai/inference/v1/models` | `opencode` |
+| URL                                          | Provider label used in config |
+| -------------------------------------------- | ----------------------------- |
+| `https://opencode.ai/inference/go/v1/models` | `opencode-go`                 |
+| `https://opencode.ai/inference/v1/models`    | `opencode`                    |
 
 Both return OpenAI's list shape: `{ "object": "list", "data": [ ... ] }`.
 
@@ -25,21 +25,21 @@ facts.
 
 ## Fields consumed
 
-| Field | Use |
-| --- | --- |
-| `type` | Only `"chat"` models are candidates. Image, video, embedding and decision models are skipped. |
-| `id` | The model id. A config reference is exactly `<provider>/<id>`. |
-| `limit.context` | A candidate must have at least the baseline model's context window. |
-| `capabilities.tools.supported` | A candidate without tool support is skipped. |
-| `capabilities.reasoning.supported` | Recorded; used only to describe a model, never to invent a `variant`. |
-| `modalities.input` | `image/png` earns a UI-focus bonus, because reading a screenshot matters for UI review. |
-| `cost.text.input.price` | USD per 1M input tokens. `0` means free. |
-| `cost.text.output.price` | USD per 1M output tokens. |
-| `go.monthly_usage.go` | The Go plan's monthly dollar allowance for that model, shown as burn, never used to gate. |
-| `go.training` | `true` when the provider trains on request data. Such a model is never selected; only published `true` blocks selection. |
-| `go.zdr` | Whether the provider keeps no request data. Recorded; not used to gate. |
-| `go.limited_regions` | Region restrictions. Recorded; not used to gate. |
-| `release_date` | Final tie-break between equally ranked, equally priced models. |
+| Field                              | Use                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `type`                             | Only `"chat"` models are candidates. Image, video, embedding and decision models are skipped.                            |
+| `id`                               | The model id. A config reference is exactly `<provider>/<id>`.                                                           |
+| `limit.context`                    | A candidate must have at least the baseline model's context window.                                                      |
+| `capabilities.tools.supported`     | A candidate without tool support is skipped.                                                                             |
+| `capabilities.reasoning.supported` | Recorded; used only to describe a model, never to invent a `variant`.                                                    |
+| `modalities.input`                 | `image/png` earns a UI-focus bonus, because reading a screenshot matters for UI review.                                  |
+| `cost.text.input.price`            | USD per 1M input tokens. `0` means free.                                                                                 |
+| `cost.text.output.price`           | USD per 1M output tokens.                                                                                                |
+| `go.monthly_usage.go`              | The Go plan's monthly dollar allowance for that model, shown as burn, never used to gate.                                |
+| `go.training`                      | `true` when the provider trains on request data. Such a model is never selected; only published `true` blocks selection. |
+| `go.zdr`                           | Whether the provider keeps no request data. Recorded; not used to gate.                                                  |
+| `go.limited_regions`               | Region restrictions. Recorded; not used to gate.                                                                         |
+| `release_date`                     | Final tie-break between equally ranked, equally priced models.                                                           |
 
 ## Blended price
 
@@ -71,11 +71,11 @@ not for money leaving the account. The skill shows both; Copilot reports burn as
 
 ## Provider-scoped `capabilities` columns
 
-| Provider | Columns |
-| --- | --- |
-| `opencode-go` | `Rank \| Model ID \| Capabilities \| Context \| Go limit` |
+| Provider         | Columns                                                                          |
+| ---------------- | -------------------------------------------------------------------------------- |
+| `opencode-go`    | `Rank \| Model ID \| Capabilities \| Context \| Go limit`                        |
 | `github-copilot` | `Rank \| Model ID \| Capabilities \| Context \| Copilot cost` (no Go limit/burn) |
-| `opencode` | `Rank \| Model ID \| Capabilities \| Context \| Cost` |
+| `opencode`       | `Rank \| Model ID \| Capabilities \| Context \| Cost`                            |
 
 ## Known limitations
 
