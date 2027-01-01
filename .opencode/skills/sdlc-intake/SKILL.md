@@ -1,13 +1,15 @@
 ---
 name: sdlc-intake
-description: Use at the start of every request in a session, before any implementation or planning — classify info-only vs repo change, ask compact or feature intake questions, and create/update the session GitHub Issue via scripts/sdlc/issue.mjs while the owner is present (Approve-then-act).
+description: Use at the start of every request in a session, before any implementation or planning — classify info-only vs small vs substantial repo change, ask compact or feature intake questions for substantial work, and create/update the session GitHub Issue via scripts/sdlc/issue.mjs while the owner is present (Approve-then-act). Small/non-substantial repo changes create no Issue and no worktree.
 ---
 
 # SDLC session intake
 
 Session intake front door for the myportfoliov2 agentic SDLC. Classify every
 request before doing any work: answer info-only requests directly, and track
-every repo change in a GitHub Issue from the first answer through closure.
+every **substantial** repo change in a GitHub Issue from the first answer
+through closure. Small/non-substantial repo changes create no GitHub Issue and
+no worktree.
 
 ## When to use
 
@@ -15,8 +17,9 @@ every repo change in a GitHub Issue from the first answer through closure.
   non-Superpowers tasks), before any implementation, planning, exploration
   that leads to edits, or Superpowers flow.
 - Re-run the classification when a task's scope grows mid-flight.
-- Do not skip intake because a request seems small: info-only requests still
-  get classified (and create no issue).
+- Do not skip intake because a request seems small: info-only requests and
+  small/non-substantial repo changes still get classified (and create no Issue
+  and no worktree).
 
 ## Task-start budget/preset fit check
 
@@ -54,11 +57,19 @@ only when the lane is genuinely ambiguous.
 
 - **Info-only** — a question, explanation, lookup, read-only investigation or
   status check. **No issue is created.** Answer directly.
-- **Repo change** — any requested change to code, tests, config, docs, skills,
-  infra or repo settings. **Always creates a GitHub Issue.** Two lanes:
-  - **Compact task/bug** (default) — bounded change with no design choice, no
-    risk flag and one short owner-present session. Uses the compact
-    `.github/ISSUE_TEMPLATE/task.yml` form.
+- **Small/non-substantial repo change** — a bounded single-file or docs-only
+  edit with no design choice and no risk flag. **Creates no GitHub Issue and no
+  worktree.** If the current branch is `main`, create a short-lived feature
+  branch in the main checkout (`git switch -c <type>/<task>`) and make the
+  change there; if the current branch is a non-`main` branch, make the change
+  in that same branch. See `## Worktree policy` in root `AGENTS.md`.
+- **Substantial repo change** — any other requested change to code, tests,
+  config, docs, skills, infra or repo settings, including any
+  `feature.yml`/Superpowers planning-lane task, multi-file or code change,
+  architecture/design choice, risk flag, or work spanning apps or sessions.
+  **Always creates a GitHub Issue and its own worktree.** Two lanes:
+  - **Compact task/bug** (default for bounded substantial tasks) — uses the
+    compact `.github/ISSUE_TEMPLATE/task.yml` form.
   - **Substantial feature/planning** — uses `.github/ISSUE_TEMPLATE/feature.yml`
     and the full Superpowers flow. Choose this lane when the request involves
     any of:
@@ -68,12 +79,14 @@ only when the lane is genuinely ambiguous.
     - work spanning multiple apps or multiple sessions;
     - any risk/security flag: `auth/identity`, `secrets/config/infra`,
       `database migration`, or `module federation/UI`.
-- **Borderline defaults to compact.** The owner can override the lane up or
-  down; record the choice in the Issue.
+- **Borderline defaults to compact**, so it is treated as substantial (Issue +
+  worktree). The owner can override the lane up or down; record the choice in
+  the Issue.
 - **Mid-task growth → stop.** If working answers or implementation reveals new
-  scope, design choice, multiple apps or a risk flag, stop, upgrade the Issue
-  (compact → feature template/answers), and run the full substantial intake
-  before continuing.
+  scope, design choice, multiple apps or a risk flag (small → substantial, or
+  compact → feature), stop, create the Issue if none exists (or upgrade the
+  Issue: compact → feature template/answers), follow the worktree policy, and
+  run the full substantial intake before continuing.
 - **Follow-up absorbed into an open PR:** when follow-up work for another
   issue is folded into an open PR, add Closes #<n> (plain text, never inside
   backticks/code blocks — GitHub ignores code-formatted closing keywords; the
@@ -85,18 +98,20 @@ only when the lane is genuinely ambiguous.
 
 ## Intake questions
 
-- **Substantial lane:** ask **all required `feature.yml` questions** before
-  starting any Superpowers flow (problem/pain, desired outcome, testable
+- **Substantial lane (feature):** ask **all required `feature.yml` questions**
+  before starting any Superpowers flow (problem/pain, desired outcome, testable
   acceptance criteria, affected app(s), in/out of scope, constraints and
   assumptions, risk/security flags).
-- **Compact lane:** prefill the `task.yml` fields from the request itself
-  (what and why, acceptance criteria, affected app(s), task type
+- **Compact lane (task):** prefill the `task.yml` fields from the request
+  itself (what and why, acceptance criteria, affected app(s), task type
   bug/chore, risk flags, repro/evidence for bugs) and ask the owner **only for
   what is missing**.
 - **Record answers in the Issue.** The Issue body is the durable record: create
-  it as soon as the request is classified as a repo change (title + template
-  skeleton, status `Backlog`), update it as answers arrive, then move it to
-  `Ready` once intake is complete.
+  it as soon as the request is classified as a substantial repo change (title +
+  template skeleton, status `Backlog`), update it as answers arrive, then move
+  it to `Ready` once intake is complete. Small/non-substantial repo changes
+  create no Issue — ask the owner only on genuine ambiguity and proceed
+  directly.
 - After answers are recorded, hand off to the Superpowers flow (prereq list in
   `AGENTS.md`); do not keep requirements only in chat.
 
@@ -107,7 +122,7 @@ root; prefer `--dry-run` first when validating input. The script is
 idempotent by deterministic key for `create` (retry with the same `--key`).
 
 ```bash
-# Create the session Issue as soon as the request is a repo change
+# Create the session Issue as soon as the request is a substantial repo change
 # (compact task example; --body-file accepts a path or - for stdin)
 node scripts/sdlc/issue.mjs create --scope mfg --template task \
   --title "Fix invoice export" --body-file issue-body.md \
@@ -157,6 +172,9 @@ Flow: **Backlog → Ready → In progress → In review → Done**.
 
 ## Closure
 
+These rules apply when an Issue exists (substantial work); small/non-substantial
+work has no Issue to update or close.
+
 - PR bodies close issues with Closes #<issue> (per
   `.github/PULL_REQUEST_TEMPLATE.md`). Write closing keywords as plain text
   outside backticks/code blocks — GitHub ignores code-formatted keywords, and
@@ -176,14 +194,17 @@ Flow: **Backlog → Ready → In progress → In review → Done**.
   (use `--state-reason not_planned` for abandoned work). `--state closed`
   now defaults project Status to `Done` when `--status` is omitted; pass
   `--status` only to override.
-- Never close an Issue for an info-only request or on your own initiative.
+- Never close an Issue for an info-only or small/non-substantial request or on
+  your own initiative.
 
 ## Approval boundary
 
 - Session Issue writes (`create`, `update`, `plan-tasks`) are
   **Approve-then-act**: only while the owner is present in the session, after
   their answers/confirmation. The owner's intake answers and confirmations are
-  the recorded approval; log the Issue URL(s) in the session.
+  the recorded approval; log the Issue URL(s) in the session. They apply only
+  to substantial repo changes, which are the ones that create a session Issue;
+  small/non-substantial repo changes need no Issue write.
 - **Detached/autonomous runs must not create, edit, or close Issues** (or run
   `plan-tasks`); draft content only and hand it to the owner.
 - `ready-for-agents` and DoR sign-off remain **owner-only** — an agent never

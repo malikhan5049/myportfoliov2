@@ -37,13 +37,13 @@ Advisory checklist only — not a blocking gate. Items help frame an Issue befor
 
 Rules are defined in the [approval matrix](approval-matrix.md) and [root AGENTS.md](../../AGENTS.md); this is a summary of the DoR flow.
 
-1. **Issue starts without DoR.** Create the Issue from `feature.yml`; it is not created with `ready-for-agents`.
+1. **Issue starts without DoR.** Substantial work creates the Issue from `feature.yml` (bounded substantial tasks use `task.yml`); it is not created with `ready-for-agents`. Small/non-substantial changes create no Issue and no worktree.
 2. **Agent drafts and may comment evidence.** Issue creation, edits, and closure are owner-only (agent propose-only). An agent may propose Issue content and may post the completed DoR checklist with evidence as an Issue comment; trace-link comments and status updates on the task Issue are autonomous.
 3. **Agent cannot apply the label.** Applying DoR / `ready-for-agents` is `Forbidden` for agents and `Owner-only`; agents never self-apply or remove it.
 4. **Owner optionally records readiness.** When the owner wants a record, they review the evidence, may note readiness in an Issue comment/checklist, and apply `ready-for-agents` on GitHub.
-5. **Optional helper, not a gate.** The label is an owner-managed planning aid; agents may create the task worktree/branch from the agreed base and start routine solo-dev work without it. Worktree isolation and base rules follow the worktree policy in `AGENTS.md`.
+5. **Optional helper, not a gate.** The label is an owner-managed planning aid; agents may create the task worktree/branch from the agreed base for substantial work (or follow the small-work branch rule in `AGENTS.md` for small/non-substantial work) and start routine solo-dev work without it. Worktree isolation and base rules follow the worktree policy in `AGENTS.md`.
 
-The `ready-for-agents` label is an optional convenience for the solo developer; it does not gate worktree creation, implementation, phase exits or merges. Gated actions still require recorded owner approval per the [approval matrix](approval-matrix.md).
+The `ready-for-agents` label is an optional convenience for the solo developer; it does not gate Issue or worktree creation, implementation, phase exits or merges. Gated actions still require recorded owner approval per the [approval matrix](approval-matrix.md).
 
 ## Validation
 
