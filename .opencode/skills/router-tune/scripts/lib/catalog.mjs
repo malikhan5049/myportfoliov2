@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+const PROVIDER_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
+
 export const CATALOG_SOURCES = [
   { provider: "opencode-go", url: "https://opencode.ai/inference/go/v1/models" },
   { provider: "opencode", url: "https://opencode.ai/inference/v1/models" },
@@ -126,17 +128,37 @@ function stampOf(iso) {
   return iso.replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
 }
 
-export function saveCatalog(dir, catalog) {
+function assertProviderId(providerId) {
+  if (typeof providerId !== "string" || !PROVIDER_ID_RE.test(providerId)) {
+    throw new Error(`invalid provider id: ${providerId}`);
+  }
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function saveProviderCatalog(dir, providerId, catalog, { now = () => new Date() } = {}) {
+  assertProviderId(providerId);
+  const nowDate = typeof now === "function" ? now() : now;
+  const fallback = (nowDate instanceof Date ? nowDate : new Date(nowDate)).toISOString();
+  const fetchedAt = typeof catalog?.fetchedAt === "string" && catalog.fetchedAt ? catalog.fetchedAt : fallback;
+  const models = Array.isArray(catalog?.models) ? catalog.models : [];
+  const sha256 = typeof catalog?.sha256 === "string" && catalog.sha256
+    ? catalog.sha256
+    : catalogSha256({ fetchedAt, models });
   mkdirSync(dir, { recursive: true });
-  const path = join(dir, `catalog-${stampOf(catalog.fetchedAt)}.json`);
-  writeFileSync(path, `${JSON.stringify({ fetchedAt: catalog.fetchedAt, sha256: catalog.sha256, models: catalog.models }, null, 2)}\n`, "utf8");
+  const path = join(dir, `catalog-${providerId}-${stampOf(fetchedAt)}.json`);
+  writeFileSync(path, `${JSON.stringify({ fetchedAt, sha256, models }, null, 2)}\n`, "utf8");
   return path;
 }
 
-export function loadLatestCatalog(dir) {
+export function loadLatestProviderCatalog(dir, providerId) {
+  assertProviderId(providerId);
+  const pattern = new RegExp(`^catalog-${escapeRegExp(providerId)}-\\d{8}-\\d{6}\\.json$`);
   let names;
   try {
-    names = readdirSync(dir).filter((n) => /^catalog-.*\.json$/.test(n)).sort();
+    names = readdirSync(dir).filter((name) => pattern.test(name)).sort();
   } catch {
     return null;
   }
@@ -147,9 +169,15 @@ export function loadLatestCatalog(dir) {
   const parsed = JSON.parse(raw);
   const rawModels = Array.isArray(parsed.models) ? parsed.models : [];
   const models = rawModels.filter((model) => typeof model?.provider !== "string" || isAccessibleModel(model));
-  const catalog = models.length === rawModels.length
-    ? parsed
-    : { ...parsed, models, sha256: catalogSha256({ fetchedAt: parsed.fetchedAt, models }) };
+  const contentSha256 = catalogSha256({ fetchedAt: parsed.fetchedAt, models });
+  const storedSha256 = typeof parsed.sha256 === "string" ? parsed.sha256 : null;
+  const intact = storedSha256 !== null && storedSha256 === contentSha256;
   const ageHours = (Date.now() - statSync(path).mtimeMs) / 3_600_000;
-  return { path, catalog, ageHours };
+  return {
+    path,
+    catalog: { fetchedAt: parsed.fetchedAt, sha256: contentSha256, models },
+    ageHours,
+    storedSha256,
+    intact,
+  };
 }

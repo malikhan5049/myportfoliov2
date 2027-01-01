@@ -1,7 +1,17 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { blendUsd, normalizeItems, resolveConfigId, catalogSha256, fetchCatalogs } from "./catalog.mjs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  blendUsd,
+  normalizeItems,
+  resolveConfigId,
+  catalogSha256,
+  fetchCatalogs,
+  saveProviderCatalog,
+  loadLatestProviderCatalog,
+} from "./catalog.mjs";
 
 const payload = JSON.parse(readFileSync(new URL("../../fixtures/catalog-sample.json", import.meta.url)));
 
@@ -86,4 +96,147 @@ test("captures privacy flags so training models can be excluded", () => {
   assert.equal(m.training, true);
   assert.equal(m.zdr, false);
   assert.equal(m.limitedRegions, true);
+});
+
+function withTmpDir(fn) {
+  const dir = mkdtempSync(join(tmpdir(), "router-catalog-test-"));
+  try {
+    return fn(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function sampleCatalog(provider, fetchedAt) {
+  const model = {
+    provider,
+    id: "m1",
+    configId: `${provider}/m1`,
+    name: "M1",
+    inUsd: 1,
+    outUsd: 2,
+    blendUsd: blendUsd({ inUsd: 1, outUsd: 2 }),
+  };
+  const models = [model];
+  return { fetchedAt, models, sha256: catalogSha256({ fetchedAt, models }) };
+}
+
+test("saveProviderCatalog writes a provider-scoped filename and round-trips through loadLatestProviderCatalog", () => {
+  withTmpDir((dir) => {
+    const fetchedAt = "2026-01-02T03:04:05.000Z";
+    const path = saveProviderCatalog(dir, "opencode-go", sampleCatalog("opencode-go", fetchedAt));
+    assert.equal(path, join(dir, "catalog-opencode-go-20260102-030405.json"));
+    assert.deepEqual(readdirSync(dir), ["catalog-opencode-go-20260102-030405.json"]);
+
+    const loaded = loadLatestProviderCatalog(dir, "opencode-go");
+    assert.notEqual(loaded, null);
+    assert.equal(loaded.path, path);
+    assert.equal(loaded.catalog.fetchedAt, fetchedAt);
+    assert.equal(loaded.catalog.models.length, 1);
+    assert.equal(loaded.catalog.models[0].configId, "opencode-go/m1");
+    assert.equal(loaded.intact, true);
+    assert.equal(loaded.storedSha256, loaded.catalog.sha256);
+    assert.equal(typeof loaded.ageHours, "number");
+  });
+});
+
+test("saveProviderCatalog derives the stamp from the now option when fetchedAt is absent", () => {
+  withTmpDir((dir) => {
+    const now = () => new Date("2026-05-06T07:08:09.000Z");
+    const path = saveProviderCatalog(dir, "opencode", { models: [] }, { now });
+    assert.equal(path, join(dir, "catalog-opencode-20260506-070809.json"));
+    const loaded = loadLatestProviderCatalog(dir, "opencode");
+    assert.equal(loaded.catalog.fetchedAt, "2026-05-06T07:08:09.000Z");
+    assert.equal(loaded.intact, true);
+  });
+});
+
+test("loadLatestProviderCatalog picks the newest file for the same provider", () => {
+  withTmpDir((dir) => {
+    saveProviderCatalog(dir, "opencode-go", sampleCatalog("opencode-go", "2026-01-01T00:00:00.000Z"));
+    saveProviderCatalog(dir, "opencode-go", sampleCatalog("opencode-go", "2026-03-01T00:00:00.000Z"));
+    saveProviderCatalog(dir, "opencode-go", sampleCatalog("opencode-go", "2026-02-01T00:00:00.000Z"));
+
+    const loaded = loadLatestProviderCatalog(dir, "opencode-go");
+    assert.equal(loaded.catalog.fetchedAt, "2026-03-01T00:00:00.000Z");
+    assert.equal(loaded.path, join(dir, "catalog-opencode-go-20260301-000000.json"));
+  });
+});
+
+test("loadLatestProviderCatalog matches only the requested provider (provider-anchored regex)", () => {
+  withTmpDir((dir) => {
+    // "opencode-go" has a newer stamp than "opencode", so an unanchored prefix
+    // match would hand the opencode-go file to the "opencode" provider.
+    saveProviderCatalog(dir, "opencode", sampleCatalog("opencode", "2026-01-01T00:00:00.000Z"));
+    saveProviderCatalog(dir, "opencode-go", sampleCatalog("opencode-go", "2026-06-01T00:00:00.000Z"));
+
+    const opencode = loadLatestProviderCatalog(dir, "opencode");
+    assert.equal(opencode.path, join(dir, "catalog-opencode-20260101-000000.json"));
+    assert.equal(opencode.catalog.fetchedAt, "2026-01-01T00:00:00.000Z");
+
+    const go = loadLatestProviderCatalog(dir, "opencode-go");
+    assert.equal(go.path, join(dir, "catalog-opencode-go-20260601-000000.json"));
+    assert.equal(go.catalog.fetchedAt, "2026-06-01T00:00:00.000Z");
+
+    // A provider with no files (even though its id is a prefix of existing ones) loads nothing.
+    saveProviderCatalog(dir, "copilot-x", sampleCatalog("copilot-x", "2026-01-01T00:00:00.000Z"));
+    assert.equal(loadLatestProviderCatalog(dir, "copilot"), null);
+  });
+});
+
+test("saveProviderCatalog and loadLatestProviderCatalog reject invalid provider ids", () => {
+  withTmpDir((dir) => {
+    for (const bad of ["", "OpenCode", "opencode/go", "opencode go", "../escape", "-leading", "a.b", "go*"]) {
+      assert.throws(() => saveProviderCatalog(dir, bad, sampleCatalog("opencode-go", "2026-01-01T00:00:00.000Z")), /invalid provider id/, `save should reject ${JSON.stringify(bad)}`);
+      assert.throws(() => loadLatestProviderCatalog(dir, bad), /invalid provider id/, `load should reject ${JSON.stringify(bad)}`);
+    }
+    assert.deepEqual(readdirSync(dir), []);
+  });
+});
+
+test("loadLatestProviderCatalog reports intact=false when stored content is tampered with", () => {
+  withTmpDir((dir) => {
+    const catalog = sampleCatalog("opencode-go", "2026-01-01T00:00:00.000Z");
+    const path = saveProviderCatalog(dir, "opencode-go", catalog);
+
+    const parsed = JSON.parse(readFileSync(path, "utf8"));
+    assert.equal(parsed.sha256, catalog.sha256);
+    parsed.models[0].inUsd = 999;
+    writeFileSync(path, `${JSON.stringify(parsed, null, 2)}\n`, "utf8");
+
+    const loaded = loadLatestProviderCatalog(dir, "opencode-go");
+    assert.equal(loaded.intact, false);
+    assert.equal(loaded.storedSha256, catalog.sha256);
+    assert.notEqual(loaded.catalog.sha256, loaded.storedSha256);
+    assert.equal(loaded.catalog.models[0].inUsd, 999);
+  });
+});
+
+test("loadLatestProviderCatalog reports intact=false when a stored sha256 is missing or wrong", () => {
+  withTmpDir((dir) => {
+    const catalog = sampleCatalog("opencode-go", "2026-01-01T00:00:00.000Z");
+    const path = saveProviderCatalog(dir, "opencode-go", catalog);
+
+    const parsed = JSON.parse(readFileSync(path, "utf8"));
+    delete parsed.sha256;
+    writeFileSync(path, `${JSON.stringify(parsed, null, 2)}\n`, "utf8");
+    const missing = loadLatestProviderCatalog(dir, "opencode-go");
+    assert.equal(missing.intact, false);
+    assert.equal(missing.storedSha256, null);
+
+    writeFileSync(path, `${JSON.stringify({ ...parsed, sha256: "deadbeef" }, null, 2)}\n`, "utf8");
+    const wrong = loadLatestProviderCatalog(dir, "opencode-go");
+    assert.equal(wrong.intact, false);
+    assert.equal(wrong.storedSha256, "deadbeef");
+  });
+});
+
+test("loadLatestProviderCatalog returns null for a missing directory or a directory with no matching catalog", () => {
+  withTmpDir((dir) => {
+    assert.equal(loadLatestProviderCatalog(join(dir, "does-not-exist"), "opencode-go"), null);
+    assert.equal(loadLatestProviderCatalog(dir, "opencode-go"), null);
+
+    writeFileSync(join(dir, "catalog-unrelated-20260101-000000.json"), "{}", "utf8");
+    assert.equal(loadLatestProviderCatalog(dir, "opencode-go"), null);
+  });
 });

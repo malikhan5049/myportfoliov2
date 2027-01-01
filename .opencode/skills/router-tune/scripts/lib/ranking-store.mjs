@@ -3,7 +3,6 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFile
 import { join } from "node:path";
 import { parseRankingTable } from "./rank.mjs";
 import { validateSnapshot } from "./rank-refresh.mjs";
-import { catalogSha256, loadLatestCatalog } from "./catalog.mjs";
 
 const RANKING_FILE_RE = /^ranking-\d{8}-\d{6}\.json$/;
 const HOUR_MS = 3600000;
@@ -48,27 +47,16 @@ export function findFreshDailyRefresh(dir, { now = () => new Date(), maxAgeHours
   try {
     const loaded = loadLatestRanking(dir);
     if (!loaded) return null;
-    const latestCatalog = loadLatestCatalog(dir);
-    if (!latestCatalog?.catalog) return null;
     const snapshot = loaded.snapshot;
     if (snapshot.measured !== true || snapshot.offline !== false) return null;
     const nowDate = typeof now === "function" ? now() : now;
     const date = nowDate instanceof Date ? nowDate : new Date(nowDate);
     const ageHours = (date.getTime() - Date.parse(snapshot.fetchedAt)) / HOUR_MS;
     if (!Number.isFinite(ageHours) || ageHours > maxAgeHours || ageHours < -maxAgeHours) return null;
-    const catalog = latestCatalog.catalog;
-    if (typeof catalog.fetchedAt !== "string" || !Array.isArray(catalog.models)) return null;
-    const recomputed = catalogSha256({ fetchedAt: catalog.fetchedAt, models: catalog.models });
-    if (recomputed !== catalog.sha256) return null;
-    const catalogPath =
-      typeof snapshot.catalogPath === "string" && snapshot.catalogPath
-        ? snapshot.catalogPath
-        : latestCatalog.path;
     return {
       snapshotPath: loaded.path,
       rankingSha256: loaded.sha256,
       snapshot,
-      catalogPath,
       ageHours,
     };
   } catch {

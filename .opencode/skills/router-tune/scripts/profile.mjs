@@ -3,14 +3,15 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkS
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fetchCatalogs, loadLatestCatalog, saveCatalog, catalogSha256 } from "./lib/catalog.mjs";
+import { catalogSha256, loadLatestProviderCatalog, saveProviderCatalog } from "./lib/catalog.mjs";
+import { PROVIDER_IDS, fetchProviderCatalog, getProvider } from "./lib/providers.mjs";
 import { parseRankingTable } from "./lib/rank.mjs";
 import { fetchLmArena } from "./lib/lmarena.mjs";
 import { fetchLivebench } from "./lib/livebench.mjs";
 import { fetchBenchlm } from "./lib/benchlm.mjs";
 import { fetchSwebenchMultilingual } from "./lib/swebench-multilingual.mjs";
 import { scoreSnapshot } from "./lib/rank-refresh.mjs";
-import { CAPABILITY_DIMENSIONS, capabilityCoverage } from "./lib/capabilities.mjs";
+import { CAPABILITY_DIMENSIONS, buildFacts, capabilityCoverage } from "./lib/capabilities.mjs";
 import { formatGoLimit } from "./lib/go-limits.mjs";
 import { findFreshDailyRefresh, loadLatestRanking, loadOverlayWithSha256, resolveRankingForPlan, saveRanking } from "./lib/ranking-store.mjs";
 import { buildPlan, planHash } from "./lib/plan.mjs";
@@ -22,13 +23,12 @@ import { assessHazard, readGlobalState } from "./lib/state.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RANKING_FILE = join(HERE, "..", "references", "quality-ranking.md");
-const FIXTURE_CATALOG = join(HERE, "..", "fixtures", "catalog-sample.json");
 
 const USAGE = `usage:
-  profile.mjs refresh [--offline] [--force] [--json]
-  profile.mjs catalog [--offline]
-  profile.mjs capabilities [--json] [--sort rank|general|reasoning|backend|frontend|multimodal|agentic]
-  profile.mjs plan "<request>" [--tier medium] [--pct 30] [--focus ui] [--json]
+  profile.mjs refresh [--provider <id>] [--offline] [--force] [--json]
+  profile.mjs catalog [--provider <id>] [--offline]
+  profile.mjs capabilities [--provider <id>] [--json] [--sort rank|general|reasoning|backend|frontend|multimodal|agentic]
+  profile.mjs plan "<request>" [--provider <id>] [--tier medium] [--pct 30] [--focus ui] [--json]
   profile.mjs apply --from-plan <hash>
   profile.mjs status [--json]
   profile.mjs list
@@ -49,15 +49,7 @@ function stamp() {
   return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 }
 
-function loadCatalog(deps, paths) {
-  if (deps.catalogOverride) return deps.catalogOverride;
-  if (deps.dryRun) {
-    if (!existsSync(FIXTURE_CATALOG)) throw new Error("dry run needs fixtures/catalog-sample.json");
-    return { models: [], fetchedAt: "fixture", sha256: "fixture" };
-  }
-  return null;
-}
-
+const DEFAULT_PROVIDER = "opencode-go";
 const CATALOG_MAX_AGE_HOURS = 24;
 const HOUR_MS = 3600000;
 
@@ -72,39 +64,69 @@ function cachedCatalogAgeHours(catalog, now) {
   return (nowDate(now).getTime() - fetched) / HOUR_MS;
 }
 
-function intactCatalogSha256(catalog) {
-  if (!catalog || typeof catalog.fetchedAt !== "string" || !Array.isArray(catalog.models)) return null;
-  const recomputed = catalogSha256({ fetchedAt: catalog.fetchedAt, models: catalog.models });
-  return typeof catalog.sha256 === "string" && catalog.sha256 === recomputed ? recomputed : null;
+function providerCatalogOverride(deps, providerId) {
+  if (deps.providerCatalogsOverride?.[providerId]) return deps.providerCatalogsOverride[providerId];
+  const override = deps.catalogOverride;
+  if (!override) return null;
+  if (Array.isArray(override.models)) {
+    return providerId === DEFAULT_PROVIDER ? override : null;
+  }
+  if (override[providerId] && Array.isArray(override[providerId].models)) return override[providerId];
+  return null;
 }
 
-async function resolveCatalog(deps, paths) {
-  const injected = loadCatalog(deps, paths);
-  if (injected) return injected;
+function withCatalogSha(catalog) {
+  if (typeof catalog?.sha256 === "string" && catalog.sha256) return catalog;
+  return { ...catalog, sha256: catalogSha256({ fetchedAt: catalog.fetchedAt, models: catalog.models ?? [] }) };
+}
 
-  if (has(process.argv.slice(2), "offline") || deps.offline) {
-    const latest = loadLatestCatalog(paths.profilesDir);
-    if (!latest) throw new Error("offline requested but no cached catalog exists");
-    if (latest.ageHours > 168) throw new Error(`offline catalog is ${Math.round(latest.ageHours)}h old (>7d); run without --offline`);
-    return { ...latest.catalog, sha256: catalogSha256(latest.catalog) };
+function providerFlagOf(argv, deps) {
+  const fromArgv = flag(argv, "provider");
+  if (fromArgv) return fromArgv;
+  return deps.provider ?? null;
+}
+
+function resolveProviderId(argv, deps, { sources = null, activePreset = null, tier = null, allowBaseline = false } = {}) {
+  const requested = providerFlagOf(argv, deps);
+  if (requested) return getProvider(requested).id;
+  if (allowBaseline && sources && activePreset && tier) {
+    const model = sources.presets?.[activePreset]?.[tier]?.model;
+    const prefix = typeof model === "string" ? model.split("/")[0] : null;
+    if (prefix && PROVIDER_IDS.includes(prefix)) return prefix;
+  }
+  return DEFAULT_PROVIDER;
+}
+
+async function resolveProviderCatalog(providerId, deps, paths, { offline = false } = {}) {
+  getProvider(providerId);
+  const injected = providerCatalogOverride(deps, providerId);
+  if (injected) {
+    return { provider: providerId, path: null, catalog: withCatalogSha(injected), source: "override" };
   }
 
-  const latest = loadLatestCatalog(paths.profilesDir);
+  if (offline) {
+    const latest = loadLatestProviderCatalog(paths.profilesDir, providerId);
+    if (!latest) throw new Error(`offline requested but no cached catalog exists for ${providerId}`);
+    if (latest.ageHours > 168) throw new Error(`offline catalog is ${Math.round(latest.ageHours)}h old (>7d); run without --offline`);
+    return { provider: providerId, path: latest.path, catalog: latest.catalog, source: "cache" };
+  }
+
+  const latest = loadLatestProviderCatalog(paths.profilesDir, providerId);
   if (latest?.catalog) {
-    const intactSha = intactCatalogSha256(latest.catalog);
     const ageHours = cachedCatalogAgeHours(latest.catalog, deps.now);
-    if (intactSha && ageHours <= CATALOG_MAX_AGE_HOURS) {
-      return {
-        fetchedAt: latest.catalog.fetchedAt,
-        models: latest.catalog.models,
-        sha256: intactSha,
-      };
+    if (latest.intact && ageHours <= CATALOG_MAX_AGE_HOURS) {
+      return { provider: providerId, path: latest.path, catalog: latest.catalog, source: "cache" };
     }
   }
 
-  const catalog = await fetchCatalogs({ fetchImpl: deps.fetchImpl, now: deps.now });
-  saveCatalog(paths.profilesDir, catalog);
-  return catalog;
+  const catalog = await fetchProviderCatalog(providerId, {
+    fetchImpl: deps.fetchImpl,
+    execFileImpl: deps.execFileImpl,
+    timeoutMs: deps.probeTimeoutMs,
+    now: deps.now,
+  });
+  const path = saveProviderCatalog(paths.profilesDir, providerId, catalog, { now: deps.now ?? (() => new Date()) });
+  return { provider: providerId, path, catalog, source: "fetched" };
 }
 
 function pendingPath(paths) {
@@ -127,7 +149,25 @@ async function cmdPlan(argv, deps) {
   const activePreset = deps.activePreset ?? state.activePreset ?? sources.globalActivePreset ?? "myopencode-mix";
 
   const offline = has(argv, "offline");
-  const catalog = await resolveCatalog({ ...deps, offline: deps.offline || offline }, paths);
+  const requestedPct = request.match(/(\d+(?:\.\d+)?)\s*%/);
+  const focusFromRequest = request.replace(/\s*\+?\d+(?:\.\d+)?\s*%/g, "").trim();
+  const focus = flag(argv, "focus") ?? (focusFromRequest || request);
+  const pct = flag(argv, "pct", requestedPct ? requestedPct[1] : "0");
+  const tier = flag(argv, "tier", "medium");
+
+  let providerId;
+  try {
+    providerId = resolveProviderId(argv, deps, { sources, activePreset, tier, allowBaseline: true });
+  } catch (error) {
+    return { code: 2, stdout: "", stderr: error.message };
+  }
+  let resolvedCatalog;
+  try {
+    resolvedCatalog = await resolveProviderCatalog(providerId, { ...deps, offline: deps.offline || offline }, paths, { offline: deps.offline || offline });
+  } catch (error) {
+    return { code: 3, stdout: "", stderr: error.message };
+  }
+  const catalog = resolvedCatalog.catalog;
   let ranking;
   if (deps.rowsOverride !== undefined) {
     ranking = {
@@ -151,11 +191,6 @@ async function cmdPlan(argv, deps) {
     }
   }
   const rows = ranking.rows;
-  const requestedPct = request.match(/(\d+(?:\.\d+)?)\s*%/);
-  const focusFromRequest = request.replace(/\s*\+?\d+(?:\.\d+)?\s*%/g, "").trim();
-  const focus = flag(argv, "focus") ?? (focusFromRequest || request);
-  const pct = flag(argv, "pct", requestedPct ? requestedPct[1] : "0");
-  const tier = flag(argv, "tier", "medium");
 
   let plan;
   try {
@@ -163,6 +198,8 @@ async function cmdPlan(argv, deps) {
       request, focus, pct, tier, activePreset,
       presets: sources.presets, fallbackPresets: sources.fallbackPresets,
       models: catalog.models, rows,
+      catalogProvider: providerId,
+      catalogPath: resolvedCatalog.path,
       catalogFetchedAt: catalog.fetchedAt, catalogSha256: catalog.sha256,
       rankingSource: ranking.source,
       rankingSha256: ranking.sha256,
@@ -275,27 +312,53 @@ async function cmdApply(argv, deps) {
       if (deps.rowsOverride === undefined) throw new Error("ranking override unavailable");
       currentRankingSha = createHash("sha256").update(JSON.stringify(deps.rowsOverride)).digest("hex");
     } else {
+      if (plan.rankingFreshness !== "bundled") {
+        const latestRanking = loadLatestRanking(paths.profilesDir);
+        if (!latestRanking || latestRanking.path !== plan.rankingSource) {
+          throw Object.assign(new Error("ranking moved"), { code: "EMOVED" });
+        }
+      }
       currentRankingSha = createHash("sha256").update(readFileSync(plan.rankingSource)).digest("hex");
     }
-  } catch {
-    return { code: 3, stdout: "", stderr: "ranking changed since the plan was made; run plan again" };
+  } catch (error) {
+    const moved = error?.code === "ENOENT" || error?.code === "EMOVED";
+    return {
+      code: 3,
+      stdout: "",
+      stderr: moved
+        ? "ranking moved or replaced since the plan was made; run plan again"
+        : "ranking changed since the plan was made; run plan again",
+    };
   }
   if (currentRankingSha !== plan.rankingSha256) {
     return { code: 3, stdout: "", stderr: "ranking changed since the plan was made; run plan again" };
   }
 
-  const latest = loadLatestCatalog(paths.profilesDir);
-  const stored = latest?.catalog;
-  const catalog = deps.catalogOverride
-    ?? (stored
-      ? {
-        fetchedAt: stored.fetchedAt,
-        models: stored.models,
-        sha256: stored.sha256 ?? catalogSha256({ fetchedAt: stored.fetchedAt, models: stored.models }),
-      }
-      : null);
-  if (!catalog || catalog.sha256 !== plan.catalogSha256) {
-    return { code: 3, stdout: "", stderr: "stale plan: catalog changed since the plan was made; re-run plan" };
+  let providerId;
+  try {
+    providerId = getProvider(plan.catalogProvider ?? DEFAULT_PROVIDER).id;
+  } catch (error) {
+    return { code: 3, stdout: "", stderr: `stale plan: ${error.message}` };
+  }
+  let catalog;
+  const catalogOverride = providerCatalogOverride(deps, providerId);
+  if (catalogOverride) {
+    catalog = withCatalogSha(catalogOverride);
+    if (!plan.catalogSha256 || catalog.sha256 !== plan.catalogSha256) {
+      return { code: 3, stdout: "", stderr: "stale plan: provider catalog changed since the plan was made; re-run plan" };
+    }
+  } else {
+    const latestCatalog = loadLatestProviderCatalog(paths.profilesDir, providerId);
+    if (!latestCatalog?.catalog) {
+      return { code: 3, stdout: "", stderr: "stale plan: provider catalog missing or moved since the plan was made; re-run plan" };
+    }
+    if (plan.catalogPath && latestCatalog.path !== plan.catalogPath) {
+      return { code: 3, stdout: "", stderr: "stale plan: provider catalog moved or replaced since the plan was made; re-run plan" };
+    }
+    catalog = latestCatalog.catalog;
+    if (!plan.catalogSha256 || catalog.sha256 !== plan.catalogSha256) {
+      return { code: 3, stdout: "", stderr: "stale plan: provider catalog changed since the plan was made; re-run plan" };
+    }
   }
 
   try {
@@ -389,13 +452,20 @@ async function cmdCatalog(argv, deps) {
   const repoRoot = deps.repoRoot ?? findRepoRoot(deps.cwd ?? process.cwd(), { homeDir: deps.homeDir ?? homedir() });
   if (!repoRoot) return { code: 2, stdout: "", stderr: "not inside a repository (no .git found)" };
   const paths = projectPaths(repoRoot);
-  let catalog;
+  let providerId;
   try {
-    catalog = await resolveCatalog({ ...deps, offline: has(argv, "offline") }, paths);
+    providerId = resolveProviderId(argv, deps, {});
+  } catch (error) {
+    return { code: 2, stdout: "", stderr: error.message };
+  }
+  let resolved;
+  try {
+    const offline = has(argv, "offline") || deps.offline;
+    resolved = await resolveProviderCatalog(providerId, { ...deps, offline }, paths, { offline });
   } catch (error) {
     return { code: 3, stdout: "", stderr: error.message };
   }
-  const lines = catalog.models.map((m) => `${m.configId}\t${m.provider}\t${money(m.blendUsd)}\t${m.context}`);
+  const lines = resolved.catalog.models.map((m) => `${m.configId}\t${m.provider}\t${money(m.blendUsd)}\t${m.context}`);
   return { code: 0, stdout: lines.join("\n"), stderr: "" };
 }
 
@@ -427,25 +497,41 @@ async function cmdRefresh(argv, deps) {
   const offline = has(argv, "offline");
   const force = has(argv, "force");
   const env = deps.env ?? process.env;
+  let providerIds;
+  try {
+    const providerFlag = providerFlagOf(argv, deps);
+    providerIds = providerFlag ? [getProvider(providerFlag).id] : [...PROVIDER_IDS];
+  } catch (error) {
+    return { code: 2, stdout: "", stderr: error.message };
+  }
 
   try {
     const { overlay, sha256: overlaySha256 } = loadOverlayWithSha256(paths.profilesDir);
     const bundledRows = parseRankingTable(readFileSync(RANKING_FILE, "utf8"));
-    let catalog;
-    let catalogPath = null;
+    const catalogs = [];
+    const catalogEntries = [];
     let lmarena;
     let livebench;
     let benchlm;
     let swebenchMultilingual;
     let previous = null;
     if (offline) {
-      const latestCatalog = deps.catalogOverride ? null : loadLatestCatalog(paths.profilesDir);
-      catalog = deps.catalogOverride ?? latestCatalog?.catalog;
-      catalogPath = latestCatalog?.path ?? null;
-      if (!catalog) {
+      for (const providerId of providerIds) {
+        const injected = providerCatalogOverride(deps, providerId);
+        if (injected) {
+          const catalog = withCatalogSha(injected);
+          catalogs.push(catalog);
+          catalogEntries.push({ provider: providerId, path: null, catalog });
+          continue;
+        }
+        const latest = loadLatestProviderCatalog(paths.profilesDir, providerId);
+        if (!latest?.catalog) continue;
+        catalogs.push(latest.catalog);
+        catalogEntries.push({ provider: providerId, path: latest.path, catalog: latest.catalog });
+      }
+      if (catalogEntries.length === 0) {
         return { code: 3, stdout: "", stderr: "no cached catalog for offline refresh; run profile.mjs refresh online first" };
       }
-      if (!catalog.sha256) catalog = { ...catalog, sha256: catalogSha256(catalog) };
       previous = loadLatestRanking(paths.profilesDir);
       const priorInputs = previous?.snapshot?.inputs ?? {};
       lmarena = deps.lmarenaOverride
@@ -469,7 +555,6 @@ async function cmdRefresh(argv, deps) {
             skipped: true,
             fetchedAt: fresh.snapshot.fetchedAt,
             ageHours: Math.round(Math.max(0, fresh.ageHours) * 100) / 100,
-            catalogPath: fresh.catalogPath,
             snapshotPath: fresh.snapshotPath,
             rankingSha256: fresh.rankingSha256,
           };
@@ -481,13 +566,24 @@ async function cmdRefresh(argv, deps) {
           };
         }
       }
-      if (deps.catalogOverride) {
-        catalog = deps.catalogOverride;
-      } else {
-        catalog = await fetchCatalogs({ fetchImpl: deps.fetchImpl, now });
-        catalogPath = saveCatalog(paths.profilesDir, catalog);
+      for (const providerId of providerIds) {
+        const injected = providerCatalogOverride(deps, providerId);
+        if (injected) {
+          const catalog = withCatalogSha(injected);
+          catalogs.push(catalog);
+          catalogEntries.push({ provider: providerId, path: null, catalog });
+          continue;
+        }
+        const catalog = await fetchProviderCatalog(providerId, {
+          fetchImpl: deps.fetchImpl,
+          execFileImpl: deps.execFileImpl,
+          timeoutMs: deps.probeTimeoutMs,
+          now,
+        });
+        const savedPath = saveProviderCatalog(paths.profilesDir, providerId, catalog, { now });
+        catalogs.push(catalog);
+        catalogEntries.push({ provider: providerId, path: savedPath, catalog });
       }
-      if (!catalog.sha256) catalog = { ...catalog, sha256: catalogSha256(catalog) };
       const lmarenaOptions = { fetchImpl: deps.fetchImpl, hfToken: env.HF_TOKEN };
       for (const key of ["sleepImpl", "pageDelayMs", "maxRetries", "retryBaseMs", "maxRetryDelayMs", "categories"]) {
         if (deps[key] !== undefined) lmarenaOptions[key] = deps[key];
@@ -500,8 +596,8 @@ async function cmdRefresh(argv, deps) {
     }
 
     const snapshot = scoreSnapshot({
-      catalog,
-      catalogPath,
+      models: catalogs.flatMap((catalog) => catalog.models ?? []),
+      catalogs,
       lmarena,
       livebench,
       benchlm,
@@ -537,6 +633,12 @@ async function cmdRefresh(argv, deps) {
       unranked: snapshot.unranked,
       warnings: snapshot.warnings,
       sources: snapshot.sources,
+      catalogs: catalogEntries.map(({ provider, path, catalog }) => ({
+        provider,
+        path,
+        fetchedAt: catalog.fetchedAt,
+        sha256: catalog.sha256,
+      })),
     };
     if (has(argv, "json")) return { code: 0, stdout: JSON.stringify(body, null, 2), stderr: "" };
     const lines = [
@@ -582,6 +684,11 @@ function formatCapabilities(entry) {
   return measured.map((dim) => CAPABILITY_LABELS[dim]).join(", ");
 }
 
+function formatBlendCost(entry) {
+  const blend = entry?.facts?.price?.blendUsd;
+  return typeof blend === "number" && Number.isFinite(blend) ? `${money(blend)}/1M` : "-";
+}
+
 function snapshotRankById(snapshot) {
   const ranks = new Map();
   for (const row of Array.isArray(snapshot?.rows) ? snapshot.rows : []) {
@@ -625,6 +732,13 @@ async function cmdCapabilities(argv, deps) {
       stderr: `${USAGE}\nunknown sort dimension: ${sort} (use rank|${CAPABILITY_DIMENSIONS.join("|")})`,
     };
   }
+  let providerId;
+  try {
+    providerId = resolveProviderId(argv, deps, {});
+  } catch (error) {
+    return { code: 2, stdout: "", stderr: error.message };
+  }
+  const provider = getProvider(providerId);
 
   let loaded;
   try {
@@ -645,12 +759,29 @@ async function cmdCapabilities(argv, deps) {
     return { code: 3, stdout: "", stderr: "ranking snapshot has no capability profile: run profile.mjs refresh first" };
   }
 
+  let providerCatalog;
+  const override = providerCatalogOverride(deps, providerId);
+  if (override) {
+    providerCatalog = { path: null, catalog: withCatalogSha(override) };
+  } else {
+    const latestCatalog = loadLatestProviderCatalog(paths.profilesDir, providerId);
+    if (!latestCatalog?.catalog) {
+      return { code: 3, stdout: "", stderr: `no cached catalog for ${providerId}: run profile.mjs refresh first` };
+    }
+    providerCatalog = latestCatalog;
+  }
+  const catalogById = new Map((providerCatalog.catalog.models ?? []).map((model) => [model.id, model]));
+
   const rankById = snapshotRankById(snapshot);
   const entries = Object.values(snapshot.capabilities)
-    .filter((entry) => entry?.provider === "opencode-go")
+    .filter((entry) => typeof entry?.id === "string" && catalogById.has(entry.id))
     .map((entry) => {
-      const rank = rankById.get(entry?.id);
-      return { ...entry, rank: Number.isFinite(rank) ? rank : null };
+      const rank = rankById.get(entry.id);
+      return {
+        ...entry,
+        facts: buildFacts(catalogById.get(entry.id)),
+        rank: Number.isFinite(rank) ? rank : null,
+      };
     });
   entries.sort((a, b) => {
     if (sort === "rank") {
@@ -673,19 +804,26 @@ async function cmdCapabilities(argv, deps) {
         snapshotPath: loaded.path,
         fetchedAt: snapshot.fetchedAt,
         rankingSha256: loaded.sha256,
+        provider: providerId,
+        catalogPath: providerCatalog.path ?? null,
+        catalogFetchedAt: providerCatalog.catalog.fetchedAt ?? null,
+        catalogSha256: providerCatalog.catalog.sha256 ?? null,
         capabilities: ordered,
       }, null, 2),
       stderr: "",
     };
   }
 
-  const header = ["rank", "model id", "capabilities", "context", "go limit"];
+  const costColumn = provider.monthlyAllowance
+    ? { header: "go limit", cell: (entry) => formatGoLimit(String(entry.id ?? "")) }
+    : { header: providerId === "github-copilot" ? "copilot cost" : "cost", cell: formatBlendCost };
+  const header = ["rank", "model id", "capabilities", "context", costColumn.header];
   const rows = entries.map((entry) => [
     Number.isFinite(entry.rank) ? String(entry.rank) : "-",
     String(entry.id ?? ""),
     formatCapabilities(entry),
     entry.facts?.context != null ? String(entry.facts.context) : "-",
-    formatGoLimit(String(entry.id ?? "")),
+    costColumn.cell(entry),
   ]);
   const widths = header.map((title, index) => Math.max(title.length, ...rows.map((row) => row[index].length)));
   const formatRow = (row) => row.map((cell, index) => cell.padEnd(widths[index])).join("  ").trimEnd();

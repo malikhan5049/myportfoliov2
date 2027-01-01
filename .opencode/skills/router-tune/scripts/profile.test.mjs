@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dispatch } from "./profile.mjs";
 import { saveRanking } from "./lib/ranking-store.mjs";
-import { normalizeItems } from "./lib/catalog.mjs";
+import { normalizeItems, saveProviderCatalog } from "./lib/catalog.mjs";
 
 const payload = JSON.parse(readFileSync(new URL("../fixtures/catalog-sample.json", import.meta.url)));
 const catalog = { models: normalizeItems("opencode-go", payload), fetchedAt: "2026-12-13T10:00:00.000Z", sha256: "fixture" };
@@ -21,7 +21,7 @@ const presets = {
     heavy: { model: "opencode-go/glm-5.3", costRatio: 8, steps: 120 },
   },
 };
-const fixtureDeps = { cwd: process.cwd(), dryRun: true, catalogOverride: catalog, rowsOverride: rows, presetsOverride: presets };
+const fixtureDeps = { cwd: process.cwd(), dryRun: true, stateOverride: {}, catalogOverride: catalog, rowsOverride: rows, presetsOverride: presets };
 
 test("plan without a request exits 2 with usage", async () => {
   const out = await dispatch(["plan"], fixtureDeps);
@@ -97,6 +97,12 @@ test("revert removes the override file when none existed before", async () => {
   assert.equal(existsSync(join(repo, ".opencode", "opencode-model-router.overrides.jsonc")), false);
 });
 
+function refreshExecFile(ids = ["known", "mystery"]) {
+  return (file, args, options, callback) => {
+    callback(null, ids.map((id) => `github-copilot/${id}`).join("\n"), "");
+  };
+}
+
 function refreshFetch({
   known = ["known", "mystery"],
   livebenchCsv = "model,long_agentic,reasoning,coding,design\nknown,70,80,90,60\n",
@@ -107,9 +113,10 @@ function refreshFetch({
     model_name: "known", organization: "acme", rating: 1500, rank: 1,
     category: "overall", leaderboard_publish_date: "2026-11-22",
   }],
+  copilotCost = { input: 2, output: 8 },
 } = {}) {
   return async (url) => {
-    if (url.includes("opencode.ai/inference")) {
+    if (url === "https://opencode.ai/inference/go/v1/models") {
       return {
         ok: true,
         json: async () => ({
@@ -123,6 +130,41 @@ function refreshFetch({
             cost: { text: { input: { price: 0.1 }, output: { price: 0.4 } } },
             go: { monthly_usage: { go: 10 }, training: false, zdr: true },
           })),
+        }),
+      };
+    }
+    if (url === "https://opencode.ai/inference/v1/models") {
+      return {
+        ok: true,
+        json: async () => ({
+          object: "list",
+          data: known.map((id) => ({
+            id, object: "model", owned_by: "opencode", name: id, type: "chat",
+            limit: { context: 128000, output: 16000 },
+            capabilities: { tools: { supported: true } },
+            modalities: { input: ["text"], output: ["text"] },
+            release_date: "2026-12-01",
+            cost: { text: { input: { price: 0 }, output: { price: 0 } } },
+          })),
+        }),
+      };
+    }
+    if (url === "https://models.dev/api.json") {
+      return {
+        ok: true,
+        json: async () => ({
+          "github-copilot": {
+            models: Object.fromEntries(known.map((id) => [id, {
+              id,
+              name: id,
+              cost: copilotCost,
+              limit: { context: 128000, output: 16000 },
+              tool_call: true,
+              reasoning: true,
+              modalities: { input: ["text"], output: ["text"] },
+              release_date: "2026-12-01",
+            }])),
+          },
         }),
       };
     }
@@ -157,10 +199,11 @@ function refreshFetch({
   };
 }
 
-function refreshDeps(repo, fetchImpl = refreshFetch()) {
+function refreshDeps(repo, fetchImpl = refreshFetch(), execFileImpl = refreshExecFile()) {
   return {
     repoRoot: repo,
     fetchImpl,
+    execFileImpl,
     env: { HF_TOKEN: "hf-test" },
     now: () => new Date("2026-12-15T10:00:00Z"),
     pageDelayMs: 0,
@@ -179,9 +222,19 @@ test("refresh fetches catalog and sources, writes a snapshot and reports unranke
   assert.deepEqual(body.unranked, ["mystery"]);
   assert.equal(body.counts.total, 2);
   const snap = JSON.parse(readFileSync(body.snapshotPath, "utf8"));
+  assert.equal(snap.version, 2);
   assert.equal(snap.rows[0].rank, 99);
   assert.equal(snap.rows[0].basis, "blended");
-  assert.ok(snap.catalogPath.endsWith(".json"));
+  assert.equal(snap.catalogPath, undefined);
+  assert.equal(snap.catalogSha256, undefined);
+  assert.equal(snap.capabilities.known.provider, undefined);
+  assert.equal(snap.capabilities.known.facts, undefined);
+  assert.deepEqual(body.catalogs.map((entry) => entry.provider), ["opencode-go", "opencode", "github-copilot"]);
+  for (const entry of body.catalogs) {
+    assert.ok(entry.path.endsWith(".json"));
+    assert.match(entry.sha256, /^[0-9a-f]{64}$/);
+  }
+  assert.match(body.catalogs[0].path, /catalog-opencode-go-\d{8}-\d{6}\.json$/);
   assert.equal(body.counts.blended, 1);
   assert.equal(body.counts.unranked, 1);
   const lmarenaSource = snap.sources.find((s) => s.name === "lmarena");
@@ -243,7 +296,7 @@ test("refresh skips network when the latest measured online snapshot is under 24
   const body = JSON.parse(out.stdout);
   assert.equal(body.skipped, true);
   assert.equal(body.fetchedAt, firstBody.fetchedAt);
-  assert.ok(body.catalogPath.endsWith(".json"));
+  assert.equal(body.catalogPath, undefined);
   assert.equal(body.snapshotPath, firstBody.snapshotPath);
   assert.equal(body.rankingSha256, firstBody.rankingSha256);
 });
@@ -353,9 +406,11 @@ test("refresh reports an invalid ranking overlay as a clean error", async () => 
   assert.match(out.stderr, /invalid ranking overlay/);
 });
 
+const PLAN_MODELS = ["base-model", "better-model", "mystery"];
+
 function planRefreshFetch() {
   return refreshFetch({
-    known: ["base-model", "better-model", "mystery"],
+    known: PLAN_MODELS,
     livebenchCsv: "model,long_agentic,reasoning,coding,design\nbase-model,40,45,50,45\nbetter-model,75,80,85,80\n",
     benchlmModels: [
       { model: "base-model", categoryScores: { coding: 50, agentic: 45, reasoning: 45 } },
@@ -370,6 +425,7 @@ function planRepoDeps(repo, fetchImpl = planRefreshFetch()) {
   return {
     repoRoot: repo,
     fetchImpl,
+    execFileImpl: refreshExecFile(PLAN_MODELS),
     env: { HF_TOKEN: "hf-test" },
     now: () => new Date("2026-12-15T10:00:00Z"),
     pageDelayMs: 0,
@@ -651,6 +707,12 @@ test("capabilities --json and --sort expose profiles for ranked and unranked mod
   assert.ok(body.snapshotPath.endsWith(".json"));
   assert.equal(body.fetchedAt, "2026-12-15T10:00:00.000Z");
   assert.match(body.rankingSha256, /^[0-9a-f]{12,64}$/);
+  assert.equal(body.provider, "opencode-go");
+  assert.match(body.catalogPath, /catalog-opencode-go-\d{8}-\d{6}\.json$/);
+  assert.equal(body.catalogFetchedAt, "2026-12-15T10:00:00.000Z");
+  assert.match(body.catalogSha256, /^[0-9a-f]{64}$/);
+  assert.equal(body.capabilities.known.facts.context, 128000);
+  assert.equal(body.capabilities.known.facts.price.blendUsd, 0.325);
   assert.equal(body.capabilities.known.scores.general.value, 75);
   assert.equal(body.capabilities.known.scores.general.scale, "livebench-score");
   assert.equal(body.capabilities.known.scores.general.source, "livebench");
@@ -707,45 +769,67 @@ test("capabilities sorts by percentile across scales and labels LB/BLM/SWE/LM va
     value, scale, percentile, source, metric: name, date: "2026-12-01", confidence: "measured",
   });
   const empty = { general: null, reasoning: null, backend: null, frontend: null, multimodal: null, agentic: null };
+  const capability = (id, name, scores = {}) => ({
+    id,
+    name,
+    scores: { ...empty, ...scores },
+  });
   const capabilities = {
-    "lb-top": {
-      id: "lb-top", name: "LiveBench Top", provider: "opencode-go",
-      facts: { context: 100000, price: { blendUsd: 1 } },
-      scores: { ...empty, general: metric(75, "livebench-score", 100, "livebench", "composite") },
-    },
-    "blm-top": {
-      id: "blm-top", name: "BenchLM Top", provider: "opencode-go",
-      facts: { context: 200000, price: { blendUsd: 0.5 } },
-      scores: { ...empty, general: metric(60, "benchlm-score", 100, "benchlm", "composite") },
-    },
-    "swe-top": {
-      id: "swe-top", name: "SWE Top", provider: "opencode-go",
-      facts: { context: 110000, price: { blendUsd: 0.9 } },
-      scores: { ...empty, general: metric(72.5, "swebench-resolve", 100, "swebench-multilingual", "resolve") },
-    },
-    "blm-mid": {
-      id: "blm-mid", name: "BenchLM Mid", provider: "opencode-go",
-      facts: { context: 80000, price: { blendUsd: 0.8 } },
-      scores: { ...empty, general: metric(40, "benchlm-score", 50, "benchlm", "composite") },
-    },
-    "lm-low": {
-      id: "lm-low", name: "LM Low", provider: "opencode",
-      facts: { context: 50000, price: { blendUsd: 0.2 } },
-      scores: { ...empty, general: metric(1500, "lmarena-rating", 50, "lmarena", "webdev.overall") },
-    },
-    "unmeasured": {
-      id: "unmeasured", name: "Unmeasured", provider: "opencode",
-      facts: { context: 32000, price: { blendUsd: 0 } },
-      scores: { ...empty },
-    },
-    "agent-small": {
-      id: "agent-small", name: "Agent Small", provider: "opencode-go",
-      facts: { context: 64000, price: { blendUsd: 0.3 } },
-      scores: { ...empty, agentic: metric(0.33, "livebench-score", 75, "livebench", "long_agentic") },
-    },
+    "lb-top": capability("lb-top", "LiveBench Top", {
+      general: metric(75, "livebench-score", 100, "livebench", "composite"),
+    }),
+    "blm-top": capability("blm-top", "BenchLM Top", {
+      general: metric(60, "benchlm-score", 100, "benchlm", "composite"),
+    }),
+    "swe-top": capability("swe-top", "SWE Top", {
+      general: metric(72.5, "swebench-resolve", 100, "swebench-multilingual", "resolve"),
+    }),
+    "blm-mid": capability("blm-mid", "BenchLM Mid", {
+      general: metric(40, "benchlm-score", 50, "benchlm", "composite"),
+    }),
+    "lm-low": capability("lm-low", "LM Low", {
+      general: metric(1500, "lmarena-rating", 50, "lmarena", "webdev.overall"),
+    }),
+    "unmeasured": capability("unmeasured", "Unmeasured"),
+    "agent-small": capability("agent-small", "Agent Small", {
+      agentic: metric(0.33, "livebench-score", 75, "livebench", "long_agentic"),
+    }),
   };
-  saveRanking(join(repo, ".opencode", "router-profiles"), {
-    version: 1,
+  const model = (provider, id, name, context, blend) => ({
+    provider,
+    id,
+    configId: `${provider}/${id}`,
+    name,
+    context,
+    inUsd: provider === "opencode" ? 0 : blend,
+    outUsd: provider === "opencode" ? 0 : blend,
+    blendUsd: provider === "opencode" ? 0 : blend,
+    tools: true,
+    reasoning: false,
+    modalities: ["text"],
+    outputModalities: ["text"],
+  });
+  const profilesDir = join(repo, ".opencode", "router-profiles");
+  const now = () => new Date(fetchedAt);
+  saveProviderCatalog(profilesDir, "opencode-go", {
+    fetchedAt,
+    models: [
+      model("opencode-go", "lb-top", "LiveBench Top", 100000, 1),
+      model("opencode-go", "blm-top", "BenchLM Top", 200000, 0.5),
+      model("opencode-go", "swe-top", "SWE Top", 110000, 0.9),
+      model("opencode-go", "blm-mid", "BenchLM Mid", 80000, 0.8),
+      model("opencode-go", "agent-small", "Agent Small", 64000, 0.3),
+    ],
+  }, { now });
+  saveProviderCatalog(profilesDir, "opencode", {
+    fetchedAt,
+    models: [
+      model("opencode", "lm-low", "LM Low", 50000, 0),
+      model("opencode", "unmeasured", "Unmeasured", 32000, 0),
+    ],
+  }, { now });
+  saveRanking(profilesDir, {
+    version: 2,
     fetchedAt,
     measured: true,
     offline: false,
@@ -754,18 +838,28 @@ test("capabilities sorts by percentile across scales and labels LB/BLM/SWE/LM va
     rows: [],
     unranked: Object.keys(capabilities),
     capabilities,
-  }, { now: () => new Date(fetchedAt) });
+  }, { now });
   const deps = { repoRoot: repo, now: () => new Date("2026-12-15T12:00:00Z") };
 
   const jsonOut = await dispatch(["capabilities", "--json"], deps);
   assert.equal(jsonOut.code, 0, jsonOut.stderr);
   const body = JSON.parse(jsonOut.stdout);
+  assert.equal(body.provider, "opencode-go");
   assert.deepEqual(Object.keys(body.capabilities), [
     "lb-top", "blm-top", "swe-top", "blm-mid", "agent-small",
   ]);
   assert.equal(body.capabilities["lm-low"], undefined);
   assert.equal(body.capabilities.unmeasured, undefined);
   assert.equal(body.capabilities["lb-top"].rank, null);
+  assert.equal(body.capabilities["lb-top"].facts.context, 100000);
+  assert.equal(body.capabilities["lb-top"].facts.price.blendUsd, 1);
+
+  const opencodeOut = await dispatch(["capabilities", "--provider", "opencode", "--json"], deps);
+  assert.equal(opencodeOut.code, 0, opencodeOut.stderr);
+  const opencodeBody = JSON.parse(opencodeOut.stdout);
+  assert.equal(opencodeBody.provider, "opencode");
+  assert.match(opencodeBody.catalogPath, /catalog-opencode-\d{8}-\d{6}\.json$/);
+  assert.deepEqual(Object.keys(opencodeBody.capabilities).sort(), ["lm-low", "unmeasured"]);
 
   const humanOut = await dispatch(["capabilities", "--sort", "general"], deps);
   assert.equal(humanOut.code, 0, humanOut.stderr);
@@ -795,23 +889,43 @@ test("capabilities prints the OpenCode Go plan limit column", async () => {
   mkdirSync(join(repo, ".git"), { recursive: true });
   const fetchedAt = "2026-12-15T10:00:00.000Z";
   const empty = { general: null, reasoning: null, backend: null, frontend: null, multimodal: null, agentic: null };
+  const capability = (id, name) => ({ id, name, scores: { ...empty } });
   const capabilities = {
-    "kimi-k3": { id: "kimi-k3", name: "Kimi K3", provider: "opencode-go", facts: { context: 128000 }, scores: { ...empty } },
-    "deepseek-v4.1-flash": {
-      id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", provider: "opencode-go",
-      facts: { context: 128000 }, scores: { ...empty },
-    },
-    "beam-contributor": {
-      id: "beam-contributor", name: "Beam Contributor", provider: "opencode-go",
-      facts: { context: 128000 }, scores: { ...empty },
-    },
-    "big-pickle": {
-      id: "big-pickle", name: "Big Pickle", provider: "opencode",
-      facts: { context: 128000 }, scores: { ...empty },
-    },
+    "kimi-k3": capability("kimi-k3", "Kimi K3"),
+    "deepseek-v4.1-flash": capability("deepseek-v4.1-flash", "DeepSeek V4.1 Flash"),
+    "beam-contributor": capability("beam-contributor", "Beam Contributor"),
+    "big-pickle": capability("big-pickle", "Big Pickle"),
   };
-  saveRanking(join(repo, ".opencode", "router-profiles"), {
-    version: 1,
+  const model = (provider, id, name) => ({
+    provider,
+    id,
+    configId: `${provider}/${id}`,
+    name,
+    context: 128000,
+    inUsd: 0,
+    outUsd: 0,
+    blendUsd: 0,
+    tools: true,
+    reasoning: false,
+    modalities: ["text"],
+    outputModalities: ["text"],
+  });
+  const profilesDir = join(repo, ".opencode", "router-profiles");
+  const now = () => new Date(fetchedAt);
+  saveProviderCatalog(profilesDir, "opencode-go", {
+    fetchedAt,
+    models: [
+      model("opencode-go", "kimi-k3", "Kimi K3"),
+      model("opencode-go", "deepseek-v4.1-flash", "DeepSeek V4.1 Flash"),
+      model("opencode-go", "beam-contributor", "Beam Contributor"),
+    ],
+  }, { now });
+  saveProviderCatalog(profilesDir, "opencode", {
+    fetchedAt,
+    models: [model("opencode", "big-pickle", "Big Pickle")],
+  }, { now });
+  saveRanking(profilesDir, {
+    version: 2,
     fetchedAt,
     measured: true,
     offline: false,
@@ -820,14 +934,14 @@ test("capabilities prints the OpenCode Go plan limit column", async () => {
     rows: [],
     unranked: Object.keys(capabilities),
     capabilities,
-  }, { now: () => new Date(fetchedAt) });
+  }, { now });
   const deps = { repoRoot: repo, now: () => new Date("2026-12-15T12:00:00Z") };
 
   const human = await dispatch(["capabilities"], deps);
   assert.equal(human.code, 0, human.stderr);
   const lines = human.stdout.trim().split("\n");
   assert.match(lines[0], /rank\s+model id\s+capabilities\s+context\s+go limit$/);
-  assert.doesNotMatch(lines[0], /blend/);
+  assert.doesNotMatch(lines[0], /blend|copilot/);
   const cellsOf = (id) => {
     const line = lines.find((candidate) => new RegExp(`(^|\\s)${id}(\\s|$)`).test(candidate));
     return line?.trim().split(/\s{2,}/);
@@ -836,5 +950,136 @@ test("capabilities prints the OpenCode Go plan limit column", async () => {
   assert.equal(cellsOf("deepseek-v4.1-flash").at(-1), "≈1,454,880/wk (43,300/5h) · $100/mo");
   assert.equal(cellsOf("beam-contributor").at(-1), "∞");
   assert.equal(cellsOf("big-pickle"), undefined);
+
+  const openHuman = await dispatch(["capabilities", "--provider", "opencode"], deps);
+  assert.equal(openHuman.code, 0, openHuman.stderr);
+  const openLines = openHuman.stdout.trim().split("\n");
+  assert.match(openLines[0], /rank\s+model id\s+capabilities\s+context\s+cost$/);
+  assert.doesNotMatch(openLines[0], /go limit|copilot/);
+  const openLine = openLines.find((line) => /\bbig-pickle\b/.test(line));
+  assert.ok(openLine);
+  assert.equal(openLine.trim().split(/\s{2,}/).at(-1), "$0.000/1M");
+});
+
+test("refresh --provider github-copilot fetches only the Copilot catalog and probes local availability", async () => {
+  const repo = mkdtempSync(join(tmpdir(), "rt-refresh-copilot-"));
+  mkdirSync(join(repo, ".git"), { recursive: true });
+  const urls = [];
+  const baseFetch = refreshFetch();
+  const fetchImpl = async (url, options) => {
+    urls.push(String(url));
+    return baseFetch(url, options);
+  };
+  let probeCalls = 0;
+  const execFileImpl = (file, args, options, callback) => {
+    probeCalls += 1;
+    assert.equal(file, "opencode");
+    assert.deepEqual(args, ["models"]);
+    callback(null, "github-copilot/known\ngithub-copilot/mystery\n", "");
+  };
+  const out = await dispatch(["refresh", "--provider", "github-copilot", "--json"], {
+    ...refreshDeps(repo),
+    fetchImpl,
+    execFileImpl,
+  });
+  assert.equal(out.code, 0, out.stderr);
+  const body = JSON.parse(out.stdout);
+  assert.deepEqual(body.catalogs.map((entry) => entry.provider), ["github-copilot"]);
+  assert.match(body.catalogs[0].path, /catalog-github-copilot-\d{8}-\d{6}\.json$/);
+  assert.match(body.catalogs[0].sha256, /^[0-9a-f]{64}$/);
+  assert.equal(urls.some((url) => url === "https://models.dev/api.json"), true);
+  assert.equal(urls.some((url) => url.includes("opencode.ai/inference")), false);
+  assert.equal(probeCalls, 1);
+  assert.equal(body.counts.total, 2);
+  const snap = JSON.parse(readFileSync(body.snapshotPath, "utf8"));
+  assert.equal(snap.version, 2);
+  assert.equal(snap.catalogPath, undefined);
+  assert.equal(snap.rows.find((row) => row.id === "known").rank, 99);
+  assert.deepEqual(snap.unranked, ["mystery"]);
+});
+
+test("capabilities --provider github-copilot lists Copilot prices and no Go limit column", async () => {
+  const repo = mkdtempSync(join(tmpdir(), "rt-capabilities-copilot-"));
+  mkdirSync(join(repo, ".git"), { recursive: true });
+  const deps = refreshDeps(repo);
+  const refresh = await dispatch(["refresh", "--json"], deps);
+  assert.equal(refresh.code, 0, refresh.stderr);
+
+  const jsonOut = await dispatch(["capabilities", "--provider", "github-copilot", "--json"], deps);
+  assert.equal(jsonOut.code, 0, jsonOut.stderr);
+  const body = JSON.parse(jsonOut.stdout);
+  assert.equal(body.provider, "github-copilot");
+  assert.match(body.catalogPath, /catalog-github-copilot-\d{8}-\d{6}\.json$/);
+  assert.match(body.catalogSha256, /^[0-9a-f]{64}$/);
+  assert.deepEqual(Object.keys(body.capabilities), ["known", "mystery"]);
+  assert.equal(body.capabilities.known.facts.context, 128000);
+  assert.equal(body.capabilities.known.facts.price.blendUsd, 6.5);
+  assert.equal(body.capabilities.known.rank, 99);
+  assert.equal(body.capabilities.mystery.rank, null);
+
+  const human = await dispatch(["capabilities", "--provider", "github-copilot"], deps);
+  assert.equal(human.code, 0, human.stderr);
+  const lines = human.stdout.trim().split("\n");
+  assert.match(lines[0], /rank\s+model id\s+capabilities\s+context\s+copilot cost$/);
+  assert.doesNotMatch(lines[0], /go limit|blend/);
+  const cellsOf = (id) => {
+    const line = lines.find((candidate) => new RegExp(`(^|\\s)${id}(\\s|$)`).test(candidate));
+    return line?.trim().split(/\s{2,}/);
+  };
+  assert.equal(cellsOf("known")[2], "FE, BE, Gen, Reasoning, Agentic");
+  assert.equal(cellsOf("known")[3], "128000");
+  assert.equal(cellsOf("known").at(-1), "$6.500/1M");
+  assert.equal(cellsOf("mystery")[2], "-");
+  assert.equal(cellsOf("mystery").at(-1), "$6.500/1M");
+});
+
+test("apply rejects a moved or changed provider catalog pin and a moved ranking", async () => {
+  const repo = mkdtempSync(join(tmpdir(), "rt-plan-catalog-"));
+  mkdirSync(join(repo, ".git"), { recursive: true });
+  const deps = planRepoDeps(repo);
+  assert.equal((await dispatch(["refresh", "--json"], deps)).code, 0);
+
+  const planOut = await dispatch(["plan", "cheaper", "--json"], deps);
+  assert.equal(planOut.code, 0, planOut.stderr);
+  const plan = JSON.parse(planOut.stdout);
+  assert.equal(plan.catalogProvider, "opencode-go");
+  assert.match(plan.catalogPath, /catalog-opencode-go-\d{8}-\d{6}\.json$/);
+  assert.match(plan.catalogSha256, /^[0-9a-f]{64}$/);
+
+  const profilesDir = join(repo, ".opencode", "router-profiles");
+  const original = JSON.parse(readFileSync(plan.catalogPath, "utf8"));
+  const newerPath = saveProviderCatalog(profilesDir, "opencode-go", {
+    fetchedAt: "2026-12-15T11:00:00.000Z",
+    models: original.models,
+  }, { now: () => new Date("2026-12-15T11:00:00Z") });
+  assert.notEqual(newerPath, plan.catalogPath);
+
+  const moved = await dispatch(["apply", "--from-plan", plan.hash], deps);
+  assert.equal(moved.code, 3);
+  assert.match(moved.stderr, /provider catalog moved|moved or replaced/);
+  unlinkSync(newerPath);
+
+  const replanOut = await dispatch(["plan", "cheaper", "--json"], deps);
+  assert.equal(replanOut.code, 0, replanOut.stderr);
+  const replan = JSON.parse(replanOut.stdout);
+  const originalRaw = readFileSync(replan.catalogPath, "utf8");
+  const tampered = JSON.parse(originalRaw);
+  tampered.models[0].blendUsd = 99;
+  writeFileSync(replan.catalogPath, JSON.stringify(tampered, null, 2), "utf8");
+
+  const changed = await dispatch(["apply", "--from-plan", replan.hash], deps);
+  assert.equal(changed.code, 3);
+  assert.match(changed.stderr, /provider catalog changed/);
+  writeFileSync(replan.catalogPath, originalRaw, "utf8");
+
+  const rankingPlanOut = await dispatch(["plan", "cheaper", "--json"], deps);
+  assert.equal(rankingPlanOut.code, 0, rankingPlanOut.stderr);
+  const rankingPlan = JSON.parse(rankingPlanOut.stdout);
+  const rankingSnapshot = JSON.parse(readFileSync(rankingPlan.rankingSource, "utf8"));
+  const movedRanking = saveRanking(profilesDir, rankingSnapshot, { now: () => new Date("2026-12-15T11:00:00Z") });
+  assert.notEqual(movedRanking.path, rankingPlan.rankingSource);
+  const movedRankingApply = await dispatch(["apply", "--from-plan", rankingPlan.hash], deps);
+  assert.equal(movedRankingApply.code, 3);
+  assert.match(movedRankingApply.stderr, /ranking moved|moved or replaced/);
 });
 

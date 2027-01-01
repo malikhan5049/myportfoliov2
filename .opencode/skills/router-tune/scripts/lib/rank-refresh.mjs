@@ -46,17 +46,21 @@ export function normaliseId(text) {
     .replace(/^-+|-+$/g, "");
 }
 
-function uniqueCatalogModels(catalog) {
-  const models = [];
+function uniqueModels(models = [], catalogs = []) {
+  const out = [];
   const seen = new Set();
-  for (const model of catalog?.models ?? []) {
-    if (!model || typeof model.id !== "string" || !model.id) continue;
-    if (typeof model.provider === "string" && !isAccessibleModel(model)) continue;
-    if (seen.has(model.id)) continue;
+  const add = (model) => {
+    if (!model || typeof model.id !== "string" || !model.id) return;
+    if (typeof model.provider === "string" && !isAccessibleModel(model)) return;
+    if (seen.has(model.id)) return;
     seen.add(model.id);
-    models.push(model);
+    out.push(model);
+  };
+  for (const model of models ?? []) add(model);
+  for (const catalog of catalogs ?? []) {
+    for (const model of catalog?.models ?? []) add(model);
   }
-  return models;
+  return out;
 }
 
 function stripVersionSuffix(key) {
@@ -313,7 +317,10 @@ export function validateSnapshot(snapshot) {
     throw new Error(`invalid ranking snapshot: ${reason}`);
   };
   if (!snapshot || typeof snapshot !== "object") fail("not an object");
-  if (snapshot.version !== 1) fail("version must be 1");
+  if (snapshot.version !== 2) fail("version must be 2");
+  if (snapshot.catalogPath !== undefined || snapshot.catalogSha256 !== undefined) {
+    fail("catalogPath/catalogSha256 are not part of ranking snapshot v2 (pin provider catalogs in plans)");
+  }
   if (!Array.isArray(snapshot.rows)) fail("rows must be an array");
   const seen = new Set();
   for (const row of snapshot.rows) {
@@ -354,6 +361,12 @@ export function validateSnapshot(snapshot) {
     for (const [id, entry] of Object.entries(snapshot.capabilities)) {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
         fail(`capability entry ${id} must be an object`);
+      }
+      if (entry.provider !== undefined) {
+        fail(`capability entry ${id} must not contain provider (provider data lives in provider catalogs)`);
+      }
+      if (entry.facts !== undefined) {
+        fail(`capability entry ${id} must not contain facts (provider facts live in provider catalogs)`);
       }
       if (!entry.scores || typeof entry.scores !== "object" || Array.isArray(entry.scores)) {
         fail(`capability scores for ${id} must be an object`);
@@ -433,7 +446,8 @@ function hasUsableSwebenchItems(swebench) {
 }
 
 export function scoreSnapshot({
-  catalog,
+  models: inputModels = [],
+  catalogs = [],
   lmarena = null,
   livebench = null,
   benchlm = null,
@@ -443,7 +457,6 @@ export function scoreSnapshot({
   now = () => new Date(),
   offline = false,
   previousFetchedAt = null,
-  catalogPath = null,
   overlaySha256 = null,
 } = {}) {
   const nowDate = typeof now === "function" ? now() : now;
@@ -451,7 +464,7 @@ export function scoreSnapshot({
   const fetchedAt = previousFetchedAt ?? currentIso;
   const updatedToday = fetchedAt.slice(0, 10);
 
-  const models = uniqueCatalogModels(catalog);
+  const models = uniqueModels(inputModels, catalogs);
   const alias = buildAliasIndex(models);
   const sourceWarnings = [];
   const lmarenaWebdevById = matchLmarenaWebdev(alias, lmarena, sourceWarnings);
@@ -728,12 +741,10 @@ export function scoreSnapshot({
     || hasUsableSwebenchItems(swebenchMultilingual);
 
   const snapshot = {
-    version: 1,
+    version: 2,
     fetchedAt,
     measured,
     offline: Boolean(offline),
-    catalogPath: catalogPath ?? null,
-    catalogSha256: catalog?.sha256 ?? null,
     overlaySha256: overlaySha256 ?? null,
     sources,
     inputs: {

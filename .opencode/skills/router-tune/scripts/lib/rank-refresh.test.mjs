@@ -9,7 +9,7 @@ import {
 } from "./rank-refresh.mjs";
 
 const now = () => new Date("2026-12-15T10:00:00Z");
-const makeCatalog = (models) => ({ models, sha256: "cat-sha", fetchedAt: "2026-12-15T09:00:00Z" });
+const makeModels = (models) => models;
 const emptyLmarena = { status: "error", fetchedAt: null, configs: {}, warnings: [] };
 const emptyLivebench = { status: "error", releaseDate: null, fetchedAt: null, items: [] };
 const emptyBenchlm = { status: "error", fetchedAt: null, items: [], attribution: "Data from BenchLM.ai" };
@@ -17,7 +17,7 @@ const emptySwebench = { status: "error", fetchedAt: null, items: [] };
 
 function score(overrides = {}) {
   return scoreSnapshot({
-    catalog: makeCatalog([{ id: "gpt-a", name: "GPT A" }]),
+    models: makeModels([{ id: "gpt-a", name: "GPT A" }]),
     lmarena: emptyLmarena,
     livebench: emptyLivebench,
     benchlm: emptyBenchlm,
@@ -46,7 +46,7 @@ test("percentileMap normalises raw scores to 1..99 with tie-break by id", () => 
 });
 
 test("blends LMArena webdev, LiveBench composite and SWE-bench multilingual with 0..99 normalisation", () => {
-  const catalog = makeCatalog([
+  const models = makeModels([
     { id: "alpha", name: "Alpha" },
     { id: "beta", name: "Beta" },
     { id: "gamma", name: "Gamma" },
@@ -90,7 +90,7 @@ test("blends LMArena webdev, LiveBench composite and SWE-bench multilingual with
     ],
   };
   const snap = score({
-    catalog,
+    models,
     lmarena,
     livebench,
     swebenchMultilingual,
@@ -119,7 +119,7 @@ test("blends LMArena webdev, LiveBench composite and SWE-bench multilingual with
 });
 
 test("LiveBench composite prefers finite fields and falls back to BenchLM composite with variant selection", () => {
-  const catalog = makeCatalog([
+  const models = makeModels([
     { id: "lb-full", name: "LB Full" },
     { id: "lb-partial", name: "LB Partial" },
     { id: "bench-only", name: "Bench Only" },
@@ -145,7 +145,7 @@ test("LiveBench composite prefers finite fields and falls back to BenchLM compos
       { name: "Bench Markdown", slug: "bench-markdown", coding: 55 },
     ],
   };
-  const snap = score({ catalog, livebench, benchlm });
+  const snap = score({ models, livebench, benchlm });
   const byId = rowsById(snap);
   assert.deepEqual(snap.rows.map((row) => row.id), ["lb-full", "lb-partial", "bench-only", "bench-markdown"]);
   assert.deepEqual(snap.rows.map((row) => row.rank), [99, 25, 74, 50]);
@@ -164,14 +164,14 @@ test("LiveBench composite prefers finite fields and falls back to BenchLM compos
 });
 
 test("source matching handles normalized names, provider prefixes, parenthesised qualifiers and suffixes", () => {
-  const catalog = makeCatalog([
+  const models = makeModels([
     { id: "glm-5-3", name: "GLM 5.3" },
     { id: "suffix-model", name: "Suffix Model" },
     { id: "named-model", name: "Named Model" },
     { id: "swe-named", name: "Swe Named" },
   ]);
   const snap = score({
-    catalog,
+    models,
     lmarena: {
       status: "ok",
       fetchedAt: "2026-12-15T09:30:00.000Z",
@@ -216,12 +216,12 @@ test("source matching handles normalized names, provider prefixes, parenthesised
 });
 
 test("ambiguous source records are skipped with warnings naming all catalog ids", () => {
-  const catalog = makeCatalog([
+  const models = makeModels([
     { id: "x1", name: "X One" },
     { id: "x2", name: "X One" },
   ]);
   const snap = score({
-    catalog,
+    models,
     lmarena: {
       status: "ok",
       configs: { webdev: { status: "ok", items: [{ modelName: "x-one", rating: 1200 }] } },
@@ -254,9 +254,9 @@ test("ambiguous source records are skipped with warnings naming all catalog ids"
 });
 
 test("LMArena ranks tie by id and top quartile uses ceil(N * 0.25) cutoff", () => {
-  const catalog = makeCatalog(["a", "b", "c", "d", "e"].map((id) => ({ id, name: id.toUpperCase() })));
+  const models = makeModels(["a", "b", "c", "d", "e"].map((id) => ({ id, name: id.toUpperCase() })));
   const snap = score({
-    catalog,
+    models,
     lmarena: {
       status: "ok",
       fetchedAt: "2026-12-15T09:30:00.000Z",
@@ -293,13 +293,13 @@ test("LMArena ranks tie by id and top quartile uses ceil(N * 0.25) cutoff", () =
 });
 
 test("overlay and bundled fallbacks rank, carry flags and leave unknown models unranked", () => {
-  const catalog = makeCatalog([
+  const models = makeModels([
     { id: "o", name: "O" },
     { id: "b", name: "B" },
     { id: "u", name: "U" },
   ]);
   const snap = score({
-    catalog,
+    models,
     overlay: [{ id: "o", rank: 77, ui: 1, general: 0, backend: 0, notes: "judged" }],
     bundledRows: [
       { id: "b", rank: 60, focusWeights: { ui: 0, general: 1, backend: 1 }, updated: "2026-12-13" },
@@ -334,13 +334,13 @@ test("overlay and bundled fallbacks rank, carry flags and leave unknown models u
 });
 
 test("focus flag carry prefers overlay over bundled and defaults to zero", () => {
-  const catalog = makeCatalog([
+  const models = makeModels([
     { id: "carry-overlay", name: "Carry Overlay" },
     { id: "carry-bundled", name: "Carry Bundled" },
     { id: "carry-none", name: "Carry None" },
   ]);
   const snap = score({
-    catalog,
+    models,
     overlay: { rows: [{ id: "carry-overlay", rank: 50, ui: 0, general: 1, backend: 1 }] },
     bundledRows: [
       { id: "carry-overlay", rank: 20, focusWeights: { ui: 1, general: 0, backend: 0 } },
@@ -369,7 +369,7 @@ test("focus flag carry prefers overlay over bundled and defaults to zero", () =>
 });
 
 test("snapshot summary exposes sources, compact inputs and measured flag semantics", () => {
-  const catalog = makeCatalog([{ id: "m1", name: "M1" }]);
+  const models = makeModels([{ id: "m1", name: "M1" }]);
   const lmarena = {
     status: "ok",
     fetchedAt: "2026-12-15T09:30:00.000Z",
@@ -423,7 +423,7 @@ test("snapshot summary exposes sources, compact inputs and measured flag semanti
     fetchedAt: "2026-12-15T09:33:00.000Z",
     items: [{ slug: "m1", name: "M1", score: 0.6 }],
   };
-  const snap = score({ catalog, lmarena, livebench, benchlm, swebenchMultilingual });
+  const snap = score({ models, lmarena, livebench, benchlm, swebenchMultilingual });
   assert.deepEqual(snap.sources, [
     {
       name: "lmarena",
@@ -475,7 +475,7 @@ test("snapshot summary exposes sources, compact inputs and measured flag semanti
   assert.deepEqual(snap.rows[0].focusWeights, { ui: 1, general: 1, backend: 1 });
 
   const emptySnap = score({
-    catalog,
+    models,
     lmarena: { status: "ok", fetchedAt: "2026-12-15T09:30:00.000Z", configs: { webdev: { status: "ok", items: [] } } },
     livebench: { status: "ok", releaseDate: "2026-11-28", fetchedAt: "2026-12-15T09:31:00.000Z", items: [] },
     benchlm: { status: "ok", fetchedAt: "2026-12-15T09:32:00.000Z", items: [] },
@@ -486,7 +486,7 @@ test("snapshot summary exposes sources, compact inputs and measured flag semanti
   assert.deepEqual(emptySnap.rows, []);
 
   const errorStatusSnap = score({
-    catalog,
+    models,
     livebench: {
       status: "error",
       releaseDate: "2026-11-28",
@@ -514,7 +514,7 @@ test("validateSnapshot still rejects non-finite ranks and invalid capability met
     /rank/,
   );
   const snap = score({
-    catalog: makeCatalog([{ id: "m1", name: "M1" }, { id: "unranked-one", name: "Unranked One" }]),
+    models: makeModels([{ id: "m1", name: "M1" }, { id: "unranked-one", name: "Unranked One" }]),
     lmarena: {
       status: "ok",
       fetchedAt: "2026-12-15T09:30:00.000Z",

@@ -15,7 +15,7 @@ function booleanOrNull(value) {
   return typeof value === "boolean" ? value : null;
 }
 
-function buildFacts(model) {
+export function buildFacts(model) {
   return {
     context: isFiniteNumber(model.context) ? model.context : null,
     tools: booleanOrNull(model.tools),
@@ -159,8 +159,6 @@ export function buildCapabilities({
     capabilities[model.id] = {
       id: model.id,
       name: model.name ?? model.id,
-      provider: model.provider ?? null,
-      facts: buildFacts(model),
       scores,
     };
   }
