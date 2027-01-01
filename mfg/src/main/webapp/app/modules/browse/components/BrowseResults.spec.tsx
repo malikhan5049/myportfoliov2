@@ -760,6 +760,29 @@ describe('BrowseResults', () => {
     expect(screen.getAllByTestId('insight-bar-value').map(node => node.textContent)).toEqual(graphValues);
   });
 
+  it('requests insights only after the first nearby response settles', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Deferred offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    const nearbyDeferred = deferred<{ data: NearbySearchResponse }>();
+    const getSpy = mockApi(() => nearbyDeferred.promise, TAXONOMY, INSIGHTS);
+
+    renderResults();
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
+    await new Promise(resolve => setTimeout(resolve, 25));
+    expect(insightCalls(getSpy)).toBe(0);
+
+    nearbyDeferred.resolve({ data: response });
+
+    await waitFor(() => expect(screen.getByText('Deferred offer')).toBeTruthy());
+    await waitFor(() => expect(insightCalls(getSpy)).toBe(1));
+    expect(await screen.findByTestId('offer-insights')).toBeTruthy();
+    expect(insightCalls(getSpy)).toBe(1);
+  });
+
   it('hides the insights section when insights fail to load while results still render', async () => {
     const response = makeResponse({
       nearby: [makeOffer({ id: 1, titleEn: 'Fallback offer', distanceMetres: 800, anchorType: 'BRANCH' })],

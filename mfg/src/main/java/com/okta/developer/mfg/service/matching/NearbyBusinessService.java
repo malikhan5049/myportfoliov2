@@ -63,6 +63,18 @@ public class NearbyBusinessService {
             .onErrorResume(error -> Mono.just(List.of()));
     }
 
+    /**
+     * Returns only the internal branches within {@code radiusMetres}, nearest first. Never calls the Overpass provider,
+     * so it is safe on request paths where an external lookup must not add latency.
+     */
+    public Mono<List<BusinessPlace>> findWithinLocalBranches(double latitude, double longitude, int radiusMetres) {
+        return Flux
+            .defer(() -> repository.findInternalBranches(latitude, longitude, radiusMetres))
+            .collectList()
+            .map(internal -> merge(internal, List.of(), latitude, longitude, radiusMetres))
+            .onErrorResume(error -> Mono.just(List.of()));
+    }
+
     private static List<BusinessPlace> merge(
         List<BusinessPlace> internal,
         List<BusinessPlace> overpass,

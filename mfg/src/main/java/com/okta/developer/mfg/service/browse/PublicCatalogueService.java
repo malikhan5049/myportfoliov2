@@ -148,7 +148,7 @@ public class PublicCatalogueService {
         int radiusMetres
     ) {
         Mono<List<BusinessPlace>> places = nearbyBusiness
-            .findWithin(latitude, longitude, radiusMetres)
+            .findWithinLocalBranches(latitude, longitude, radiusMetres)
             .onErrorResume(error -> Mono.just(List.of()))
             .defaultIfEmpty(List.of());
         Mono<Map<String, CityResolver.CityResolution>> cityResolutions = resolveCities(offer.cityKey(), latitude, longitude);

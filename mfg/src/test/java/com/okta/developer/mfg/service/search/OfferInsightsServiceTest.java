@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -154,6 +155,66 @@ class OfferInsightsServiceTest {
         assertThat(response.stores()).hasSize(1);
         assertThat(response.categories()).isEmpty();
         assertThat(response.offerTypes()).isEmpty();
+    }
+
+    @Test
+    void coalesces_concurrent_cache_miss_aggregations() {
+        AtomicInteger aggregateCalls = new AtomicInteger();
+        OfferInsightsRepository repository = new OfferInsightsRepository(null) {
+            @Override
+            public Mono<OfferInsightsAggregate> aggregate(String countryCodeOrNull, int freshnessTtlDays) {
+                return Mono.defer(() -> {
+                    aggregateCalls.incrementAndGet();
+                    return Mono.just(SAMPLE);
+                });
+            }
+        };
+        OfferInsightsService service = new OfferInsightsService(
+            repository,
+            lifecycle(7),
+            features(true, true),
+            new SimpleMeterRegistry(),
+            new TestClock(START)
+        );
+
+        List<OfferInsightsResponse> responses = Flux
+            .merge(service.insights(null), service.insights(null))
+            .collectList()
+            .block();
+
+        assertThat(responses).hasSize(2);
+        assertThat(aggregateCalls.get()).as("concurrent cold calls must share one aggregation").isEqualTo(1);
+        assertThat(responses.get(0)).usingRecursiveComparison().isEqualTo(responses.get(1));
+        assertThat(responses.get(0).totalOffers()).isEqualTo(3L);
+    }
+
+    @Test
+    void failed_aggregation_is_not_cached_and_can_be_retried() {
+        AtomicInteger calls = new AtomicInteger();
+        OfferInsightsRepository repository = new OfferInsightsRepository(null) {
+            @Override
+            public Mono<OfferInsightsAggregate> aggregate(String countryCodeOrNull, int freshnessTtlDays) {
+                return Mono.defer(() -> {
+                    if (calls.incrementAndGet() == 1) {
+                        return Mono.error(new IllegalStateException("aggregate failed"));
+                    }
+                    return Mono.just(SAMPLE);
+                });
+            }
+        };
+        OfferInsightsService service = new OfferInsightsService(
+            repository,
+            lifecycle(7),
+            features(true, true),
+            new SimpleMeterRegistry(),
+            new TestClock(START)
+        );
+
+        StepVerifier.create(service.insights(null)).expectError(IllegalStateException.class).verify();
+        OfferInsightsResponse retry = service.insights(null).block();
+
+        assertThat(retry).isNotNull();
+        assertThat(calls.get()).isEqualTo(2);
     }
 
     private static OfferLifecycleProperties lifecycle(int freshnessTtlDays) {

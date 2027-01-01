@@ -109,6 +109,8 @@ export const BrowseResults = () => {
   const pendingExternalUrlRef = useRef<{ search: string; contentKey: string } | null>(null);
   const reloadArmedRef = useRef(false);
   const lastHandledKeyRef = useRef<string | null>(null);
+  const nearbyLoadStartedRef = useRef(false);
+  const insightsRequestedRef = useRef(false);
   const filtersRef = useRef(filters);
   const radiusRef = useRef(radiusMetres);
   filtersRef.current = filters;
@@ -170,7 +172,6 @@ export const BrowseResults = () => {
     lastHandledKeyRef.current = requestKeyFor(initialFilters, null, radiusRef.current);
     dispatch(setFilters(initialFilters));
     dispatch(loadTaxonomy());
-    dispatch(loadInsights());
 
     const storedLocation = readLastLocation(getLocalStorage());
     if (storedLocation) {
@@ -186,6 +187,19 @@ export const BrowseResults = () => {
       geolocationGenerationRef.current += 1;
     };
   }, []);
+
+  // Insights load lazily after the first nearby search settles, so they never compete with the hot search path.
+  useEffect(() => {
+    if (loading) {
+      nearbyLoadStartedRef.current = true;
+      return;
+    }
+    if (!nearbyLoadStartedRef.current || insightsRequestedRef.current) {
+      return;
+    }
+    insightsRequestedRef.current = true;
+    dispatch(loadInsights());
+  }, [loading, dispatch]);
 
   // Browser back/forward or external URL changes hydrate filters; the reload effect then refetches from offset 0.
   useEffect(() => {

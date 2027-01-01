@@ -22,6 +22,8 @@ import com.okta.developer.mfg.service.matching.OfferMatchService;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyClassifier;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -30,10 +32,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * Runs one nearby search: resolves the market country and city scope from the centre, fetches every candidate from
@@ -68,6 +72,8 @@ public class OfferSearchService {
     private static final int MAX_OFFSET = 2_000;
     private static final int TAXONOMY_VERSION_OFF = 0;
     private static final String ANCHOR_TYPE_NONE = "NONE";
+    private static final Duration SEARCH_BUILD_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration FRESHNESS_METRIC_CACHE_TTL = Duration.ofSeconds(60);
 
     /** Lower source priority wins; ties break on freshness, closeness and id. Used to pick legacy dedupe winners. */
     private static final Comparator<OfferSummary> RANK_ORDER = Comparator
@@ -95,6 +101,7 @@ public class OfferSearchService {
     private final CityResolver cityResolver;
     private final OfferSearchMetrics metrics;
     private final Clock clock;
+    private final Map<Integer, CachedFreshness> freshnessCache = new ConcurrentHashMap<>();
 
     public OfferSearchService(
         OfferCandidateRepository candidates,
@@ -157,23 +164,43 @@ public class OfferSearchService {
         int ttl = properties.freshnessTtlDays();
         boolean taxonomyEnabled = features.taxonomyEnabled();
         boolean matchingEnabled = features.nearbyBusinessMatchingEnabled();
-        Mono<Void> freshnessExcluded = candidates
-            .countFreshnessExcludedBySource(ttl)
-            .doOnNext(this::recordFreshnessExcluded)
-            .onErrorResume(error -> Mono.empty())
-            .then();
+        int maxCandidates = candidateCap(limit, offset);
+        Mono<Void> freshnessExcluded = freshnessExcluded(ttl);
         Mono<List<OfferSummary>> loaded = matchingEnabled
-            ? candidates.findMatchingCandidates(effective, ttl, MAX_CANDIDATES).collectList()
-            : candidates.findCandidates(effective, ttl, MAX_CANDIDATES).collectList();
+            ? candidates.findMatchingCandidates(effective, ttl, maxCandidates).collectList()
+            : candidates.findCandidates(effective, ttl, maxCandidates).collectList();
         return freshnessExcluded
             .then(loaded)
-            .flatMap(rows -> {
-                if (matchingEnabled) {
-                    return buildMatchingResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
-                }
-                return buildLegacyResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
-            });
+            .flatMap(rows ->
+                Mono
+                    .defer(() -> {
+                        if (matchingEnabled) {
+                            return buildMatchingResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
+                        }
+                        return buildLegacyResponse(effective, rows, resolution, limit, offset, ttl, taxonomyEnabled);
+                    })
+                    .subscribeOn(Schedulers.boundedElastic())
+                    .timeout(SEARCH_BUILD_TIMEOUT)
+            );
     }
+
+    private Mono<Void> freshnessExcluded(int ttl) {
+        Instant now = clock.instant();
+        CachedFreshness cached = freshnessCache.get(ttl);
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            return Mono.empty();
+        }
+        return candidates
+            .countFreshnessExcludedBySource(ttl)
+            .doOnNext(this::recordFreshnessExcluded)
+            .doOnNext(counts ->
+                freshnessCache.put(ttl, new CachedFreshness(counts, clock.instant().plus(FRESHNESS_METRIC_CACHE_TTL)))
+            )
+            .onErrorResume(error -> Mono.empty())
+            .then();
+    }
+
+    private record CachedFreshness(Map<String, Long> counts, Instant expiresAt) {}
 
     private void recordFreshnessExcluded(Map<String, Long> counts) {
         if (counts == null || counts.isEmpty()) {
@@ -260,7 +287,7 @@ public class OfferSearchService {
             .collect(Collectors.toCollection(LinkedHashSet::new));
         Mono<Map<Long, OfferMatchProfile>> profiles = matchProfiles.findProfiles(candidateIds);
         Mono<List<BusinessPlace>> places = nearbyBusiness
-            .findWithin(effective.latitude(), effective.longitude(), effective.radiusMetres())
+            .findWithinLocalBranches(effective.latitude(), effective.longitude(), effective.radiusMetres())
             .onErrorResume(error -> Mono.just(List.of()));
         Mono<Map<String, CityResolver.CityResolution>> cityResolutions = resolveCities(
             explicitCityKeys,
@@ -634,6 +661,12 @@ public class OfferSearchService {
             winners.putIfAbsent(OfferRankingService.servingDedupeKey(row), row);
         }
         return new ArrayList<>(winners.values());
+    }
+
+    static int candidateCap(int limit, int offset) {
+        int effectiveLimit = clamp(limit, MIN_LIMIT, MAX_LIMIT);
+        int effectiveOffset = clamp(offset, MIN_OFFSET, MAX_OFFSET);
+        return Math.min(MAX_CANDIDATES, Math.max(effectiveLimit * 5, effectiveOffset + effectiveLimit));
     }
 
     private static int clamp(int value, int min, int max) {

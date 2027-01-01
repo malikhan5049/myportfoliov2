@@ -57,11 +57,71 @@ export const serializeNearbyParams = (params: NearbyQueryParams): Record<string,
   return serialized;
 };
 
-export const fetchNearby = async (params: NearbyQueryParams): Promise<NearbySearchResponse> => {
-  const response = await axios.get<NearbySearchResponse>(`${API_BASE}/offers/nearby`, {
-    params: serializeNearbyParams(params),
+const MAX_RETRY_AFTER_SECONDS = 5;
+const DEFAULT_RETRY_AFTER_SECONDS = 1;
+
+const responseStatus = (error: unknown): number | undefined =>
+  (error as { response?: { status?: number } } | null | undefined)?.response?.status;
+
+const responseRetryAfter = (error: unknown): unknown => {
+  const headers = (error as { response?: { headers?: Record<string, unknown> & { get?: (name: string) => unknown } } } | null | undefined)
+    ?.response?.headers;
+  if (!headers) {
+    return undefined;
+  }
+  if (typeof headers.get === 'function') {
+    return headers.get('retry-after');
+  }
+  return headers['retry-after'] ?? headers['Retry-After'];
+};
+
+export const parseRetryAfterSeconds = (retryAfter: unknown): number => {
+  const raw = Array.isArray(retryAfter) ? retryAfter[0] : retryAfter;
+  if (raw === undefined || raw === null || raw === '') {
+    return DEFAULT_RETRY_AFTER_SECONDS;
+  }
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return seconds;
+  }
+  return DEFAULT_RETRY_AFTER_SECONDS;
+};
+
+/** Delay in milliseconds before the single 429 retry, or null when the server asks to wait too long. */
+export const retryDelayMsFor = (retryAfter: unknown): number | null => {
+  const seconds = parseRetryAfterSeconds(retryAfter);
+  if (seconds > MAX_RETRY_AFTER_SECONDS) {
+    return null;
+  }
+  return Math.round(seconds * 1000);
+};
+
+const delay = (ms: number): Promise<void> =>
+  new Promise(resolve => {
+    setTimeout(resolve, ms);
   });
-  return response.data;
+
+export const fetchNearby = async (params: NearbyQueryParams): Promise<NearbySearchResponse> => {
+  const request = () =>
+    axios.get<NearbySearchResponse>(`${API_BASE}/offers/nearby`, {
+      params: serializeNearbyParams(params),
+    });
+
+  try {
+    const response = await request();
+    return response.data;
+  } catch (error) {
+    if (responseStatus(error) !== 429) {
+      throw error;
+    }
+    const delayMs = retryDelayMsFor(responseRetryAfter(error));
+    if (delayMs === null) {
+      throw error;
+    }
+    await delay(delayMs);
+    const response = await request();
+    return response.data;
+  }
 };
 
 export const fetchTaxonomy = async (): Promise<TaxonomyTerm[]> => {
