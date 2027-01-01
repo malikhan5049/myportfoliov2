@@ -1,6 +1,6 @@
 ---
 name: sdlc-design
-description: Use when turning a GitHub Issue or requirement into an optional Design phase packet for the myportfoliov2 agentic SDLC — read-only draft spec, ADR proposal(s), design-review checklist and implementation plan via writing-plans. Never edits application code, tests, config or labels.
+description: Use when turning a GitHub Issue or requirement into an optional Design phase packet for the myportfoliov2 agentic SDLC — read-only draft spec, ADR proposal(s), design-review checklist and implementation plan via writing-plans, in interactive or unattended mode. Never edits application code, tests, config or labels.
 ---
 
 # SDLC design (read-only)
@@ -9,6 +9,23 @@ Optional design-phase skill for a GitHub Issue or requirement. It produces a
 **draft design packet** for owner review: a spec, ADR proposal(s) when useful,
 the optional design-review checklist and a proposed implementation plan. It
 does not implement. Routine solo-dev work may proceed without this packet.
+
+## Modes
+
+- `interactive` — default locally when the owner is present.
+- `unattended` — use when the prompt/context says unattended, GitHub Actions/CI,
+  no owner is available, or the prompt carries `SDLC design mode: unattended`.
+  If signals are mixed, prefer `unattended` so the agent never waits for
+  answers.
+
+In unattended mode:
+
+- Never ask interactive questions or wait for answers.
+- Never run `issue.mjs` or write files, labels or PRs.
+- Return the full Design Packet in the final response text.
+- Make no implementation and never self-approve.
+
+Hard boundaries and owner gates remain unchanged in both modes.
 
 ## Hard boundaries
 
@@ -79,6 +96,9 @@ For session issue intake and lifecycle, see `.opencode/skills/sdlc-intake/SKILL.
    - Apply the spec/ADR threshold from the design review checklist: state
      whether a dated spec and ADR are required, or why an existing Accepted
      ADR already settles the decision (cite it; do not duplicate it).
+   - When requirements are ambiguous, non-trivial or risk-flagged, use the
+     installed `grilling` skill's design-tree/frontier method to surface gaps
+     before drafting. Skip grilling for light, unambiguous changes.
 2. **Gather evidence and constraints.** Read the required paths; record exact
    citations for every repo claim. Check generator/JDL boundaries, Liquibase
    rules, i18n, module-federation wiring, Boot 4.1 properties, auth roles,
@@ -89,6 +109,22 @@ For session issue intake and lifecycle, see `.opencode/skills/sdlc-intake/SKILL.
    **non-blocking assumptions**. If any blocking question remains or a
    requirement conflicts with repo rules, return the packet as `blocked` or
    `not ready` and do not present the spec/plan as approved.
+
+   **Questioning protocol (grilling):**
+
+   - Interactive: use the installed `grilling` skill to ask frontier rounds of
+     numbered questions, each with a recommended answer; resolve what repo
+     evidence settles first; wait for owner answers before drafting the spec.
+   - Unattended: do NOT wait. Run one-pass written grilling: list the frontier
+     questions with a recommended answer and evidence, resolve everything repo
+     evidence (`AGENTS.md`, approval matrix, ADRs, code) settles, and turn the
+     remaining safe/non-blocking choices into explicit
+     `Unattended assumption (owner to confirm)` entries under Non-blocking
+     assumptions. If any blocking question, owner-gated/risk-flagged item or
+     conflict with repo rules remains, return `Design status: blocked` with
+     numbered questions plus recommended answers and do not present the
+     spec/plan as approved. Never fabricate owner approval.
+
 4. **Draft the spec** using the existing `docs/superpowers/specs/` style:
    - header: `Date`, `Status: Draft`, `Scope`, related Issue/spec/ADR/plan links;
    - Intent; Goals (`G1`…); Non-goals; Context and verified baseline facts;
@@ -101,6 +137,18 @@ For session issue intake and lifecycle, see `.opencode/skills/sdlc-intake/SKILL.
    - rollback/observability notes where the change warrants them.
      Propose the dated path (e.g. `docs/superpowers/specs/YYYY-MM-DD-short-title.md`)
      and do not write it.
+   - **UI direction (`frontend-design` hook):** when the affected area includes
+     UI or a microfrontend (webapp, gateway shell, or a `module federation/UI`
+     flag), consult the installed `frontend-design` skill as advisory
+     design-direction input. Include a compact UI direction in Design
+     decisions: named palette/tokens (4–6 values), typography roles, layout
+     concept/wireframe notes, and visual principles grounded in the product
+     subject that avoid generic templated defaults. Repo rules win (i18n keys
+     in every affected JSON bundle, accessibility, responsive, light/dark, RTL
+     `ar-ly` where supported, module-federation shared imports relative to the
+     Vite root). Read-only: no code, builds or screenshots. Unattended
+     owner-unconfirmed direction is labelled
+     `Unattended assumption (owner to confirm)`.
 5. **Propose ADR(s) only when required.** If medium/heavy or risk-flagged,
    draft one or more ADR proposals using `docs/adr/README.md`'s template and
    status `Proposed`; use the next four-digit number and a kebab-case filename.
@@ -113,6 +161,20 @@ For session issue intake and lifecycle, see `.opencode/skills/sdlc-intake/SKILL.
    advisory findings for owner review, not a label/sign-off gate or automatic
    block for routine solo-dev work. Include the change-type mini-checklist from
    `docs/agentic-sdlc/design-review-checklist.md` when a matching type applies.
+   - **Architecture-sensitive/cross-service hook:** when the change touches a
+     service boundary, contract, data ownership, resilience, observability or
+     deployment, consult the installed `microservices-architect` skill as an
+     advisory checklist (boundaries, sync/async communication, data ownership,
+     resilience/timeouts/fallbacks, observability/correlation,
+     deployment/health). Map only repo-valid points into the packet; its generic
+     tooling/framework mandates (Kafka, service mesh, circuit breakers, etc.)
+     are non-binding. Repo `AGENTS.md`, the approval matrix, the design-review
+     checklist and accepted ADRs win.
+   - **UI route/module federation/i18n hook:** when the change touches UI routes,
+     module federation or i18n, apply the installed `frontend-design` skill's
+     critique lens to the spec UI direction (generic-default tells removed,
+     deliberate typography/layout/hierarchy, restraint, accessible/responsive
+     states) and record `pass`/`gap`/`N/A` with spec evidence; repo rules win.
 7. **Draft the implementation plan with the installed `writing-plans`
    Superpowers skill.** Produce ordered, independently testable TDD steps with
    exact files, red/green verification commands, expected outcomes and
@@ -158,6 +220,7 @@ Emit this structured Design Packet (write `None` where empty):
 - **Issue:** <number/title/url | missing>
 - **DoR state (optional/advisory):** <recorded sign-off / `ready-for-agents` label if present | not present — no block>
 - **Design status:** `<ready for owner review | not ready | blocked>`
+- **Mode:** `interactive | unattended`
 - **Classification:** `<light | non-trivial | risk-flagged/gated>`
 - **Spec required:** <yes/no + why>
 - **ADR required:** <yes/no + why>
@@ -168,11 +231,11 @@ Emit this structured Design Packet (write `None` where empty):
 
 ### Blocking questions
 
-- `<Q1>`: <question and why it blocks design>
+- `<Q1>`: <question and why it blocks design; include a recommended answer>
 
 ### Non-blocking assumptions
 
-- `<A1>`: <assumption and impact if wrong>
+- `<A1>`: <assumption and impact if wrong | `Unattended assumption (owner to confirm)`: ...>
 
 ### Spec draft
 
