@@ -267,7 +267,7 @@ describe('Browse accessibility', () => {
     expect(summarizeAxeViolations(violations)).toEqual([]);
   });
 
-  it('exposes the live count, labelled radius slider, disabled zero-count facets, insights table and OSM attribution', async () => {
+  it('exposes the live count, styled labelled radius control, enabled zero-count facets, insights table and OSM attribution', async () => {
     const taxonomyTerms: TaxonomyTerm[] = [
       {
         code: 'food_drink',
@@ -366,11 +366,19 @@ describe('Browse accessibility', () => {
     expect(slider.value).toBe('10');
     expect(slider.getAttribute('aria-label')).toBe('Search radius in kilometres');
     expect(slider.getAttribute('aria-valuetext')).toBe('Within 10 km');
+    expect(slider.classList.contains('mfg-radius-slider__input')).toBe(true);
+    expect(slider.style.getPropertyValue('--mfg-radius-progress')).toBe(`${((10 - 1) / (50 - 1)) * 100}%`);
+    expect(byCy('radius-value').textContent).toBe('10 km');
+    const radiusScale = document.querySelector('.mfg-radius-slider__scale');
+    expect(radiusScale?.textContent).toContain('1 km');
+    expect(radiusScale?.textContent).toContain('50 km');
 
-    expect((byCy('facet-domain-travel') as HTMLInputElement).disabled).toBe(true);
+    expect((byCy('facet-domain-travel') as HTMLInputElement).disabled).toBe(false);
     expect((byCy('facet-domain-food_drink') as HTMLInputElement).disabled).toBe(false);
-    expect((byCy('facet-offer-type-cashback') as HTMLInputElement).disabled).toBe(true);
+    expect((byCy('facet-offer-type-cashback') as HTMLInputElement).disabled).toBe(false);
     expect((byCy('facet-offer-type-coupon_code') as HTMLInputElement).disabled).toBe(false);
+    expect(byCy('facet-count-domain-travel').textContent).toBe('0');
+    expect(byCy('facet-count-offer-type-cashback').textContent).toBe('0');
 
     expect(screen.getByTestId('offer-insights')).toBeTruthy();
     const tables = screen.getAllByTestId('insight-table');

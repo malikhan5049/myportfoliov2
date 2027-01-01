@@ -361,6 +361,13 @@ describe('UserHome', () => {
     expect(slider.getAttribute('aria-label')).toBe(translate('mfgBrowse.radius.ariaLabel'));
     expect(slider.getAttribute('aria-valuetext')).toBe(translate('mfgBrowse.radius.label', { km: 10 }));
     expect(byCy('landing-radius-control').textContent).toContain(translate('mfgBrowse.radius.label', { km: 10 }));
+    const control = byCy('landing-radius-control');
+    expect(control.querySelector('.mfg-radius-slider')).toBeTruthy();
+    expect(byCy('radius-value').textContent).toBe(translate('mfgBrowse.radius.value', { km: 10 }));
+    expect(control.querySelector('.mfg-radius-slider__scale')?.textContent).toContain(translate('mfgBrowse.radius.value', { km: 1 }));
+    expect(control.querySelector('.mfg-radius-slider__scale')?.textContent).toContain(translate('mfgBrowse.radius.value', { km: 50 }));
+    expect(slider.classList.contains('mfg-radius-slider__input')).toBe(true);
+    expect(slider.style.getPropertyValue('--mfg-radius-progress')).toBe(`${((10 - 1) / (50 - 1)) * 100}%`);
     expect(byCy('offer-map-mock').getAttribute('data-radius')).toBe('10000');
     expect(document.querySelector('[data-cy="offer-view-toggle"]')).toBeNull();
     expect(document.querySelector('[data-cy="offer-view-map"]')).toBeNull();
@@ -371,6 +378,8 @@ describe('UserHome', () => {
     await waitFor(() => expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ radius: 50000, limit: 6 })));
     expect(slider.value).toBe('50');
     expect(slider.getAttribute('aria-valuetext')).toBe(translate('mfgBrowse.radius.label', { km: 50 }));
+    expect(byCy('radius-value').textContent).toBe(translate('mfgBrowse.radius.value', { km: 50 }));
+    expect(slider.style.getPropertyValue('--mfg-radius-progress')).toBe('100%');
     await waitFor(() => expect(byCy('offer-map-mock').getAttribute('data-radius')).toBe('50000'));
     expect(nearbyParams(getSpy)[0]).toEqual(expect.objectContaining({ lat: 24.69, lon: 46.72, limit: 6 }));
 

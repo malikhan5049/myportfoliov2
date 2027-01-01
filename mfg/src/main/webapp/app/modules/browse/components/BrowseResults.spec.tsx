@@ -218,6 +218,15 @@ describe('BrowseResults', () => {
     expect(screen.queryByRole('button', { name: /map/i })).toBeNull();
     expect(screen.getByTestId('browse-filter-rail')).toBeTruthy();
     expect(screen.getByText('Within 10 km')).toBeTruthy();
+    expect(document.querySelector('[data-cy="radius-value"]')?.textContent).toBe('10 km');
+    const radiusControl = document.querySelector('[data-cy="radius-slider-control"]') as HTMLElement;
+    expect(radiusControl.classList.contains('mfg-radius-slider')).toBe(true);
+    expect(radiusControl.querySelector('.mfg-radius-slider__head')).toBeTruthy();
+    expect(radiusControl.querySelector('.mfg-radius-slider__scale')?.textContent).toContain('1 km');
+    expect(radiusControl.querySelector('.mfg-radius-slider__scale')?.textContent).toContain('50 km');
+    const radiusSlider = radiusControl.querySelector('[data-cy="radius-slider"]') as HTMLInputElement;
+    expect(radiusSlider.classList.contains('mfg-radius-slider__input')).toBe(true);
+    expect(radiusSlider.style.getPropertyValue('--mfg-radius-progress')).toBe(`${((10 - 1) / (50 - 1)) * 100}%`);
     expect(screen.getByText('Showing 1 of 342 offers')).toBeTruthy();
     expect(document.querySelector('[data-cy="results-count"]')?.getAttribute('aria-live')).toBe('polite');
     expect(screen.getByText('342 offers found')).toBeTruthy();
@@ -311,6 +320,49 @@ describe('BrowseResults', () => {
     expect(params).toEqual(expect.objectContaining({ radius: 25000, limit: 50 }));
     expect(params.offset ?? 0).toBe(0);
     expect(screen.getByText('Within 25 km')).toBeTruthy();
+    expect(document.querySelector('[data-cy="radius-value"]')?.textContent).toBe('25 km');
+    expect((screen.getByRole('slider') as HTMLInputElement).style.getPropertyValue('--mfg-radius-progress')).toBe(
+      `${((25 - 1) / (50 - 1)) * 100}%`,
+    );
+  });
+
+  it('keeps zero-count facets enabled and applies a category filter when clicked', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Zero facet offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+      facets: {
+        domain: [
+          { code: 'food_drink', count: 0 },
+          { code: 'food_drink.grocery', count: 0 },
+          { code: 'food_drink.dining', count: 0 },
+          { code: 'shopping', count: 0 },
+          { code: 'shopping.fashion', count: 0 },
+        ],
+        offerType: [{ code: 'coupon_code', count: 0 }],
+      },
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY);
+
+    const { store } = renderResults();
+
+    await waitFor(() => expect(screen.getByText('Zero facet offer')).toBeTruthy());
+
+    const groceries = screen.getByRole('checkbox', { name: 'Groceries' }) as HTMLInputElement;
+    const coupon = screen.getByRole('checkbox', { name: 'Coupon code' }) as HTMLInputElement;
+    expect(groceries.disabled).toBe(false);
+    expect(coupon.disabled).toBe(false);
+    expect(document.querySelector('[data-cy="facet-count-domain-food_drink.grocery"]')?.textContent).toBe('0');
+    expect(document.querySelector('[data-cy="facet-count-offer-type-coupon_code"]')?.textContent).toBe('0');
+
+    fireEvent.click(groceries);
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ category: 'food_drink.grocery' }));
+    expect(nearbyParams(getSpy)[1].offset ?? 0).toBe(0);
+    expect(groceries.checked).toBe(true);
+    expect(store.getState().browse.filters.category).toEqual(['food_drink.grocery']);
+    await waitFor(() => expect(screen.getByTestId('location-search').textContent).toContain('category=food_drink.grocery'));
   });
 
   it('location denial falls back to Riyadh with approximate notice and retry action', async () => {

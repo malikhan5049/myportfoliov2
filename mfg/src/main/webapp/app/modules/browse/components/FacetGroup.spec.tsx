@@ -58,7 +58,7 @@ afterEach(() => {
 });
 
 describe('FacetGroup', () => {
-  it('renders zero-count terms visible but disabled and counts labels as checkboxes', () => {
+  it('renders zero-count terms visible and enabled, counts labels as checkboxes and omits the disabled hint', () => {
     renderGroup();
 
     expect(screen.getByRole('group', { name: translate('mfgBrowse.filters.domain') as string })).toBeTruthy();
@@ -71,14 +71,44 @@ describe('FacetGroup', () => {
     expect(document.querySelector('label[for="domain-food_drink.grocery"]')?.textContent).toBe('Groceries');
     expect(grocery.disabled).toBe(false);
     expect(grocery.checked).toBe(false);
-    expect(root.disabled).toBe(true);
-    expect(custom.disabled).toBe(true);
+    expect(root.disabled).toBe(false);
+    expect(custom.disabled).toBe(false);
+    expect(custom.checked).toBe(false);
 
     const groceryCount = document.querySelector('[data-cy="facet-count-domain-food_drink.grocery"]');
     expect(groceryCount?.textContent).toBe('3');
     const zeroCount = document.querySelector('[data-cy="facet-count-domain-custom_code"]');
-    expect(zeroCount?.textContent).toContain('0');
-    expect(zeroCount?.textContent).toContain(translate('mfgBrowse.filters.disabledHint') as string);
+    expect(zeroCount?.textContent).toBe('0');
+    expect(zeroCount?.textContent).not.toContain(translate('mfgBrowse.filters.disabledHint') as string);
+  });
+
+  it('enables and selects a zero-count facet when toggled', () => {
+    const onToggle = vi.fn();
+    const { rerender } = renderGroup({ onToggle });
+
+    const custom = screen.getByRole('checkbox', { name: 'Custom English' }) as HTMLInputElement;
+    expect(custom.disabled).toBe(false);
+    fireEvent.click(custom);
+    expect(onToggle).toHaveBeenCalledWith('custom_code');
+    expect(custom.checked).toBe(false);
+
+    rerender(
+      <FacetGroup
+        titleKey="mfgBrowse.filters.domain"
+        dimension="DOMAIN"
+        terms={TERMS}
+        counts={COUNTS}
+        selected={['custom_code']}
+        onToggle={onToggle}
+        locale="en"
+        idPrefix="domain"
+      />,
+    );
+
+    const selected = screen.getByRole('checkbox', { name: 'Custom English' }) as HTMLInputElement;
+    expect(selected.disabled).toBe(false);
+    expect(selected.checked).toBe(true);
+    expect(selected.closest('.browse-facet-group__row')?.textContent).toContain('0');
   });
 
   it('uses Arabic term labels from the locale and falls back to API labels when a translation is missing', () => {

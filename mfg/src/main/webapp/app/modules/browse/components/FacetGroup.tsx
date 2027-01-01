@@ -42,7 +42,6 @@ export const FacetGroup = ({ titleKey, dimension, terms, counts, selected, onTog
   const renderTerm = (term: TaxonomyTerm, depth: number): React.ReactNode => {
     const count = countByCode.get(term.code) ?? 0;
     const checked = selected.includes(term.code);
-    const disabled = count === 0 && !checked;
     const checkboxId = `${idPrefix}-${term.code}`;
     const label = resolveTaxonomyLabel(term, locale);
     const children = sortTerms(childrenByParent.get(term.code) ?? []);
@@ -56,7 +55,6 @@ export const FacetGroup = ({ titleKey, dimension, terms, counts, selected, onTog
             type="checkbox"
             className="form-check-input"
             checked={checked}
-            disabled={disabled}
             onChange={() => onToggle(term.code)}
             data-cy={`facet-${idPrefix}-${term.code}`}
             data-descendants={descendantCount}
@@ -66,7 +64,6 @@ export const FacetGroup = ({ titleKey, dimension, terms, counts, selected, onTog
           </label>
           <span className="browse-facet-group__count badge" data-cy={`facet-count-${idPrefix}-${term.code}`}>
             {count}
-            {disabled ? <span className="visually-hidden"> {translate('mfgBrowse.filters.disabledHint') as string}</span> : null}
           </span>
         </div>
         {children.length > 0 ? (

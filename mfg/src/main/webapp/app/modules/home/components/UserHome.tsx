@@ -284,15 +284,8 @@ export const UserHome = () => {
         ) : (
           <div className="mfg-user-home__explore" data-cy="landing-explore">
             {showFallbackNotice ? <LocationFallbackNotice onRetry={requestLocation} /> : null}
-            <div className="mfg-user-home__radius" data-cy="landing-radius-control">
-              <RadiusSlider
-                id="mfg-user-home-radius"
-                valueKm={radiusKm}
-                minKm={1}
-                maxKm={MAX_RADIUS_KM}
-                onChange={handleRadiusChange}
-                className="mfg-user-home__radius-slider"
-              />
+            <div data-cy="landing-radius-control">
+              <RadiusSlider id="mfg-user-home-radius" valueKm={radiusKm} minKm={1} maxKm={MAX_RADIUS_KM} onChange={handleRadiusChange} />
             </div>
 
             {loading ? (

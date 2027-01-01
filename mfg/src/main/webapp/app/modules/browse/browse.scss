@@ -131,10 +131,6 @@
     cursor: pointer;
   }
 
-  .browse-facet-group__row:has(input:disabled) .browse-facet-group__label {
-    cursor: default;
-  }
-
   .browse-facet-group__count {
     color: var(--app-muted, #6c757d);
     background: transparent;

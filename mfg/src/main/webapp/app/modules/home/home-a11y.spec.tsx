@@ -146,6 +146,10 @@ describe('Home accessibility', () => {
     expect(slider.step).toBe('1');
     expect(slider.value).toBe('10');
     expect(slider.getAttribute('aria-label')).toBe('Search radius in kilometres');
+    expect(slider.classList.contains('mfg-radius-slider__input')).toBe(true);
+    expect(document.querySelector('[data-cy="radius-value"]')?.textContent).toBe('10 km');
+    expect(document.querySelector('.mfg-radius-slider__scale')?.textContent).toContain('1 km');
+    expect(document.querySelector('.mfg-radius-slider__scale')?.textContent).toContain('50 km');
     expect(screen.getByRole('heading', { level: 3, name: 'Matched offers' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'More offers' })).toBeTruthy();
     expect(document.querySelector('[data-cy="landing-more-offers"]')?.textContent).toContain('Online deal');
