@@ -184,6 +184,7 @@ const USER_HOME_KEYS = [
   'home.user.intentHint',
   'home.user.nearbyOffers',
   'home.user.browseAll',
+  'home.user.weekendFamily',
   'home.user.financeTitle',
   'home.user.comingSoon',
   'home.user.cards.title',
@@ -320,6 +321,9 @@ describe('UserHome', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Nearby offers' })).toBeTruthy();
     const browseAll = screen.getByRole('link', { name: /Browse all offers/ });
     expect(browseAll.getAttribute('href')).toBe('/mfg/browse');
+    const weekendLink = screen.getByRole('link', { name: /Weekend Family Mode/ });
+    expect(weekendLink.getAttribute('href')).toBe('/mfg/browse/weekend');
+    expect(weekendLink.getAttribute('data-cy')).toBe('landing-weekend-link');
 
     expect(screen.getByRole('heading', { level: 3, name: 'Matched offers' })).toBeTruthy();
     expect(within(byCy('landing-matched-offers')).getByText('Coffee deal')).toBeTruthy();

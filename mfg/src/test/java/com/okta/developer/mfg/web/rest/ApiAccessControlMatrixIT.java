@@ -66,7 +66,8 @@ class ApiAccessControlMatrixIT {
         "MeOccasionResource",
         "MeCalendarResource",
         "TaxonomyResource",
-        "OfferInsightsResource"
+        "OfferInsightsResource",
+        "WeekendPlanResource"
     );
 
     /** Custom POST endpoints explicitly permitted without authentication. */
@@ -108,6 +109,7 @@ class ApiAccessControlMatrixIT {
             .containsExactly(
                 "/api/offers/nearby",
                 "/api/offers/insights",
+                "/api/offers/weekend-plans",
                 "/api/public/offers/{id}",
                 "/api/public/offers/{id}/social-proof",
                 "/api/public/offers/{id}/timing",

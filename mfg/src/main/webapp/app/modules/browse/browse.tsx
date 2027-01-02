@@ -8,13 +8,14 @@ import { registerTranslations } from 'app/shared/reducers/locale';
 import BrowseResults from './components/BrowseResults';
 import OfferDetail from './components/OfferDetail';
 import browseReducer from './store/browse-slice';
+import WeekendPage from './weekend/components/WeekendPage';
 
 import './browse.scss';
 
 // Register the microfrontend translations before the browse screens are rendered by the host application.
 await registerTranslations();
 
-export { BrowseResults, OfferDetail };
+export { BrowseResults, OfferDetail, WeekendPage };
 
 export const OfferDetailPage = () => {
   const { id } = useParams();
@@ -34,6 +35,7 @@ const BrowsePage = () => {
       <Routes>
         <Route index element={<BrowseResults />} />
         <Route path="offers/:id" element={<OfferDetailPage />} />
+        <Route path="weekend" element={<WeekendPage />} />
       </Routes>
     </div>
   );
