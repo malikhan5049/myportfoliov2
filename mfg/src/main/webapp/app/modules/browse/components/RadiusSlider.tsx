@@ -7,13 +7,22 @@ import './radius-slider.scss';
 export interface RadiusSliderProps {
   valueKm: number;
   onChange: (km: number) => void;
+  onCommit?: () => void;
   minKm?: number;
   maxKm?: number;
   id?: string;
   className?: string;
 }
 
-export const RadiusSlider = ({ valueKm, onChange, minKm = MIN_RADIUS_KM, maxKm = MAX_RADIUS_KM, id, className }: RadiusSliderProps) => {
+export const RadiusSlider = ({
+  valueKm,
+  onChange,
+  onCommit,
+  minKm = MIN_RADIUS_KM,
+  maxKm = MAX_RADIUS_KM,
+  id,
+  className,
+}: RadiusSliderProps) => {
   const generatedId = useId();
   const sliderId = id ?? `mfg-radius-slider-${generatedId}`;
   const clampedValue = clampRadiusKm(valueKm);
@@ -24,6 +33,10 @@ export const RadiusSlider = ({ valueKm, onChange, minKm = MIN_RADIUS_KM, maxKm =
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     onChange(clampRadiusKm(Number(event.target.value)));
+  };
+
+  const handleCommit = () => {
+    onCommit?.();
   };
 
   return (
@@ -49,6 +62,10 @@ export const RadiusSlider = ({ valueKm, onChange, minKm = MIN_RADIUS_KM, maxKm =
         aria-valuetext={label}
         data-cy="radius-slider"
         onChange={handleChange}
+        onPointerUp={handleCommit}
+        onTouchEnd={handleCommit}
+        onKeyUp={handleCommit}
+        onBlur={handleCommit}
       />
       <div className="mfg-radius-slider__scale">
         <span>{translate('mfgBrowse.radius.value', { km: minKm })}</span>

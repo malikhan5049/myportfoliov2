@@ -43,6 +43,7 @@ const GEOLOCATION_OPTIONS: PositionOptions = {
 };
 
 const SKELETON_COUNT = 6;
+export const RADIUS_DEBOUNCE_MS = 300;
 
 type OfferGroup = 'nearby' | 'online' | 'unmatched';
 
@@ -55,7 +56,7 @@ const GROUP_META: Record<OfferGroup, { titleKey: string; cy: string }> = {
 const filtersContentKey = (filters: BrowseFilters): string =>
   JSON.stringify([filters.category, filters.offerTypes, filters.merchantIds, filters.issuers, filters.brandKeys, filters.q.trim()]);
 
-const requestKeyFor = (filters: BrowseFilters, coords: Coordinates | null, radiusMetres: number): string =>
+const baseRequestKeyFor = (filters: BrowseFilters, coords: Coordinates | null): string =>
   JSON.stringify([
     filters.category,
     filters.offerTypes,
@@ -65,8 +66,10 @@ const requestKeyFor = (filters: BrowseFilters, coords: Coordinates | null, radiu
     filters.q.trim(),
     coords?.lat ?? null,
     coords?.lon ?? null,
-    radiusMetres,
   ]);
+
+const requestKeyFor = (filters: BrowseFilters, coords: Coordinates | null, radiusMetres: number): string =>
+  JSON.stringify([baseRequestKeyFor(filters, coords), radiusMetres]);
 
 const offerForGroup = (offer: OfferSummary, group: OfferGroup): OfferSummary => {
   const anchorMissing = !offer.anchorType || offer.anchorType === 'NONE';
@@ -109,6 +112,8 @@ export const BrowseResults = () => {
   const pendingExternalUrlRef = useRef<{ search: string; contentKey: string } | null>(null);
   const reloadArmedRef = useRef(false);
   const lastHandledKeyRef = useRef<string | null>(null);
+  const lastBaseKeyRef = useRef<string | null>(null);
+  const radiusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nearbyLoadStartedRef = useRef(false);
   const insightsRequestedRef = useRef(false);
   const filtersRef = useRef(filters);
@@ -117,15 +122,37 @@ export const BrowseResults = () => {
   radiusRef.current = radiusMetres;
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const cancelRadiusDebounce = useCallback(() => {
+    if (radiusTimerRef.current !== null) {
+      clearTimeout(radiusTimerRef.current);
+      radiusTimerRef.current = null;
+    }
+  }, []);
+
+  const markHandled = useCallback((handledFilters: BrowseFilters, handledCoords: Coordinates | null, handledRadius: number) => {
+    lastHandledKeyRef.current = requestKeyFor(handledFilters, handledCoords, handledRadius);
+    lastBaseKeyRef.current = baseRequestKeyFor(handledFilters, handledCoords);
+  }, []);
+
+  const flushPendingRadiusReload = useCallback(() => {
+    if (radiusTimerRef.current === null) {
+      return;
+    }
+    clearTimeout(radiusTimerRef.current);
+    radiusTimerRef.current = null;
+    dispatch(loadNearby());
+  }, [dispatch]);
+
   const fallbackToDefaultLocation = useCallback(() => {
     if (!mountedRef.current) {
       return;
     }
     const fallbackCoords = { ...CITY_CENTRES[DEFAULT_CITY] };
+    cancelRadiusDebounce();
     dispatch(setFallbackLocation());
-    lastHandledKeyRef.current = requestKeyFor(filtersRef.current, fallbackCoords, radiusRef.current);
+    markHandled(filtersRef.current, fallbackCoords, radiusRef.current);
     dispatch(loadNearby());
-  }, [dispatch]);
+  }, [cancelRadiusDebounce, dispatch, markHandled]);
 
   const requestLocation = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -142,8 +169,9 @@ export const BrowseResults = () => {
           }
           const { latitude, longitude } = position.coords;
           const nextCoords = { lat: latitude, lon: longitude };
+          cancelRadiusDebounce();
           dispatch(setGeolocationCoords(nextCoords));
-          lastHandledKeyRef.current = requestKeyFor(filtersRef.current, nextCoords, radiusRef.current);
+          markHandled(filtersRef.current, nextCoords, radiusRef.current);
           dispatch(loadNearby());
         },
         () => {
@@ -159,7 +187,7 @@ export const BrowseResults = () => {
         fallbackToDefaultLocation();
       }
     }
-  }, [dispatch, fallbackToDefaultLocation]);
+  }, [cancelRadiusDebounce, dispatch, fallbackToDefaultLocation, markHandled]);
 
   useEffect(() => {
     if (mountedRef.current) {
@@ -169,14 +197,14 @@ export const BrowseResults = () => {
 
     const initialFilters = filtersFromSearchParams(searchParams);
     filtersRef.current = initialFilters;
-    lastHandledKeyRef.current = requestKeyFor(initialFilters, null, radiusRef.current);
+    markHandled(initialFilters, null, radiusRef.current);
     dispatch(setFilters(initialFilters));
     dispatch(loadTaxonomy());
 
     const storedLocation = readLastLocation(getLocalStorage());
     if (storedLocation) {
       dispatch(setGeolocationCoords(storedLocation));
-      lastHandledKeyRef.current = requestKeyFor(initialFilters, storedLocation, radiusRef.current);
+      markHandled(initialFilters, storedLocation, radiusRef.current);
       dispatch(loadNearby());
     } else {
       requestLocation();
@@ -185,6 +213,7 @@ export const BrowseResults = () => {
     return () => {
       mountedRef.current = false;
       geolocationGenerationRef.current += 1;
+      cancelRadiusDebounce();
     };
   }, []);
 

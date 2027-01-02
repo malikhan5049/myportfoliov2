@@ -96,21 +96,53 @@ export const retryDelayMsFor = (retryAfter: unknown): number | null => {
   return Math.round(seconds * 1000);
 };
 
-const delay = (ms: number): Promise<void> =>
-  new Promise(resolve => {
-    setTimeout(resolve, ms);
+export interface FetchNearbyOptions {
+  signal?: AbortSignal;
+}
+
+const createAbortError = (): Error => {
+  const error = new Error('The request was aborted');
+  error.name = 'AbortError';
+  return error;
+};
+
+const delay = (ms: number, signal?: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(createAbortError());
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      reject(createAbortError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
   });
 
-export const fetchNearby = async (params: NearbyQueryParams): Promise<NearbySearchResponse> => {
+export const fetchNearby = async (params: NearbyQueryParams, options: FetchNearbyOptions = {}): Promise<NearbySearchResponse> => {
+  const { signal } = options;
   const request = () =>
     axios.get<NearbySearchResponse>(`${API_BASE}/offers/nearby`, {
       params: serializeNearbyParams(params),
+      signal,
     });
+
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
 
   try {
     const response = await request();
     return response.data;
   } catch (error) {
+    if (signal?.aborted) {
+      throw createAbortError();
+    }
     if (responseStatus(error) !== 429) {
       throw error;
     }
@@ -118,7 +150,7 @@ export const fetchNearby = async (params: NearbyQueryParams): Promise<NearbySear
     if (delayMs === null) {
       throw error;
     }
-    await delay(delayMs);
+    await delay(delayMs, signal);
     const response = await request();
     return response.data;
   }
