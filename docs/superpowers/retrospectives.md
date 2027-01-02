@@ -4,33 +4,6 @@
 
 ## Standing lessons
 
-### place-a-rule-where-its-topic-lives
-
-- **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
-- **Count:** 6 / threshold 2
-- **Status:** deferred
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (open) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (open) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Went well · `#dd8621` (open) · 2026-12-25 · Ad-hoc · fix-budget-gate-options · Went well · `#f21c3c` (open) · 2026-12-28 · Plan 31 · feat-mfg-plan-5 · Went well · `#4f14a1` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; matched at the 2026-12-22 docs-harness-teaching-mode analysis, where the one-line AGENTS pointer joined existing Conventions bullets and the teaching contract stayed in one skill; matched at the 2026-12-25 fix-budget-gate-options analysis, where the budget-mode and verification-ownership rules joined the existing AGENTS.md workflow bullets; matched at the 2026-12-28 feat-mfg-plan-5 analysis, where the budget/preset fit-check update edited the existing AGENTS.md workflow bullet in place and wrote the same gate into the sdlc-intake skill (bullet also matched write-the-convention-with-the-practice; linked by highest count); queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation · links: 6 open, 0 materialized
-
-### write-the-convention-with-the-practice
-
-- **Statement:** When a change establishes a cross-app convention, write it into the repo guidance in that change instead of leaving it in one app's code.
-- **Count:** 3 / threshold 2
-- **Status:** deferred
-- **Target:** `AGENTS.md` (repo root)
-- **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (open) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (open) · 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Went well · `#27add3` (open)
-- **Meta:** first_seen 2026-12-12 · implementation_ref — · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; matched at the 2026-12-25 feat-sdlc-project-sync analysis, where the intake contract was written into AGENTS.md, the approval matrix and the SDLC skill pointers in the same change that added the CLI; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end · links: 3 open, 0 materialized
-
-### evaluate-historical-requirements-at-pre-change-snapshot
-
-- **Statement:** When evaluating an agent against a historical requirement, run it from a pre-change snapshot with only current process inputs overlaid, never against the current tree.
-- **Count:** 2 / threshold 2
-- **Status:** deferred
-- **Target:** `AGENTS.md` (repo root) — agent-evaluation rule
-- **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (open) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (open) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (open)
-- **Meta:** first_seen 2026-12-20 · implementation_ref — · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2; deferred 2026-12-21 · owner decision at the PR #44 retro batch, re-listed at the next branch end · links: 3 open, 0 materialized
-
 ### check-selected-state-contrast-in-host-themes
 
 - **Statement:** Check a browse control's selected state for contrast in both light and dark host themes, covering chips, checkboxes, filter rows and the slider together before merge.
@@ -185,6 +158,33 @@
 - **Target:** `AGENTS.md` (repo root) — existing PR closing rule
 - **Sources:** 2027-01-02 · Plan 32 · feat-mfg-real-live-offers · Stop · `#553fda` (materialized)
 - **Meta:** first_seen 2027-01-02 · implementation_ref `AGENTS.md` § Git & PR workflow — "PRs close issues with `Closes #N` when an Issue exists." · notes mapped to the existing rule; on PR #113 the validate gate failed because follow-up issue #148 was folded in with `Refs #148` in a commit body but never added to the PR description's closing list, and the fix was adding `Closes #148` to the body so the existing rule applied · links: 0 open, 1 materialized
+
+### place-a-rule-where-its-topic-lives
+
+- **Statement:** Place a new rule beside the existing text that already teaches the same topic, instead of starting a new section or repeating the fact.
+- **Count:** 6 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-12 · Ad-hoc · agents-md-retro-lessons · Went well · `#6ad34f` (materialized) · 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Continue · `#92f495` (materialized) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#893ba0` (materialized) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Went well · `#dd8621` (materialized) · 2026-12-25 · Ad-hoc · fix-budget-gate-options · Went well · `#f21c3c` (materialized) · 2026-12-28 · Plan 31 · feat-mfg-plan-5 · Went well · `#4f14a1` (materialized)
+- **Meta:** first_seen 2026-12-12 · implementation_ref `AGENTS.md` § Where rules live · notes new from the retro-lesson materialization: the property rule joined the Boot 4.1 paragraph while the login rule became a Conventions bullet, keeping one topic in one place; matched again at the 2026-12-12 generated-entity-contract-guards analysis, where the contract-guard rule sat beside the generated-entity-test bullet it extends; matched again at the 2026-12-13 mfg-foundation analysis, where each generator trap joined the existing generator gotchas rather than opening a new section; matched at the 2026-12-22 docs-harness-teaching-mode analysis, where the one-line AGENTS pointer joined existing Conventions bullets and the teaching contract stayed in one skill; matched at the 2026-12-25 fix-budget-gate-options analysis, where the budget-mode and verification-ownership rules joined the existing AGENTS.md workflow bullets; matched at the 2026-12-28 feat-mfg-plan-5 analysis, where the budget/preset fit-check update edited the existing AGENTS.md workflow bullet in place and wrote the same gate into the sdlc-intake skill (bullet also matched write-the-convention-with-the-practice; linked by highest count); queued 2026-12-12 · chore/retro-test-hand-written-contracts · deferred 2026-12-12 · dequeued without implementation; ready 2027-01-02 · chore/retro-deferred-lessons; queued 2027-01-02 · chore/retro-deferred-lessons; implemented 2027-01-02 · chore/retro-deferred-lessons · links: 0 open, 6 materialized
+
+### write-the-convention-with-the-practice
+
+- **Statement:** When a change establishes a cross-app convention, write it into the repo guidance in that change instead of leaving it in one app's code.
+- **Count:** 3 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root)
+- **Sources:** 2026-12-12 · Ad-hoc · generated-entity-contract-guards · Stop · `#194bd2` (materialized) · 2026-12-13 · Plan 11 · mfg-foundation · Went well · `#34968d` (materialized) · 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Went well · `#27add3` (materialized)
+- **Meta:** first_seen 2026-12-12 · implementation_ref `AGENTS.md` § Where rules live · notes new from the contract-guard materialization: `payments` followed the derive-from-generated-source practice for a full task before the rule was written, and the earlier zero-entity guard had already broken on the first generated entity; matched at the 2026-12-13 mfg-foundation analysis, where the JDL and ar-ly rules were written into `mfg/AGENTS.md` inside the change that established them; matched at the 2026-12-25 feat-sdlc-project-sync analysis, where the intake contract was written into AGENTS.md, the approval matrix and the SDLC skill pointers in the same change that added the CLI; deferred 2026-12-14 · owner decision at the mfg-foundation batch, re-listed at the next branch end; ready 2027-01-02 · chore/retro-deferred-lessons; queued 2027-01-02 · chore/retro-deferred-lessons; implemented 2027-01-02 · chore/retro-deferred-lessons · links: 0 open, 3 materialized
+
+### evaluate-historical-requirements-at-pre-change-snapshot
+
+- **Statement:** When evaluating an agent against a historical requirement, run it from a pre-change snapshot with only current process inputs overlaid, never against the current tree.
+- **Count:** 2 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — agent-evaluation rule
+- **Sources:** 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Continue · `#ee350e` (materialized) · 2026-12-20 · Plan 16 · docs-agentic-sdlc-module-1 · Stop · `#9834ba` (materialized) · 2026-12-20 · Plan 17 · docs-agentic-sdlc-module-2 · Went well · `#c8f463` (materialized)
+- **Meta:** first_seen 2026-12-20 · implementation_ref `AGENTS.md` § Conventions — Evaluate agents from a pre-change snapshot · notes new from the Module 1 triage eval: the first smoke ran against today's tree and saw already-implemented gateway status and an existing AGENTS rule; further snapshots still contained feature commits, so four case base commits were corrected; the rubric now requires a pre-change snapshot with only the four process inputs overlaid and treats contaminated runs as invalid; matched at the 2026-12-20 docs-agentic-sdlc-module-2 design eval, where all five cases used clean pre-change snapshots with six process files overlaid and no hard fails; ready 2026-12-20 · docs-agentic-sdlc-module-2; deferred 2026-12-21 · owner decision at the PR #44 retro batch, re-listed at the next branch end; ready 2027-01-02 · chore/retro-deferred-lessons; queued 2027-01-02 · chore/retro-deferred-lessons; implemented 2027-01-02 · chore/retro-deferred-lessons · links: 0 open, 3 materialized
 
 ## 2027-01-02 · Plan 32 · feat-mfg-real-live-offers
 

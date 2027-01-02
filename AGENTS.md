@@ -58,6 +58,7 @@ Use the Gradle wrapper shipped with each app (`gradlew` on Windows); never a sys
 - **Guard contracts on generated entities:** when a hand-written list mirrors what the entity generator produces — landing menu links, federation exposes, route lists — prefer deriving it from the generated source (`entities/menu.tsx`, `entities/routes.tsx`) rather than a frozen copy of the generator's output; add a test when the contract is non-obvious.
 - Module federation: in each app's `module-federation.config.ts`, shared-mapping `import` paths must be relative to the Vite `root` (`src/main/webapp`), e.g. `` `./${map}` `` — never prefix them with `./src/main/webapp/`, or the virtual `mf-localSharedImportMap` imports resolve to a doubled path and the dev server fails.
 - **Harness teaching mode (opt-in):** at the start of every task — **before any exploration, planning or first tool call** — read the shared state file outside git at `~/.config/opencode/harness-teaching.json` (`%USERPROFILE%\.config\opencode\harness-teaching.json` on Windows); it holds `{ "enabled": true | false }`. When it parses to an object with `"enabled": true`, invoke the `harness-teaching` skill and follow `.opencode/skills/harness-teaching/SKILL.md` — open with `Teaching mode is ON — /teach off disables it.` and add brief additive `> **Harness note:**` blocks at harness milestones without changing approvals, routing, commands or gates. Treat a state file that is missing or malformed, unreadable or non-boolean as off (emit nothing). Toggle or inspect the state only with `/teach on|off|status`; never write the file yourself.
+- **Evaluate agents from a pre-change snapshot:** when evaluating an agent against a historical requirement, run it from a pre-change snapshot with only the current process inputs overlaid — never against the current tree.
 
 ## Clarifying questions
 
@@ -157,6 +158,8 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 - Per-service guidance: `gateway/AGENTS.md`, `blog/AGENTS.md`, `store/AGENTS.md`, `orders/AGENTS.md`, `payments/AGENTS.md`, `mfg/AGENTS.md`.
 - Infrastructure docs: `docker-compose/README-DOCKER-COMPOSE.md`, `kubernetes/K8S-README.md`.
 - Kubernetes uses raw manifests with kustomize and skaffold — no Helm.
+- Place a new rule beside the existing text that already teaches the same topic instead of starting a new section or repeating the fact.
+- When a change establishes a cross-app convention, write it into the repo guidance in that change instead of leaving it only in one app's code.
 
 ## Retrospectives
 
