@@ -1,0 +1,83 @@
+{
+  "mfgWeekend": {
+    "title": "وضع العائلة في عطلة نهاية الأسبوع",
+    "subtitle": "حتى 3 خطط عائلية تضم كل منها من 2 إلى 4 محطات، وفق ميزانيتك ونطاق البحث.",
+    "backToBrowse": "العودة إلى التصفح",
+    "englishOnly": "بالإنجليزية فقط",
+    "loading": "جارٍ إعداد خطط عطلة نهاية الأسبوع…",
+    "error": "تعذّر تحميل خطط عطلة نهاية الأسبوع",
+    "retry": "إعادة المحاولة",
+    "empty": "لم يتم العثور على خطط لعطلة نهاية الأسبوع",
+    "emptyHint": "جرّب توسيع نطاق البحث أو اختيار فئات أكثر.",
+    "missingCategories": "لم يتم العثور على عروض قريبة في: {{categories}}",
+    "location": {
+      "locating": "جارٍ تحديد موقعك…"
+    },
+    "form": {
+      "familySize": "عدد أفراد العائلة",
+      "familySizePlaceholder": "مثلاً 4",
+      "kidsAgeBands": "الفئات العمرية للأطفال",
+      "budget": "ميزانية عطلة نهاية الأسبوع (ر.س)",
+      "budgetPlaceholder": "اختياري",
+      "radius": "نطاق البحث",
+      "window": "وقت عطلة نهاية الأسبوع",
+      "window-default": "عطلة نهاية الأسبوع الافتراضية (الجمعة إلى الأحد)",
+      "window-fridayAfternoon": "بعد ظهر الجمعة",
+      "window-saturdayEvening": "مساء السبت",
+      "categories": "الفئات",
+      "categoriesHint": "المطاعم والأطفال والسينما والتسوق والحدائق فقط."
+    },
+    "category": {
+      "DINING": "المطاعم",
+      "KIDS": "الأطفال",
+      "CINEMA": "السينما",
+      "SHOPPING": "التسوق",
+      "PARKS": "الحدائق"
+    },
+    "ageBand": {
+      "AGE_0_3": "0–3 سنوات",
+      "AGE_4_7": "4–7 سنوات",
+      "AGE_8_12": "8–12 سنة",
+      "AGE_13_PLUS": "13 سنة فأكثر"
+    },
+    "distance": {
+      "metres": "{{metres}} م",
+      "km": "{{km}} كم"
+    },
+    "plans": {
+      "heading": "خطط عطلة نهاية الأسبوع",
+      "planTitle": "الخطة {{number}}"
+    },
+    "stop": {
+      "order": "المحطة {{order}}",
+      "fromYou": "على بعد {{distance}} منك",
+      "fromPrevious": "على بعد {{distance}} من المحطة السابقة",
+      "expiresDuringWindow": "ينتهي قبل انتهاء نافذة عطلة نهاية الأسبوع",
+      "stackable": "يمكن دمجه مع عروض أخرى",
+      "notStackable": "عرض واحد لكل محطة",
+      "stacked": "يُدمج مع {{count}} عروض أخرى",
+      "estimatedCost": "التكلفة التقديرية: {{amount}}",
+      "estimatedSaving": "التوفير التقديري: {{amount}}",
+      "costNotListed": "السعر غير مدرج",
+      "validity": "صالح: {{window}}",
+      "verified": "تم التحقق {{age}}",
+      "eligibility": "الأهلية: {{text}}",
+      "viewOffer": "عرض العرض"
+    },
+    "plan": {
+      "totalCost": "التكلفة التقديرية: {{amount}}",
+      "totalSaving": "التوفير التقديري: {{amount}}",
+      "totalDistance": "المسافة: {{distance}}",
+      "costIncomplete": "بعض أسعار المحطات غير مدرجة، لذا الإجمالي جزئي.",
+      "savingIncomplete": "بعض توفيرات المحطات غير مدرجة، لذا إجمالي التوفير جزئي.",
+      "withinBudget": "ضمن الميزانية",
+      "overBudget": "يتجاوز الميزانية",
+      "share": "مشاركة الخطة",
+      "shareTitle": "خطة عطلة نهاية الأسبوع {{number}}",
+      "shareStop": "{{order}} - {{title}} في {{category}}",
+      "shared": "تمت مشاركة الخطة",
+      "copied": "تم نسخ الخطة إلى الحافظة",
+      "error": "تعذّرت مشاركة الخطة"
+    }
+  }
+}

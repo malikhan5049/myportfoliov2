@@ -270,6 +270,10 @@ export const UserHome = () => {
         <div className="mfg-user-home__section-head">
           <h2 id="mfg-user-nearby-heading">{translate('home.user.nearbyOffers')}</h2>
           <div className="d-flex flex-wrap align-items-center gap-2">
+            <Link to="browse/weekend" className="mfg-user-home__link" data-cy="landing-weekend-link">
+              <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" />
+              {translate('home.user.weekendFamily')}
+            </Link>
             <Link to="browse" className="mfg-user-home__link" data-cy="landing-browse-all">
               {translate('home.user.browseAll')}
               <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />

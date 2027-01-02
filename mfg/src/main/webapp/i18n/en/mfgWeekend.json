@@ -1,0 +1,83 @@
+{
+  "mfgWeekend": {
+    "title": "Weekend Family Mode",
+    "subtitle": "Up to 3 family plans with 2–4 stops each, built around your budget and radius.",
+    "backToBrowse": "Back to browse",
+    "englishOnly": "English only",
+    "loading": "Building your weekend plans…",
+    "error": "Could not load weekend plans",
+    "retry": "Retry",
+    "empty": "No weekend plans found",
+    "emptyHint": "Try widening the radius or picking more categories.",
+    "missingCategories": "No offers were found nearby for: {{categories}}",
+    "location": {
+      "locating": "Finding your location…"
+    },
+    "form": {
+      "familySize": "Family size",
+      "familySizePlaceholder": "For example 4",
+      "kidsAgeBands": "Kids' age bands",
+      "budget": "Weekend budget (SAR)",
+      "budgetPlaceholder": "Optional",
+      "radius": "Search radius",
+      "window": "Weekend window",
+      "window-default": "Default weekend (Friday to Sunday)",
+      "window-fridayAfternoon": "Friday afternoon",
+      "window-saturdayEvening": "Saturday evening",
+      "categories": "Categories",
+      "categoriesHint": "Dining, kids, cinema, shopping and parks only."
+    },
+    "category": {
+      "DINING": "Dining",
+      "KIDS": "Kids",
+      "CINEMA": "Cinema",
+      "SHOPPING": "Shopping",
+      "PARKS": "Parks"
+    },
+    "ageBand": {
+      "AGE_0_3": "0–3 years",
+      "AGE_4_7": "4–7 years",
+      "AGE_8_12": "8–12 years",
+      "AGE_13_PLUS": "13+ years"
+    },
+    "distance": {
+      "metres": "{{metres}} m",
+      "km": "{{km}} km"
+    },
+    "plans": {
+      "heading": "Your weekend plans",
+      "planTitle": "Plan {{number}}"
+    },
+    "stop": {
+      "order": "Stop {{order}}",
+      "fromYou": "{{distance}} from you",
+      "fromPrevious": "{{distance}} from the previous stop",
+      "expiresDuringWindow": "Expires before the weekend window ends",
+      "stackable": "Can stack with other offers",
+      "notStackable": "One offer per stop",
+      "stacked": "Stacks with {{count}} other offers",
+      "estimatedCost": "Estimated cost: {{amount}}",
+      "estimatedSaving": "Estimated saving: {{amount}}",
+      "costNotListed": "Price not listed",
+      "validity": "Valid: {{window}}",
+      "verified": "Checked {{age}}",
+      "eligibility": "Eligibility: {{text}}",
+      "viewOffer": "View offer"
+    },
+    "plan": {
+      "totalCost": "Estimated cost: {{amount}}",
+      "totalSaving": "Estimated saving: {{amount}}",
+      "totalDistance": "Travel: {{distance}}",
+      "costIncomplete": "Some stop prices are not listed, so the total is partial.",
+      "savingIncomplete": "Some stop savings are not listed, so the saving total is partial.",
+      "withinBudget": "Within budget",
+      "overBudget": "Over budget",
+      "share": "Share plan",
+      "shareTitle": "Weekend plan {{number}}",
+      "shareStop": "{{order}}. {{title}} ({{category}})",
+      "shared": "Plan shared",
+      "copied": "Plan copied to clipboard",
+      "error": "Could not share the plan"
+    }
+  }
+}

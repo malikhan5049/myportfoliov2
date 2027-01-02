@@ -11,6 +11,7 @@ import type { InjectableStore } from 'app/config/store';
 import localeReducer from 'app/shared/reducers/locale';
 
 import enBrowse from '../../../i18n/en/mfgBrowse.json';
+import enWeekend from '../../../i18n/en/mfgWeekend.json';
 import BrowsePage from './browse';
 
 // Host-like store: like the gateway store, it starts without the browse reducer and only knows a shared locale
@@ -59,6 +60,7 @@ describe('BrowsePage', () => {
   beforeEach(() => {
     localStorage.clear();
     TranslatorContext.registerTranslations('en', enBrowse);
+    TranslatorContext.registerTranslations('en', enWeekend);
     TranslatorContext.setLocale('en');
     Object.defineProperty(navigator, 'geolocation', { value: undefined, configurable: true });
     vi.spyOn(axios, 'get').mockResolvedValue({
@@ -112,6 +114,25 @@ describe('BrowsePage', () => {
     fireEvent.click(backLink);
 
     await waitFor(() => expect(screen.getByTestId('browse-results')).toBeTruthy());
+  });
+
+  it('renders the weekend family mode page at /browse/weekend without authentication', async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: { plans: [], missingCategories: [] } } as never);
+
+    renderBrowseAt('/browse/weekend');
+
+    expect(screen.getByTestId('browse-page')).toBeTruthy();
+    expect(screen.getByTestId('weekend-page')).toBeTruthy();
+    await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/services/mfg/api/offers/weekend-plans', expect.anything()));
+  });
+
+  it('renders the weekend page under the gateway mount prefix at /mfg/browse/weekend', async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: { plans: [], missingCategories: [] } } as never);
+
+    renderBrowseAt('/mfg/browse/weekend', '/mfg/browse/*');
+
+    expect(screen.getByTestId('weekend-page')).toBeTruthy();
+    await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/services/mfg/api/offers/weekend-plans', expect.anything()));
   });
 
   it('renders not-found for a non-numeric offer id without an endless loader', () => {
