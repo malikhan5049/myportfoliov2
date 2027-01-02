@@ -16,7 +16,7 @@ Issue #71 tracks two recurring data-readiness obligations for the curated MFG CO
    re-verifies each one against its live `source_url` and re-dates `last_verified_at`.
 
 The issue body also carries a 2026-12-15 snapshot of pre-CORE data issues. That snapshot is partly
-stale. Audited against the current seed CSV files on 2027-01-02:
+stale. Audited against the current seed CSV files on 2027-01-02 (baseline `c374185`):
 
 | Area              | Current evidence (2027-01-02)                                                                                                                                                                                                                                                           |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
