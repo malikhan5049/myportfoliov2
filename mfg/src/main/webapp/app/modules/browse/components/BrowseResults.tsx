@@ -279,13 +279,25 @@ export const BrowseResults = () => {
       reloadArmedRef.current = true;
       return;
     }
+    const baseKey = baseRequestKeyFor(filters, coords);
     const key = requestKeyFor(filters, coords, radiusMetres);
     if (key === lastHandledKeyRef.current) {
       return;
     }
+    if (baseKey === lastBaseKeyRef.current) {
+      cancelRadiusDebounce();
+      lastHandledKeyRef.current = key;
+      radiusTimerRef.current = setTimeout(() => {
+        radiusTimerRef.current = null;
+        dispatch(loadNearby());
+      }, RADIUS_DEBOUNCE_MS);
+      return;
+    }
+    cancelRadiusDebounce();
     lastHandledKeyRef.current = key;
+    lastBaseKeyRef.current = baseKey;
     dispatch(loadNearby());
-  }, [filters, coords, radiusMetres, dispatch]);
+  }, [filters, coords, radiusMetres, dispatch, cancelRadiusDebounce]);
 
   const handleRadiusChange = (km: number) => {
     dispatch(setRadiusMetres(km * 1000));
@@ -371,7 +383,7 @@ export const BrowseResults = () => {
 
       <div className="browse-results__toolbar d-flex flex-wrap align-items-center gap-3 mb-3">
         <div className="browse-results__radius flex-grow-1">
-          <RadiusSlider valueKm={radiusMetres / 1000} onChange={handleRadiusChange} />
+          <RadiusSlider valueKm={radiusMetres / 1000} onChange={handleRadiusChange} onCommit={flushPendingRadiusReload} />
         </div>
         <Button
           type="button"

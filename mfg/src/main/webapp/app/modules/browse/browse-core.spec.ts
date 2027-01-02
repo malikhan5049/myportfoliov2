@@ -304,6 +304,7 @@ describe('browse slice response mapping', () => {
 
     expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/offers/nearby', {
       params: expect.objectContaining({ lat: 24.7136, lon: 46.6753, radius: 10000, limit: 50 }),
+      signal: expect.any(AbortSignal),
     });
     const state = store.getState().browse;
     expect(state.loading).toBe(false);
