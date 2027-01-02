@@ -68,5 +68,7 @@ public record OfferDetail(
     String brandKey,
     OfferMatch match,
     String anchorType,
-    Double distanceMetres
+    Double distanceMetres,
+    String affiliateProgram,
+    boolean affiliateDisclosure
 ) {}

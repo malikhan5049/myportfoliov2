@@ -216,6 +216,32 @@ class OfferSearchServiceTest {
         verify(candidates).findCandidates(any(), eq(7), eq(2_000));
     }
 
+    @Test
+    void duplicate_dedupe_key_prefers_affiliate_offer_in_both_input_orders() {
+        OfferSummary nonAffiliate = dedupeCandidate(1L, "same-key", false, null);
+        OfferSummary affiliate = dedupeCandidate(2L, "same-key", true, "amazon-sa");
+
+        assertThat(OfferSearchService.dedupeByRank(List.of(nonAffiliate, affiliate)))
+            .extracting(OfferSummary::id)
+            .containsExactly(2L);
+        assertThat(OfferSearchService.dedupeByRank(List.of(affiliate, nonAffiliate)))
+            .extracting(OfferSummary::id)
+            .containsExactly(2L);
+    }
+
+    private static OfferSummary dedupeCandidate(long id, String dedupeKey, boolean disclosure, String program) {
+        OfferSummary offer = mock(OfferSummary.class);
+        when(offer.id()).thenReturn(id);
+        when(offer.sourceId()).thenReturn("SEED");
+        when(offer.sourcePriority()).thenReturn(100);
+        when(offer.dedupeKey()).thenReturn(dedupeKey);
+        when(offer.lastVerifiedAt()).thenReturn(java.time.Instant.parse("2027-01-01T00:00:00Z"));
+        when(offer.distanceMetres()).thenReturn(null);
+        when(offer.affiliateDisclosure()).thenReturn(disclosure);
+        when(offer.affiliateProgram()).thenReturn(program);
+        return offer;
+    }
+
     private static OfferSummary onlineOffer(long id) {
         OfferSummary offer = mock(OfferSummary.class);
         when(offer.id()).thenReturn(id);

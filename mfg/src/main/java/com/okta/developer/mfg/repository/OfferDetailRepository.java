@@ -33,6 +33,8 @@ public class OfferDetailRepository {
                o.flyer_url, o.flyer_pages, o.source_url, o.last_verified_at, o.last_observed_at, o.deep_link, o.confidence,
                o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
                o.source_name, o.source_license, o.source_attribution_url,
+               o.affiliate_program,
+               (o.affiliate_disclosure OR (o.affiliate_program IS NOT NULL AND btrim(o.affiliate_program) <> '') OR o.source_tier = 'AFFILIATE') AS affiliate_disclosure,
                m.id AS merchant_id, m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                m.website AS merchant_website, m.phone AS merchant_phone, m.app_url AS merchant_app_url,
                m.logo AS merchant_logo_url,
@@ -42,6 +44,19 @@ public class OfferDetailRepository {
         FROM offer o
         JOIN merchant m ON m.id = o.merchant_id
         LEFT JOIN branch b ON b.id = o.branch_id
+        WHERE o.id = :id
+          AND o.status = 'ACTIVE'
+          AND o.source_url IS NOT NULL
+        %s
+        %s
+        """;
+
+    private static final String REDIRECT_TARGET_SQL = """
+        SELECT o.id, o.offer_key, o.source_url, o.deep_link,
+               o.affiliate_merchant, o.affiliate_program, o.affiliate_destination_url,
+               m.slug AS merchant_slug
+        FROM offer o
+        JOIN merchant m ON m.id = o.merchant_id
         WHERE o.id = :id
           AND o.status = 'ACTIVE'
           AND o.source_url IS NOT NULL
@@ -94,6 +109,30 @@ public class OfferDetailRepository {
                     (rules, windows) -> row.toDetail(rules, windows)
                 )
             );
+    }
+
+    /**
+     * Minimal projection for the outbound redirect endpoint, using the same servable predicates as
+     * {@link #findServableById}: ACTIVE, source URL present, fresh under the TTL and inside the validity window.
+     */
+    public Mono<OfferRedirectTarget> findRedirectTargetById(Long id, int freshnessTtlDays) {
+        return db
+            .sql(REDIRECT_TARGET_SQL.formatted(BranchSpatialRepository.EXPIRY_FILTER, BranchSpatialRepository.FRESHNESS_FILTER))
+            .bind("id", id)
+            .bind("freshness_ttl_days", freshnessTtlDays)
+            .map((row, metadata) ->
+                new OfferRedirectTarget(
+                    row.get("id", Long.class),
+                    row.get("offer_key", String.class),
+                    row.get("source_url", String.class),
+                    row.get("deep_link", String.class),
+                    row.get("affiliate_merchant", String.class),
+                    row.get("affiliate_program", String.class),
+                    row.get("affiliate_destination_url", String.class),
+                    row.get("merchant_slug", String.class)
+                )
+            )
+            .one();
     }
 
     private Flux<EligibilityRuleView> findEligibilityRules(Long offerId) {
@@ -192,7 +231,9 @@ public class OfferDetailRepository {
             row.get("source_name", String.class),
             row.get("source_license", String.class),
             row.get("source_attribution_url", String.class),
-            observedAt == null ? null : observedAt.toInstant(ZoneOffset.UTC)
+            observedAt == null ? null : observedAt.toInstant(ZoneOffset.UTC),
+            row.get("affiliate_program", String.class),
+            Boolean.TRUE.equals(row.get("affiliate_disclosure", Boolean.class))
         );
     }
 
@@ -239,7 +280,9 @@ public class OfferDetailRepository {
         String sourceName,
         String sourceLicense,
         String sourceAttributionUrl,
-        java.time.Instant lastObservedAt
+        java.time.Instant lastObservedAt,
+        String affiliateProgram,
+        boolean affiliateDisclosure
     ) {
         OfferDetail toDetail(List<EligibilityRuleView> rules, List<OfferWindowView> windows) {
             return new OfferDetail(
@@ -294,7 +337,9 @@ public class OfferDetailRepository {
                 null,
                 null,
                 "NONE",
-                null
+                null,
+                affiliateProgram,
+                affiliateDisclosure
             );
         }
     }

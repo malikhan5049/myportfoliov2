@@ -59,6 +59,7 @@ public class TestDataCleaner {
         "eligibility_rule",
         "preference_signal",
         "user_card",
+        "affiliate_click",
         "offer_status_history",
         "offer_taxonomy_term",
         "offer_brand",

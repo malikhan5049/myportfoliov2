@@ -97,7 +97,9 @@ class OfferRankingServiceTest {
             List.of(),
             brandKey,
             match,
-            null
+            null,
+            null,
+            false
         );
     }
 

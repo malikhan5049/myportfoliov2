@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20270102120000-1" author="mfg">
+        <addColumn tableName="offer">
+            <column name="affiliate_merchant" type="varchar(128)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="affiliate_program" type="varchar(64)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="affiliate_destination_url" type="varchar(2048)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="affiliate_coupon_code" type="varchar(128)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="affiliate_commission_type" type="varchar(32)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="affiliate_commission_rate" type="numeric(9,4)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="affiliate_cookie_window_days" type="integer">
+                <constraints nullable="true"/>
+            </column>
+            <column name="affiliate_disclosure" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="affiliate_last_verified_at" type="timestamp">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="offer" columnName="affiliate_last_verified_at"/>
+            <dropColumn tableName="offer" columnName="affiliate_disclosure"/>
+            <dropColumn tableName="offer" columnName="affiliate_cookie_window_days"/>
+            <dropColumn tableName="offer" columnName="affiliate_commission_rate"/>
+            <dropColumn tableName="offer" columnName="affiliate_commission_type"/>
+            <dropColumn tableName="offer" columnName="affiliate_coupon_code"/>
+            <dropColumn tableName="offer" columnName="affiliate_destination_url"/>
+            <dropColumn tableName="offer" columnName="affiliate_program"/>
+            <dropColumn tableName="offer" columnName="affiliate_merchant"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20270102120000-2" author="mfg">
+        <createTable tableName="affiliate_click">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_affiliate_click" nullable="false"/>
+            </column>
+            <column name="offer_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="offer_key" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="merchant" type="varchar(255)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="program" type="varchar(64)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="session_hash" type="char(64)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="clicked_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint
+            baseColumnNames="offer_id"
+            baseTableName="affiliate_click"
+            constraintName="fk_affiliate_click__offer"
+            referencedColumnNames="id"
+            referencedTableName="offer"/>
+        <createIndex tableName="affiliate_click" indexName="ix_affiliate_click__offer_clicked">
+            <column name="offer_id"/>
+            <column name="clicked_at"/>
+        </createIndex>
+        <createIndex tableName="affiliate_click" indexName="ix_affiliate_click__program_clicked">
+            <column name="program"/>
+            <column name="clicked_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex tableName="affiliate_click" indexName="ix_affiliate_click__program_clicked"/>
+            <dropIndex tableName="affiliate_click" indexName="ix_affiliate_click__offer_clicked"/>
+            <dropForeignKeyConstraint baseTableName="affiliate_click" constraintName="fk_affiliate_click__offer"/>
+            <dropTable tableName="affiliate_click"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

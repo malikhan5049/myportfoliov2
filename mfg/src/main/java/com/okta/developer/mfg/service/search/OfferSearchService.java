@@ -617,7 +617,9 @@ public class OfferSearchService {
             row.offerTypes(),
             brandKey,
             outcome.match(),
-            anchorType
+            anchorType,
+            row.affiliateProgram(),
+            row.affiliateDisclosure()
         );
     }
 
@@ -673,7 +675,9 @@ public class OfferSearchService {
             view.offerTypes(),
             row.brandKey(),
             row.match(),
-            row.anchorType()
+            row.anchorType(),
+            row.affiliateProgram(),
+            row.affiliateDisclosure()
         );
     }
 
@@ -747,7 +751,9 @@ public class OfferSearchService {
             row.offerTypes(),
             row.brandKey(),
             row.match(),
-            row.anchorType()
+            row.anchorType(),
+            row.affiliateProgram(),
+            row.affiliateDisclosure()
         );
     }
 
@@ -755,7 +761,7 @@ public class OfferSearchService {
      * Picks one winner per serving dedupe key for the legacy flow: the row that sorts first under
      * {@link #RANK_ORDER}.
      */
-    private static List<OfferSummary> dedupeByRank(List<OfferSummary> rows) {
+    static List<OfferSummary> dedupeByRank(List<OfferSummary> rows) {
         return dedupe(rows, RANK_ORDER);
     }
 
@@ -767,11 +773,18 @@ public class OfferSearchService {
     }
 
     private static List<OfferSummary> dedupe(List<OfferSummary> rows, Comparator<OfferSummary> winnerOrder) {
+        Comparator<OfferSummary> preferAffiliate = Comparator
+            .comparingInt((OfferSummary offer) ->
+                offer.affiliateDisclosure() || (offer.affiliateProgram() != null && !offer.affiliateProgram().isBlank()) ? 0 : 1
+            )
+            .thenComparing(winnerOrder);
         List<OfferSummary> ranked = new ArrayList<>(rows);
         ranked.sort(winnerOrder);
         Map<String, OfferSummary> winners = new LinkedHashMap<>();
         for (OfferSummary row : ranked) {
-            winners.putIfAbsent(OfferRankingService.servingDedupeKey(row), row);
+            winners.merge(OfferRankingService.servingDedupeKey(row), row, (existing, candidate) ->
+                preferAffiliate.compare(existing, candidate) <= 0 ? existing : candidate
+            );
         }
         return new ArrayList<>(winners.values());
     }

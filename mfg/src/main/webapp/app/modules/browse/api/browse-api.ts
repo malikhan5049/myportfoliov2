@@ -145,6 +145,8 @@ export const fetchOfferDetail = async (id: number, context?: OfferDetailContext)
   return response.data;
 };
 
+export const offerOutboundUrl = (offerId: number): string => `${API_BASE}/public/offers/${offerId}/out`;
+
 export const fetchOfferTiming = async (offerId: number): Promise<TimingAnswerView> => {
   const response = await axios.get<TimingAnswerView>(`${API_BASE}/public/offers/${offerId}/timing`);
   return response.data;

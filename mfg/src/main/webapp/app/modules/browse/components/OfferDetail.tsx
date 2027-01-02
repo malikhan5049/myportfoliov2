@@ -6,7 +6,7 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { createCommitment, ensureAnonymousIdentity } from 'app/modules/plan/api/plan-api';
 
 import type { OfferDetail as OfferDetailModel, SocialProof, TimingAnswerView } from '../api/types';
-import { fetchOfferTiming } from '../api/browse-api';
+import { fetchOfferTiming, offerOutboundUrl } from '../api/browse-api';
 import { cityLabelKeyByNameEn } from '../cities';
 import { displayLocalized, formatVerifiedAge, formatWindow, type TranslateFn } from '../display-text';
 import { resolveTaxonomyLabel } from '../taxonomy';
@@ -263,11 +263,16 @@ const BranchSection = ({ offer, locale }: SectionProps) => {
   );
 };
 
+const isAffiliateOffer = (offer: OfferDetailModel): boolean => Boolean(offer.affiliateDisclosure || offer.affiliateProgram?.trim());
+
 const ContactSection = ({ offer }: { offer: OfferDetailModel }) => {
   const website = clean(offer.merchantWebsite);
   const phone = clean(offer.merchantPhone);
   const appUrl = clean(offer.merchantAppUrl);
   const deepLink = clean(offer.deepLink);
+  const affiliate = isAffiliateOffer(offer);
+  const websiteHref = affiliate ? offerOutboundUrl(offer.id) : website;
+  const deepLinkHref = affiliate ? offerOutboundUrl(offer.id) : deepLink;
 
   if (!website && !phone && !appUrl && !deepLink) {
     return null;
@@ -280,7 +285,7 @@ const ContactSection = ({ offer }: { offer: OfferDetailModel }) => {
           <>
             <dt className="col-sm-3">{translate('mfgBrowse.detail.website')}</dt>
             <dd className="col-sm-9">
-              <a href={website} target="_blank" rel="noopener noreferrer" data-cy="offer-website-link">
+              <a href={websiteHref} target="_blank" rel="noopener noreferrer" data-cy="offer-website-link">
                 {website}
               </a>
             </dd>
@@ -310,7 +315,7 @@ const ContactSection = ({ offer }: { offer: OfferDetailModel }) => {
           <>
             <dt className="col-sm-3">{translate('mfgBrowse.detail.deepLink')}</dt>
             <dd className="col-sm-9">
-              <a href={deepLink} target="_blank" rel="noopener noreferrer" data-cy="offer-deep-link">
+              <a href={deepLinkHref} target="_blank" rel="noopener noreferrer" data-cy="offer-deep-link">
                 {deepLink}
               </a>
             </dd>
@@ -395,6 +400,7 @@ const OfferDetailContent = ({
   const sourceLicense = clean(offer.sourceLicense);
   const sourceAttributionUrl = clean(offer.sourceAttributionUrl);
   const promoCode = clean(offer.promoCode);
+  const affiliate = isAffiliateOffer(offer);
   const [now] = useState(() => new Date());
   const navigate = useNavigate();
   const location = useLocation();
@@ -420,6 +426,23 @@ const OfferDetailContent = ({
   return (
     <>
       <OfferHeader offer={offer} locale={locale} headingRef={headingRef} />
+
+      {affiliate ? (
+        <section className="browse-offer-detail__affiliate mb-4" data-cy="offer-affiliate">
+          <div className="small text-body-secondary" data-cy="offer-affiliate-disclosure">
+            {translate('mfgBrowse.detail.affiliateDisclosure')}
+          </div>
+          <a
+            href={offerOutboundUrl(offer.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-sm btn-outline-primary mt-2"
+            data-cy="offer-affiliate-link"
+          >
+            {translate('mfgBrowse.offer.viewAtMerchant')}
+          </a>
+        </section>
+      ) : null}
 
       <TaxonomySummary offer={offer} locale={locale} />
 

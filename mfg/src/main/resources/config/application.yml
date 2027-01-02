@@ -360,5 +360,23 @@ mfg:
       route_search:
         limit: 20
         cost-units: 1
+  affiliate:
+    enabled: ${MFG_AFFILIATE_ENABLED:false}
+    click-salt: ${MFG_AFFILIATE_CLICK_SALT:}
+    programs:
+      amazon-sa:
+        merchant: amazon-sa
+        program: amazon-associates
+        enabled: ${MFG_AFFILIATE_AMAZON_SA_ENABLED:false}
+        tag: ${MFG_AFFILIATE_AMAZON_SA_TAG:}
+        tag-param: tag
+        tracked-url-template: ${MFG_AFFILIATE_AMAZON_SA_TEMPLATE:}
+      noon:
+        merchant: noon
+        program: noon-affiliate
+        enabled: ${MFG_AFFILIATE_NOON_ENABLED:false}
+        tag: ${MFG_AFFILIATE_NOON_TAG:}
+        tag-param: tag
+        tracked-url-template: ${MFG_AFFILIATE_NOON_TEMPLATE:}
 
 # application:

@@ -65,7 +65,16 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
         "market_scope",
         "promo_code",
         "benefit_type",
-        "benefit_value"
+        "benefit_value",
+        "affiliate_merchant",
+        "affiliate_program",
+        "affiliate_destination_url",
+        "affiliate_coupon_code",
+        "affiliate_commission_type",
+        "affiliate_commission_rate",
+        "affiliate_cookie_window_days",
+        "affiliate_disclosure",
+        "affiliate_last_verified_at"
     );
 
     /**
@@ -256,6 +265,16 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             }
         }
 
+        String affiliateDestinationUrlText = text(row, "affiliate_destination_url");
+        URI affiliateDestinationUrl = affiliateDestinationUrl(affiliateDestinationUrlText, reasons);
+        BigDecimal affiliateCommissionRate = decimalBigDecimal(text(row, "affiliate_commission_rate"), reasons);
+        Integer affiliateCookieWindowDays = integer(text(row, "affiliate_cookie_window_days"), reasons);
+        if (affiliateCookieWindowDays != null && affiliateCookieWindowDays < 0) {
+            reasons.add("affiliate_cookie_window_days must be >= 0");
+            affiliateCookieWindowDays = null;
+        }
+        Boolean affiliateDisclosure = affiliateDisclosure(text(row, "affiliate_disclosure"), reasons);
+
         OfferDraft draft = new OfferDraft(
             offerKey,
             sourceTier,
@@ -306,7 +325,16 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             text(row, "market_scope"),
             text(row, "promo_code"),
             enumValue(OfferBenefitType.class, row, "benefit_type", false, reasons),
-            decimalBigDecimal(text(row, "benefit_value"), reasons)
+            decimalBigDecimal(text(row, "benefit_value"), reasons),
+            text(row, "affiliate_merchant"),
+            text(row, "affiliate_program"),
+            affiliateDestinationUrl,
+            text(row, "affiliate_coupon_code"),
+            text(row, "affiliate_commission_type"),
+            affiliateCommissionRate,
+            affiliateCookieWindowDays,
+            affiliateDisclosure,
+            date(text(row, "affiliate_last_verified_at"), reasons)
         );
 
         if (reasons.isEmpty()) {
@@ -380,6 +408,44 @@ public final class CsvOfferSourceAdapter implements SourceAdapter {
             reasons.add("unknown " + column + " '" + value + "'");
             return null;
         }
+    }
+
+    private static URI affiliateDestinationUrl(String value, List<String> reasons) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            URI uri = URI.create(value);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (
+                scheme == null ||
+                host == null ||
+                host.isBlank() ||
+                (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
+            ) {
+                reasons.add("'" + value + "' is not a valid affiliate destination url");
+                return null;
+            }
+            return uri;
+        } catch (IllegalArgumentException e) {
+            reasons.add("'" + value + "' is not a valid affiliate destination url");
+            return null;
+        }
+    }
+
+    private static Boolean affiliateDisclosure(String value, List<String> reasons) {
+        if (value == null) {
+            return null;
+        }
+        if ("true".equalsIgnoreCase(value)) {
+            return Boolean.TRUE;
+        }
+        if ("false".equalsIgnoreCase(value)) {
+            return Boolean.FALSE;
+        }
+        reasons.add("unknown affiliate_disclosure '" + value + "'");
+        return null;
     }
 
     private static LocalDate date(String value, List<String> reasons) {

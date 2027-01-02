@@ -180,6 +180,8 @@ export interface OfferSummary {
   sourceName?: string | null;
   sourceLicense?: string | null;
   sourceAttributionUrl?: string | null;
+  affiliateProgram?: string | null;
+  affiliateDisclosure?: boolean;
 }
 
 export interface NearbySearchResponse {
@@ -277,6 +279,8 @@ export interface OfferDetail {
   sourceAttributionUrl?: string | null;
   eligibility: EligibilityRuleView[];
   windows: OfferWindowView[];
+  affiliateProgram?: string | null;
+  affiliateDisclosure?: boolean;
 }
 
 export interface SocialProof {

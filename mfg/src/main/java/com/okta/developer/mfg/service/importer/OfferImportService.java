@@ -405,6 +405,21 @@ public class OfferImportService {
         offer.setPromoCode(blankToNull(draft.promoCode() == null ? null : draft.promoCode().trim()));
         offer.setBenefitType(draft.benefitType());
         offer.setBenefitValue(draft.benefitValue());
+        offer.setAffiliateMerchant(trimmedToNull(draft.affiliateMerchant()));
+        offer.setAffiliateProgram(trimmedToNull(draft.affiliateProgram()));
+        offer.setAffiliateDestinationUrl(
+            draft.affiliateDestinationUrl() == null ? null : draft.affiliateDestinationUrl().toString()
+        );
+        offer.setAffiliateCouponCode(trimmedToNull(draft.affiliateCouponCode()));
+        offer.setAffiliateCommissionType(trimmedToNull(draft.affiliateCommissionType()));
+        offer.setAffiliateCommissionRate(draft.affiliateCommissionRate());
+        offer.setAffiliateCookieWindowDays(draft.affiliateCookieWindowDays());
+        offer.setAffiliateDisclosure(Boolean.TRUE.equals(draft.affiliateDisclosure()));
+        offer.setAffiliateLastVerifiedAt(
+            draft.affiliateLastVerifiedAt() == null
+                ? null
+                : draft.affiliateLastVerifiedAt().atStartOfDay(ZoneOffset.UTC).toInstant()
+        );
         offer.setDedupeKey(
             OfferDedupeKey.compute(
                 draft.merchantSlug(),
@@ -716,6 +731,10 @@ public class OfferImportService {
 
     private static String blankToNull(String value) {
         return isBlank(value) ? null : value;
+    }
+
+    private static String trimmedToNull(String value) {
+        return isBlank(value) ? null : value.trim();
     }
 
     private static boolean isBlank(String value) {

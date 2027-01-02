@@ -162,6 +162,8 @@
       "copyCodeAria": "Copy offer code {{code}}",
       "copied": "Copied",
       "sourceCredit": "Source: {{source}}",
+      "affiliateDisclosure": "Affiliate link",
+      "viewAtMerchant": "View at merchant",
       "typeBadge": "Offer type: {{type}}"
     },
     "benefit": {
@@ -224,7 +226,8 @@
       "demoBadge": "Demo data",
       "categoryPath": "Category path",
       "offerTypes": "Offer types",
-      "brand": "Brand"
+      "brand": "Brand",
+      "affiliateDisclosure": "This is an affiliate link. We may earn a commission, but ranking is based on the best deal."
     }
   }
 }

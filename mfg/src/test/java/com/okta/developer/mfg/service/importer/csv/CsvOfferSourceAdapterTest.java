@@ -86,10 +86,25 @@ class CsvOfferSourceAdapterTest {
         "benefit_value"
     );
 
+    private static final List<String> AFFILIATE_COLUMNS = List.of(
+        "affiliate_merchant",
+        "affiliate_program",
+        "affiliate_destination_url",
+        "affiliate_coupon_code",
+        "affiliate_commission_type",
+        "affiliate_commission_rate",
+        "affiliate_cookie_window_days",
+        "affiliate_disclosure",
+        "affiliate_last_verified_at"
+    );
+
     private static final String HEADER = String.join(",", COLUMNS) + "\n";
 
     private static final String HEADER_WITH_OPTIONAL =
         String.join(",", COLUMNS) + "," + String.join(",", OPTIONAL_COLUMNS) + "\n";
+
+    private static final String HEADER_WITH_AFFILIATE =
+        String.join(",", COLUMNS) + "," + String.join(",", AFFILIATE_COLUMNS) + "\n";
 
     private List<SourceRow> rowsOf(String content) throws Exception {
         Path file = dir.resolve("offers.csv");
@@ -100,6 +115,12 @@ class CsvOfferSourceAdapterTest {
     private List<SourceRow> rowsOfWithOptionalHeader(String content) throws Exception {
         Path file = dir.resolve("offers-optional.csv");
         Files.writeString(file, HEADER_WITH_OPTIONAL + content, StandardCharsets.UTF_8);
+        return new CsvOfferSourceAdapter(file).fetch().collectList().block();
+    }
+
+    private List<SourceRow> rowsOfWithAffiliateHeader(String content) throws Exception {
+        Path file = dir.resolve("offers-affiliate.csv");
+        Files.writeString(file, HEADER_WITH_AFFILIATE + content, StandardCharsets.UTF_8);
         return new CsvOfferSourceAdapter(file).fetch().collectList().block();
     }
 
@@ -462,5 +483,57 @@ class CsvOfferSourceAdapterTest {
         String row = goodRow().toCsv().trim() + ",SAR,SA,COUNTRY,SAVE25,NOT_A_BENEFIT,\n";
         SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOfWithOptionalHeader(row).getFirst();
         assertThat(rejected.reasons()).containsExactly("unknown benefit_type 'NOT_A_BENEFIT'");
+    }
+
+    @Test
+    void parses_optional_affiliate_columns_when_present() throws Exception {
+        String row =
+            goodRow().toCsv().trim() +
+            ",Acme Affiliate,Acme Rewards,https://example.test/affiliate/1,SAVE10,PERCENT,12.5,30,TRUE,2026-12-01\n";
+        OfferDraft draft = (OfferDraft) ((SourceRow.Valid) rowsOfWithAffiliateHeader(row).getFirst()).draft();
+        assertThat(draft.affiliateMerchant()).isEqualTo("Acme Affiliate");
+        assertThat(draft.affiliateProgram()).isEqualTo("Acme Rewards");
+        assertThat(draft.affiliateDestinationUrl()).hasToString("https://example.test/affiliate/1");
+        assertThat(draft.affiliateCouponCode()).isEqualTo("SAVE10");
+        assertThat(draft.affiliateCommissionType()).isEqualTo("PERCENT");
+        assertThat(draft.affiliateCommissionRate()).isEqualByComparingTo("12.5");
+        assertThat(draft.affiliateCookieWindowDays()).isEqualTo(30);
+        assertThat(draft.affiliateDisclosure()).isTrue();
+        assertThat(draft.affiliateLastVerifiedAt()).isEqualTo(LocalDate.parse("2026-12-01"));
+    }
+
+    @Test
+    void blank_affiliate_columns_and_legacy_csv_without_them_leave_affiliate_fields_null() throws Exception {
+        String withBlank = goodRow().toCsv().trim() + ",,,,,,,,,\n";
+        OfferDraft blankDraft = (OfferDraft) ((SourceRow.Valid) rowsOfWithAffiliateHeader(withBlank).getFirst()).draft();
+        assertThat(blankDraft.affiliateMerchant()).isNull();
+        assertThat(blankDraft.affiliateProgram()).isNull();
+        assertThat(blankDraft.affiliateDestinationUrl()).isNull();
+        assertThat(blankDraft.affiliateCouponCode()).isNull();
+        assertThat(blankDraft.affiliateCommissionType()).isNull();
+        assertThat(blankDraft.affiliateCommissionRate()).isNull();
+        assertThat(blankDraft.affiliateCookieWindowDays()).isNull();
+        assertThat(blankDraft.affiliateDisclosure()).isNull();
+        assertThat(blankDraft.affiliateLastVerifiedAt()).isNull();
+
+        OfferDraft legacyDraft = (OfferDraft) ((SourceRow.Valid) rowsOf(goodRow().toCsv()).getFirst()).draft();
+        assertThat(legacyDraft.affiliateMerchant()).isNull();
+        assertThat(legacyDraft.affiliateDisclosure()).isNull();
+        assertThat(legacyDraft.affiliateLastVerifiedAt()).isNull();
+    }
+
+    @Test
+    void rejects_invalid_affiliate_values() throws Exception {
+        String row =
+            goodRow().toCsv().trim() +
+            ",Acme Affiliate,Acme Rewards,ftp://example.test/affiliate,SAVE10,PERCENT,abc,-1,maybe,not-a-date\n";
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOfWithAffiliateHeader(row).getFirst();
+        assertThat(rejected.reasons()).containsExactly(
+            "'ftp://example.test/affiliate' is not a valid affiliate destination url",
+            "'abc' is not a valid decimal",
+            "affiliate_cookie_window_days must be >= 0",
+            "unknown affiliate_disclosure 'maybe'",
+            "'not-a-date' is not a valid date"
+        );
     }
 }

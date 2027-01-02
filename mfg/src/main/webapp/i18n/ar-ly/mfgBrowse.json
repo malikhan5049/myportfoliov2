@@ -162,7 +162,9 @@
       "copyCodeAria": "نسخ رمز العرض {{code}}",
       "copied": "تم النسخ",
       "typeBadge": "نوع العرض: {{type}}",
-      "sourceCredit": "المصدر: {{source}}"
+      "sourceCredit": "المصدر: {{source}}",
+      "affiliateDisclosure": "رابط تابع",
+      "viewAtMerchant": "عرض لدى التاجر"
     },
     "benefit": {
       "PERCENT": "نسبة مئوية",
@@ -224,7 +226,8 @@
       "categoryPath": "مسار الفئة",
       "offerTypes": "أنواع العروض",
       "brand": "العلامة التجارية",
-      "demoBadge": "بيانات تجريبية"
+      "demoBadge": "بيانات تجريبية",
+      "affiliateDisclosure": "هذا رابط تابع. قد نحصل على عمولة، لكن الترتيب يعتمد على أفضل عرض."
     }
   }
 }
