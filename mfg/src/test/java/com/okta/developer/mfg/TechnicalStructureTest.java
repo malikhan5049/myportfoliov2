@@ -41,6 +41,7 @@ class TechnicalStructureTest {
             com.okta.developer.mfg.config.NearbyProperties.class,
             com.okta.developer.mfg.config.OfferLifecycleProperties.class,
             com.okta.developer.mfg.config.OfferSearchProperties.class,
+            com.okta.developer.mfg.config.SearchIntentProperties.class,
             com.okta.developer.mfg.config.OfferSourcesProperties.class,
             com.okta.developer.mfg.config.PublicRateLimitProperties.class,
             com.okta.developer.mfg.config.SecurityConfiguration.class

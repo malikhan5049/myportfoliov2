@@ -247,6 +247,8 @@ mfg:
     timeout: PT5S
     max-concurrent: 32
     slow-threshold: PT1S
+  intent:
+    model-hook-enabled: false
   features:
     nearby-business-matching:
       enabled: false

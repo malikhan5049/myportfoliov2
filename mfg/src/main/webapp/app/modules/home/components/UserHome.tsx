@@ -16,8 +16,8 @@ import { Link, useNavigate } from 'react-router';
 import { useAppSelector } from 'app/config/store';
 import { registerTranslations } from 'app/shared/reducers/locale';
 
-import { fetchNearby } from '../../browse/api/browse-api';
-import type { Coordinates, OfferSummary } from '../../browse/api/types';
+import { fetchNearby, fetchSearchIntent } from '../../browse/api/browse-api';
+import type { Coordinates, NearbySearchResponse, OfferSummary } from '../../browse/api/types';
 import IntentPanel from '../../browse/components/IntentPanel';
 import LocationFallbackNotice from '../../browse/components/LocationFallbackNotice';
 import { LazyOfferMap } from '../../browse/components/OfferMapLoader';
@@ -156,14 +156,24 @@ export const UserHome = () => {
     let active = true;
     setLoading(true);
     setError(false);
-    fetchNearby({
-      lat: coords.lat,
-      lon: coords.lon,
-      radius: radiusKmToMetres(radiusKm),
-      limit: PREVIEW_LIMIT,
-      category: categoriesForChips(selectedChips),
-      q: queryText.trim() || undefined,
-    })
+    const trimmedQuery = queryText.trim();
+    const queryRadius = radiusKmToMetres(radiusKm);
+    const request: Promise<NearbySearchResponse> = trimmedQuery
+      ? fetchSearchIntent({
+          q: trimmedQuery,
+          lat: coords.lat,
+          lon: coords.lon,
+          radius: queryRadius,
+          limit: PREVIEW_LIMIT,
+        }).then(res => res.results)
+      : fetchNearby({
+          lat: coords.lat,
+          lon: coords.lon,
+          radius: queryRadius,
+          limit: PREVIEW_LIMIT,
+          category: categoriesForChips(selectedChips),
+        });
+    request
       .then(res => {
         if (active) {
           setNearbyOffers(res.nearby ?? []);
