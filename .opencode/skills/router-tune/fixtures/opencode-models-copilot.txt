@@ -1,0 +1,11 @@
+opencode-go/deepseek-v4.1-flash
+opencode/hy4-flash-free
+github-copilot/auto
+github-copilot/claude-sonnet-4.5
+github-copilot/gemini-3-pro
+github-copilot/gpt-5.2
+github-copilot/gpt-5.2-mini
+github-copilot/gpt-4o
+github-copilot/claude-opus-4.1
+github-copilot/gpt-3.5-turbo
+github-copilot/unknown-to-models-dev

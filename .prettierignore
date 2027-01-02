@@ -8,3 +8,6 @@ target
 build
 gradle
 .gradle
+
+# Vendored third-party skill copies installed via `skills add`
+.agents

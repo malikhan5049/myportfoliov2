@@ -158,6 +158,11 @@ payments/src/main/webapp/build/
 .superpowers/
 
 ######################
+# Router Tune
+######################
+.opencode/router-profiles/
+
+######################
 # Docker Compose
 ######################
 docker-compose/.env

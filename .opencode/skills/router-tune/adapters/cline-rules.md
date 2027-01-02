@@ -1,10 +1,10 @@
 # Router Tune
 
 Generate a cost-targeted model-router preset for the repository you are working in, switch to it, and
-switch back. Nothing global is written.
+switch back. Repo-local by default; global override writes happen only with explicit `--scope global|both`.
 
 This skill is OpenCode-specific on purpose: it reads OpenCode's model catalogs and writes the
-model-router plugin's project override file.
+model-router plugin's override file (project-local by default, or the global override with explicit scope).
 
 ## When to use
 

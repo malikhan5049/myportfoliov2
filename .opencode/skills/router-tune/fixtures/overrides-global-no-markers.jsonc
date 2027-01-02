@@ -1,0 +1,26 @@
+// Global OpenCode model-router overrides (hand-maintained).
+// router-tune only writes inside its managed regions.
+{
+  "activeMode": "quality",
+  "activePreset": "myopencode-ms-base",
+  "presets": {
+    // Hand-tuned presets stay untouched.
+    "myopencode-ms-base": {
+      "fast": { "model": "opencode/deepseek-v4.1-flash-free", "costRatio": 1 },
+      "medium": { "model": "opencode-go/deepseek-v4.1-flash", "costRatio": 2, },
+      "heavy": { "model": "opencode-go/glm-5.3", "costRatio": 6 },
+    },
+    "myopencode-quota-fallback": {
+      "fast": { "model": "opencode/deepseek-v4.1-flash-free", "costRatio": 1 },
+      "medium": { "model": "opencode-go/deepseek-v4.1-flash", "costRatio": 2 },
+      "heavy": { "model": "opencode-go/deepseek-v4.1-flash", "costRatio": 2 },
+    },
+  },
+  "fallback": {
+    "presets": {
+      "myopencode-ms-base": { "opencode": ["myopencode-quota-fallback"], "opencode-go": [] },
+      "myopencode-quota-fallback": { "opencode": ["opencode/deepseek-v4.1-flash-free"], },
+    },
+  },
+  "rules": ["keep comments, CRLF and trailing commas intact"],
+}

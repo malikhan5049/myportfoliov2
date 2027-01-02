@@ -32,10 +32,12 @@ mode and preset fit the task:
   header. The header reflects persisted global state, not an owner choice made
   this session — never skip the check because values appear active.
 - If they fit: proceed without asking.
-- If they do not fit (for example `quality` + `myopencode-ms-top` for a very
-  simple task, or `budget` + `myopencode-ms-base` for complex
-  architecture/design): briefly state the mismatch, recommend the best-suited
-  budget mode and preset from the tables in root `AGENTS.md`, and ask the
+- If they do not fit (for example `quality` + `myopencode-ms-top` or
+  `mycopilot-ms-top` for a very simple task, or `budget` +
+  `myopencode-ms-base`/`mycopilot-ms-mid` for complex architecture/design):
+  briefly state the mismatch, recommend the best-suited budget mode and preset
+  from the provider tables in root `AGENTS.md` (include the matching
+  `mycopilot-*` preset when GitHub Copilot is available/preferred), and ask the
   owner to select the budget mode and preset or confirm keeping the current
   values. Wait for the owner's decision before continuing.
 - When the owner selects or confirms new values in-session, apply them
