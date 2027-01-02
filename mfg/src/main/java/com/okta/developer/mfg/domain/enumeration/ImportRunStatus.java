@@ -5,4 +5,5 @@ public enum ImportRunStatus {
     RUNNING,
     SUCCEEDED,
     FAILED,
+    ABANDONED,
 }

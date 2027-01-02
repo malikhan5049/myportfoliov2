@@ -67,6 +67,7 @@ class OfferLifecycleServiceTest {
         when(locks.tryAcquire(LifecycleLockRepository.SCHEDULER_LOCK_KEY)).thenReturn(Mono.just(handle));
         when(locks.release(handle)).thenReturn(Mono.empty());
         when(reconciliation.reconcile(any())).thenReturn(Mono.just(new ReconciliationReport(2, 1)));
+        when(ingestion.recoverStaleRuns(any())).thenReturn(Mono.just(0));
         when(sourceAdapterFactory.enabledAdapters()).thenReturn(List.of());
         when(referenceData.refresh()).thenReturn(Mono.just(new ReferenceDataMaintenanceReport(20, 42, 8)));
         when(backfill.recomputeAll()).thenReturn(Mono.just(new OfferBackfillService.BackfillReport(0, 0, 0, 0)));
@@ -79,6 +80,7 @@ class OfferLifecycleServiceTest {
             3,
             Duration.ofSeconds(30),
             Duration.ofMinutes(2),
+            Duration.ofMinutes(10),
             200,
             Duration.ofMinutes(2)
         );
@@ -180,7 +182,8 @@ class OfferLifecycleServiceTest {
         assertThat(summary.reconciliation()).isEqualTo(new ReconciliationReport(2, 1));
 
         verify(metrics).recordIngestionSkipped("SKIPPED");
-        verifyNoInteractions(ingestion);
+        verify(ingestion, never()).ingest(any(SourceAdapter.class));
+        verify(ingestion, never()).ingest(any(SourceAdapter.class), anyString());
         verify(reconciliation).reconcile(NOW);
         verify(metrics).recordReconciliation(new ReconciliationReport(2, 1));
         verify(locks).release(handle);
@@ -243,7 +246,8 @@ class OfferLifecycleServiceTest {
         assertThat(summary.reconciliation()).isEqualTo(new ReconciliationReport(2, 1));
 
         verify(metrics).recordIngestionSkipped("SKIPPED");
-        verifyNoInteractions(ingestion);
+        verify(ingestion, never()).ingest(any(SourceAdapter.class));
+        verify(ingestion, never()).ingest(any(SourceAdapter.class), anyString());
         verify(reconciliation).reconcile(NOW);
         verify(metrics).recordReconciliation(new ReconciliationReport(2, 1));
         verify(locks).release(handle);
@@ -425,6 +429,7 @@ class OfferLifecycleServiceTest {
             3,
             Duration.ofSeconds(30),
             Duration.ofMillis(50),
+            Duration.ofMinutes(10),
             200,
             Duration.ofMinutes(2)
         );

@@ -33,12 +33,21 @@ public class ImportRunRepository {
         "offers_created = :offersCreated, offers_updated = :offersUpdated, offers_withdrawn = :offersWithdrawn, " +
         "rows_rejected = :rowsRejected, attempts = :attempts, error_message = :errorMessage WHERE id = :runId";
 
+    private static final String ABANDON_RUN_IF_RUNNING_SQL =
+        "UPDATE import_run SET status = :status, finished_at = :finishedAt, attempts = :attempts, " +
+        "error_message = :errorMessage WHERE id = :runId AND status = 'RUNNING'";
+
+    private static final String ABANDON_STALE_RUNS_SQL =
+        "UPDATE import_run SET status = :status, finished_at = :finishedAt, error_message = :errorMessage " +
+        "WHERE status = 'RUNNING' AND started_at < :cutoff";
+
     private static final String INSERT_REJECTED_ROW_SQL =
         "INSERT INTO import_rejected_row (run_id, row_number, offer_key, reasons) " +
         "VALUES (:runId, :rowNumber, :offerKey, :reasons)";
 
     private static final int MAX_OFFER_KEY_LENGTH = 255;
     private static final int MAX_REASONS_LENGTH = 2048;
+    private static final int MAX_ERROR_MESSAGE_LENGTH = 1024;
 
     private final DatabaseClient db;
 
@@ -83,6 +92,43 @@ public class ImportRunRepository {
             .bind("runId", runId);
         spec = errorMessage == null ? spec.bindNull("errorMessage", String.class) : spec.bind("errorMessage", errorMessage);
         return spec.fetch().rowsUpdated().then();
+    }
+
+    /**
+     * Marks one run {@code ABANDONED} only while it is still {@code RUNNING}, returning how many rows were updated
+     * (0 or 1). Used when an ingestion subscription is cancelled externally, so a run that already reached a terminal
+     * status is never overwritten. The error message is truncated to the column limit.
+     */
+    public Mono<Integer> abandonRunIfRunning(long runId, int attempts, Instant finishedAt, String errorMessage) {
+        GenericExecuteSpec spec = db
+            .sql(ABANDON_RUN_IF_RUNNING_SQL)
+            .bind("status", ImportRunStatus.ABANDONED.name())
+            .bind("finishedAt", utc(finishedAt))
+            .bind("attempts", attempts)
+            .bind("runId", runId);
+        spec = bindErrorMessage(spec, errorMessage);
+        return spec.fetch().rowsUpdated().map(Math::toIntExact);
+    }
+
+    /**
+     * Marks every run still {@code RUNNING} whose {@code started_at} is before {@code cutoff} as {@code ABANDONED},
+     * stamping {@code finished_at} with {@code now}. Returns the number of recovered rows.
+     */
+    public Mono<Integer> abandonStaleRuns(Instant cutoff, Instant now, String message) {
+        GenericExecuteSpec spec = db
+            .sql(ABANDON_STALE_RUNS_SQL)
+            .bind("status", ImportRunStatus.ABANDONED.name())
+            .bind("finishedAt", utc(now))
+            .bind("cutoff", utc(cutoff));
+        spec = bindErrorMessage(spec, message);
+        return spec.fetch().rowsUpdated().map(Math::toIntExact);
+    }
+
+    private static GenericExecuteSpec bindErrorMessage(GenericExecuteSpec spec, String errorMessage) {
+        if (errorMessage == null) {
+            return spec.bindNull("errorMessage", String.class);
+        }
+        return spec.bind("errorMessage", truncate(errorMessage, MAX_ERROR_MESSAGE_LENGTH));
     }
 
     /**

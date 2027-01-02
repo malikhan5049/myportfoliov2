@@ -18,6 +18,7 @@ public record OfferLifecycleProperties(
     @DefaultValue("3") int maxAttempts,
     @DefaultValue("PT30S") Duration retryBackoff,
     @DefaultValue("PT2M") Duration sourceTimeout,
+    @DefaultValue("PT10M") Duration staleRunThreshold,
     @DefaultValue("200") int backfillMaxBatches,
     @DefaultValue("PT2M") Duration backfillTimeout
 ) {
@@ -33,6 +34,9 @@ public record OfferLifecycleProperties(
         }
         if (sourceTimeout == null || sourceTimeout.isZero() || sourceTimeout.isNegative()) {
             throw new IllegalArgumentException("mfg.lifecycle.source-timeout must be positive");
+        }
+        if (staleRunThreshold == null || staleRunThreshold.isZero() || staleRunThreshold.isNegative()) {
+            throw new IllegalArgumentException("mfg.lifecycle.stale-run-threshold must be positive");
         }
         if (backfillMaxBatches < 1) {
             throw new IllegalArgumentException("mfg.lifecycle.backfill-max-batches must be at least 1");

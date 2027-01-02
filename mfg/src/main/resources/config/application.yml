@@ -241,6 +241,7 @@ mfg:
     max-attempts: 3
     retry-backoff: PT30S
     source-timeout: PT2M
+    stale-run-threshold: PT10M
     backfill-max-batches: 200
     backfill-timeout: PT2M
   search:
