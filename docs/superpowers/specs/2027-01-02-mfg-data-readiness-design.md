@@ -8,6 +8,12 @@
 - **Risk flags:** none identified for schema/API/migration/auth/UI; operational risks are tracked below
 - **Related designs:** `docs/superpowers/specs/2026-12-22-mfg-nationwide-offer-data-design.md`, `docs/superpowers/specs/2026-12-13-mfg-seed-contract.md`, `docs/superpowers/specs/2026-12-29-mfg-real-live-offers-design.md`
 
+## Relationship to the #71 curation plan
+
+This document governs **readiness gate and governance** for MFG data readiness (issue #52): all 23 registry cities at the existing CORE floors, `KNOWN_GAPS` empty, seven-day `Asia/Riyadh` CORE freshness, and no Plan 4/5 or real-user trial until that gate is met.
+
+Execution and curation are governed by the companion spec `docs/superpowers/specs/2027-01-02-mfg-data-readiness-13-city-core-design.md` (issue #71, PR #156), which holds the city-by-city playbook for closing the 13 gap cities and re-verifying freshness. Where the #71 plan records a temporary `KNOWN_GAPS` exception for a city that cannot yet meet the floors, that exception is interim curation bookkeeping only and does not satisfy this readiness gate. Any waiver of this gate is an explicit owner decision. The owner questions stay attributed per issue: this document carries the #52 gate/governance questions; the #71 plan carries its own #71 curation questions.
+
 ## Intent and problem
 
 Issue #52 recommends continuing Plan 3b identity/ledger work now, without blocking it on nationwide data, while running a small bounded data-readiness track in parallel. Nationwide coverage must be achieved before Plan 4/5 or any real-user trial.
@@ -267,7 +273,9 @@ git diff --check
 | Documentation drift persists                                | Track `mfg/AGENTS.md` alignment as a separate docs follow-up                                         |
 | Deferred 250–400-row density is treated as an implicit gate | Owner must confirm the readiness definition; default is contract floors, not density                 |
 
-## Owner open questions
+## Owner open questions — #52 readiness gate (governance)
+
+These are the #52 gate/governance questions; the companion #71 curation plan keeps its own #71 curation questions in its §8.
 
 1. **Who owns weekly re-verification, and who is the backup?**
    **Recommended default:** Assign one MFG maintainer and one backup, with a weekly `Asia/Riyadh` cadence tracked in issue #71.
