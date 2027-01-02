@@ -240,7 +240,9 @@ public class PublicCatalogueService {
             offer.offerTypes(),
             brandKey,
             offer.match(),
-            offer.anchorType()
+            offer.anchorType(),
+            offer.affiliateProgram(),
+            offer.affiliateDisclosure()
         );
     }
 
@@ -304,7 +306,9 @@ public class PublicCatalogueService {
             brandKey,
             match,
             anchorType,
-            distanceMetres
+            distanceMetres,
+            offer.affiliateProgram(),
+            offer.affiliateDisclosure()
         );
     }
 

@@ -16,6 +16,7 @@ import com.okta.developer.mfg.service.importer.OfferImportService;
 import com.okta.developer.mfg.service.importer.SeedFixture;
 import com.okta.developer.mfg.service.matching.BrandReferenceImportService;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
@@ -31,7 +32,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_ENTITY_TIMEOUT)
 class OfferDetailResourceIT {
 
-    private static final LocalDateTime VERIFIED_AT = LocalDateTime.of(2026, 12, 18, 0, 0);
+    private static final LocalDateTime VERIFIED_AT = LocalDateTime.now(ZoneOffset.UTC);
 
     @Autowired
     WebTestClient webTestClient;
@@ -283,7 +284,7 @@ class OfferDetailResourceIT {
             .jsonPath("$.windows[0].validFrom")
             .doesNotExist()
             .jsonPath("$.windows[0].validTo")
-            .isEqualTo("2027-01-01")
+            .isEqualTo("2028-01-01")
             .jsonPath("$.windows[0].timezone")
             .isEqualTo("Asia/Riyadh");
     }
@@ -326,6 +327,7 @@ class OfferDetailResourceIT {
 
     @Test
     void anonymous_detail_exposes_scoped_eligibility_full_merchant_branch_and_window() {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
         Long merchantId = Fixtures.insertMerchant(
             db,
             "detail-probe-merchant",
@@ -386,8 +388,8 @@ class OfferDetailResourceIT {
         Fixtures.insertWindow(
             db,
             offer,
-            LocalDateTime.of(2026, 1, 1, 0, 0),
-            LocalDateTime.of(2027, 1, 1, 0, 0),
+            today.minusDays(30).atStartOfDay(),
+            today.plusDays(30).atStartOfDay(),
             "MON,TUE",
             LocalTime.of(9, 0),
             LocalTime.of(12, 0),
@@ -450,9 +452,9 @@ class OfferDetailResourceIT {
             .jsonPath("$.eligibility[0].textAr")
             .isEqualTo("يتطلب بطاقة")
             .jsonPath("$.windows[0].validFrom")
-            .isEqualTo("2026-01-01")
+            .isEqualTo(today.minusDays(30).toString())
             .jsonPath("$.windows[0].validTo")
-            .isEqualTo("2027-01-01")
+            .isEqualTo(today.plusDays(30).toString())
             .jsonPath("$.windows[0].daysOfWeek")
             .isEqualTo("MON,TUE")
             .jsonPath("$.windows[0].startTime")

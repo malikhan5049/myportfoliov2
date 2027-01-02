@@ -72,5 +72,7 @@ public record OfferSummary(
     List<String> offerTypes,
     String brandKey,
     OfferMatch match,
-    String anchorType
+    String anchorType,
+    String affiliateProgram,
+    boolean affiliateDisclosure
 ) {}

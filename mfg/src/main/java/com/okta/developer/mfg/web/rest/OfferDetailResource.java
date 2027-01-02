@@ -1,10 +1,14 @@
 package com.okta.developer.mfg.web.rest;
 
 import com.okta.developer.mfg.repository.OfferDetail;
+import com.okta.developer.mfg.service.affiliate.AffiliateRedirectService;
 import com.okta.developer.mfg.service.browse.PublicCatalogueService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,9 +33,11 @@ public class OfferDetailResource {
     private static final int MAX_RADIUS_METRES = 50_000;
 
     private final PublicCatalogueService catalogue;
+    private final AffiliateRedirectService redirects;
 
-    public OfferDetailResource(PublicCatalogueService catalogue) {
+    public OfferDetailResource(PublicCatalogueService catalogue, AffiliateRedirectService redirects) {
         this.catalogue = catalogue;
+        this.redirects = redirects;
     }
 
     @GetMapping("/{id}")
@@ -59,6 +65,20 @@ public class OfferDetailResource {
         return catalogue
             .offerDetail(id, lat, lon, lat == null ? null : clampedRadius)
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Offer not found")));
+    }
+
+    @GetMapping("/{id}/out")
+    public Mono<ResponseEntity<Void>> out(
+        @PathVariable("id") Long id,
+        @RequestHeader(name = "X-Anonymous-Id", required = false) String anonymousId,
+        @RequestHeader(name = "User-Agent", required = false) String userAgent,
+        ServerHttpRequest request
+    ) {
+        String clientIp = null;
+        if (request.getRemoteAddress() != null && request.getRemoteAddress().getAddress() != null) {
+            clientIp = request.getRemoteAddress().getAddress().getHostAddress();
+        }
+        return redirects.redirect(id, anonymousId, userAgent, clientIp);
     }
 
     private static int clamp(int value, int min, int max) {

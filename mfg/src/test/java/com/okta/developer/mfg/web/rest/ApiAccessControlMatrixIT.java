@@ -23,6 +23,7 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -56,6 +57,7 @@ class ApiAccessControlMatrixIT {
         "SaleSeasonPublicResource",
         "IdentityResource",
         "MeCardResource",
+        "MeUsageResource",
         "MePreferenceResource",
         "MeEnvelopeResource",
         "MeCommitmentResource",
@@ -71,6 +73,12 @@ class ApiAccessControlMatrixIT {
 
     /** Custom POST endpoints explicitly permitted without authentication. */
     private static final Set<String> ALLOWED_ANONYMOUS_POST_PATHS = Set.of("/api/identity/anonymous");
+
+    /**
+     * Custom endpoints whose controller validates the request body before resolving the caller's identity, so a
+     * bodyless anonymous probe is a 400 rather than 401. They are asserted explicitly with a valid body instead.
+     */
+    private static final Set<String> CONTROLLER_VALIDATED_PATHS = Set.of("/api/me/usage");
 
     /** Signed-in-or-anonymous `/api/me/**` endpoints whose controllers enforce identity themselves. */
     private static final List<String> ME_PROFILE_PATHS = List.of(
@@ -109,6 +117,7 @@ class ApiAccessControlMatrixIT {
                 "/api/offers/nearby",
                 "/api/offers/insights",
                 "/api/public/offers/{id}",
+                "/api/public/offers/{id}/out",
                 "/api/public/offers/{id}/social-proof",
                 "/api/public/offers/{id}/timing",
                 "/api/public/offers/taxonomy",
@@ -208,6 +217,18 @@ class ApiAccessControlMatrixIT {
             .value(status ->
                 assertThat(status)
                     .as("anonymous POST /api/me/commitment-items/1/confirm without identity must be 401 from the controller")
+                    .isEqualTo(HttpStatus.UNAUTHORIZED.value())
+            );
+        webTestClient
+            .post()
+            .uri("/api/me/usage")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{\"feature\":\"map_session\"}")
+            .exchange()
+            .expectStatus()
+            .value(status ->
+                assertThat(status)
+                    .as("anonymous POST /api/me/usage with a valid body without identity must be 401 from the controller")
                     .isEqualTo(HttpStatus.UNAUTHORIZED.value())
             );
 
@@ -426,7 +447,8 @@ class ApiAccessControlMatrixIT {
                 boolean allowlistedGet = HttpMethod.GET.equals(probe.method()) && concretePublicPaths.contains(probe.path());
                 boolean allowedAnonymousPost =
                     HttpMethod.POST.equals(probe.method()) && ALLOWED_ANONYMOUS_POST_PATHS.contains(probe.path());
-                if (!allowlistedGet && !allowedAnonymousPost) {
+                boolean controllerValidated = CONTROLLER_VALIDATED_PATHS.contains(probe.path());
+                if (!allowlistedGet && !allowedAnonymousPost && !controllerValidated) {
                     probes.add(probe);
                 }
             }

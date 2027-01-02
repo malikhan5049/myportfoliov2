@@ -2,6 +2,7 @@ import React from 'react';
 import { translate } from 'react-jhipster';
 
 import type { EligibilityKind, OfferCategory, OfferSummary } from '../api/types';
+import { offerOutboundUrl } from '../api/browse-api';
 import { displayLocalized } from '../display-text';
 import { resolveTaxonomyLabel } from '../taxonomy';
 import MatchReason from './MatchReason';
@@ -73,6 +74,30 @@ const hostnameOf = (url?: string | null): string => {
   } catch {
     return value;
   }
+};
+
+const AffiliateOutbound = ({ offer }: { offer: OfferSummary }) => {
+  if (!(offer.affiliateDisclosure || offer.affiliateProgram?.trim())) {
+    return null;
+  }
+  return (
+    <div className="small browse-result-card__affiliate d-flex flex-wrap align-items-center gap-2">
+      <span className="badge text-bg-light browse-result-card__affiliate-disclosure" data-cy="offer-affiliate-disclosure">
+        {translate('mfgBrowse.offer.affiliateDisclosure')}
+      </span>
+      <a
+        href={offerOutboundUrl(offer.id)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="browse-result-card__affiliate-link"
+        data-cy="offer-affiliate-link"
+        onClick={event => event.stopPropagation()}
+        onKeyDown={event => event.stopPropagation()}
+      >
+        {translate('mfgBrowse.offer.viewAtMerchant')}
+      </a>
+    </div>
+  );
 };
 
 const ResultCardTaxonomy = ({ offer, locale }: { offer: OfferSummary; locale: string }) => {
@@ -255,6 +280,8 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
           {!validRange && toLabel ? <span>{toLabel}</span> : null}
           {!fromLabel && !toLabel ? <span>{translate('mfgBrowse.offer.unbounded')}</span> : null}
         </div>
+
+        <AffiliateOutbound offer={offer} />
 
         {showSource ? (
           <div className="small text-body-secondary browse-result-card__source">

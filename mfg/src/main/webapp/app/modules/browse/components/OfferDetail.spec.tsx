@@ -705,6 +705,66 @@ describe('OfferDetail', () => {
     expect(document.querySelector('[data-cy="plan-page-stub"]')).toBeNull();
   });
 
+  it('shows affiliate disclosure and routes merchant links through the outbound redirect for affiliate offers', async () => {
+    const detail = makeDetail({
+      affiliateDisclosure: true,
+      affiliateProgram: 'Partner Network',
+      sourceName: 'Official Flyer',
+      sourceAttributionUrl: 'https://example.test/attribution',
+    });
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: detail } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+
+    expect(byCy('offer-affiliate-disclosure').textContent).toBe(translate('mfgBrowse.detail.affiliateDisclosure'));
+    const cta = byCy('offer-affiliate-link') as HTMLAnchorElement;
+    expect(cta.tagName).toBe('A');
+    expect(cta.getAttribute('href')).toBe('/services/mfg/api/public/offers/42/out');
+    expect(cta.getAttribute('target')).toBe('_blank');
+    expect(cta.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(cta.textContent).toBe(translate('mfgBrowse.offer.viewAtMerchant'));
+
+    const website = byCy('offer-website-link') as HTMLAnchorElement;
+    expect(website.getAttribute('href')).toBe('/services/mfg/api/public/offers/42/out');
+    const deepLink = byCy('offer-deep-link') as HTMLAnchorElement;
+    expect(deepLink.getAttribute('href')).toBe('/services/mfg/api/public/offers/42/out');
+
+    // Non-merchant links keep their raw destinations.
+    expect((byCy('offer-source-link') as HTMLAnchorElement).getAttribute('href')).toBe('https://example.test/offer-42');
+    expect((byCy('detail-source-attribution') as HTMLAnchorElement).getAttribute('href')).toBe('https://example.test/attribution');
+    expect((byCy('offer-flyer-link') as HTMLAnchorElement).getAttribute('href')).toBe('https://example.test/flyer.pdf');
+    expect((byCy('offer-app-link') as HTMLAnchorElement).getAttribute('href')).toBe('https://app.example.test/cafe');
+    expect((byCy('offer-map-link') as HTMLAnchorElement).getAttribute('href')).toBe(
+      'https://www.openstreetmap.org/?mlat=24.7136&mlon=46.6753#map=16/24.7136/46.6753',
+    );
+  });
+
+  it('treats an offer with only an affiliateProgram as affiliate', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail({ affiliateProgram: 'Partner Feed' }) } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(byCy('offer-affiliate-disclosure')).toBeTruthy();
+    expect((byCy('offer-affiliate-link') as HTMLAnchorElement).getAttribute('href')).toBe('/services/mfg/api/public/offers/42/out');
+    expect((byCy('offer-website-link') as HTMLAnchorElement).getAttribute('href')).toBe('/services/mfg/api/public/offers/42/out');
+    expect((byCy('offer-deep-link') as HTMLAnchorElement).getAttribute('href')).toBe('/services/mfg/api/public/offers/42/out');
+  });
+
+  it('renders raw merchant links and no affiliate UI for non-affiliate offers', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail({ affiliateDisclosure: false, affiliateProgram: null }) } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-title')).toBeTruthy());
+    expect(document.querySelector('[data-cy="offer-affiliate-disclosure"]')).toBeNull();
+    expect(document.querySelector('[data-cy="offer-affiliate-link"]')).toBeNull();
+    expect((byCy('offer-website-link') as HTMLAnchorElement).getAttribute('href')).toBe('https://cafe.example.test');
+    expect((byCy('offer-deep-link') as HTMLAnchorElement).getAttribute('href')).toBe('myapp://offers/42');
+  });
+
   it('renders taxonomy breadcrumb, offer types, brand, match reason, distance and OSM attribution', async () => {
     TranslatorContext.registerTranslations('en', {
       mfgApp: {

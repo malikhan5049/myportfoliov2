@@ -145,7 +145,9 @@ class OfferSearchMetricsTest {
             List.of(),
             null,
             null,
-            "NONE"
+            "NONE",
+            null,
+            false
         );
     }
 }

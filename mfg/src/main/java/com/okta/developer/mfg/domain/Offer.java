@@ -190,6 +190,33 @@ public class Offer implements Serializable {
     @Column("dedupe_key_v2")
     private String dedupeKeyV2;
 
+    @Column("affiliate_merchant")
+    private String affiliateMerchant;
+
+    @Column("affiliate_program")
+    private String affiliateProgram;
+
+    @Column("affiliate_destination_url")
+    private String affiliateDestinationUrl;
+
+    @Column("affiliate_coupon_code")
+    private String affiliateCouponCode;
+
+    @Column("affiliate_commission_type")
+    private String affiliateCommissionType;
+
+    @Column("affiliate_commission_rate")
+    private BigDecimal affiliateCommissionRate;
+
+    @Column("affiliate_cookie_window_days")
+    private Integer affiliateCookieWindowDays;
+
+    @Column("affiliate_disclosure")
+    private Boolean affiliateDisclosure = false;
+
+    @Column("affiliate_last_verified_at")
+    private Instant affiliateLastVerifiedAt;
+
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
     public Long getId() {
@@ -867,6 +894,123 @@ public class Offer implements Serializable {
         this.dedupeKeyV2 = dedupeKeyV2;
     }
 
+    public String getAffiliateMerchant() {
+        return this.affiliateMerchant;
+    }
+
+    public Offer affiliateMerchant(String affiliateMerchant) {
+        this.setAffiliateMerchant(affiliateMerchant);
+        return this;
+    }
+
+    public void setAffiliateMerchant(String affiliateMerchant) {
+        this.affiliateMerchant = affiliateMerchant;
+    }
+
+    public String getAffiliateProgram() {
+        return this.affiliateProgram;
+    }
+
+    public Offer affiliateProgram(String affiliateProgram) {
+        this.setAffiliateProgram(affiliateProgram);
+        return this;
+    }
+
+    public void setAffiliateProgram(String affiliateProgram) {
+        this.affiliateProgram = affiliateProgram;
+    }
+
+    public String getAffiliateDestinationUrl() {
+        return this.affiliateDestinationUrl;
+    }
+
+    public Offer affiliateDestinationUrl(String affiliateDestinationUrl) {
+        this.setAffiliateDestinationUrl(affiliateDestinationUrl);
+        return this;
+    }
+
+    public void setAffiliateDestinationUrl(String affiliateDestinationUrl) {
+        this.affiliateDestinationUrl = affiliateDestinationUrl;
+    }
+
+    public String getAffiliateCouponCode() {
+        return this.affiliateCouponCode;
+    }
+
+    public Offer affiliateCouponCode(String affiliateCouponCode) {
+        this.setAffiliateCouponCode(affiliateCouponCode);
+        return this;
+    }
+
+    public void setAffiliateCouponCode(String affiliateCouponCode) {
+        this.affiliateCouponCode = affiliateCouponCode;
+    }
+
+    public String getAffiliateCommissionType() {
+        return this.affiliateCommissionType;
+    }
+
+    public Offer affiliateCommissionType(String affiliateCommissionType) {
+        this.setAffiliateCommissionType(affiliateCommissionType);
+        return this;
+    }
+
+    public void setAffiliateCommissionType(String affiliateCommissionType) {
+        this.affiliateCommissionType = affiliateCommissionType;
+    }
+
+    public BigDecimal getAffiliateCommissionRate() {
+        return this.affiliateCommissionRate;
+    }
+
+    public Offer affiliateCommissionRate(BigDecimal affiliateCommissionRate) {
+        this.setAffiliateCommissionRate(affiliateCommissionRate);
+        return this;
+    }
+
+    public void setAffiliateCommissionRate(BigDecimal affiliateCommissionRate) {
+        this.affiliateCommissionRate = affiliateCommissionRate;
+    }
+
+    public Integer getAffiliateCookieWindowDays() {
+        return this.affiliateCookieWindowDays;
+    }
+
+    public Offer affiliateCookieWindowDays(Integer affiliateCookieWindowDays) {
+        this.setAffiliateCookieWindowDays(affiliateCookieWindowDays);
+        return this;
+    }
+
+    public void setAffiliateCookieWindowDays(Integer affiliateCookieWindowDays) {
+        this.affiliateCookieWindowDays = affiliateCookieWindowDays;
+    }
+
+    public Boolean getAffiliateDisclosure() {
+        return this.affiliateDisclosure;
+    }
+
+    public Offer affiliateDisclosure(Boolean affiliateDisclosure) {
+        this.setAffiliateDisclosure(affiliateDisclosure);
+        return this;
+    }
+
+    public void setAffiliateDisclosure(Boolean affiliateDisclosure) {
+        this.affiliateDisclosure = affiliateDisclosure == null ? Boolean.FALSE : affiliateDisclosure;
+    }
+
+    public Instant getAffiliateLastVerifiedAt() {
+        return this.affiliateLastVerifiedAt;
+    }
+
+    public Offer affiliateLastVerifiedAt(Instant affiliateLastVerifiedAt) {
+        this.setAffiliateLastVerifiedAt(affiliateLastVerifiedAt);
+        return this;
+    }
+
+    public void setAffiliateLastVerifiedAt(Instant affiliateLastVerifiedAt) {
+        this.affiliateLastVerifiedAt = affiliateLastVerifiedAt;
+    }
+
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here
 
     @Override
@@ -929,6 +1073,15 @@ public class Offer implements Serializable {
             ", dedupeKey='" + getDedupeKey() + "'" +
             ", lastObservedAt='" + getLastObservedAt() + "'" +
             ", dedupeKeyV2='" + getDedupeKeyV2() + "'" +
+            ", affiliateMerchant='" + getAffiliateMerchant() + "'" +
+            ", affiliateProgram='" + getAffiliateProgram() + "'" +
+            ", affiliateDestinationUrl='" + getAffiliateDestinationUrl() + "'" +
+            ", affiliateCouponCode='" + getAffiliateCouponCode() + "'" +
+            ", affiliateCommissionType='" + getAffiliateCommissionType() + "'" +
+            ", affiliateCommissionRate=" + getAffiliateCommissionRate() +
+            ", affiliateCookieWindowDays=" + getAffiliateCookieWindowDays() +
+            ", affiliateDisclosure='" + getAffiliateDisclosure() + "'" +
+            ", affiliateLastVerifiedAt='" + getAffiliateLastVerifiedAt() + "'" +
             "}";
     }
 }

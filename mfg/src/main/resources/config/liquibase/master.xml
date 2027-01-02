@@ -53,5 +53,6 @@
     <include file="config/liquibase/changelog/20261229122000_nearby_business_matching.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261230100000_added_offer_match_derived_version.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20270101120000_offer_insights_snapshot.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20270102120000_added_offer_affiliate_metadata.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

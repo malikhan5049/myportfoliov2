@@ -150,6 +150,62 @@ describe('ResultCard', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it('shows affiliate disclosure and outbound merchant link without opening the card for affiliate offers', () => {
+    const onOpen = vi.fn();
+
+    render(
+      <ResultCard
+        offer={makeOffer({ id: 7, affiliateDisclosure: true, affiliateProgram: 'Retailer Network' })}
+        locale="en"
+        onOpen={onOpen}
+      />,
+    );
+
+    const disclosure = byCy('offer-affiliate-disclosure') as HTMLElement;
+    expect(disclosure).toBeTruthy();
+    expect(disclosure.textContent).toBe(translate('mfgBrowse.offer.affiliateDisclosure'));
+
+    const link = byCy('offer-affiliate-link') as HTMLAnchorElement;
+    expect(link.tagName).toBe('A');
+    expect(link.getAttribute('href')).toBe('/services/mfg/api/public/offers/7/out');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.textContent).toBe(translate('mfgBrowse.offer.viewAtMerchant'));
+
+    clickWithoutNavigation(link);
+    expect(onOpen).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(link, { key: 'Enter' });
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('treats an offer with only an affiliateProgram as affiliate', () => {
+    render(
+      <ResultCard
+        offer={makeOffer({ id: 8, affiliateDisclosure: false, affiliateProgram: 'Partner Feed' })}
+        locale="en"
+        onOpen={vi.fn()}
+      />,
+    );
+
+    expect(byCy('offer-affiliate-disclosure')).toBeTruthy();
+    expect((byCy('offer-affiliate-link') as HTMLAnchorElement).getAttribute('href')).toBe('/services/mfg/api/public/offers/8/out');
+  });
+
+  it('does not show affiliate disclosure or outbound link for non-affiliate offers', () => {
+    render(
+      <ResultCard
+        offer={makeOffer({ id: 9, affiliateDisclosure: false, affiliateProgram: null, sourceName: 'RSS Feed' })}
+        locale="en"
+        onOpen={vi.fn()}
+      />,
+    );
+
+    expect(byCy('offer-affiliate-disclosure')).toBeNull();
+    expect(byCy('offer-affiliate-link')).toBeNull();
+    expect(byCy('offer-source-credit')?.textContent).toBe(translate('mfgBrowse.offer.sourceCredit', { source: 'RSS Feed' }));
+  });
+
   it('renders the card when promo code and source attribution fields are absent', () => {
     const onOpen = vi.fn();
 

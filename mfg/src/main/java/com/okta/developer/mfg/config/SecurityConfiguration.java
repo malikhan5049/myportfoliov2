@@ -56,6 +56,7 @@ public class SecurityConfiguration {
         "/api/offers/nearby",
         "/api/offers/insights",
         "/api/public/offers/{id}",
+        "/api/public/offers/{id}/out",
         "/api/public/offers/{id}/social-proof",
         "/api/public/offers/{id}/timing",
         "/api/public/offers/taxonomy",

@@ -29,7 +29,16 @@ class OfferSchemaColumnsIT {
         "last_observed_at",
         "dedupe_key_v2",
         "taxonomy_version",
-        "match_derived_version"
+        "match_derived_version",
+        "affiliate_merchant",
+        "affiliate_program",
+        "affiliate_destination_url",
+        "affiliate_coupon_code",
+        "affiliate_commission_type",
+        "affiliate_commission_rate",
+        "affiliate_cookie_window_days",
+        "affiliate_disclosure",
+        "affiliate_last_verified_at"
     );
 
     @Autowired
@@ -84,6 +93,15 @@ class OfferSchemaColumnsIT {
         assertColumn(columns, "dedupe_key_v2", "character varying", 64, null, null, "YES", null);
         assertColumn(columns, "taxonomy_version", "integer", null, 32, 0, "YES", null);
         assertColumn(columns, "match_derived_version", "integer", null, 32, 0, "YES", null);
+        assertColumn(columns, "affiliate_merchant", "character varying", 128, null, null, "YES", null);
+        assertColumn(columns, "affiliate_program", "character varying", 64, null, null, "YES", null);
+        assertColumn(columns, "affiliate_destination_url", "character varying", 2048, null, null, "YES", null);
+        assertColumn(columns, "affiliate_coupon_code", "character varying", 128, null, null, "YES", null);
+        assertColumn(columns, "affiliate_commission_type", "character varying", 32, null, null, "YES", null);
+        assertColumn(columns, "affiliate_commission_rate", "numeric", null, 9, 4, "YES", null);
+        assertColumn(columns, "affiliate_cookie_window_days", "integer", null, 32, 0, "YES", null);
+        assertColumn(columns, "affiliate_disclosure", "boolean", null, null, null, "NO", "false");
+        assertColumn(columns, "affiliate_last_verified_at", "timestamp without time zone", null, null, null, "YES", null);
     }
 
     @Test

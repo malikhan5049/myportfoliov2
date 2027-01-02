@@ -1,5 +1,6 @@
 package com.okta.developer.mfg;
 
+import com.okta.developer.mfg.config.AffiliateProperties;
 import com.okta.developer.mfg.config.ApplicationProperties;
 import com.okta.developer.mfg.config.CRLFLogConverter;
 import com.okta.developer.mfg.config.IdentityProperties;
@@ -32,6 +33,7 @@ import tech.jhipster.config.JHipsterConstants;
     LiquibaseProperties.class,
     ApplicationProperties.class,
     PublicRateLimitProperties.class,
+    AffiliateProperties.class,
     OfferLifecycleProperties.class,
     OfferSearchProperties.class,
     OfferSourcesProperties.class,

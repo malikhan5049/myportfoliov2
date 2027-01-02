@@ -225,6 +225,8 @@ public class OfferCandidateRepository {
                o.source_url, o.last_verified_at, o.last_observed_at, o.confidence, o.deep_link,
                o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
                o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.source_id,
+               o.affiliate_program,
+               (o.affiliate_disclosure OR (o.affiliate_program IS NOT NULL AND btrim(o.affiliate_program) <> '') OR o.source_tier = 'AFFILIATE') AS affiliate_disclosure,
                COALESCE(o.dedupe_key_v2, o.dedupe_key) AS dedupe_key,
                m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                %s, nb.branch_address_en, nb.branch_city,
@@ -790,7 +792,9 @@ public class OfferCandidateRepository {
             List.of(),
             null,
             null,
-            "NONE"
+            "NONE",
+            row.get("affiliate_program", String.class),
+            Boolean.TRUE.equals(row.get("affiliate_disclosure", Boolean.class))
         );
     }
 }

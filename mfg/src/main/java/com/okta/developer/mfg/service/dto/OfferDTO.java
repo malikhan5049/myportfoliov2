@@ -82,6 +82,24 @@ public class OfferDTO implements Serializable {
 
     private BranchDTO branch;
 
+    private String affiliateMerchant;
+
+    private String affiliateProgram;
+
+    private String affiliateDestinationUrl;
+
+    private String affiliateCouponCode;
+
+    private String affiliateCommissionType;
+
+    private BigDecimal affiliateCommissionRate;
+
+    private Integer affiliateCookieWindowDays;
+
+    private Boolean affiliateDisclosure;
+
+    private Instant affiliateLastVerifiedAt;
+
     public Long getId() {
         return id;
     }
@@ -296,6 +314,78 @@ public class OfferDTO implements Serializable {
 
     public void setBranch(BranchDTO branch) {
         this.branch = branch;
+    }
+
+    public String getAffiliateMerchant() {
+        return affiliateMerchant;
+    }
+
+    public void setAffiliateMerchant(String affiliateMerchant) {
+        this.affiliateMerchant = affiliateMerchant;
+    }
+
+    public String getAffiliateProgram() {
+        return affiliateProgram;
+    }
+
+    public void setAffiliateProgram(String affiliateProgram) {
+        this.affiliateProgram = affiliateProgram;
+    }
+
+    public String getAffiliateDestinationUrl() {
+        return affiliateDestinationUrl;
+    }
+
+    public void setAffiliateDestinationUrl(String affiliateDestinationUrl) {
+        this.affiliateDestinationUrl = affiliateDestinationUrl;
+    }
+
+    public String getAffiliateCouponCode() {
+        return affiliateCouponCode;
+    }
+
+    public void setAffiliateCouponCode(String affiliateCouponCode) {
+        this.affiliateCouponCode = affiliateCouponCode;
+    }
+
+    public String getAffiliateCommissionType() {
+        return affiliateCommissionType;
+    }
+
+    public void setAffiliateCommissionType(String affiliateCommissionType) {
+        this.affiliateCommissionType = affiliateCommissionType;
+    }
+
+    public BigDecimal getAffiliateCommissionRate() {
+        return affiliateCommissionRate;
+    }
+
+    public void setAffiliateCommissionRate(BigDecimal affiliateCommissionRate) {
+        this.affiliateCommissionRate = affiliateCommissionRate;
+    }
+
+    public Integer getAffiliateCookieWindowDays() {
+        return affiliateCookieWindowDays;
+    }
+
+    public void setAffiliateCookieWindowDays(Integer affiliateCookieWindowDays) {
+        this.affiliateCookieWindowDays = affiliateCookieWindowDays;
+    }
+
+    public Boolean getAffiliateDisclosure() {
+        return affiliateDisclosure;
+    }
+
+    public void setAffiliateDisclosure(Boolean affiliateDisclosure) {
+        this.affiliateDisclosure = affiliateDisclosure;
+    }
+
+    public Instant getAffiliateLastVerifiedAt() {
+        return affiliateLastVerifiedAt;
+    }
+
+    public void setAffiliateLastVerifiedAt(Instant affiliateLastVerifiedAt) {
+        this.affiliateLastVerifiedAt = affiliateLastVerifiedAt;
     }
 
     @Override
