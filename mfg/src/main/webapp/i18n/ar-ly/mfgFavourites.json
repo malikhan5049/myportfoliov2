@@ -1,0 +1,74 @@
+{
+  "mfgFavourites": {
+    "title": "المفضلة والاهتمامات",
+    "subtitle": "العروض التي حفظتها والأسعار التي تنتظرها.",
+    "loading": "جارٍ تحميل مفضلتك…",
+    "error": "تعذر تحميل مفضلتك",
+    "retry": "إعادة المحاولة",
+    "signIn": {
+      "prompt": "سجّل الدخول لحفظ العروض المفضلة وتتبع اهتمامات الشراء.",
+      "button": "تسجيل الدخول"
+    },
+    "favourites": {
+      "title": "العروض المفضلة",
+      "empty": "لا توجد عروض مفضلة بعد"
+    },
+    "interests": {
+      "title": "الاهتمامات المتتبعة",
+      "empty": "لا توجد اهتمامات متتبعة بعد",
+      "targetPrice": "السعر المستهدف",
+      "targetPricePlaceholder": "مثال: 25",
+      "targetDate": "التاريخ المستهدف",
+      "submit": "تتبع اهتمام الشراء",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم حفظ الاهتمام",
+      "remove": "إزالة الاهتمام",
+      "targetPriceValue": "السعر المستهدف: {{price}}",
+      "targetDateValue": "التاريخ المستهدف: {{date}}"
+    },
+    "item": {
+      "untitled": "العرض رقم {{id}}",
+      "price": "السعر: {{price}}",
+      "openOffer": "فتح العرض",
+      "remove": "إزالة من المفضلة",
+      "removing": "جارٍ الإزالة…"
+    },
+    "suggestion": {
+      "goodTimeNow": "وقت مناسب للشراء",
+      "bestCard": "أفضل بطاقة",
+      "cardIssuer": "المُصدر: {{issuer}}",
+      "cardNetwork": "الشبكة: {{network}}",
+      "cardTier": "الفئة: {{tier}}",
+      "cardType": "النوع: {{type}}",
+      "matchKindLabel": "التطابق: {{kind}}",
+      "waitUntil": "انتظر حتى {{date}}",
+      "verdict": {
+        "GOOD_NOW": "وقت مناسب للشراء",
+        "WAIT": "انتظر وقتًا أفضل",
+        "UNKNOWN": "لا توجد إشارة توقيت بعد"
+      },
+      "reason": {
+        "TIMING_BUY_NOW": "إشارة التوقيت الحالية تقول اشترِ الآن",
+        "OFFER_EXPIRING_SOON": "ينتهي هذا العرض قريبًا",
+        "DISCOUNT_THRESHOLD": "الخصم يلبي الحد المطلوب",
+        "TIMING_WAIT": "إشارة التوقيت الحالية تقول انتظر",
+        "OFFER_UNAVAILABLE": "هذا العرض غير متاح حاليًا",
+        "NO_SIGNAL": "لا توجد إشارة توقيت بعد"
+      },
+      "matchKind": {
+        "EXACT_CARD": "تطابق بطاقة محدد",
+        "NETWORK_MATCH": "تطابق شبكة البطاقة",
+        "TYPE_MATCH": "تطابق نوع البطاقة",
+        "ISSUER_MATCH": "تطابق مُصدر البطاقة"
+      }
+    },
+    "offer": {
+      "addButton": "أضف إلى المفضلة",
+      "saving": "جارٍ الحفظ…",
+      "saved": "تمت الإضافة إلى المفضلة",
+      "saveError": "تعذر إضافة هذا العرض إلى المفضلة",
+      "signInHint": "سجّل الدخول لحفظ هذا العرض في مفضلتك.",
+      "signInLink": "تسجيل الدخول"
+    }
+  }
+}

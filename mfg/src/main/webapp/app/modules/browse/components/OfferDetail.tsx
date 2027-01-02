@@ -3,6 +3,7 @@ import { translate } from 'react-jhipster';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { addFavourite } from 'app/modules/favourites/api/favourites-api';
 import { createCommitment, ensureAnonymousIdentity } from 'app/modules/plan/api/plan-api';
 
 import type { OfferDetail as OfferDetailModel, SocialProof, TimingAnswerView } from '../api/types';
@@ -401,6 +402,22 @@ const OfferDetailContent = ({
   const isAuthenticated = useAppSelector(state => state.authentication?.isAuthenticated);
   const [planning, setPlanning] = useState(false);
   const [planError, setPlanError] = useState(false);
+  const [favouriteSaving, setFavouriteSaving] = useState(false);
+  const [favouriteSaved, setFavouriteSaved] = useState(false);
+  const [favouriteError, setFavouriteError] = useState(false);
+
+  const handleFavourite = async () => {
+    setFavouriteSaving(true);
+    setFavouriteError(false);
+    try {
+      await addFavourite(offer.id);
+      setFavouriteSaved(true);
+    } catch {
+      setFavouriteError(true);
+    } finally {
+      setFavouriteSaving(false);
+    }
+  };
 
   const handlePlan = async () => {
     setPlanning(true);
@@ -509,6 +526,38 @@ const OfferDetailContent = ({
           </ul>
         </section>
       ) : null}
+
+      <section className="browse-offer-detail__favourite mb-4" data-cy="offer-favourite-section">
+        {isAuthenticated ? (
+          <>
+            <button
+              type="button"
+              className="btn btn-outline-primary"
+              data-cy="offer-favourite-button"
+              disabled={favouriteSaving || favouriteSaved}
+              onClick={handleFavourite}
+            >
+              {favouriteSaved
+                ? translate('mfgFavourites.offer.saved')
+                : favouriteSaving
+                  ? translate('mfgFavourites.offer.saving')
+                  : translate('mfgFavourites.offer.addButton')}
+            </button>
+            {favouriteError ? (
+              <div className="alert alert-danger mt-3" role="alert" aria-live="assertive" data-cy="favourite-error">
+                {translate('mfgFavourites.offer.saveError')}
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <p className="small text-body-secondary mb-0" data-cy="offer-favourite-sign-in">
+            {translate('mfgFavourites.offer.signInHint')}{' '}
+            <Link to={/^\/mfg(?:\/|$)/.test(location.pathname) ? '/mfg/favourites' : '/favourites'} data-cy="offer-favourite-sign-in-link">
+              {translate('mfgFavourites.offer.signInLink')}
+            </Link>
+          </p>
+        )}
+      </section>
 
       <section className="browse-offer-detail__plan mb-4" data-cy="offer-plan-section">
         <button type="button" className="btn btn-primary" data-cy="offer-plan-button" disabled={planning} onClick={handlePlan}>

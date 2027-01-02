@@ -27,6 +27,7 @@ export default {
     './browse': './app/modules/browse/browse',
     './plan': './app/modules/plan/plan',
     './calendar': './app/modules/calendar/calendar',
+    './favourites': './app/modules/favourites/favourites',
     // jhipster-needle-expose
   },
   filename: 'remoteEntry.js',

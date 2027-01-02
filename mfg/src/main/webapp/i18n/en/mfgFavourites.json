@@ -1,0 +1,74 @@
+{
+  "mfgFavourites": {
+    "title": "Favourites & interests",
+    "subtitle": "Offers you saved and the prices you are waiting for.",
+    "loading": "Loading your favourites…",
+    "error": "Could not load your favourites",
+    "retry": "Retry",
+    "signIn": {
+      "prompt": "Sign in to save favourite offers and track buying interests.",
+      "button": "Sign in"
+    },
+    "favourites": {
+      "title": "Favourite offers",
+      "empty": "No favourite offers yet"
+    },
+    "interests": {
+      "title": "Tracked interests",
+      "empty": "No tracked interests yet",
+      "targetPrice": "Target price",
+      "targetPricePlaceholder": "e.g. 25",
+      "targetDate": "Target date",
+      "submit": "Track buying interest",
+      "saving": "Saving…",
+      "saved": "Interest saved",
+      "remove": "Remove interest",
+      "targetPriceValue": "Target price: {{price}}",
+      "targetDateValue": "Target date: {{date}}"
+    },
+    "item": {
+      "untitled": "Offer #{{id}}",
+      "price": "Price: {{price}}",
+      "openOffer": "Open offer",
+      "remove": "Remove favourite",
+      "removing": "Removing…"
+    },
+    "suggestion": {
+      "goodTimeNow": "Good time to buy",
+      "bestCard": "Best card",
+      "cardIssuer": "Issuer: {{issuer}}",
+      "cardNetwork": "Network: {{network}}",
+      "cardTier": "Tier: {{tier}}",
+      "cardType": "Type: {{type}}",
+      "matchKindLabel": "Match: {{kind}}",
+      "waitUntil": "Wait until {{date}}",
+      "verdict": {
+        "GOOD_NOW": "Good time to buy",
+        "WAIT": "Wait for a better time",
+        "UNKNOWN": "No timing signal yet"
+      },
+      "reason": {
+        "TIMING_BUY_NOW": "Current timing signal says buy now",
+        "OFFER_EXPIRING_SOON": "This offer expires soon",
+        "DISCOUNT_THRESHOLD": "Discount meets your threshold",
+        "TIMING_WAIT": "Current timing signal says wait",
+        "OFFER_UNAVAILABLE": "This offer is currently unavailable",
+        "NO_SIGNAL": "No timing signal yet"
+      },
+      "matchKind": {
+        "EXACT_CARD": "Exact card match",
+        "NETWORK_MATCH": "Card network match",
+        "TYPE_MATCH": "Card type match",
+        "ISSUER_MATCH": "Card issuer match"
+      }
+    },
+    "offer": {
+      "addButton": "Add to favourites",
+      "saving": "Saving…",
+      "saved": "Saved to favourites",
+      "saveError": "Could not add this offer to favourites",
+      "signInHint": "Sign in to save this offer to your favourites.",
+      "signInLink": "Sign in"
+    }
+  }
+}
