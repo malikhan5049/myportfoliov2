@@ -1,11 +1,11 @@
 # MFG Deferred Architecture Backlog (P2) — Design
 
-**Date:** 2027-01-02  
-**Status:** Draft — spec-only, no implementation; owner review required for the policy questions below  
-**Scope:** `mfg` backend and operations; docs. `gateway` changes are conditional on an owner-approved external API-key requirement.  
-**Issue:** `Refs #73` (this document is a design/spec packet; it does **not** close #73)  
-**Related:** `Refs #72` (P1 backlog), `Refs #71` and `Refs #52` (data readiness), `Refs #70` (Plan 5 PWA/metering), `Refs #61` (Plan 3b identity/ledger), `Refs #59` (Plan 3a.5 lifecycle), `Refs #66` (lifecycle governance ADR), `Refs #130` (offer-serving Phase 0/1)  
-**Based on / amends:** builds on the accepted decisions in `docs/superpowers/specs/2026-12-12-mfg-design.md` and `docs/superpowers/specs/2026-12-20-mfg-offer-lifecycle-adr.md`; does not supersede either without owner approval.
+- **Date:** 2027-01-02
+- **Status:** Draft — spec-only, no implementation; owner review required for the policy questions below
+- **Scope:** `mfg` backend and operations; docs. `gateway` changes are conditional on an owner-approved external API-key requirement.
+- **Issue:** `Refs #73` (this document is a design/spec packet; it does **not** close #73)
+- **Related:** `Refs #72` (P1 backlog), `Refs #71` and `Refs #52` (data readiness), `Refs #70` (Plan 5 PWA/metering), `Refs #61` (Plan 3b identity/ledger), `Refs #59` (Plan 3a.5 lifecycle), `Refs #66` (lifecycle governance ADR), `Refs #130` (offer-serving Phase 0/1)
+- **Based on / amends:** builds on the accepted decisions in `docs/superpowers/specs/2026-12-12-mfg-design.md` and `docs/superpowers/specs/2026-12-20-mfg-offer-lifecycle-adr.md`; does not supersede either without owner approval.
 
 ## Intent
 
@@ -225,14 +225,14 @@ mfg:
 
 ### Slice S1 — Small: Baseline guardrails, retention inventory, and contention proof
 
-**Size:** Small (tests/docs/config baseline; no runtime behavior change to production data)  
-**Goal:** Lock in the invariants the P2 work relies on before adding behavior.
+- **Size:** Small (tests/docs/config baseline; no runtime behavior change to production data)
+- **Goal:** Lock in the invariants the P2 work relies on before adding behavior.
 
 **Likely files/areas:** targeted tests under `mfg/src/test/java/...` for profile context/faker guards and lifecycle scheduler lock contention; `mfg/AGENTS.md`/spec references if a documented invariant changes; retention table inventory in the eventual implementation plan.
 
 **Acceptance criteria:**
 
-1. A test asserts `application-prod.yml` Liquibase contexts do not include `faker` and documents the default dev/faker expectation (S5 changes it to opt-in).
+1. A test asserts `application-prod.yml` Liquibase contexts do not include `faker` and documents the default dev/faker expectation (S2 changes it to opt-in).
 2. An integration/unit test proves two concurrent lifecycle calls (separate DB connections/instances where Testcontainers is available) produce at most one executed ingestion/reconciliation pass; the loser returns the existing skip/LOCKED outcome, and releasing/cancelling the winner releases the lock.
 3. A documented inventory lists every unbounded/derived table (`import_run`, `import_rejected_row`, `offer_status_history`, `usage_event`, observation/dedupe/taxonomy tables, insights snapshot) with owner/retention status; no table is purged by S1.
 4. Targeted backend tests pass; no new `@Scheduled` method is added.
@@ -241,8 +241,8 @@ mfg:
 
 ### Slice S2 — Small: Dev faker opt-in and production profile guard
 
-**Size:** Small  
-**Goal:** Remove faker sample loading from default dev startup while keeping it available explicitly for demo/test needs.
+- **Size:** Small
+- **Goal:** Remove faker sample loading from default dev startup while keeping it available explicitly for demo/test needs.
 
 **Likely files/areas:** `mfg/src/main/resources/config/application-dev.yml` (remove `faker` from default contexts), profile docs/tests, possibly `application-prod.yml` comment/test guard; no production dataset and no new fixture.
 
@@ -257,8 +257,8 @@ mfg:
 
 ### Slice S3 — Medium: Bounded in-process public response cache
 
-**Size:** Medium (reactive caching/invalidation + metrics/tests; no schema change)  
-**Goal:** Serve repeated public nearby/detail reads from a short-TTL, bounded Caffeine cache and invalidate on catalogue updates.
+- **Size:** Medium (reactive caching/invalidation + metrics/tests; no schema change)
+- **Goal:** Serve repeated public nearby/detail reads from a short-TTL, bounded Caffeine cache and invalidate on catalogue updates.
 
 **Likely files/areas:** `mfg` search/catalogue service and config properties; `mfg/build.gradle` already has Caffeine; metrics; `OfferSearchService`/`PublicCatalogueService` cache seam; lifecycle completion invalidation; tests for key canonicalization, TTL, single-flight, bypass routes, invalidation, and no raw-coordinate logging.
 
@@ -273,8 +273,8 @@ mfg:
 
 ### Slice S4 — Medium: Opt-in import-history retention inside the existing lifecycle lock
 
-**Size:** Medium (repository deletes + lifecycle integration + metrics/tests; no destructive offer policy)  
-**Goal:** Bound `import_run`/`import_rejected_row` growth only after owner approval, without adding a schedule or deleting offers/ledger data.
+- **Size:** Medium (repository deletes + lifecycle integration + metrics/tests; no destructive offer policy)
+- **Goal:** Bound `import_run`/`import_rejected_row` growth only after owner approval, without adding a schedule or deleting offers/ledger data.
 
 **Likely files/areas:** new `RetentionProperties` and repository queries in `mfg` repository layer, call from `OfferLifecycleService.runLocked` after reconciliation/backfill/insights, tests with Testcontainers for child-first deletion, disabled/flag behavior, cutoff UTC boundary, batch/time budget, metrics; optional admin runbook.
 
@@ -289,8 +289,8 @@ mfg:
 
 ### Slice S5 — Medium: Anonymous soft quota accounting and advisory enforcement
 
-**Size:** Medium (metering/config/public path; auth/identity risk flag; no schema migration in first pass)  
-**Goal:** Count and optionally soft-limit anonymous public search calls per `mfg_anon` key using existing metering, while preserving public browse and hard IP burst protection.
+- **Size:** Medium (metering/config/public path; auth/identity risk flag; no schema migration in first pass)
+- **Goal:** Count and optionally soft-limit anonymous public search calls per `mfg_anon` key using existing metering, while preserving public browse and hard IP burst protection.
 
 **Likely files/areas:** metering properties/service extension for `nearby_search`, optional anonymous quota properties, public nearby path integration, entitlement/API response/error handling, i18n if UI surfaces exhaustion, metrics/tests; no new table; optional additive index only with query-plan evidence.
 
@@ -305,8 +305,8 @@ mfg:
 
 ### Slice S6 — Medium: Production dataset onboarding contract and preflight
 
-**Size:** Medium (validation/runbook + owner data dependency; no schema/API change)  
-**Goal:** Make production dataset onboarding deterministic and separated from demo/faker data using the existing importer path.
+- **Size:** Medium (validation/runbook + owner data dependency; no schema/API change)
+- **Goal:** Make production dataset onboarding deterministic and separated from demo/faker data using the existing importer path.
 
 **Likely files/areas:** docs/runbook under `docs/superpowers/specs/` or app docs, optional CSV/contract preflight test/CLI helper under `mfg` (offline, no network), `application-prod.yml` guard from S1/S2; owner-curated production CSV kept outside the repo.
 
@@ -321,8 +321,8 @@ mfg:
 
 ### Slice S7 — Large (conditional, trigger-gated): Multi-replica scheduling hardening or worker separation
 
-**Size:** Large (auth/ops/infra decision; only after Q7/Q8 trigger)  
-**Goal:** Scale scheduling/serving beyond the recommended single-replica baseline only when measured need or owner direction exists.
+- **Size:** Large (auth/ops/infra decision; only after Q7/Q8 trigger)
+- **Goal:** Scale scheduling/serving beyond the recommended single-replica baseline only when measured need or owner direction exists.
 
 **Likely files/areas:** if ShedLock is chosen: `mfg/build.gradle`, date-prefixed Liquibase lock table, scheduler/lock tests and metrics; if worker separation is chosen: a dedicated worker process/deployment with `mfg.lifecycle.enabled` split, shared importer/lock ownership, health checks, and a new/updated design/ADR. No second schedule or direct insert path.
 
@@ -337,8 +337,8 @@ mfg:
 
 ### Slice S8 — Large (conditional, owner-gated): Bespoke external API keys
 
-**Size:** Large (auth/identity + database migration + gateway security review; only if Q4 = yes)  
-**Goal:** Issue, authenticate, scope, and revoke API keys for external programmatic consumers if Keycloak OAuth2 clients are not viable.
+- **Size:** Large (auth/identity + database migration + gateway security review; only if Q4 = yes)
+- **Goal:** Issue, authenticate, scope, and revoke API keys for external programmatic consumers if Keycloak OAuth2 clients are not viable.
 
 **Likely files/areas:** Liquibase `api_key` changelog (or generated entity via `jhipster entity` if appropriate), hashing/key service, admin-only controllers, auth filter/gateway route change, audit/metrics, security tests; no plaintext secrets stored/logged.
 
