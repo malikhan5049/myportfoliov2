@@ -107,6 +107,10 @@ public class OfferCandidateRepository {
     private static final String MERCHANT_IDS_FILTER =
         "\n  AND o.merchant_id = ANY(string_to_array(:merchant_ids, ',')::bigint[])";
 
+    private static final String MIN_PRICE_FILTER = "\n  AND o.price >= :min_price";
+
+    private static final String MAX_PRICE_FILTER = "\n  AND o.price <= :max_price";
+
     private static final String BRAND_KEYS_FILTER = """
 
         AND (
@@ -676,6 +680,12 @@ public class OfferCandidateRepository {
         if (query.q() != null) {
             sql.append(Q_FILTER);
         }
+        if (query.minPrice() != null) {
+            sql.append(MIN_PRICE_FILTER);
+        }
+        if (query.maxPrice() != null) {
+            sql.append(MAX_PRICE_FILTER);
+        }
         return sql.toString();
     }
 
@@ -722,6 +732,12 @@ public class OfferCandidateRepository {
         }
         if (query.q() != null) {
             result = result.bind("q_pattern", "%" + escapeLike(query.q().toLowerCase(Locale.ROOT)) + "%");
+        }
+        if (query.minPrice() != null) {
+            result = result.bind("min_price", query.minPrice());
+        }
+        if (query.maxPrice() != null) {
+            result = result.bind("max_price", query.maxPrice());
         }
         return result;
     }

@@ -10,6 +10,7 @@ import com.okta.developer.mfg.config.OfferLifecycleProperties;
 import com.okta.developer.mfg.config.OfferSearchProperties;
 import com.okta.developer.mfg.config.OfferSourcesProperties;
 import com.okta.developer.mfg.config.PublicRateLimitProperties;
+import com.okta.developer.mfg.config.SearchIntentProperties;
 import jakarta.annotation.PostConstruct;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -34,6 +35,7 @@ import tech.jhipster.config.JHipsterConstants;
     PublicRateLimitProperties.class,
     OfferLifecycleProperties.class,
     OfferSearchProperties.class,
+    SearchIntentProperties.class,
     OfferSourcesProperties.class,
     IdentityProperties.class,
     MeteringProperties.class,

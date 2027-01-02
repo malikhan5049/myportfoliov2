@@ -200,6 +200,33 @@ export interface NearbySearchResponse {
   facets: FacetCounts;
 }
 
+export interface SearchIntent {
+  categories: string[];
+  keywords?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  radiusMetres?: number | null;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  countryCode?: string | null;
+}
+
+export interface OfferSearchIntentParams {
+  q: string;
+  lat?: number;
+  lon?: number;
+  radius?: number;
+  limit?: number;
+  offset?: number;
+  countryCode?: string;
+}
+
+export interface OfferSearchIntentResponse {
+  query: string;
+  intent: SearchIntent;
+  results: NearbySearchResponse;
+}
+
 export interface EligibilityRuleView {
   id: number;
   kind: EligibilityKind;

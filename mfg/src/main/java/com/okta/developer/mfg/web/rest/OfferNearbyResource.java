@@ -10,6 +10,7 @@ import com.okta.developer.mfg.service.search.OfferMarketPolicy;
 import com.okta.developer.mfg.service.search.OfferSearchService;
 import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
 import com.okta.developer.mfg.web.rest.errors.FeatureDisabledException;
+import java.math.BigDecimal;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -109,7 +110,9 @@ public class OfferNearbyResource {
         @RequestParam(name = "merchantIds", required = false) List<Long> merchantIds,
         @RequestParam(name = "issuers", required = false) List<String> issuers,
         @RequestParam(name = "brandKeys", required = false) List<String> brandKeys,
-        @RequestParam(name = "countryCode", required = false) String countryCode
+        @RequestParam(name = "countryCode", required = false) String countryCode,
+        @RequestParam(name = "minPrice", required = false) BigDecimal minPrice,
+        @RequestParam(name = "maxPrice", required = false) BigDecimal maxPrice
     ) {
         double latitude = require(lat, "lat");
         double longitude = require(lon, "lon");
@@ -121,6 +124,12 @@ public class OfferNearbyResource {
         }
         if (radius < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "radius must not be negative");
+        }
+        if ((minPrice != null && minPrice.signum() < 0) || (maxPrice != null && maxPrice.signum() < 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "price bounds must not be negative");
+        }
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "minPrice must not exceed maxPrice");
         }
         try {
             marketPolicy.resolve(latitude, longitude, countryCode);
@@ -179,7 +188,9 @@ public class OfferNearbyResource {
                         brandKeySet,
                         issuerSet,
                         appliedCategoryCodes,
-                        requestedOfferTypeCodes
+                        requestedOfferTypeCodes,
+                        minPrice,
+                        maxPrice
                     )
                 );
             });

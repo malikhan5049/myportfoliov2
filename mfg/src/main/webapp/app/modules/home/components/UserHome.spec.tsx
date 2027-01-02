@@ -124,6 +124,36 @@ const lastNearbyParams = (spy: { mock: { calls: readonly (readonly unknown[])[] 
   return params[params.length - 1];
 };
 
+const SEARCH_INTENT_URL = '/services/mfg/api/public/offers/search-intent';
+
+const searchIntentParams = (spy: { mock: { calls: readonly (readonly unknown[])[] } }): Record<string, unknown>[] =>
+  spy.mock.calls
+    .filter(call => call[0] === SEARCH_INTENT_URL)
+    .map(call => {
+      const config = call[1] as { params?: Record<string, unknown> } | undefined;
+      return config?.params ?? {};
+    });
+
+const lastSearchIntentParams = (spy: { mock: { calls: readonly (readonly unknown[])[] } }): Record<string, unknown> | undefined => {
+  const params = searchIntentParams(spy);
+  return params[params.length - 1];
+};
+
+const makeIntentResponse = (overrides: Partial<NearbySearchResponse> = {}) => ({
+  query: 'coffee',
+  intent: {
+    categories: [],
+    keywords: 'coffee',
+    latitude: 24.69,
+    longitude: 46.72,
+    radiusMetres: 10000,
+    minPrice: null,
+    maxPrice: null,
+    countryCode: 'SA',
+  },
+  results: makeResponse(overrides),
+});
+
 const byCy = (cy: string): HTMLElement => {
   const element = document.querySelector(`[data-cy="${cy}"]`);
   if (!element) {
@@ -592,8 +622,15 @@ describe('UserHome', () => {
     expect(document.querySelector('[data-cy="offer-view-cards"]')).toBeNull();
   });
 
-  it('opens the intent panel and narrows offers by chips and free text, then clear restores the query', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
+  it('opens the intent panel, narrows nearby offers by chips, uses search intent for free text, and clear restores the query', async () => {
+    const getSpy = vi.spyOn(axios, 'get').mockImplementation((url: string) =>
+      Promise.resolve({
+        data:
+          url === SEARCH_INTENT_URL
+            ? makeIntentResponse({ nearby: [makeOffer({ id: 9, titleEn: 'Intent coffee deal' })] })
+            : makeResponse({ nearby: [makeOffer()] }),
+      } as never),
+    );
 
     renderUserHome();
     await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
@@ -608,7 +645,16 @@ describe('UserHome', () => {
     const input = byCy('intent-text') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'coffee' } });
     fireEvent.click(byCy('intent-text-apply'));
-    await waitFor(() => expect(lastNearbyParams(getSpy)?.q).toBe('coffee'));
+    await waitFor(() =>
+      expect(lastSearchIntentParams(getSpy)).toEqual({
+        q: 'coffee',
+        lat: 24.69,
+        lon: 46.72,
+        radius: 10000,
+        limit: 6,
+      }),
+    );
+    await waitFor(() => expect(within(byCy('landing-matched-offers')).getByText('Intent coffee deal')).toBeTruthy());
 
     fireEvent.click(within(byCy('intent-panel')).getByRole('button', { name: translate('mfgBrowse.intent.clear') as string }));
     await waitFor(() => {
@@ -618,6 +664,66 @@ describe('UserHome', () => {
     });
     expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 24.69, lon: 46.72, radius: 10000 }));
     expect(byCy('offer-map-mock')).toBeTruthy();
+  });
+
+  it('sends natural-language search text unchanged to the search-intent endpoint and renders nearby, online and unmatched results', async () => {
+    const getSpy = vi.spyOn(axios, 'get').mockImplementation((url: string) =>
+      Promise.resolve({
+        data:
+          url === SEARCH_INTENT_URL
+            ? makeIntentResponse({
+                nearby: [makeOffer({ id: 401, titleEn: 'Intent nearby deal' })],
+                online: [makeOffer({ id: 402, titleEn: 'Intent online deal', channel: 'ONLINE', anchorType: 'NONE' })],
+                unmatched: [makeOffer({ id: 403, titleEn: 'Intent unmatched deal', anchorType: 'NONE' })],
+              })
+            : makeResponse({ nearby: [makeOffer({ id: 400, titleEn: 'Default nearby deal' })] }),
+      } as never),
+    );
+
+    renderUserHome();
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    const nearbyCallsBefore = nearbyParams(getSpy).length;
+
+    fireEvent.click(byCy('landing-intent-button'));
+    fireEvent.change(byCy('intent-text') as HTMLInputElement, { target: { value: 'coffee under 50 riyals' } });
+    fireEvent.click(byCy('intent-text-apply'));
+
+    await waitFor(() =>
+      expect(lastSearchIntentParams(getSpy)).toEqual({
+        q: 'coffee under 50 riyals',
+        lat: 24.69,
+        lon: 46.72,
+        radius: 10000,
+        limit: 6,
+      }),
+    );
+    expect(searchIntentParams(getSpy)).toHaveLength(1);
+    expect(nearbyParams(getSpy)).toHaveLength(nearbyCallsBefore);
+
+    await waitFor(() => expect(byCy('offer-map-mock').getAttribute('data-offer-ids')).toBe('401'));
+    const matchedSection = byCy('landing-matched-offers');
+    expect(within(matchedSection).getByText('Intent nearby deal')).toBeTruthy();
+    expect(within(matchedSection).queryByText('Default nearby deal')).toBeNull();
+    const moreSection = byCy('landing-more-offers');
+    expect(within(moreSection).getByText('Intent online deal')).toBeTruthy();
+    expect(within(moreSection).getByText('Intent unmatched deal')).toBeTruthy();
+  });
+
+  it('shows the error alert when the search-intent endpoint rejects the request', async () => {
+    vi.spyOn(axios, 'get').mockImplementation((url: string) =>
+      url === SEARCH_INTENT_URL
+        ? Promise.reject(new Error('search intent bad request'))
+        : Promise.resolve({ data: makeResponse() } as never),
+    );
+
+    renderUserHome();
+    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+
+    fireEvent.click(byCy('landing-intent-button'));
+    fireEvent.change(byCy('intent-text') as HTMLInputElement, { target: { value: 'coffee' } });
+    fireEvent.click(byCy('intent-text-apply'));
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(translate('mfgBrowse.results.error') as string));
   });
 
   it('shows an error alert on failure and retries the fetch when the retry button is clicked', async () => {

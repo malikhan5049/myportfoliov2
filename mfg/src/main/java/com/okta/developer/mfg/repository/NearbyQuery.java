@@ -2,6 +2,7 @@ package com.okta.developer.mfg.repository;
 
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
+import java.math.BigDecimal;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -43,8 +44,57 @@ public record NearbyQuery(
     Set<String> brandKeys,
     Set<String> issuers,
     Set<String> appliedCategoryCodes,
-    Set<String> appliedOfferTypeCodes
+    Set<String> appliedOfferTypeCodes,
+    BigDecimal minPrice,
+    BigDecimal maxPrice
 ) {
+    /** Compatibility constructor matching the previous 19-component canonical signature: no price bounds. */
+    public NearbyQuery(
+        double latitude,
+        double longitude,
+        int radiusMetres,
+        EligibilityKind eligibilityKind,
+        Long cardProductId,
+        int limit,
+        Set<OfferCategory> categories,
+        String q,
+        List<Long> cardProductIds,
+        String countryCode,
+        Set<String> cityKeys,
+        int offset,
+        Set<String> categoryCodes,
+        Set<String> offerTypeCodes,
+        Set<Long> merchantIds,
+        Set<String> brandKeys,
+        Set<String> issuers,
+        Set<String> appliedCategoryCodes,
+        Set<String> appliedOfferTypeCodes
+    ) {
+        this(
+            latitude,
+            longitude,
+            radiusMetres,
+            eligibilityKind,
+            cardProductId,
+            limit,
+            categories,
+            q,
+            cardProductIds,
+            countryCode,
+            cityKeys,
+            offset,
+            categoryCodes,
+            offerTypeCodes,
+            merchantIds,
+            brandKeys,
+            issuers,
+            appliedCategoryCodes,
+            appliedOfferTypeCodes,
+            null,
+            null
+        );
+    }
+
     /** Compatibility constructor: the echoed applied filters mirror the filter codes until Task 7 supplies them. */
     public NearbyQuery(
         double latitude,
@@ -224,7 +274,9 @@ public record NearbyQuery(
             brandKeys,
             issuers,
             appliedCategoryCodes,
-            appliedOfferTypeCodes
+            appliedOfferTypeCodes,
+            minPrice,
+            maxPrice
         );
     }
 
@@ -249,7 +301,9 @@ public record NearbyQuery(
             brandKeys,
             issuers,
             appliedCategoryCodes,
-            appliedOfferTypeCodes
+            appliedOfferTypeCodes,
+            minPrice,
+            maxPrice
         );
     }
 }

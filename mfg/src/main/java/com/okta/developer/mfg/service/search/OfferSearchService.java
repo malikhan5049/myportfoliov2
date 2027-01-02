@@ -171,7 +171,9 @@ public class OfferSearchService {
             query.brandKeys(),
             query.issuers(),
             query.appliedCategoryCodes(),
-            query.appliedOfferTypeCodes()
+            query.appliedOfferTypeCodes(),
+            query.minPrice(),
+            query.maxPrice()
         );
         int ttl = properties.freshnessTtlDays();
         boolean taxonomyEnabled = features.taxonomyEnabled();

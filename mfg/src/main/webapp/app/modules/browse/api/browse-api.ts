@@ -6,6 +6,8 @@ import type {
   CardProductView,
   NearbyQueryParams,
   NearbySearchResponse,
+  OfferSearchIntentParams,
+  OfferSearchIntentResponse,
   OfferDetail,
   OfferDetailContext,
   OfferInsights,
@@ -47,6 +49,36 @@ export const serializeNearbyParams = (params: NearbyQueryParams): Record<string,
   const q = params.q?.trim();
   if (q) {
     serialized.q = q;
+  }
+
+  const countryCode = params.countryCode?.trim();
+  if (countryCode) {
+    serialized.countryCode = countryCode;
+  }
+
+  return serialized;
+};
+
+export const serializeSearchIntentParams = (params: OfferSearchIntentParams): Record<string, string | number> => {
+  const serialized: Record<string, string | number> = {
+    q: params.q.trim(),
+  };
+
+  if (params.lat !== undefined && params.lon !== undefined) {
+    serialized.lat = params.lat;
+    serialized.lon = params.lon;
+  }
+
+  if (params.radius !== undefined) {
+    serialized.radius = params.radius;
+  }
+
+  if (params.limit !== undefined) {
+    serialized.limit = params.limit;
+  }
+
+  if (params.offset !== undefined && params.offset > 0) {
+    serialized.offset = params.offset;
   }
 
   const countryCode = params.countryCode?.trim();
@@ -105,6 +137,29 @@ export const fetchNearby = async (params: NearbyQueryParams): Promise<NearbySear
   const request = () =>
     axios.get<NearbySearchResponse>(`${API_BASE}/offers/nearby`, {
       params: serializeNearbyParams(params),
+    });
+
+  try {
+    const response = await request();
+    return response.data;
+  } catch (error) {
+    if (responseStatus(error) !== 429) {
+      throw error;
+    }
+    const delayMs = retryDelayMsFor(responseRetryAfter(error));
+    if (delayMs === null) {
+      throw error;
+    }
+    await delay(delayMs);
+    const response = await request();
+    return response.data;
+  }
+};
+
+export const fetchSearchIntent = async (params: OfferSearchIntentParams): Promise<OfferSearchIntentResponse> => {
+  const request = () =>
+    axios.get<OfferSearchIntentResponse>(`${API_BASE}/public/offers/search-intent`, {
+      params: serializeSearchIntentParams(params),
     });
 
   try {

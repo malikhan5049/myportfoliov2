@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -15,6 +16,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
@@ -247,7 +249,7 @@ class WebFeedClientTest {
     }
 
     @Test
-    void records_fetch_duration_tagged_by_source_on_success_and_failure() {
+    void records_fetch_duration_tagged_by_source_on_success_and_failure() throws InterruptedException {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         WebFeedClient timedClient = new WebFeedClient(WebClient.builder(), registry, true);
         server.createContext("/timed-ok", exchange -> respond(exchange, 200, "ok".getBytes(StandardCharsets.UTF_8)));
@@ -262,7 +264,20 @@ class WebFeedClientTest {
         );
         assertThat(thrown).isInstanceOf(WebFeedClient.FeedHttpException.class);
 
-        var timer = registry.find("mfg.feed.fetch.duration").tag("source", "SAUDI_CAR_OFFERS").timer();
+        // Reactor runs the doFinally callback that records the duration after onError has unblocked block(),
+        // so wait for the second sample instead of asserting immediately.
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        Timer timer = null;
+        double observedCount = 0;
+        while (System.nanoTime() < deadline) {
+            timer = registry.find("mfg.feed.fetch.duration").tag("source", "SAUDI_CAR_OFFERS").timer();
+            observedCount = timer == null ? 0 : timer.count();
+            if (observedCount == 2L) {
+                break;
+            }
+            Thread.sleep(10);
+        }
+        assertThat(observedCount).as("fetch duration samples after success and failure").isEqualTo(2L);
         assertThat(timer).isNotNull();
         assertThat(timer.count()).isEqualTo(2L);
     }
