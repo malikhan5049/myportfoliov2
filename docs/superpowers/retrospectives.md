@@ -177,6 +177,15 @@
 - **Sources:** 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Continue · `#c44a9e` (materialized) · 2026-12-22 · Plan 27 · docs-harness-teaching-mode · Stop · `#3701d5` (materialized) · 2026-12-25 · Plan 30 · feat-sdlc-project-sync · Stop · `#f40708` (materialized)
 - **Meta:** first_seen 2026-12-22 · implementation_ref `AGENTS.md` § Conventions — Verify document contracts structurally · notes new from the harness teaching mode branch: independent review caught a malformed escaped-backtick opening line and broken relative links in the skill/spec/rubric even though the substring verifier passed; the verifier gained structural link and inline-code tests; matched at the 2026-12-25 feat-sdlc-project-sync analysis, where Prettier rewrote escaped backticks inside a plan's inline code span into broken text and only the branch-end review caught it; ready 2026-12-25 · feat/sdlc-project-sync; queued 2026-12-25 · feat/sdlc-project-sync; implemented 2026-12-28 · chore/retro-verify-document-contracts-structurally · links: 0 open, 3 materialized
 
+### close-referenced-issues-in-pr-description
+
+- **Statement:** Add `Closes #N` to the PR description for every open issue the PR fixes, including follow-ups folded into the branch mid-way, not only `Refs #N` in commit bodies.
+- **Count:** 1 / threshold 2
+- **Status:** materialized
+- **Target:** `AGENTS.md` (repo root) — existing PR closing rule
+- **Sources:** 2027-01-02 · Plan 32 · feat-mfg-real-live-offers · Stop · `#553fda` (materialized)
+- **Meta:** first_seen 2027-01-02 · implementation_ref `AGENTS.md` § Git & PR workflow — "PRs close issues with `Closes #N` when an Issue exists." · notes mapped to the existing rule; on PR #113 the validate gate failed because follow-up issue #148 was folded in with `Refs #148` in a commit body but never added to the PR description's closing list, and the fix was adding `Closes #148` to the body so the existing rule applied · links: 0 open, 1 materialized
+
 ## 2027-01-02 · Plan 32 · feat-mfg-real-live-offers
 
 <!-- scanned: #e9c522 -->
@@ -189,6 +198,8 @@
 - Delivered the matching engine, taxonomy v1, insights charts and the cards-only browse redesign with facet filters, chips and a mobile drawer, covered by Vitest/Cypress specs and full unit/webapp suites.
 - Hardened offer serving with a page-sized candidate window, cached facets and insights, bulkhead and deadline timers, a materialized insights snapshot and ArchUnit package boundaries, and fixed the KSA voucher issuer mapping (#143).
 - Committed the remaining browse/search work, SDLC docs and the installed microservices-architect skill as three logical commits and pushed PR #113.
+- Merged `origin/main` into the branch with the three conflicted docs/skill files resolved in favour of the branch, confirming PR #113 mergeable and clean.
+- Cleared the failed `validate` gate by adding `Closes #148` to the PR description for the open cross-referenced issue, re-triggering CI to all green.
 
 **Continue:**
 
@@ -198,6 +209,7 @@
 **Stop:**
 
 - Shipping browse selected-state styles a control at a time — chips, checkboxes, filter rows and the radius slider each needed a follow-up contrast fix — instead of checking selected states in light and dark host themes together before merge.
+- Folding follow-up issue #148 into the branch while referencing it only as `Refs` in the commit body and leaving the PR description's closing list unchanged, so the validate gate failed until the body was edited.
 
 ## 2026-12-28 · Plan 31 · feat-mfg-plan-5
 
