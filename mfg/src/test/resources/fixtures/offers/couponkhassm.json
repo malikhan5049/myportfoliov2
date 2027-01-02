@@ -1,0 +1,81 @@
+{
+  "basis": { "en": "CouponKhassm accredited list", "ar": "قائمة كوبون خصم" },
+  "codes": [
+    {
+      "code": "TEE50",
+      "markets": ["sa", "ae"],
+      "role": "storewide",
+      "status": "accredited_active",
+      "status_ar": "معتمد وفعّال",
+      "status_en": "Accredited & Active",
+      "department": "noon-toys",
+      "department_ar": "ألعاب الأطفال",
+      "department_en": "Toys, Building Sets & Early Learning",
+      "listed_on": "2026-12-28",
+      "terms": {
+        "sa": {
+          "first_order_pct": 10,
+          "existing_pct": 5,
+          "cap": 75,
+          "mechanism": "wallet_credit_after_delivery",
+          "bank_combinable": false,
+          "currency": "SAR"
+        },
+        "ae": {
+          "first_order_pct": 10,
+          "existing_pct": 5,
+          "cap": 50,
+          "mechanism": "wallet_credit_after_delivery",
+          "bank_combinable": false,
+          "currency": "AED"
+        }
+      }
+    },
+    {
+      "code": "HWW5",
+      "markets": ["kw", "qa", "om", "bh"],
+      "role": "market_primary",
+      "status": "accredited_active",
+      "status_ar": "معتمد وفعّال",
+      "status_en": "Accredited & Active",
+      "department": null,
+      "department_ar": "",
+      "department_en": "",
+      "listed_on": "2026-12-28",
+      "terms": {
+        "kw": {
+          "first_order_pct": 25,
+          "existing_pct": 20,
+          "cap": 6.32,
+          "min_order": 16.86,
+          "mechanism": "cart_discount",
+          "currency": "KWD"
+        },
+        "qa": {
+          "first_order_pct": 25,
+          "existing_pct": 20,
+          "cap": 74.34,
+          "min_order": 198.23,
+          "mechanism": "cart_discount",
+          "currency": "QAR"
+        },
+        "om": {
+          "first_order_pct": 25,
+          "existing_pct": 20,
+          "cap": 7.85,
+          "min_order": 20.94,
+          "mechanism": "cart_discount",
+          "currency": "OMR"
+        },
+        "bh": {
+          "first_order_pct": 25,
+          "existing_pct": 20,
+          "cap": 7.68,
+          "min_order": 20.48,
+          "mechanism": "cart_discount",
+          "currency": "BHD"
+        }
+      }
+    }
+  ]
+}

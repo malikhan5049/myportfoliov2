@@ -26,8 +26,24 @@ class SchemaIndexIT {
 
     @Test
     void offer_source_key_is_unique() {
-        List<String> cols = uniqueIndexColumns("ux_offer__source_tier_offer_key").collectList().block();
-        assertThat(cols).containsExactlyInAnyOrder("source_tier", "offer_key");
+        List<String> cols = uniqueIndexColumns("ux_offer__source_id_offer_key").collectList().block();
+        assertThat(cols).containsExactlyInAnyOrder("source_id", "offer_key");
+    }
+
+    @Test
+    void observation_dedupe_merchant_and_source_freshness_indexes_exist() {
+        assertThat(indexDef("ix_offer__serving").block()).isEqualTo(
+            "CREATE INDEX ix_offer__serving ON public.offer USING btree (status, last_observed_at, market_scope, country_code)"
+        );
+        assertThat(indexDef("ix_offer__dedupe_v2").block()).isEqualTo(
+            "CREATE INDEX ix_offer__dedupe_v2 ON public.offer USING btree (dedupe_key_v2)"
+        );
+        assertThat(indexDef("ix_offer__merchant").block()).isEqualTo(
+            "CREATE INDEX ix_offer__merchant ON public.offer USING btree (merchant_id)"
+        );
+        assertThat(indexDef("ix_offer__source_freshness").block()).isEqualTo(
+            "CREATE INDEX ix_offer__source_freshness ON public.offer USING btree (source_id, last_observed_at DESC)"
+        );
     }
 
     @Test

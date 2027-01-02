@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowRight,
@@ -19,21 +19,12 @@ import { registerTranslations } from 'app/shared/reducers/locale';
 import { fetchNearby } from '../../browse/api/browse-api';
 import type { Coordinates, OfferSummary } from '../../browse/api/types';
 import IntentPanel from '../../browse/components/IntentPanel';
+import LocationFallbackNotice from '../../browse/components/LocationFallbackNotice';
 import { LazyOfferMap } from '../../browse/components/OfferMapLoader';
-import OfferViewToggle from '../../browse/components/OfferViewToggle';
+import RadiusSlider from '../../browse/components/RadiusSlider';
 import ResultCard from '../../browse/components/ResultCard';
 import { categoriesForChips, type IntentChip } from '../../browse/intent';
-import {
-  clampRadiusKm,
-  DEFAULT_RADIUS_KM,
-  getLocalStorage,
-  MAX_RADIUS_KM,
-  MIN_RADIUS_KM,
-  RADIUS_STEP_KM,
-  radiusKmToMetres,
-  writeLastView,
-  type OfferView,
-} from '../../browse/location';
+import { CITY_CENTRES, DEFAULT_CITY, DEFAULT_RADIUS_KM, MAX_RADIUS_KM, radiusKmToMetres } from '../../browse/location';
 
 import '../home.scss';
 
@@ -47,7 +38,7 @@ const GEOLOCATION_OPTIONS: PositionOptions = {
   maximumAge: 300000,
 };
 
-type LocationStatus = 'locating' | 'ready' | 'denied';
+type LocationStatus = 'locating' | 'ready' | 'fallback';
 
 interface SpineTile {
   id: string;
@@ -93,8 +84,6 @@ export const UserHome = () => {
   const account = useAppSelector(state => state.authentication?.account);
   const locale = useAppSelector(state => state.locale?.currentLocale || 'en');
 
-  // The landing always opens on the map; a previously persisted view only applies elsewhere.
-  const [view, setView] = useState<OfferView>('map');
   const [coords, setCoords] = useState<Coordinates | null>(null);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>('locating');
   const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_RADIUS_KM);
@@ -103,6 +92,7 @@ export const UserHome = () => {
   const [queryText, setQueryText] = useState('');
   const [nearbyOffers, setNearbyOffers] = useState<OfferSummary[]>([]);
   const [onlineOffers, setOnlineOffers] = useState<OfferSummary[]>([]);
+  const [unmatchedOffers, setUnmatchedOffers] = useState<OfferSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -110,15 +100,19 @@ export const UserHome = () => {
   const mountedRef = useRef(false);
   const geolocationGenerationRef = useRef(0);
 
+  const fallbackToDefaultLocation = useCallback(() => {
+    if (!mountedRef.current) {
+      return;
+    }
+    setCoords({ ...CITY_CENTRES[DEFAULT_CITY] });
+    setLocationStatus('fallback');
+  }, []);
+
   const requestLocation = useCallback(() => {
     const generation = geolocationGenerationRef.current + 1;
     geolocationGenerationRef.current = generation;
-    setLocationStatus('locating');
     if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
-      setCoords(null);
-      setNearbyOffers([]);
-      setOnlineOffers([]);
-      setLocationStatus('denied');
+      fallbackToDefaultLocation();
       return;
     }
     try {
@@ -135,22 +129,16 @@ export const UserHome = () => {
           if (!mountedRef.current || geolocationGenerationRef.current !== generation) {
             return;
           }
-          setCoords(null);
-          setNearbyOffers([]);
-          setOnlineOffers([]);
-          setLocationStatus('denied');
+          fallbackToDefaultLocation();
         },
         GEOLOCATION_OPTIONS,
       );
     } catch {
       if (mountedRef.current && geolocationGenerationRef.current === generation) {
-        setCoords(null);
-        setNearbyOffers([]);
-        setOnlineOffers([]);
-        setLocationStatus('denied');
+        fallbackToDefaultLocation();
       }
     }
-  }, []);
+  }, [fallbackToDefaultLocation]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -173,13 +161,14 @@ export const UserHome = () => {
       lon: coords.lon,
       radius: radiusKmToMetres(radiusKm),
       limit: PREVIEW_LIMIT,
-      categories: categoriesForChips(selectedChips),
+      category: categoriesForChips(selectedChips),
       q: queryText.trim() || undefined,
     })
       .then(res => {
         if (active) {
-          setNearbyOffers(res.nearby);
-          setOnlineOffers(res.online);
+          setNearbyOffers(res.nearby ?? []);
+          setOnlineOffers(res.online ?? []);
+          setUnmatchedOffers(res.unmatched ?? []);
         }
       })
       .catch(() => {
@@ -197,13 +186,8 @@ export const UserHome = () => {
     };
   }, [coords, radiusKm, selectedChips, queryText, reloadKey]);
 
-  const handleViewChange = useCallback((next: OfferView) => {
-    setView(next);
-    writeLastView(getLocalStorage(), next);
-  }, []);
-
-  const handleRadiusChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setRadiusKm(clampRadiusKm(Number(event.target.value)));
+  const handleRadiusChange = useCallback((km: number) => {
+    setRadiusKm(km);
   }, []);
 
   const handleToggleChip = useCallback((chip: IntentChip) => {
@@ -226,18 +210,19 @@ export const UserHome = () => {
   const greeting = displayName
     ? (translate('home.user.greeting', { name: displayName }) as string)
     : (translate('home.user.greetingPlain') as string);
-  const locationKnown = locationStatus === 'ready' && coords != null;
   const radiusMetres = radiusKmToMetres(radiusKm);
-  const radiusProgress = ((radiusKm - MIN_RADIUS_KM) / (MAX_RADIUS_KM - MIN_RADIUS_KM)) * 100;
+  const showFallbackNotice = locationStatus === 'fallback';
+  const moreOffers = useMemo(() => [...onlineOffers, ...unmatchedOffers], [onlineOffers, unmatchedOffers]);
   const emptyBanner = (
     <div className="mfg-user-home__empty-banner" data-cy="landing-offers-empty" role="status">
       <FontAwesomeIcon icon={faCircleInfo} className="mfg-user-home__empty-icon" aria-hidden="true" />
-      <p className="mfg-user-home__empty-copy">
-        <span className="mfg-user-home__empty-title">{translate('mfgBrowse.results.noOffersNearby')}</span>{' '}
-        <span className="mfg-user-home__empty-hint" data-cy="landing-widen-hint">
+      <div className="mfg-user-home__empty-copy">
+        <p className="mfg-user-home__empty-title mb-1">{translate('mfgHome.noMatchedTitle')}</p>
+        <p className="mfg-user-home__empty-hint mb-1">{translate('mfgHome.noMatchedHint')}</p>
+        <p className="mfg-user-home__empty-hint mb-0" data-cy="landing-widen-hint">
           {translate('mfgBrowse.results.widenRadiusHint')}
-        </span>
-      </p>
+        </p>
+      </div>
     </div>
   );
 
@@ -285,7 +270,6 @@ export const UserHome = () => {
         <div className="mfg-user-home__section-head">
           <h2 id="mfg-user-nearby-heading">{translate('home.user.nearbyOffers')}</h2>
           <div className="d-flex flex-wrap align-items-center gap-2">
-            {locationKnown ? <OfferViewToggle view={view} onChange={handleViewChange} /> : null}
             <Link to="browse" className="mfg-user-home__link" data-cy="landing-browse-all">
               {translate('home.user.browseAll')}
               <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
@@ -293,46 +277,15 @@ export const UserHome = () => {
           </div>
         </div>
 
-        {locationStatus === 'locating' ? (
+        {!coords ? (
           <p className="mfg-user-home__state" data-cy="landing-location-loading" role="status">
             {translate('mfgBrowse.results.loading')}
           </p>
-        ) : !locationKnown || coords == null ? (
-          <div className="mfg-user-home__location-needed" data-cy="landing-location-needed" role="status">
-            <p className="mfg-user-home__location-title">{translate('mfgBrowse.location.geolocationNeeded')}</p>
-            <p className="mfg-user-home__state">{translate('mfgBrowse.location.geolocationHint')}</p>
-            <Button type="button" size="sm" variant="outline-primary" data-cy="landing-location-retry" onClick={requestLocation}>
-              {translate('mfgBrowse.location.retry')}
-            </Button>
-          </div>
         ) : (
           <div className="mfg-user-home__explore" data-cy="landing-explore">
-            <div className="mfg-user-home__radius" data-cy="landing-radius-control">
-              <div className="mfg-user-home__radius-head">
-                <label className="mfg-user-home__radius-label" htmlFor="mfg-user-home-radius">
-                  {translate('mfgBrowse.radius.label')}
-                </label>
-                <span className="mfg-user-home__radius-value" data-cy="radius-value">
-                  {translate('mfgBrowse.radius.value', { km: radiusKm })}
-                </span>
-              </div>
-              <input
-                id="mfg-user-home-radius"
-                type="range"
-                className="form-range mfg-user-home__radius-slider"
-                min={MIN_RADIUS_KM}
-                max={MAX_RADIUS_KM}
-                step={RADIUS_STEP_KM}
-                value={radiusKm}
-                data-cy="radius-slider"
-                aria-valuetext={translate('mfgBrowse.radius.value', { km: radiusKm }) as string}
-                style={{ '--mfg-radius-progress': `${radiusProgress}%` } as React.CSSProperties}
-                onChange={handleRadiusChange}
-              />
-              <div className="mfg-user-home__radius-scale">
-                <span>{translate('mfgBrowse.radius.value', { km: MIN_RADIUS_KM })}</span>
-                <span>{translate('mfgBrowse.radius.value', { km: MAX_RADIUS_KM })}</span>
-              </div>
+            {showFallbackNotice ? <LocationFallbackNotice onRetry={requestLocation} /> : null}
+            <div data-cy="landing-radius-control">
+              <RadiusSlider id="mfg-user-home-radius" valueKm={radiusKm} minKm={1} maxKm={MAX_RADIUS_KM} onChange={handleRadiusChange} />
             </div>
 
             {loading ? (
@@ -354,43 +307,52 @@ export const UserHome = () => {
               </div>
             ) : (
               <>
-                {view === 'map' ? (
-                  <div className="mfg-user-home__offers-map" data-cy="landing-map">
-                    <Suspense
-                      fallback={
-                        <p className="mfg-user-home__state" data-cy="landing-map-loading">
-                          {translate('mfgBrowse.map.loading')}
-                        </p>
-                      }
-                    >
-                      <LazyOfferMap
-                        offers={nearbyOffers}
-                        centre={coords}
-                        locale={locale}
-                        onOpen={handleOpenOffer}
-                        radiusMetres={radiusMetres}
-                      />
-                    </Suspense>
-                    {nearbyOffers.length === 0 ? emptyBanner : null}
-                  </div>
-                ) : nearbyOffers.length > 0 ? (
-                  <div className="mfg-user-home__offers-grid" data-cy="landing-offers">
-                    {nearbyOffers.map(offer => (
-                      <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
-                    ))}
-                  </div>
-                ) : (
-                  emptyBanner
-                )}
-                {onlineOffers.length > 0 ? (
-                  <div className="mfg-user-home__offers-online" data-cy="landing-offers-online">
-                    <h3 className="mfg-user-home__offers-online-heading">{translate('mfgBrowse.results.online')}</h3>
+                <div className="mfg-user-home__offers-map" data-cy="landing-map">
+                  <Suspense
+                    fallback={
+                      <p className="mfg-user-home__state" data-cy="landing-map-loading">
+                        {translate('mfgBrowse.map.loading')}
+                      </p>
+                    }
+                  >
+                    <LazyOfferMap
+                      offers={nearbyOffers}
+                      centre={coords}
+                      locale={locale}
+                      onOpen={handleOpenOffer}
+                      radiusMetres={radiusMetres}
+                    />
+                  </Suspense>
+                  {nearbyOffers.length === 0 ? emptyBanner : null}
+                </div>
+
+                {nearbyOffers.length > 0 ? (
+                  <section className="mfg-user-home__matched" data-cy="landing-matched-offers" aria-labelledby="mfg-user-matched-heading">
+                    <h3 id="mfg-user-matched-heading" className="mfg-user-home__subsection-heading">
+                      {translate('mfgHome.matchedOffers')}
+                    </h3>
                     <div className="mfg-user-home__offers-grid">
-                      {onlineOffers.map(offer => (
+                      {nearbyOffers.map(offer => (
                         <ResultCard key={offer.id} offer={offer} locale={locale} onOpen={handleOpenOffer} />
                       ))}
                     </div>
-                  </div>
+                  </section>
+                ) : null}
+
+                {moreOffers.length > 0 ? (
+                  <section className="mfg-user-home__more" data-cy="landing-more-offers" aria-labelledby="mfg-user-more-heading">
+                    <h3 id="mfg-user-more-heading" className="mfg-user-home__subsection-heading">
+                      {translate('mfgHome.moreOffers')}
+                    </h3>
+                    <p className="small text-body-secondary" data-cy="landing-offline-hint">
+                      {translate('mfgHome.offlineHint')}
+                    </p>
+                    <div className="mfg-user-home__offers-grid">
+                      {moreOffers.map(offer => (
+                        <ResultCard key={`more-${offer.id}`} offer={offer} locale={locale} onOpen={handleOpenOffer} />
+                      ))}
+                    </div>
+                  </section>
                 ) : null}
               </>
             )}

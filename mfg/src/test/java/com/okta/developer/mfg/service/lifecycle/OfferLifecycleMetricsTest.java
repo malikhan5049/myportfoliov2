@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.ImportReport;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,8 @@ class OfferLifecycleMetricsTest {
     private static final String INGEST_RUNS = "mfg.lifecycle.ingest.runs";
     private static final String INGEST_OFFERS = "mfg.lifecycle.ingest.offers";
     private static final String RECONCILE_OFFERS = "mfg.lifecycle.reconcile.offers";
+    private static final String RUN_DURATION = "mfg.lifecycle.run.duration";
+    private static final String BACKFILL_DURATION = "mfg.lifecycle.backfill.duration";
 
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final OfferLifecycleMetrics metrics = new OfferLifecycleMetrics(registry);
@@ -25,10 +28,7 @@ class OfferLifecycleMetricsTest {
 
     @Test
     void records_ingestion_skips_and_reconciliation_with_the_exact_meters_and_tags() {
-        metrics.recordIngestion(
-            "SUCCEEDED",
-            new ImportReport(3, 1, 1, Map.of(SourceTier.SEED, 2), 1, List.of(), Map.of())
-        );
+        metrics.recordIngestion("SUCCEEDED", new ImportReport(3, 1, 1, Map.of(SourceTier.SEED, 2), 1, List.of(), Map.of()));
         metrics.recordIngestionSkipped("LOCKED");
         metrics.recordReconciliation(new ReconciliationReport(2, 1));
 
@@ -61,5 +61,32 @@ class OfferLifecycleMetricsTest {
 
         assertThat(count(INGEST_RUNS, "SUCCEEDED")).isEqualTo(1.0);
         assertThat(count(INGEST_OFFERS, "withdrawn")).isEqualTo(5.0);
+    }
+
+    @Test
+    void records_run_and_backfill_durations_on_the_dedicated_timers() {
+        metrics.recordRun(Duration.ofMillis(120));
+        metrics.recordRun(Duration.ofMillis(130));
+        metrics.recordBackfill(Duration.ofMillis(40));
+
+        var run = registry.find(RUN_DURATION).timer();
+        var backfill = registry.find(BACKFILL_DURATION).timer();
+        assertThat(run).isNotNull();
+        assertThat(run.count()).isEqualTo(2L);
+        assertThat(run.totalTime(java.util.concurrent.TimeUnit.MILLISECONDS)).isEqualTo(250.0);
+        assertThat(backfill).isNotNull();
+        assertThat(backfill.count()).isEqualTo(1L);
+        assertThat(backfill.totalTime(java.util.concurrent.TimeUnit.MILLISECONDS)).isEqualTo(40.0);
+    }
+
+    @Test
+    void null_or_negative_durations_are_ignored() {
+        metrics.recordRun(null);
+        metrics.recordRun(Duration.ofMillis(-1));
+        metrics.recordBackfill(null);
+        metrics.recordBackfill(Duration.ofMillis(-1));
+
+        assertThat(registry.find(RUN_DURATION).timer()).isNull();
+        assertThat(registry.find(BACKFILL_DURATION).timer()).isNull();
     }
 }

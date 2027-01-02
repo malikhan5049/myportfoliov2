@@ -3,13 +3,15 @@ package com.okta.developer.mfg.service.lifecycle;
 import com.okta.developer.mfg.service.importer.ImportReport;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import java.time.Duration;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 /**
- * Records the lifecycle counters for the scheduled lifecycle path: file-drop ingestion runs by outcome, the offers
- * each run touched, and the work each reconciliation pass did. Admin and CLI imports call {@code OfferImportService}
- * directly and do not record these counters.
+ * Records the lifecycle counters and timers for the scheduled lifecycle path: file-drop ingestion runs by outcome,
+ * the offers each run touched, the work each reconciliation pass did, and the durations of the locked lifecycle pass
+ * and the backfill. Admin and CLI imports call {@code OfferImportService} directly and do not record these meters.
  */
 @Component
 public class OfferLifecycleMetrics {
@@ -17,6 +19,8 @@ public class OfferLifecycleMetrics {
     static final String INGEST_RUNS = "mfg.lifecycle.ingest.runs";
     static final String INGEST_OFFERS = "mfg.lifecycle.ingest.offers";
     static final String RECONCILE_OFFERS = "mfg.lifecycle.reconcile.offers";
+    static final String RUN_DURATION = "mfg.lifecycle.run.duration";
+    static final String BACKFILL_DURATION = "mfg.lifecycle.backfill.duration";
 
     private final MeterRegistry registry;
 
@@ -53,17 +57,28 @@ public class OfferLifecycleMetrics {
         increment(RECONCILE_OFFERS, "withdrawn_stamped", report.withdrawnStamped());
     }
 
+    /** Records the duration of one locked lifecycle pass. */
+    public void recordRun(Duration duration) {
+        recordDuration(RUN_DURATION, duration);
+    }
+
+    /** Records the duration of one backfill run inside the lifecycle pass. */
+    public void recordBackfill(Duration duration) {
+        recordDuration(BACKFILL_DURATION, duration);
+    }
+
+    private void recordDuration(String name, Duration duration) {
+        if (duration == null || duration.isNegative()) {
+            return;
+        }
+        Timer.builder(name).register(registry).record(duration);
+    }
+
     private void increment(String name, String outcome, int amount) {
         Counter.builder(name).tag("outcome", outcome).register(registry).increment(amount);
     }
 
     private static int withdrawn(ImportReport report) {
-        return report
-            .withdrawnByTier()
-            .values()
-            .stream()
-            .filter(Objects::nonNull)
-            .mapToInt(Integer::intValue)
-            .sum();
+        return report.withdrawnByTier().values().stream().filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
     }
 }

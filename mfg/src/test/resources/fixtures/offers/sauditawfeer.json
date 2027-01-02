@@ -1,0 +1,54 @@
+{
+  "built": "2026-12-28T03:04:55.844Z",
+  "licence": "CC-BY-4.0",
+  "count": 2,
+  "coupons": [
+    {
+      "store": "noon",
+      "store_name": { "ar": "نون", "en": "noon" },
+      "code": "TA95",
+      "offer": { "ar": "رصيد مسترد 10% من قيمة الطلب حتى 75 ريالًا", "en": "10% cashback credit up to SAR 75" },
+      "fits": "every_order",
+      "test": { "result": "discount_applied", "last_tested": "2026-12-28", "needs_retest": false },
+      "percent": null,
+      "amount": null,
+      "max_discount": 75,
+      "min_order": null,
+      "currency": "SAR",
+      "terms": [],
+      "added": "2026-11-24",
+      "ends": "2027-01-31",
+      "page": {
+        "ar": "https://sauditawfeer.com/stores/noon/#coupon-noon-ta95",
+        "en": "https://sauditawfeer.com/en/stores/noon/#coupon-noon-ta95"
+      },
+      "share_page": { "ar": "https://sauditawfeer.com/c/noon-ta95/", "en": "https://sauditawfeer.com/en/c/noon-ta95/" }
+    },
+    {
+      "store": "keeta",
+      "store_name": { "ar": "كيتا", "en": "Keeta" },
+      "code": "V64",
+      "offer": { "ar": "خصم 35% للمستخدم الجديد في كيتا، بسقف 40 ريالًا", "en": "35% off for new Keeta users, capped at SAR 40" },
+      "fits": "first_order",
+      "test": { "result": "discount_applied", "last_tested": "2026-12-28", "needs_retest": false },
+      "percent": 35,
+      "amount": null,
+      "max_discount": 40,
+      "min_order": 90,
+      "currency": "SAR",
+      "terms": [
+        {
+          "ar": "الكوبون للمستخدم الجديد في كيتا وحده، ويحتاج طلبًا لا يقل عن 90 ريالًا.",
+          "en": "The coupon is for new Keeta users only and needs an order of at least SAR 90."
+        }
+      ],
+      "added": "2026-12-24",
+      "ends": null,
+      "page": {
+        "ar": "https://sauditawfeer.com/stores/keeta/#coupon-keeta-v64",
+        "en": "https://sauditawfeer.com/en/stores/keeta/#coupon-keeta-v64"
+      },
+      "share_page": { "ar": "https://sauditawfeer.com/c/keeta-v64/", "en": "https://sauditawfeer.com/en/c/keeta-v64/" }
+    }
+  ]
+}

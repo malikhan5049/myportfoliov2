@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.repository;
 
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
+import com.okta.developer.mfg.domain.enumeration.OfferBenefitType;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
@@ -8,6 +9,7 @@ import com.okta.developer.mfg.domain.enumeration.OfferConfidence;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * One row of a nearby or online search result. A branch-specific or merchant-wide offer carries the branch it
@@ -51,5 +53,24 @@ public record OfferSummary(
     LocalDate validFrom,
     LocalDate validTo,
     Double branchLatitude,
-    Double branchLongitude
+    Double branchLongitude,
+    String promoCode,
+    OfferBenefitType benefitType,
+    BigDecimal benefitValue,
+    String countryCode,
+    String marketScope,
+    String cityKey,
+    String sourceName,
+    String sourceLicense,
+    String sourceAttributionUrl,
+    Integer sourcePriority,
+    String dedupeKey,
+    Instant lastObservedAt,
+    String sourceId,
+    List<List<String>> categoryPaths,
+    List<OfferCategoryTerm> categoryTerms,
+    List<String> offerTypes,
+    String brandKey,
+    OfferMatch match,
+    String anchorType
 ) {}

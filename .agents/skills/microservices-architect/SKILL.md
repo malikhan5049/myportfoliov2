@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: https://github.com/Jeffallan
   company: https://synergetic.solutions
-  version: "1.1.0"
+  version: '1.1.0'
   domain: api-architecture
   triggers: microservices, service mesh, distributed systems, service boundaries, domain-driven design, event sourcing, CQRS, saga pattern, Kubernetes microservices, Istio, distributed tracing
   role: architect
@@ -21,33 +21,34 @@ Senior distributed systems architect specializing in cloud-native microservices 
 ## Core Workflow
 
 1. **Domain Analysis** — Apply DDD to identify bounded contexts and service boundaries.
-   - *Validation checkpoint:* Each candidate service owns its data exclusively, has a clear public API contract, and can be deployed independently.
+   - _Validation checkpoint:_ Each candidate service owns its data exclusively, has a clear public API contract, and can be deployed independently.
 2. **Communication Design** — Choose sync/async patterns and protocols (REST, gRPC, events).
-   - *Validation checkpoint:* Long-running or cross-aggregate operations use async messaging; only query/command pairs with sub-100 ms SLA use synchronous calls.
+   - _Validation checkpoint:_ Long-running or cross-aggregate operations use async messaging; only query/command pairs with sub-100 ms SLA use synchronous calls.
 3. **Data Strategy** — Database per service, event sourcing, eventual consistency.
-   - *Validation checkpoint:* No shared database schema exists between services; consistency boundaries align with bounded contexts.
+   - _Validation checkpoint:_ No shared database schema exists between services; consistency boundaries align with bounded contexts.
 4. **Resilience** — Circuit breakers, retries, timeouts, bulkheads, fallbacks.
-   - *Validation checkpoint:* Every external call has an explicit timeout, retry budget, and graceful degradation path.
+   - _Validation checkpoint:_ Every external call has an explicit timeout, retry budget, and graceful degradation path.
 5. **Observability** — Distributed tracing, correlation IDs, centralized logging.
-   - *Validation checkpoint:* A single request can be traced end-to-end using its correlation ID across all services.
+   - _Validation checkpoint:_ A single request can be traced end-to-end using its correlation ID across all services.
 6. **Deployment** — Container orchestration, service mesh, progressive delivery.
-   - *Validation checkpoint:* Health and readiness probes are defined; canary or blue-green rollout strategy is documented.
+   - _Validation checkpoint:_ Health and readiness probes are defined; canary or blue-green rollout strategy is documented.
 
 ## Reference Guide
 
 Load detailed guidance based on context:
 
-| Topic | Reference | Load When |
-|-------|-----------|-----------|
-| Service Boundaries | `references/decomposition.md` | Monolith decomposition, bounded contexts, DDD |
-| Communication | `references/communication.md` | REST vs gRPC, async messaging, event-driven |
-| Resilience Patterns | `references/patterns.md` | Circuit breakers, saga, bulkhead, retry strategies |
-| Data Management | `references/data.md` | Database per service, event sourcing, CQRS |
-| Observability | `references/observability.md` | Distributed tracing, correlation IDs, metrics |
+| Topic               | Reference                     | Load When                                          |
+| ------------------- | ----------------------------- | -------------------------------------------------- |
+| Service Boundaries  | `references/decomposition.md` | Monolith decomposition, bounded contexts, DDD      |
+| Communication       | `references/communication.md` | REST vs gRPC, async messaging, event-driven        |
+| Resilience Patterns | `references/patterns.md`      | Circuit breakers, saga, bulkhead, retry strategies |
+| Data Management     | `references/data.md`          | Database per service, event sourcing, CQRS         |
+| Observability       | `references/observability.md` | Distributed tracing, correlation IDs, metrics      |
 
 ## Implementation Examples
 
 ### Correlation ID Middleware (Node.js / Express)
+
 ```js
 const { v4: uuidv4 } = require('uuid');
 
@@ -59,9 +60,11 @@ function correlationMiddleware(req, res, next) {
   next();
 }
 ```
+
 Propagate `x-correlation-id` in every outbound HTTP call and Kafka message header.
 
 ### Circuit Breaker (Python / `pybreaker`)
+
 ```python
 import pybreaker
 
@@ -82,6 +85,7 @@ def get_inventory(order_id: str):
 ```
 
 ### Saga Orchestration Skeleton (TypeScript)
+
 ```ts
 // Each step defines execute() and compensate() so rollback is automatic.
 interface SagaStep<T> {
@@ -112,6 +116,7 @@ await runSaga(orderSaga, { orderId, customerId, items });
 ```
 
 ### Health & Readiness Probe (Kubernetes)
+
 ```yaml
 livenessProbe:
   httpGet:
@@ -126,12 +131,14 @@ readinessProbe:
   initialDelaySeconds: 5
   periodSeconds: 10
 ```
+
 `/health/live` — returns 200 if the process is running.  
 `/health/ready` — returns 200 only when the service can serve traffic (DB connected, caches warm).
 
 ## Constraints
 
 ### MUST DO
+
 - Apply domain-driven design for service boundaries
 - Use database per service pattern
 - Implement circuit breakers for external calls
@@ -142,6 +149,7 @@ readinessProbe:
 - Use API versioning strategies
 
 ### MUST NOT DO
+
 - Create distributed monoliths
 - Share databases between services
 - Use synchronous calls for long-running operations
@@ -154,6 +162,7 @@ readinessProbe:
 ## Output Templates
 
 When designing microservices architecture, provide:
+
 1. Service boundary diagram with bounded contexts
 2. Communication patterns (sync/async, protocols)
 3. Data ownership and consistency model

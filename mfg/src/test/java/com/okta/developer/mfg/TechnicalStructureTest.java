@@ -2,6 +2,7 @@ package com.okta.developer.mfg;
 
 import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 import com.tngtech.archunit.core.importer.ImportOption.DoNotIncludeTests;
@@ -36,8 +37,36 @@ class TechnicalStructureTest {
             com.okta.developer.mfg.config.ApplicationProperties.class,
             com.okta.developer.mfg.config.IdentityProperties.class,
             com.okta.developer.mfg.config.MeteringProperties.class,
+            com.okta.developer.mfg.config.MfgFeatureProperties.class,
+            com.okta.developer.mfg.config.NearbyProperties.class,
             com.okta.developer.mfg.config.OfferLifecycleProperties.class,
+            com.okta.developer.mfg.config.OfferSearchProperties.class,
+            com.okta.developer.mfg.config.OfferSourcesProperties.class,
             com.okta.developer.mfg.config.PublicRateLimitProperties.class,
             com.okta.developer.mfg.config.SecurityConfiguration.class
         ));
+
+    @ArchTest
+    static final ArchRule discoverySearchDoesNotDependOnLifecycle = noClasses()
+        .that()
+        .resideInAPackage("..service.search..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("..service.lifecycle..");
+
+    @ArchTest
+    static final ArchRule servicesDoNotDependOnWebRest = noClasses()
+        .that()
+        .resideInAPackage("..service..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("..web.rest..");
+
+    @ArchTest
+    static final ArchRule repositoriesDoNotDependOnServices = noClasses()
+        .that()
+        .resideInAPackage("..repository..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("..service..");
 }

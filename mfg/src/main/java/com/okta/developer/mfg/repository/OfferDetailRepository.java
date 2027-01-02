@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.repository;
 
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
+import com.okta.developer.mfg.domain.enumeration.OfferBenefitType;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
@@ -18,9 +19,10 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * Read-only query for the public offer detail endpoint: one offer that is {@code CORE}, {@code ACTIVE} and inside
- * its validity window (the same {@link BranchSpatialRepository#EXPIRY_FILTER} the search applies), joined with its
- * merchant and optional branch, plus its eligibility rules and windows.
+ * Read-only query for the public offer detail endpoint: one offer that is {@code ACTIVE}, has a source URL, is
+ * fresh under the shared freshness predicate and inside its validity window (the same
+ * {@link BranchSpatialRepository#EXPIRY_FILTER} the search applies), joined with its merchant and optional branch,
+ * plus its eligibility rules and windows. Dataset tier and channel are not eligibility gates.
  */
 @Repository
 public class OfferDetailRepository {
@@ -28,7 +30,9 @@ public class OfferDetailRepository {
     private static final String DETAIL_SQL = """
         SELECT o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
                o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
-               o.flyer_url, o.flyer_pages, o.source_url, o.last_verified_at, o.deep_link, o.confidence,
+               o.flyer_url, o.flyer_pages, o.source_url, o.last_verified_at, o.last_observed_at, o.deep_link, o.confidence,
+               o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
+               o.source_name, o.source_license, o.source_attribution_url,
                m.id AS merchant_id, m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                m.website AS merchant_website, m.phone AS merchant_phone, m.app_url AS merchant_app_url,
                m.logo AS merchant_logo_url,
@@ -39,8 +43,8 @@ public class OfferDetailRepository {
         JOIN merchant m ON m.id = o.merchant_id
         LEFT JOIN branch b ON b.id = o.branch_id
         WHERE o.id = :id
-          AND o.dataset_tier = 'CORE'
           AND o.status = 'ACTIVE'
+          AND o.source_url IS NOT NULL
         %s
         %s
         """;
@@ -73,8 +77,8 @@ public class OfferDetailRepository {
     }
 
     /**
-     * Returns the servable detail for {@code id}, or empty when the offer is missing, BACKGROUND, not ACTIVE, stale
-     * under the shared freshness predicate, or expired / not yet valid under the shared window predicate.
+     * Returns the servable detail for {@code id}, or empty when the offer is missing, not ACTIVE, has no source URL,
+     * stale under the shared freshness predicate, or expired / not yet valid under the shared window predicate.
      */
     public Mono<OfferDetail> findServableById(Long id, int freshnessTtlDays) {
         return db
@@ -142,7 +146,9 @@ public class OfferDetailRepository {
         String channel = row.get("channel", String.class);
         String condition = row.get("condition", String.class);
         String confidence = row.get("confidence", String.class);
+        String benefitTypeText = row.get("benefit_type", String.class);
         LocalDateTime verifiedAt = row.get("last_verified_at", LocalDateTime.class);
+        LocalDateTime observedAt = row.get("last_observed_at", LocalDateTime.class);
         return new OfferDetailRow(
             row.get("id", Long.class),
             row.get("offer_key", String.class),
@@ -176,7 +182,17 @@ public class OfferDetailRepository {
             row.get("branch_address_ar", String.class),
             row.get("branch_hours", String.class),
             row.get("branch_latitude", Double.class),
-            row.get("branch_longitude", Double.class)
+            row.get("branch_longitude", Double.class),
+            row.get("promo_code", String.class),
+            benefitTypeText == null || benefitTypeText.isBlank() ? null : OfferBenefitType.valueOf(benefitTypeText.trim()),
+            row.get("benefit_value", BigDecimal.class),
+            row.get("country_code", String.class),
+            row.get("market_scope", String.class),
+            row.get("city_key", String.class),
+            row.get("source_name", String.class),
+            row.get("source_license", String.class),
+            row.get("source_attribution_url", String.class),
+            observedAt == null ? null : observedAt.toInstant(ZoneOffset.UTC)
         );
     }
 
@@ -213,7 +229,17 @@ public class OfferDetailRepository {
         String branchAddressAr,
         String branchHours,
         Double branchLatitude,
-        Double branchLongitude
+        Double branchLongitude,
+        String promoCode,
+        OfferBenefitType benefitType,
+        BigDecimal benefitValue,
+        String countryCode,
+        String marketScope,
+        String cityKey,
+        String sourceName,
+        String sourceLicense,
+        String sourceAttributionUrl,
+        java.time.Instant lastObservedAt
     ) {
         OfferDetail toDetail(List<EligibilityRuleView> rules, List<OfferWindowView> windows) {
             return new OfferDetail(
@@ -251,7 +277,24 @@ public class OfferDetailRepository {
                 branchLatitude,
                 branchLongitude,
                 rules,
-                windows
+                windows,
+                promoCode,
+                benefitType,
+                benefitValue,
+                countryCode,
+                marketScope,
+                cityKey,
+                sourceName,
+                sourceLicense,
+                sourceAttributionUrl,
+                lastObservedAt,
+                List.of(),
+                List.of(),
+                List.of(),
+                null,
+                null,
+                "NONE",
+                null
             );
         }
     }

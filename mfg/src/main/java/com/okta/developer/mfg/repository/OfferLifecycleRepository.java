@@ -15,7 +15,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * Writes the offer lifecycle record: the append-only {@code offer_status_history} transitions and the timestamped
- * withdrawal of offers missing from an accepted import tier.
+ * withdrawal of offers missing from an accepted import source.
  *
  * <p>Lifecycle timestamps are naive UTC wall clocks, so every {@link Instant} is bound as
  * {@link LocalDateTime#ofInstant(Instant, ZoneOffset)}; binding an {@code Instant} directly would render it through
@@ -27,6 +27,9 @@ public class OfferLifecycleRepository {
     public static final String REASON_IMPORT = "IMPORT";
     public static final String REASON_WITHDRAWN_MISSING = "WITHDRAWN_MISSING";
     public static final String REASON_WINDOWS_EXPIRED = "WINDOWS_EXPIRED";
+
+    /** One row whose status the withdrawal pass changed, carrying its tier for the per-tier report tally. */
+    public record WithdrawnOffer(long id, SourceTier sourceTier) {}
 
     private final DatabaseClient db;
 
@@ -59,15 +62,16 @@ public class OfferLifecycleRepository {
     }
 
     /**
-     * Withdraws every ACTIVE offer of {@code sourceTier} whose key is not in {@code presentKeys}, stamping
-     * {@code withdrawn_at} only when it is still empty, and returns the ids of the rows it changed. The keys are
-     * bound one by one because R2DBC binds a scalar per parameter: an explicit placeholder list cannot be misread
-     * as a Postgres array.
+     * Withdraws every ACTIVE offer of {@code sourceId} whose key is not in {@code presentKeys}, stamping
+     * {@code withdrawn_at} only when it is still empty, and returns the id and source tier of the rows it changed.
+     * Scoping is by source identity, not source tier: two sources can publish the same tier and each keeps its
+     * own lifecycle. The keys are bound one by one because R2DBC binds a scalar per parameter: an explicit
+     * placeholder list cannot be misread as a Postgres array.
      */
-    public Flux<Long> markWithdrawnMissing(SourceTier sourceTier, Set<String> presentKeys, Instant now) {
+    public Flux<WithdrawnOffer> markWithdrawnMissing(String sourceId, Set<String> presentKeys, Instant now) {
         StringBuilder sql = new StringBuilder(
             "UPDATE offer SET status = 'WITHDRAWN', withdrawn_at = COALESCE(withdrawn_at, :now) " +
-                "WHERE source_tier = :tier AND status = 'ACTIVE'"
+                "WHERE source_id = :sourceId AND status = 'ACTIVE'"
         );
         Map<String, String> keyBinds = new LinkedHashMap<>();
         int position = 0;
@@ -84,12 +88,19 @@ public class OfferLifecycleRepository {
             }
             sql.append(')');
         }
-        sql.append(" RETURNING id");
-        DatabaseClient.GenericExecuteSpec spec = db.sql(sql.toString()).bind("now", utc(now)).bind("tier", sourceTier.name());
+        sql.append(" RETURNING id, source_tier");
+        DatabaseClient.GenericExecuteSpec spec = db
+            .sql(sql.toString())
+            .bind("now", utc(now))
+            .bind("sourceId", sourceId);
         for (Map.Entry<String, String> keyBind : keyBinds.entrySet()) {
             spec = spec.bind(keyBind.getKey(), keyBind.getValue());
         }
-        return spec.map((row, metadata) -> row.get(0, Long.class)).all();
+        return spec
+            .map((row, metadata) ->
+                new WithdrawnOffer(row.get(0, Long.class), SourceTier.valueOf(row.get(1, String.class)))
+            )
+            .all();
     }
 
     /**

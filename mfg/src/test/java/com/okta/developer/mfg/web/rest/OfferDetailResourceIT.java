@@ -14,6 +14,7 @@ import com.okta.developer.mfg.domain.enumeration.OfferStatus;
 import com.okta.developer.mfg.service.importer.BranchRegistryImportService;
 import com.okta.developer.mfg.service.importer.OfferImportService;
 import com.okta.developer.mfg.service.importer.SeedFixture;
+import com.okta.developer.mfg.service.matching.BrandReferenceImportService;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -46,6 +47,9 @@ class OfferDetailResourceIT {
 
     @Autowired
     DatabaseClient db;
+
+    @Autowired
+    BrandReferenceImportService brands;
 
     @BeforeEach
     void seed() {
@@ -150,6 +154,91 @@ class OfferDetailResourceIT {
             .jsonPath("$.eligibility[0].textEn")
             .isEqualTo("Requires an ENTERTAINER membership")
             .jsonPath("$.windows.length()")
+            .isEqualTo(0)
+            .jsonPath("$.categoryPaths.length()")
+            .isEqualTo(0)
+            .jsonPath("$.categoryTerms.length()")
+            .isEqualTo(0)
+            .jsonPath("$.offerTypes.length()")
+            .isEqualTo(0)
+            .jsonPath("$.brandKey")
+            .doesNotExist()
+            .jsonPath("$.match")
+            .doesNotExist()
+            .jsonPath("$.anchorType")
+            .isEqualTo("NONE")
+            .jsonPath("$.distanceMetres")
+            .doesNotExist();
+    }
+
+    @Test
+    void detail_brand_key_is_matching_metadata_and_context_is_ignored_while_matching_flag_is_off() {
+        brands.importBundled().block();
+        Long brandMerchant = Fixtures.insertMerchant(
+            db,
+            "detail-flags-off-brand",
+            "Detail Flags Off Brand",
+            null,
+            "GROCERY",
+            null,
+            null,
+            null,
+            null
+        );
+        db.sql("UPDATE merchant SET brand_key = 'lulu' WHERE id = :id").bind("id", brandMerchant).fetch().rowsUpdated().block();
+        Fixtures.insertBranch(db, brandMerchant, "Riyadh", null, null, null, 24.7121, 46.6732);
+        Long offerMerchant = Fixtures.insertMerchant(
+            db,
+            "detail-flags-off-offers",
+            "Detail Flags Off Offers",
+            null,
+            "GROCERY",
+            null,
+            null,
+            null,
+            null
+        );
+        Long offer = insertCoreOffer(
+            "detail-flags-off-brand-offer",
+            offerMerchant,
+            null,
+            "10% off groceries",
+            null,
+            null,
+            null,
+            null,
+            null
+        );
+        db.sql(
+            "INSERT INTO offer_brand (offer_id, brand_key, evidence, confidence) VALUES (:offerId, 'lulu', 'TITLE', 0.850)"
+        )
+            .bind("offerId", offer)
+            .fetch()
+            .rowsUpdated()
+            .block();
+
+        webTestClient
+            .get()
+            .uri("/api/public/offers/" + offer + "?lat=24.7136&lon=46.6753&radius=10000")
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .jsonPath("$.offerKey")
+            .isEqualTo("detail-flags-off-brand-offer")
+            .jsonPath("$.brandKey")
+            .isEqualTo("lulu")
+            .jsonPath("$.match")
+            .doesNotExist()
+            .jsonPath("$.anchorType")
+            .isEqualTo("NONE")
+            .jsonPath("$.distanceMetres")
+            .doesNotExist()
+            .jsonPath("$.categoryPaths.length()")
+            .isEqualTo(0)
+            .jsonPath("$.categoryTerms.length()")
+            .isEqualTo(0)
+            .jsonPath("$.offerTypes.length()")
             .isEqualTo(0);
     }
 
@@ -376,8 +465,17 @@ class OfferDetailResourceIT {
 
     @Test
     void non_servable_offers_and_unknown_ids_are_404_and_non_numeric_id_is_400() {
+        // BACKGROUND offers are servable under the serving contract.
         Long background = offerId("entertainer-ksa-tgi-fridays-1");
-        webTestClient.get().uri("/api/public/offers/{id}", background).exchange().expectStatus().isNotFound();
+        webTestClient
+            .get()
+            .uri("/api/public/offers/{id}", background)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .jsonPath("$.offerKey")
+            .isEqualTo("entertainer-ksa-tgi-fridays-1");
         webTestClient.get().uri("/api/public/offers/999999999").exchange().expectStatus().isNotFound();
 
         Long merchantId = Fixtures.insertMerchant(db, "detail-404-merchant", "Detail 404", null, "DINING", null, null, null, null);

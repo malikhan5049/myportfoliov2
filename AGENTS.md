@@ -65,11 +65,11 @@ Ask clarifying questions only for genuinely ambiguous or irreversible decisions.
 
 ## Session intake
 
-Every request in a session is classified via the `sdlc-intake` skill (`.opencode/skills/sdlc-intake/SKILL.md`) before any implementation or planning. Info-only requests create no issue; every repo change creates a GitHub issue and records its issue URL in the session.
+Every request in a session is classified via the `sdlc-intake` skill (`.opencode/skills/sdlc-intake/SKILL.md`) before any implementation or planning. Info-only requests create no issue. **Only substantial repo changes create a GitHub Issue and its own worktree** (see `## Worktree policy`), and the Issue URL is recorded in the session. Small/non-substantial repo changes create no Issue and no worktree — on `main`, create a short-lived feature branch in the main checkout (`git switch -c <type>/<task>`) and make the change there; on a non-`main` branch, make the change in that same branch.
 
-- Compact `task.yml` is the default lane; substantial or risk-flagged work uses `feature.yml` with its full required questions before Superpowers runs.
+- Substantial work creates the Issue: compact `task.yml` is the default lane; planning/feature or risk-flagged work uses `feature.yml` with its full required questions before Superpowers runs. Borderline work defaults to the compact lane, so it is treated as substantial (Issue + worktree).
 - Issue lifecycle and project fields are updated with `node scripts/sdlc/issue.mjs` while the owner is present (Approve-then-act); `ready-for-agents` remains owner-only and detached/autonomous runs never create, edit, or close issues.
-- PRs close issues with `Closes #N`.
+- PRs close issues with `Closes #N` when an Issue exists.
 - See `.opencode/skills/sdlc-intake/SKILL.md` and `docs/agentic-sdlc/projects.md` for the full workflow.
 
 ## Superpowers prereq list
@@ -101,14 +101,14 @@ Before starting any Superpowers task, work through this lightweight list. Goal f
    | Frontend alternative / top quota tight                 | `myopencode-fe-mid`         | `mycopilot-fe-mid`    | Go: same models as fe-top (kimi-k3.2-flash heavy, rank 99, ≈89,040/wk (2,650/5h) · $15/mo; medium deepseek-v4.1-flash). Copilot: gpt-6-luna on fast/medium/heavy (rank 48, blended $0.400/1M) → `myopencode-fe-mid` → `myopencode-fe-base` → `myopencode-quota-fallback`.                                                          |
    | All ranked models exhausted/unavailable                | `myopencode-quota-fallback` | — (chain terminus)    | Automatic terminal fallback: free deepseek-v4.1-flash-free (rank 48; no Go allowance). Every Copilot chain ends here.                                                                                                                                                                                                              |
 
-4. **Workspace & environment pre-flight** (agent-side, before writes): follow `## Worktree policy` for isolation — create a worktree only for substantial work and use a feature branch in the main checkout for small tasks; only if the task needs Docker/Compose/Testcontainers/Keycloak, confirm those are ready.
+4. **Workspace & environment pre-flight** (agent-side, before writes): follow `## Worktree policy` for isolation — only substantial work creates a GitHub Issue and its own worktree; small work creates no worktree or Issue and stays on the existing non-`main` branch (or a short-lived feature branch from `main` in the main checkout); only if the task needs Docker/Compose/Testcontainers/Keycloak, confirm those are ready.
 
 ## Git & PR workflow
 
 - Default branch is `main`. **Never push directly to `main`** — every change, no matter how small, goes through a feature branch and a pull request. Enforcement lives in the GitHub repo settings (branch protection / rulesets), not in any file here.
 - **Task loop before integration:** self-review your diff and run targeted tests for changed code. Ask for independent review only for risky changes (DB migrations, auth/security, cross-service contracts) or when the user asks. Do not gate every task on a separate implement → review → fix pass.
 - **Resume an exhausted implementation subagent:** when an implementation subagent exhausts its tool budget before editing, resume the same session with its recorded plan and a fresh budget instead of re-exploring from scratch.
-- **Session isolation:** One branch per _task_, not per session. Never edit files on `main`; substantial tasks use their own worktree, while small/compact tasks work on a short-lived feature branch in the main checkout without a worktree (see `## Worktree policy`). Integrate finished work through a pull request from the feature branch; the main checkout returns to `main` and only fast-forwards via `git pull` after that PR merges — never merge into `main` locally and push it. Several sessions may deliberately share one worktree or feature branch (for example one implementing, one reviewing); say so in your summary when you reuse one. Read-only sessions create nothing. The detection guard lives in `## Worktree policy` below; do not restate it here.
+- **Session isolation:** One branch per _task_, not per session. Never edit files on `main`. Substantial tasks create a GitHub Issue and their own worktree; small/compact tasks create no Issue and no worktree — on `main` they use a short-lived feature branch in the main checkout, and on a non-`main` branch they make the change in that same branch (see `## Worktree policy`). Integrate finished work through a pull request from the feature branch; the main checkout returns to `main` and only fast-forwards via `git pull` after that PR merges — never merge into `main` locally and push it. Several sessions may deliberately share one worktree or feature branch (for example one implementing, one reviewing); say so in your summary when you reuse one. Read-only sessions create nothing. The detection guard lives in `## Worktree policy` below; do not restate it here.
 
 - Dependabot is pre-configured in `.github/dependabot.yml` (monthly, currently disabled via `open-pull-requests-limit: 0`); see the comments in that file to enable it.
 
@@ -123,7 +123,7 @@ Verification is minimal and targeted: run checks for what changed, at the cheape
 
 ## Worktree policy
 
-The Step 0 guard in the `using-git-worktrees` skill is authoritative for detection; this repo narrows when a worktree is created. A **worktree** is for **substantial work** (any `feature.yml`/Superpowers planning-lane task, multi-file or code change, architecture/design choice, risk flag such as auth/secrets/DB migration/module federation, or work spanning apps or sessions). A **small/compact task** (bounded single-file or docs-only edit with no design choice and no risk flag, including the compact `task.yml` lane) does **not** create a worktree — it uses a short-lived feature branch in the main checkout.
+The Step 0 guard in the `using-git-worktrees` skill is authoritative for detection; this repo narrows when a worktree is created. **Only substantial work creates a GitHub Issue and its own worktree.** A **worktree** is for **substantial work** (any `feature.yml`/Superpowers planning-lane task, multi-file or code change, architecture/design choice, risk flag such as auth/secrets/DB migration/module federation, or work spanning apps or sessions). A **small/compact task** (bounded single-file or docs-only edit with no design choice and no risk flag) does **not** create a worktree or an Issue — it uses a short-lived feature branch in the main checkout when starting from `main`, or the same branch when already on a non-`main` branch. Borderline work defaults to the compact lane, which is substantial (Issue + worktree). Small work that grows substantial stops, creates the Issue, and follows the substantial intake and worktree rules.
 
 **Pre-flight — run before the first write of any task:**
 
@@ -133,16 +133,18 @@ The Step 0 guard in the `using-git-worktrees` skill is authoritative for detecti
 
 **Decision — first matching row wins:**
 
-| Pre-flight result                                      | Action                                                                                                                                                           |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `git-dir` ≠ `common-dir`, no superproject              | **Already isolated. Reuse this worktree; do not create another.** Detached HEAD is normal here — `git switch -c <type>/<task>` in place when a branch is needed. |
-| `git-dir` == `common-dir`, working tree dirty          | **Stop and ask.** Never start a branch or worktree from uncommitted work; stash or commit first.                                                                 |
-| `git-dir` == `common-dir`, on `main`, substantial task | Create exactly one with `opencode.worktree_create`, then work there.                                                                                             |
-| `git-dir` == `common-dir`, on `main`, small task       | Create a feature branch in the main checkout (`git switch -c <type>/<task>`) and work there; do **not** create a worktree.                                       |
-| `git-dir` == `common-dir`, on a non-`main` branch      | Reuse it when it is this task's branch; otherwise ask before switching or creating.                                                                              |
+| Pre-flight result                                                   | Action                                                                                                                                                           |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git-dir` ≠ `common-dir`, no superproject                           | **Already isolated. Reuse this worktree; do not create another.** Detached HEAD is normal here — `git switch -c <type>/<task>` in place when a branch is needed. |
+| `git-dir` == `common-dir`, working tree dirty                       | **Stop and ask.** Never start a branch or worktree from uncommitted work; stash or commit first.                                                                 |
+| `git-dir` == `common-dir`, on `main`, substantial task              | Create the Issue, then create exactly one worktree with `opencode.worktree_create` and work there.                                                               |
+| `git-dir` == `common-dir`, on `main`, small task                    | Create a short-lived feature branch in the main checkout (`git switch -c <type>/<task>`) and work there; do **not** create a worktree or Issue.                  |
+| `git-dir` == `common-dir`, on a non-`main` branch, small task       | Make the change in that same branch; do **not** create a worktree or Issue.                                                                                      |
+| `git-dir` == `common-dir`, on a non-`main` branch, substantial task | Create the Issue; reuse the branch when it is this task's branch (create a worktree if isolation is needed); otherwise ask before switching or creating.         |
 
 **Hard rules:**
 
+- **Only substantial work creates a GitHub Issue and its own worktree.** Small/non-substantial work creates no Issue and no worktree: on `main` it uses a short-lived feature branch in the main checkout, on a non-`main` branch it makes the change in that same branch.
 - Never edit files directly on `main` in any checkout. Small tasks edit the main checkout only on their own feature branch; substantial tasks work only in their worktree.
 - Never create a worktree when pre-flight says you are already in one — regardless of branch name or HEAD state. Branch state is not evidence of isolation; the two-path comparison is. Creating one while already isolated is a policy violation, not extra safety.
 - A worktree with uncommitted changes **is** the task's workspace. Reuse it; never start a fresh tree beside it.

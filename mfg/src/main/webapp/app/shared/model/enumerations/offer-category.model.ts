@@ -6,4 +6,26 @@ export enum OfferCategory {
   SHOPPING = 'SHOPPING',
 
   GROCERY = 'GROCERY',
+
+  TRAVEL = 'TRAVEL',
+
+  AUTOMOTIVE = 'AUTOMOTIVE',
+
+  TELECOM = 'TELECOM',
+
+  EDUCATION = 'EDUCATION',
+
+  FINANCE = 'FINANCE',
+
+  HEALTH = 'HEALTH',
+
+  BEAUTY = 'BEAUTY',
+
+  HOME = 'HOME',
+
+  FAMILY = 'FAMILY',
+
+  SERVICES = 'SERVICES',
+
+  OTHER = 'OTHER',
 }

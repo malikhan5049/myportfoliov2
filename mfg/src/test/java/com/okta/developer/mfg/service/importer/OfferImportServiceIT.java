@@ -7,9 +7,14 @@ import com.okta.developer.mfg.IntegrationTest;
 import com.okta.developer.mfg.TestDataCleaner;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.r2dbc.core.DatabaseClient;
+import reactor.core.publisher.Flux;
 
 @IntegrationTest
 class OfferImportServiceIT {
@@ -103,7 +109,13 @@ class OfferImportServiceIT {
         "end_time",
         "timezone",
         "confidence",
-        "notes"
+        "notes",
+        "currency",
+        "country_code",
+        "market_scope",
+        "promo_code",
+        "benefit_type",
+        "benefit_value"
     );
 
     private static final String HEADER = String.join(",", COLUMNS) + "\n";
@@ -234,14 +246,105 @@ class OfferImportServiceIT {
     }
 
     @Test
-    void an_offer_key_collides_only_within_its_own_source_tier() {
-        List<SourceRow> rows = List.of(
-            new SourceRow.Valid(1, Drafts.of("tier-probe", SourceTier.SEED)),
-            new SourceRow.Valid(1, Drafts.of("tier-probe", SourceTier.AFFILIATE))
+    void an_offer_key_collides_only_within_its_own_source() {
+        SourceDescriptor sourceA = new SourceDescriptor("SOURCE_A", "Source A", null, null, 40);
+        SourceDescriptor sourceB = new SourceDescriptor("SOURCE_B", "Source B", null, null, 50);
+        List<SourceRow> rows = List.of(new SourceRow.Valid(1, Drafts.of("source-probe", SourceTier.SEED)));
+
+        ImportReport first = offers.importOffers(new ListSourceAdapter(rows, sourceA)).block();
+        ImportReport second = offers.importOffers(new ListSourceAdapter(rows, sourceB)).block();
+
+        assertThat(first.created()).isEqualTo(1);
+        assertThat(second.created()).isEqualTo(1);
+        assertThat(count("offer", "offer_key = 'source-probe'")).isEqualTo(2);
+        assertThat(count("offer", "offer_key = 'source-probe' AND source_id IN ('SOURCE_A','SOURCE_B')")).isEqualTo(2);
+    }
+
+    @Test
+    void source_metadata_and_priority_come_from_the_adapter_descriptor() {
+        SourceDescriptor descriptor = new SourceDescriptor(
+            "COUPONS_RADAR",
+            "Coupons Radar",
+            "CC BY 4.0",
+            URI.create("https://couponsradar.example/license"),
+            40
         );
-        ImportReport report = offers.importOffers(new ListSourceAdapter(rows)).block();
-        assertThat(report.created()).isEqualTo(2);
-        assertThat(count("offer", "offer_key = 'tier-probe'")).isEqualTo(2);
+        ImportReport report = offers
+            .importOffers(
+                new ListSourceAdapter(
+                    List.of(new SourceRow.Valid(1, Drafts.of("descriptor-probe", SourceTier.SEED))),
+                    descriptor
+                )
+            )
+            .block();
+
+        assertThat(report.created()).isEqualTo(1);
+        assertThat(stringByKey("SELECT source_id FROM offer WHERE offer_key = :key", "descriptor-probe"))
+            .isEqualTo("COUPONS_RADAR");
+        assertThat(stringByKey("SELECT source_name FROM offer WHERE offer_key = :key", "descriptor-probe"))
+            .isEqualTo("Coupons Radar");
+        assertThat(stringByKey("SELECT source_license FROM offer WHERE offer_key = :key", "descriptor-probe"))
+            .isEqualTo("CC BY 4.0");
+        assertThat(stringByKey("SELECT source_attribution_url FROM offer WHERE offer_key = :key", "descriptor-probe"))
+            .isEqualTo("https://couponsradar.example/license");
+        assertThat(intByKey("SELECT source_priority FROM offer WHERE offer_key = :key", "descriptor-probe"))
+            .isEqualTo(40);
+    }
+
+    @Test
+    void currency_defaults_to_sar_and_preserves_a_supplied_currency() throws Exception {
+        importRows("currency-default.csv", row("currency-default-probe"));
+        importRows("currency-aed.csv", row("currency-aed-probe").with("currency", "AED"));
+
+        assertThat(stringByKey("SELECT currency FROM offer WHERE offer_key = :key", "currency-default-probe")).isEqualTo("SAR");
+        assertThat(stringByKey("SELECT currency FROM offer WHERE offer_key = :key", "currency-aed-probe")).isEqualTo("AED");
+    }
+
+    @Test
+    void market_benefit_city_and_dedupe_fields_are_persisted_from_the_draft() throws Exception {
+        importRows(
+            "market-fields.csv",
+            row("market-fields-probe")
+                .with("city", "Riyadh")
+                .with("country_code", "sa")
+                .with("market_scope", "country")
+                .with("promo_code", "SAVE25")
+                .with("benefit_type", "PERCENT")
+                .with("benefit_value", "25.50")
+        );
+
+        assertThat(stringByKey("SELECT country_code FROM offer WHERE offer_key = :key", "market-fields-probe"))
+            .isEqualTo("SA");
+        assertThat(stringByKey("SELECT market_scope FROM offer WHERE offer_key = :key", "market-fields-probe"))
+            .isEqualTo("COUNTRY");
+        assertThat(stringByKey("SELECT city_key FROM offer WHERE offer_key = :key", "market-fields-probe"))
+            .isEqualTo("RIYADH");
+        assertThat(stringByKey("SELECT promo_code FROM offer WHERE offer_key = :key", "market-fields-probe"))
+            .isEqualTo("SAVE25");
+        assertThat(stringByKey("SELECT benefit_type FROM offer WHERE offer_key = :key", "market-fields-probe"))
+            .isEqualTo("PERCENT");
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer WHERE offer_key = :key AND benefit_value = 25.50 AND length(dedupe_key) = 64",
+                "market-fields-probe"
+            )
+        ).isEqualTo(1);
+
+        importRows(
+            "market-defaults.csv",
+            row("market-defaults-probe").with("country_code", "SAU").with("market_scope", "REGION")
+        );
+        assertThat(
+            countByKey(
+                "SELECT count(*) FROM offer WHERE offer_key = :key AND country_code IS NULL AND city_key IS NULL",
+                "market-defaults-probe"
+            )
+        ).isEqualTo(1);
+        assertThat(stringByKey("SELECT market_scope FROM offer WHERE offer_key = :key", "market-defaults-probe"))
+            .isEqualTo("GLOBAL");
+        assertThat(
+            countByKey("SELECT count(*) FROM offer WHERE offer_key = :key AND dedupe_key IS NOT NULL", "market-defaults-probe")
+        ).isEqualTo(1);
     }
 
     @Test
@@ -255,7 +358,7 @@ class OfferImportServiceIT {
         assertThat(report.created()).isEqualTo(1);
         assertThat(report.rejections()).extracting(RowRejection::reasons)
             .containsExactly(
-                List.of("duplicate (source_tier, offer_key) in this run"),
+                List.of("duplicate (source_id, offer_key) in this run"),
                 List.of("card key 'no-such-card' is not in card-products.csv")
             );
     }
@@ -530,6 +633,100 @@ class OfferImportServiceIT {
             countByKey("SELECT count(*) FROM offer WHERE offer_key = :key AND last_seen_at IS NOT NULL", "lifecycle-active-probe")
         ).isEqualTo(1);
         assertThat(stringByKey("SELECT status FROM offer WHERE offer_key = :key", "lifecycle-active-probe")).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void import_sets_last_observed_at_to_transaction_time_and_keeps_source_last_verified_at() throws Exception {
+        Instant before = Instant.now();
+        importRows("observation-time.csv", row("observation-time-probe").with("last_verified_at", "2026-11-01"));
+        Instant after = Instant.now();
+
+        LocalDateTime verified = db
+            .sql("SELECT last_verified_at FROM offer WHERE offer_key = :key")
+            .bind("key", "observation-time-probe")
+            .map((r, md) -> r.get(0, LocalDateTime.class))
+            .one()
+            .block();
+        LocalDateTime observed = db
+            .sql("SELECT last_observed_at FROM offer WHERE offer_key = :key")
+            .bind("key", "observation-time-probe")
+            .map((r, md) -> r.get(0, LocalDateTime.class))
+            .one()
+            .block();
+
+        assertThat(verified.toInstant(ZoneOffset.UTC)).isEqualTo(Instant.parse("2026-11-01T00:00:00Z"));
+        assertThat(observed).isNotNull();
+        assertThat(observed.toInstant(ZoneOffset.UTC)).isBetween(
+            before.minus(Duration.ofMinutes(5)),
+            after.plus(Duration.ofMinutes(5))
+        );
+        assertThat(stringByKey("SELECT dedupe_key_v2 FROM offer WHERE offer_key = :key", "observation-time-probe"))
+            .matches("[0-9a-f]{64}");
+    }
+
+    @Test
+    void failed_adapter_import_never_advances_last_observed_at() throws Exception {
+        importRows("observation-failed-first.csv", row("observation-failed-probe"));
+        LocalDateTime recorded = LocalDateTime.of(2026, 11, 1, 0, 0);
+        db.sql("UPDATE offer SET last_observed_at = :recorded WHERE offer_key = :key")
+            .bind("recorded", recorded)
+            .bind("key", "observation-failed-probe")
+            .fetch()
+            .rowsUpdated()
+            .block();
+
+        SourceAdapter failing = new SourceAdapter() {
+            @Override
+            public Flux<SourceRow> fetch() {
+                return Flux.error(new RuntimeException("boom"));
+            }
+        };
+        assertThatThrownBy(() -> offers.importOffers(failing).block()).hasMessageContaining("boom");
+
+        LocalDateTime after = db
+            .sql("SELECT last_observed_at FROM offer WHERE offer_key = :key")
+            .bind("key", "observation-failed-probe")
+            .map((r, md) -> r.get(0, LocalDateTime.class))
+            .one()
+            .block();
+        assertThat(after).isEqualTo(recorded);
+    }
+
+    @Test
+    void import_persists_distinct_dedupe_key_v2_for_different_titles_or_promos() throws Exception {
+        importRows(
+            "dedupe-v2.csv",
+            row("dedupe-v2-title-a")
+                .with("promo_code", "SAVE25")
+                .with("benefit_type", "PERCENT")
+                .with("benefit_value", "25")
+                .with("title_en", "25% off breakfast"),
+            row("dedupe-v2-title-b")
+                .with("promo_code", "SAVE25")
+                .with("benefit_type", "PERCENT")
+                .with("benefit_value", "25")
+                .with("title_en", "25% off lunch"),
+            row("dedupe-v2-promo-c")
+                .with("promo_code", "SAVE30")
+                .with("benefit_type", "PERCENT")
+                .with("benefit_value", "25")
+                .with("title_en", "25% off breakfast")
+        );
+
+        String keyA = stringByKey("SELECT dedupe_key_v2 FROM offer WHERE offer_key = :key", "dedupe-v2-title-a");
+        String keyB = stringByKey("SELECT dedupe_key_v2 FROM offer WHERE offer_key = :key", "dedupe-v2-title-b");
+        String keyC = stringByKey("SELECT dedupe_key_v2 FROM offer WHERE offer_key = :key", "dedupe-v2-promo-c");
+        assertThat(keyA).matches("[0-9a-f]{64}");
+        assertThat(keyB).matches("[0-9a-f]{64}");
+        assertThat(keyC).matches("[0-9a-f]{64}");
+        assertThat(keyA).isNotEqualTo(keyB).isNotEqualTo(keyC);
+        assertThat(keyB).isNotEqualTo(keyC);
+
+        // The legacy key drops the title when both a promo code and a benefit type are present, so the two titles
+        // share it while their v2 keys differ.
+        String legacyA = stringByKey("SELECT dedupe_key FROM offer WHERE offer_key = :key", "dedupe-v2-title-a");
+        String legacyB = stringByKey("SELECT dedupe_key FROM offer WHERE offer_key = :key", "dedupe-v2-title-b");
+        assertThat(legacyA).isEqualTo(legacyB);
     }
 
     @Test

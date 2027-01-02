@@ -10,13 +10,24 @@ import reactor.core.publisher.Flux;
 public class ListSourceAdapter implements SourceAdapter {
 
     private final List<SourceRow> rows;
+    private final SourceDescriptor descriptor;
 
     public ListSourceAdapter(List<SourceRow> rows) {
+        this(rows, SourceDescriptor.legacySource());
+    }
+
+    public ListSourceAdapter(List<SourceRow> rows, SourceDescriptor descriptor) {
         this.rows = List.copyOf(rows);
+        this.descriptor = descriptor;
     }
 
     @Override
     public Flux<SourceRow> fetch() {
         return Flux.fromIterable(rows);
+    }
+
+    @Override
+    public SourceDescriptor descriptor() {
+        return descriptor;
     }
 }

@@ -3,30 +3,22 @@ import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
 import { Provider } from 'react-redux';
 import { TranslatorContext, translate } from 'react-jhipster';
-import { MemoryRouter, Route, Routes } from 'react-router';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import localeReducer from 'app/shared/reducers/locale';
 
 import arBrowse from '../../../../i18n/ar-ly/mfgBrowse.json';
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
-import type { NearbySearchResponse, OfferSummary } from '../api/types';
-import browseReducer from '../store/browse-slice';
+import type { NearbySearchResponse, OfferInsights, OfferSummary, TaxonomyTerm } from '../api/types';
+import browseReducer, { applyInsightFilter, setFilters } from '../store/browse-slice';
 import BrowseResults from './BrowseResults';
-import ResultCard from './ResultCard';
 
-vi.mock('./OfferMap', async () => {
-  const ReactModule = await import('react');
-  const OfferMapMock = ({ offers, centre }: { offers: unknown[]; centre: { lat: number; lon: number } }) =>
-    ReactModule.createElement('div', {
-      'data-cy': 'offer-map-mock',
-      'data-offers': offers.length,
-      'data-lat': centre.lat,
-      'data-lon': centre.lon,
-    });
-  return { default: OfferMapMock };
-});
+const NEARBY_URL = '/services/mfg/api/offers/nearby';
+const TAXONOMY_URL = '/services/mfg/api/public/offers/taxonomy';
+const INSIGHTS_URL = '/services/mfg/api/offers/insights';
+const LOCATION_STORAGE_KEY = 'mfg.browse.location';
 
 const makeOffer = (overrides: Partial<OfferSummary> = {}): OfferSummary => ({
   id: 1,
@@ -43,62 +35,152 @@ const makeOffer = (overrides: Partial<OfferSummary> = {}): OfferSummary => ({
 const makeResponse = (overrides: Partial<NearbySearchResponse> = {}): NearbySearchResponse => ({
   nearby: [],
   online: [],
+  unmatched: [],
   centreLatitude: 24.7136,
   centreLongitude: 46.6753,
   radiusMetres: 10000,
+  total: 0,
+  returned: 0,
+  hasMore: false,
+  nextOffset: 0,
+  marketResolved: true,
+  resolvedCountry: 'SA',
+  taxonomyVersion: 1,
+  applied: { category: [], offerTypes: [], merchantIds: [], issuers: [] },
+  facets: { domain: [], offerType: [] },
   ...overrides,
 });
 
+type NearbyHandler = (params: Record<string, unknown>, callIndex: number) => Promise<{ data: NearbySearchResponse }>;
+
+const mockApi = (handler: NearbyHandler, taxonomy: TaxonomyTerm[] = [], insights: OfferInsights | null | Error = null) => {
+  let nearbyCallCount = 0;
+  return vi.spyOn(axios, 'get').mockImplementation(((url: string, config?: { params?: Record<string, unknown> }) => {
+    if (url === NEARBY_URL) {
+      const callIndex = nearbyCallCount;
+      nearbyCallCount += 1;
+      return handler(config?.params ?? {}, callIndex);
+    }
+    if (url === TAXONOMY_URL) {
+      return Promise.resolve({ data: taxonomy });
+    }
+    if (url === INSIGHTS_URL) {
+      if (insights instanceof Error) {
+        return Promise.reject(Object.assign(insights, { response: { status: 404 } }));
+      }
+      return Promise.resolve({ data: insights });
+    }
+    return Promise.reject(new Error(`unexpected GET ${url}`));
+  }) as never);
+};
+
+const INSIGHTS: OfferInsights = {
+  scope: 'ALL_ACTIVE',
+  asOf: '2026-12-29T00:00:00Z',
+  totalOffers: 120,
+  totalStores: 1,
+  totalIssuers: 2,
+  banks: [
+    { issuer: 'SAIB', offerCount: 50, cardCount: 3 },
+    { issuer: 'Al Rajhi', offerCount: 25, cardCount: 2 },
+  ],
+  stores: [{ merchantId: 42, merchantSlug: 'lulu', brandKey: 'lulu', nameEn: 'Lulu', nameAr: 'لولو', offerCount: 30 }],
+  categories: [{ code: 'food_drink.grocery', offerCount: 40 }],
+  offerTypes: [{ code: 'coupon_code', offerCount: 35 }],
+};
+
+const TAXONOMY: TaxonomyTerm[] = [
+  { code: 'food_drink', dimension: 'DOMAIN', parentCode: null, labelEn: 'Food & drink', labelAr: 'طعام', sortOrder: 0 },
+  {
+    code: 'food_drink.grocery',
+    dimension: 'DOMAIN',
+    parentCode: 'food_drink',
+    labelEn: 'Groceries',
+    labelAr: 'بقالة',
+    sortOrder: 1,
+  },
+  {
+    code: 'food_drink.dining',
+    dimension: 'DOMAIN',
+    parentCode: 'food_drink',
+    labelEn: 'Dining',
+    labelAr: 'مطاعم',
+    sortOrder: 2,
+  },
+  { code: 'shopping', dimension: 'DOMAIN', parentCode: null, labelEn: 'Shopping', labelAr: 'تسوق', sortOrder: 3 },
+  {
+    code: 'shopping.fashion',
+    dimension: 'DOMAIN',
+    parentCode: 'shopping',
+    labelEn: 'Fashion',
+    labelAr: 'أزياء',
+    sortOrder: 4,
+  },
+  { code: 'coupon_code', dimension: 'OFFER_TYPE', parentCode: null, labelEn: 'Coupon code', labelAr: 'كود', sortOrder: 10 },
+];
+
 const nearbyParams = (spy: { mock: { calls: readonly (readonly unknown[])[] } }): Record<string, unknown>[] =>
   spy.mock.calls
-    .filter(call => call[0] === '/services/mfg/api/offers/nearby')
+    .filter(call => call[0] === NEARBY_URL)
     .map(call => {
       const config = call[1] as { params?: Record<string, unknown> } | undefined;
       return config?.params ?? {};
     });
 
-const lastNearbyParams = (spy: { mock: { calls: readonly (readonly unknown[])[] } }): Record<string, unknown> | undefined => {
-  const params = nearbyParams(spy);
-  return params[params.length - 1];
+const insightCalls = (spy: { mock: { calls: readonly (readonly unknown[])[] } }): number =>
+  spy.mock.calls.filter(call => call[0] === INSIGHTS_URL).length;
+
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
 };
 
-const byCy = (cy: string): HTMLElement => {
-  const element = document.querySelector(`[data-cy="${cy}"]`);
-  if (!element) {
-    throw new Error(`Missing element with data-cy="${cy}"`);
-  }
-  return element as HTMLElement;
-};
+type PositionSuccess = (position: { coords: { latitude: number; longitude: number } }) => void;
+type PositionError = (reason?: unknown) => void;
 
-const nearCityLabel = (city: 'riyadh' | 'khobar'): string =>
-  translate('mfgBrowse.nearCitySetLocation', { city: translate(`mfgBrowse.city.${city}`) }) as string;
-
-const installGeolocation = (
-  getCurrentPosition?: (
-    success: (position: { coords: { latitude: number; longitude: number } }) => void,
-    error?: (reason: unknown) => void,
-  ) => void,
-) => {
+const installGeolocation = (impl?: (success: PositionSuccess, error: PositionError) => void) => {
+  const getCurrentPosition = vi.fn(impl ?? (() => undefined));
   Object.defineProperty(navigator, 'geolocation', {
-    value: getCurrentPosition ? { getCurrentPosition: vi.fn(getCurrentPosition) } : undefined,
+    value: impl ? { getCurrentPosition } : undefined,
     configurable: true,
   });
+  return getCurrentPosition;
 };
 
-const renderResults = () => {
+const LocationProbe = () => {
+  const location = useLocation();
+  return <div data-testid="location-search">{location.search}</div>;
+};
+
+const renderResults = (initialEntry: string | string[] = '/browse', initialIndex?: number) => {
   const store = configureStore({ reducer: { browse: browseReducer, locale: localeReducer } });
-  return render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={['/browse']}>
-        <Routes>
-          <Route path="/browse/*" element={<BrowseResults />} />
-        </Routes>
-      </MemoryRouter>
-    </Provider>,
-  );
+  const navigateRef: { current: ((to: number | string) => void) | null } = { current: null };
+  const NavigationProbe = () => {
+    navigateRef.current = useNavigate();
+    return null;
+  };
+  const entries = Array.isArray(initialEntry) ? initialEntry : [initialEntry];
+  return {
+    store,
+    navigate: (to: number | string) => navigateRef.current?.(to),
+    ...render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={entries} initialIndex={initialIndex}>
+          <LocationProbe />
+          <NavigationProbe />
+          <Routes>
+            <Route path="/browse/*" element={<BrowseResults />} />
+          </Routes>
+        </MemoryRouter>
+      </Provider>,
+    ),
+  };
 };
-
-const originalLocalStorageDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
 
 beforeEach(() => {
   localStorage.clear();
@@ -106,507 +188,751 @@ beforeEach(() => {
   TranslatorContext.registerTranslations('ar-ly', arBrowse);
   TranslatorContext.setLocale('en');
   installGeolocation(undefined);
-  vi.spyOn(axios, 'post').mockImplementation((url: string, body?: unknown) => {
-    if (url === '/services/mfg/api/identity/anonymous') {
-      return Promise.resolve({ data: { userKey: 'anon:test' } } as never);
-    }
-    const feature = (body as { feature?: string } | undefined)?.feature ?? 'map_session';
-    return Promise.resolve({
-      data: {
-        allowed: true,
-        feature,
-        costUnits: 1,
-        used: 1,
-        limit: 120,
-        earnedCredits: 0,
-        remaining: 119,
-        periodStart: '2026-12-01T00:00:00Z',
-        periodEnd: '2027-01-01T00:00:00Z',
-      },
-    } as never);
-  });
 });
 
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
-  if (originalLocalStorageDescriptor) {
-    Object.defineProperty(window, 'localStorage', originalLocalStorageDescriptor);
-  } else {
-    Reflect.deleteProperty(window, 'localStorage');
-  }
   localStorage.clear();
   TranslatorContext.setLocale('en');
 });
 
 describe('BrowseResults', () => {
-  it('paints_results_without_a_gate_and_shows_default_city_label', async () => {
-    const response = makeResponse({ nearby: [makeOffer({ id: 1, distanceMetres: 800 })] });
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: response } as never);
+  it('renders cards-only browse with radius slider label Within 10 km, count Showing 1 of 342 offers and no map toggle or city list', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, channel: 'IN_STORE', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 342,
+      returned: 50,
+      hasMore: true,
+      nextOffset: 50,
+    });
+    mockApi(() => Promise.resolve({ data: response }));
 
     renderResults();
 
-    expect(byCy('browse-results')).toBeTruthy();
-    expect(screen.getByRole('button', { name: translate('mfgBrowse.city.riyadh') })).toBeTruthy();
-    expect(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') })).toBeTruthy();
-    expect(screen.getByRole('button', { name: translate('mfgBrowse.location.useMyLocation') })).toBeTruthy();
-
-    fireEvent.click(byCy('offer-view-cards'));
     await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
 
-    const params = nearbyParams(getSpy);
-    expect(params.length).toBe(1);
-    expect(params[0]).toEqual(expect.objectContaining({ lat: 24.7136, lon: 46.6753, radius: 10000 }));
-    expect(byCy('location-label').textContent).toBe(nearCityLabel('riyadh'));
+    expect(screen.queryByTestId('offer-map')).toBeNull();
+    expect(screen.queryByText(/map/i)).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /map/i })).toBeNull();
+    expect(screen.getByTestId('browse-filter-rail')).toBeTruthy();
+    expect(screen.getByText('Within 10 km')).toBeTruthy();
+    expect(document.querySelector('[data-cy="radius-value"]')?.textContent).toBe('10 km');
+    const radiusControl = document.querySelector('[data-cy="radius-slider-control"]') as HTMLElement;
+    expect(radiusControl.classList.contains('mfg-radius-slider')).toBe(true);
+    expect(radiusControl.querySelector('.mfg-radius-slider__head')).toBeTruthy();
+    expect(radiusControl.querySelector('.mfg-radius-slider__scale')?.textContent).toContain('1 km');
+    expect(radiusControl.querySelector('.mfg-radius-slider__scale')?.textContent).toContain('50 km');
+    const radiusSlider = radiusControl.querySelector('[data-cy="radius-slider"]') as HTMLInputElement;
+    expect(radiusSlider.classList.contains('mfg-radius-slider__input')).toBe(true);
+    expect(radiusSlider.style.getPropertyValue('--mfg-radius-progress')).toBe(`${((10 - 1) / (50 - 1)) * 100}%`);
+    expect(screen.getByText('Showing 1 of 342 offers')).toBeTruthy();
+    expect(document.querySelector('[data-cy="results-count"]')?.getAttribute('aria-live')).toBe('polite');
+    await waitFor(() => expect(document.querySelector('[data-cy="results-total"]')?.textContent).toBe('1 of 342 offers'));
   });
 
-  it('uses_last_chosen_city_and_labels_it', async () => {
-    localStorage.setItem('mfg.browse.city', 'KHOBAR');
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
-
-    renderResults();
-
-    await waitFor(() => expect(nearbyParams(getSpy).length).toBeGreaterThan(0));
-    const params = nearbyParams(getSpy);
-    expect(params[0]).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971, radius: 10000 }));
-    expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.khobar'));
-  });
-
-  it('geolocation_refines_and_removes_default_label', async () => {
-    const getSpy = vi
-      .spyOn(axios, 'get')
-      .mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 3, distanceMetres: 500 })] }) } as never);
-    installGeolocation(success => success({ coords: { latitude: 24.69, longitude: 46.72 } }));
-
-    renderResults();
-
-    await waitFor(() => {
-      const params = nearbyParams(getSpy);
-      expect(params.length).toBeGreaterThanOrEqual(2);
-      expect(params[params.length - 1]).toEqual(expect.objectContaining({ lat: 24.69, lon: 46.72, radius: 10000 }));
+  it('renders all three groups nearby online unmatched and never shows distance on unmatched or online without anchor', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Nearby coffee', channel: 'IN_STORE', distanceMetres: 800, anchorType: 'BRANCH' })],
+      online: [makeOffer({ id: 2, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: 650, anchorType: 'NONE' })],
+      unmatched: [makeOffer({ id: 3, titleEn: 'Loose offer', channel: 'IN_STORE', distanceMetres: 700, anchorType: 'NONE' })],
+      total: 3,
+      returned: 3,
     });
-
-    const geolocation = (navigator as unknown as { geolocation: { getCurrentPosition: ReturnType<typeof vi.fn> } }).geolocation;
-    expect(geolocation.getCurrentPosition).toHaveBeenCalledWith(
-      expect.any(Function),
-      expect.any(Function),
-      expect.objectContaining({ timeout: 5000, maximumAge: 300000 }),
-    );
-    const label = byCy('location-label').textContent;
-    expect(label).not.toBe(nearCityLabel('riyadh'));
-    expect(label).toBe(translate('mfgBrowse.city.riyadh'));
-    fireEvent.click(byCy('offer-view-cards'));
-    await waitFor(() => expect(byCy('result-card')).toBeTruthy());
-  });
-
-  it('geolocation_denied_keeps_default_city_label_without_blocking_results', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 5 })] }) } as never);
-    installGeolocation((_success, error) => error?.({ code: 1, message: 'denied' }));
+    mockApi(() => Promise.resolve({ data: response }));
 
     renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
 
-    await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
-    expect(byCy('location-label').textContent).toBe(nearCityLabel('riyadh'));
-    expect(nearbyParams(getSpy).length).toBe(1);
-    expect(byCy('result-card')).toBeTruthy();
-  });
+    await waitFor(() => expect(screen.getByText('Loose offer')).toBeTruthy());
 
-  it('manual_city_picker_updates_centre_and_persists', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
+    const headings = screen
+      .getAllByRole('heading', { level: 2 })
+      .map(heading => heading.textContent)
+      .filter(text => text !== (translate('mfgBrowse.filters.title') as string));
+    expect(headings).toEqual([
+      translate('mfgBrowse.results.nearbyHeading') as string,
+      translate('mfgBrowse.results.onlineHeading') as string,
+      translate('mfgBrowse.results.unmatchedHeading') as string,
+    ]);
 
-    renderResults();
-    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
+    const nearbySection = document.querySelector('[data-cy="results-nearby"]') as HTMLElement;
+    const onlineSection = document.querySelector('[data-cy="results-online"]') as HTMLElement;
+    const unmatchedSection = document.querySelector('[data-cy="results-unmatched"]') as HTMLElement;
 
-    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') }));
-
-    await waitFor(() => {
-      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971, radius: 10000 }));
-    });
-    expect(localStorage.getItem('mfg.browse.city')).toBe('KHOBAR');
-    expect(byCy('location-label').textContent).toBe(translate('mfgBrowse.city.khobar'));
-
-    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.city.riyadh') }));
-
-    await waitFor(() => {
-      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 24.7136, lon: 46.6753 }));
-    });
-    expect(localStorage.getItem('mfg.browse.city')).toBe('RIYADH');
-  });
-
-  it('manual_city_selection_ignores_late_geolocation_response', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
-    let resolvePosition: ((position: { coords: { latitude: number; longitude: number } }) => void) | undefined;
-    installGeolocation(success => {
-      resolvePosition = success;
-    });
-
-    renderResults();
-    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
-    expect(resolvePosition).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') }));
-    await waitFor(() => {
-      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971, radius: 10000 }));
-    });
-    const callsAfterManual = nearbyParams(getSpy).length;
-
-    act(() => {
-      resolvePosition?.({ coords: { latitude: 24.69, longitude: 46.72 } });
-    });
-
-    expect(nearbyParams(getSpy).length).toBe(callsAfterManual);
-    expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971 }));
-    expect(byCy('location-label').textContent).toBe(translate('mfgBrowse.city.khobar'));
-    expect(screen.getByRole('button', { name: translate('mfgBrowse.city.khobar') }).getAttribute('aria-pressed')).toBe('true');
-  });
-
-  it('what_do_you_want_opens_intent_panel_above_results', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
-
-    renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
-    await waitFor(() => expect(byCy('result-card')).toBeTruthy());
-    const callsBefore = nearbyParams(getSpy).length;
-
-    fireEvent.click(byCy('intent-button'));
-
-    const panel = byCy('intent-panel');
-    expect(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.eat') })).toBeTruthy();
-    expect(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.fun') })).toBeTruthy();
-    expect(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.shop') })).toBeTruthy();
-    expect(within(panel).getByLabelText(translate('mfgBrowse.intent.freeTextLabel'))).toBeTruthy();
-    expect(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.apply') })).toBeTruthy();
-    expect(byCy('result-card')).toBeTruthy();
-    expect(document.querySelector('.modal-backdrop')).toBeNull();
-    expect(nearbyParams(getSpy).length).toBe(callsBefore);
-  });
-
-  it('chips_narrow_via_categories_mapping', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
-
-    renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
-    await waitFor(() => expect(byCy('result-card')).toBeTruthy());
-    fireEvent.click(byCy('intent-button'));
-    const panel = byCy('intent-panel');
-
-    fireEvent.click(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.eat') }));
-    await waitFor(() => expect(lastNearbyParams(getSpy)?.categories).toBe('DINING,GROCERY'));
-
-    fireEvent.click(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.eat') }));
-    await waitFor(() => expect(lastNearbyParams(getSpy)?.categories).toBeUndefined());
-
-    fireEvent.click(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.fun') }));
-    await waitFor(() => expect(lastNearbyParams(getSpy)?.categories).toBe('ENTERTAINMENT'));
-
-    fireEvent.click(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.fun') }));
-    await waitFor(() => expect(lastNearbyParams(getSpy)?.categories).toBeUndefined());
-
-    fireEvent.click(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.shop') }));
-    await waitFor(() => expect(lastNearbyParams(getSpy)?.categories).toBe('SHOPPING'));
-
-    fireEvent.click(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.clear') }));
-    await waitFor(() => {
-      const last = lastNearbyParams(getSpy);
-      expect(last?.categories).toBeUndefined();
-      expect(last?.q).toBeUndefined();
-    });
-  });
-
-  it('free_text_applies_query_and_clear_resets_intent', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
-
-    renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
-    await waitFor(() => expect(byCy('result-card')).toBeTruthy());
-    fireEvent.click(byCy('intent-button'));
-    const panel = byCy('intent-panel');
-    const input = within(panel).getByLabelText(translate('mfgBrowse.intent.freeTextLabel'));
-
-    fireEvent.change(input, { target: { value: 'coffee' } });
-    fireEvent.click(byCy('intent-text-apply'));
-    await waitFor(() => expect(lastNearbyParams(getSpy)?.q).toBe('coffee'));
-
-    fireEvent.click(within(panel).getByRole('button', { name: translate('mfgBrowse.intent.clear') }));
-    await waitFor(() => {
-      const last = lastNearbyParams(getSpy);
-      expect(last?.q).toBeUndefined();
-      expect(last?.categories).toBeUndefined();
-    });
-    expect((input as HTMLInputElement).value).toBe('');
-  });
-
-  it('online_offers_render_in_online_group_without_distance', async () => {
-    const nearbyOffer = makeOffer({ id: 11, titleEn: 'Nearby coffee', distanceMetres: 1200, channel: 'IN_STORE' });
-    const onlineOffer = makeOffer({ id: 12, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: null });
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [nearbyOffer], online: [onlineOffer] }) } as never);
-
-    renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
-
-    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
-    const nearbySection = byCy('results-nearby');
-    const onlineSection = byCy('results-online');
     expect(within(nearbySection).getByText('Nearby coffee')).toBeTruthy();
+    expect(within(nearbySection).getByText('800 m')).toBeTruthy();
+
     expect(within(onlineSection).getByText('Online flight')).toBeTruthy();
-    expect(nearbySection.querySelector('[data-cy="result-card-distance"]')?.textContent).toBe(
-      translate('mfgBrowse.offer.distanceKm', { distance: 1.2 }),
-    );
+    expect(within(onlineSection).queryByText(/650/)).toBeNull();
     expect(onlineSection.querySelector('[data-cy="result-card-distance"]')).toBeNull();
+
+    expect(within(unmatchedSection).getByText('Loose offer')).toBeTruthy();
+    expect(within(unmatchedSection).queryByText(/700/)).toBeNull();
+    expect(unmatchedSection.querySelector('[data-cy="result-card-distance"]')).toBeNull();
   });
 
-  it('card_shows_price_original_condition_unlock_valid_window', () => {
-    const onOpen = vi.fn();
-    const fullOffer = makeOffer({
-      id: 7,
-      titleEn: 'Brunch buffet',
-      merchantNameEn: 'Cafe',
-      price: 25,
-      originalPrice: 40,
-      currency: 'SAR',
-      condition: 'NEW',
-      eligibilityKind: 'CARD',
-      eligibilityTextEn: 'Visa card required',
-      validFrom: '2026-01-01T00:00:00',
-      validTo: '2026-12-31T00:00:00',
-      distanceMetres: 900,
+  it('requests initial page of 50 and load more appends 50 via offset', async () => {
+    const firstPage = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'First offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 100,
+      returned: 50,
+      hasMore: true,
+      nextOffset: 50,
     });
-    const programmeOffer = makeOffer({ id: 8, titleEn: 'Programme offer', eligibilityKind: 'PROGRAMME' });
-    const noneOffer = makeOffer({ id: 9, titleEn: 'Open offer', eligibilityKind: 'NONE' });
-    const sparseOffer = makeOffer({
-      id: 10,
-      titleEn: 'Sparse offer',
-      price: null,
-      originalPrice: null,
-      condition: null,
-      eligibilityKind: null,
-      validFrom: null,
-      validTo: null,
-      distanceMetres: null,
+    const secondPage = makeResponse({
+      nearby: [makeOffer({ id: 2, titleEn: 'Second offer', distanceMetres: 900, anchorType: 'BRANCH' })],
+      total: 100,
+      returned: 52,
+      hasMore: false,
+      nextOffset: 52,
     });
-
-    const { container } = render(
-      <div>
-        <div data-testid="full-card">
-          <ResultCard offer={fullOffer} locale="en" onOpen={onOpen} />
-        </div>
-        <div data-testid="programme-card">
-          <ResultCard offer={programmeOffer} locale="en" onOpen={onOpen} />
-        </div>
-        <div data-testid="none-card">
-          <ResultCard offer={noneOffer} locale="en" onOpen={onOpen} />
-        </div>
-        <div data-testid="sparse-card">
-          <ResultCard offer={sparseOffer} locale="en" onOpen={onOpen} />
-        </div>
-      </div>,
-    );
-
-    const fullCard = screen.getByTestId('full-card');
-    const priceText = translate('mfgBrowse.offer.priceValue', { amount: 25, currency: 'SAR' });
-    const originalText = translate('mfgBrowse.offer.priceValue', { amount: 40, currency: 'SAR' });
-    expect(within(fullCard).getByText(translate('mfgBrowse.offer.price', { price: priceText }))).toBeTruthy();
-    expect(within(fullCard).getByText(translate('mfgBrowse.offer.was', { price: originalText }))).toBeTruthy();
-    expect(within(fullCard).getByText(translate('mfgBrowse.offer.condition.NEW'))).toBeTruthy();
-    expect(within(fullCard).getByText(translate('mfgBrowse.offer.unlock.card'))).toBeTruthy();
-    expect(within(fullCard).getByText('Visa card required')).toBeTruthy();
-    const fromLabel = translate('mfgBrowse.offer.validFrom', { date: '2026-01-01' });
-    const toLabel = translate('mfgBrowse.offer.validTo', { date: '2026-12-31' });
-    expect(fullCard.textContent).toContain(fromLabel);
-    expect(fullCard.textContent).toContain(toLabel);
-    expect(fullCard.textContent).toContain(translate('mfgBrowse.offer.validRange', { from: fromLabel, to: toLabel }));
-    expect(within(fullCard).getByText(translate('mfgBrowse.offer.distanceMetres', { distance: 900 }))).toBeTruthy();
-
-    expect(within(screen.getByTestId('programme-card')).getByText(translate('mfgBrowse.offer.unlock.programme'))).toBeTruthy();
-    expect(within(screen.getByTestId('none-card')).getByText(translate('mfgBrowse.offer.unlock.none'))).toBeTruthy();
-
-    const sparseCard = screen.getByTestId('sparse-card');
-    const pricePrefix = (translate('mfgBrowse.offer.price', { price: '' }) as string).trim();
-    const wasPrefix = (translate('mfgBrowse.offer.was', { price: '' }) as string).trim();
-    expect(sparseCard.textContent).not.toContain(pricePrefix);
-    expect(sparseCard.textContent).not.toContain(wasPrefix);
-    expect(within(sparseCard).getByText(translate('mfgBrowse.offer.unbounded'))).toBeTruthy();
-    expect(sparseCard.querySelector('[data-cy="result-card-distance"]')).toBeNull();
-
-    const fullCardElement = container.querySelector('[data-testid="full-card"] [data-cy="result-card"]') as HTMLElement;
-    fireEvent.click(fullCardElement);
-    expect(onOpen).toHaveBeenCalledWith(7);
-    expect(cardsCount(container)).toBe(4);
-  });
-
-  it('defaults_to_map_view_with_cards_hidden', async () => {
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 81 })] }) } as never);
+    const getSpy = mockApi((_params, callIndex) => Promise.resolve({ data: callIndex === 0 ? firstPage : secondPage }));
 
     renderResults();
 
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('false');
-    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
-    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
-    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
+    await waitFor(() => expect(screen.getByText('First offer')).toBeTruthy());
+    expect(nearbyParams(getSpy)[0]).toEqual(expect.objectContaining({ limit: 50, radius: 10000 }));
+    expect(nearbyParams(getSpy)[0].offset ?? 0).toBe(0);
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.loadMore') as string }));
+
+    await waitFor(() => expect(screen.getByText('Second offer')).toBeTruthy());
+    expect(nearbyParams(getSpy).length).toBe(2);
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ offset: 50, limit: 50 }));
+
+    const cardTitles = Array.from(document.querySelectorAll('[data-cy="offer-title"]')).map(node => node.textContent);
+    expect(cardTitles).toEqual(['First offer', 'Second offer']);
+    expect(screen.queryByRole('button', { name: translate('mfgBrowse.results.loadMore') as string })).toBeNull();
   });
 
-  it('defaults to map and toggles without crashing when accessing window.localStorage throws', async () => {
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 89 })] }) } as never);
-    Object.defineProperty(window, 'localStorage', {
-      configurable: true,
-      get() {
-        throw new Error('storage blocked');
+  it('radius slider changes query radius in metres and resets offset to 0', async () => {
+    const getSpy = mockApi(() => Promise.resolve({ data: makeResponse({ nearby: [makeOffer()], total: 1, returned: 1 }) }));
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
+
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '25' } });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    const params = nearbyParams(getSpy)[1];
+    expect(params).toEqual(expect.objectContaining({ radius: 25000, limit: 50 }));
+    expect(params.offset ?? 0).toBe(0);
+    expect(screen.getByText('Within 25 km')).toBeTruthy();
+    expect(document.querySelector('[data-cy="radius-value"]')?.textContent).toBe('25 km');
+    expect((screen.getByRole('slider') as HTMLInputElement).style.getPropertyValue('--mfg-radius-progress')).toBe(
+      `${((25 - 1) / (50 - 1)) * 100}%`,
+    );
+  });
+
+  it('keeps zero-count facets enabled and applies a category filter when clicked', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Zero facet offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+      facets: {
+        domain: [
+          { code: 'food_drink', count: 0 },
+          { code: 'food_drink.grocery', count: 0 },
+          { code: 'food_drink.dining', count: 0 },
+          { code: 'shopping', count: 0 },
+          { code: 'shopping.fashion', count: 0 },
+        ],
+        offerType: [{ code: 'coupon_code', count: 0 }],
       },
     });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY);
 
-    renderResults();
+    const { store } = renderResults();
 
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('false');
+    await waitFor(() => expect(screen.getByText('Zero facet offer')).toBeTruthy());
 
-    fireEvent.click(byCy('offer-view-cards'));
-    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
+    const groceries = screen.getByRole('checkbox', { name: 'Groceries' }) as HTMLInputElement;
+    const coupon = screen.getByRole('checkbox', { name: 'Coupon code' }) as HTMLInputElement;
+    expect(groceries.disabled).toBe(false);
+    expect(coupon.disabled).toBe(false);
+    expect(document.querySelector('[data-cy="facet-count-domain-food_drink.grocery"]')?.textContent).toBe('0');
+    expect(document.querySelector('[data-cy="facet-count-offer-type-coupon_code"]')?.textContent).toBe('0');
 
-    fireEvent.click(byCy('offer-view-map'));
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
+    fireEvent.click(groceries);
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ category: 'food_drink.grocery' }));
+    expect(nearbyParams(getSpy)[1].offset ?? 0).toBe(0);
+    expect(groceries.checked).toBe(true);
+    expect(store.getState().browse.filters.category).toEqual(['food_drink.grocery']);
+    await waitFor(() => expect(screen.getByTestId('location-search').textContent).toContain('category=food_drink.grocery'));
   });
 
-  it('toggles_map_view_with_nearby_offers_and_city_centre_while_keeping_online', async () => {
-    const nearbyOffers = [
-      makeOffer({ id: 91, titleEn: 'Nearby coffee', channel: 'IN_STORE' }),
-      makeOffer({ id: 92, titleEn: 'Nearby brunch', channel: 'IN_STORE' }),
-    ];
-    const onlineOffer = makeOffer({ id: 93, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: null });
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: nearbyOffers, online: [onlineOffer] }) } as never);
-
-    renderResults();
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-
-    expect(localStorage.getItem('mfg.browse.view')).toBeNull();
-    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('2');
-    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
-    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
-    expect(byCy('offer-view-map').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('results-online').textContent).toContain('Online flight');
-
-    fireEvent.click(byCy('offer-view-cards'));
-
-    await waitFor(() => expect(byCy('results-nearby')).toBeTruthy());
-    expect(localStorage.getItem('mfg.browse.view')).toBe('cards');
-    expect(document.querySelector('[data-cy="offer-map-mock"]')).toBeNull();
-    expect(document.querySelector('[data-cy="results-map"]')).toBeNull();
-    expect(byCy('offer-view-cards').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('results-online')).toBeTruthy();
-
-    fireEvent.click(byCy('offer-view-map'));
-
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-    expect(localStorage.getItem('mfg.browse.view')).toBe('map');
-    expect(byCy('results-map')).toBeTruthy();
-    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
-  });
-
-  it('renders_the_map_initially_when_the_remembered_view_is_map', async () => {
-    localStorage.setItem('mfg.browse.view', 'map');
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 94 })] }) } as never);
+  it('location denial falls back to Riyadh with approximate notice and retry action', async () => {
+    let geoCalls = 0;
+    const geoSpy = installGeolocation((success, error) => {
+      geoCalls += 1;
+      if (geoCalls === 1) {
+        error(new Error('denied'));
+      } else {
+        success({ coords: { latitude: 21.5433, longitude: 39.1728 } });
+      }
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: makeResponse({ nearby: [makeOffer()], total: 1, returned: 1 }) }));
 
     renderResults();
 
-    await waitFor(() => expect(byCy('offer-map-mock')).toBeTruthy());
-    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('1');
-    expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.7136');
-    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.6753');
-    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
-  });
-
-  it('centres_the_map_on_geolocation_coordinates_when_available', async () => {
-    localStorage.setItem('mfg.browse.view', 'map');
-    installGeolocation(success => success({ coords: { latitude: 24.69, longitude: 46.72 } }));
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer({ id: 95 })] }) } as never);
-
-    renderResults();
-
-    await waitFor(() => expect(byCy('offer-map-mock').getAttribute('data-lat')).toBe('24.69'));
-    expect(byCy('offer-map-mock').getAttribute('data-lon')).toBe('46.72');
-    expect(byCy('offer-map-mock').getAttribute('data-offers')).toBe('1');
-  });
-
-  it('selects_a_new_registry_city_and_requests_its_centre', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse({ nearby: [makeOffer()] }) } as never);
-
-    renderResults();
     await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
+    expect(nearbyParams(getSpy)[0]).toEqual(expect.objectContaining({ lat: 24.7136, lon: 46.6753, radius: 10000 }));
+    expect(screen.getByTestId('location-fallback-notice')).toBeTruthy();
 
-    fireEvent.change(byCy('city-search'), { target: { value: 'mecca' } });
-    fireEvent.click(byCy('city-option-mecca'));
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.location.useMyLocation') as string }));
 
-    await waitFor(() => {
-      expect(lastNearbyParams(getSpy)).toEqual(expect.objectContaining({ lat: 21.3891, lon: 39.8579, radius: 10000 }));
-    });
-    expect(localStorage.getItem('mfg.browse.city')).toBe('MECCA');
-    expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.mecca'));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ lat: 21.5433, lon: 39.1728 }));
+    await waitFor(() => expect(screen.queryByTestId('location-fallback-notice')).toBeNull());
+    expect(geoSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('gap_city_shows_honest_empty_state_without_hiding_city', async () => {
-    const emptySpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
-
-    const emptyView = renderResults();
-    await waitFor(() => expect(byCy('results-empty')).toBeTruthy());
-
-    fireEvent.change(byCy('city-search'), { target: { value: 'arar' } });
-    fireEvent.click(byCy('city-option-arar'));
-
-    await waitFor(() => {
-      expect(lastNearbyParams(emptySpy)).toEqual(expect.objectContaining({ lat: 30.9754, lon: 41.0381, radius: 10000 }));
-    });
-    expect(byCy('results-empty').textContent).toBe(translate('mfgBrowse.results.empty'));
-    expect(byCy('city-option-arar').getAttribute('aria-pressed')).toBe('true');
-    expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.arar'));
-    emptyView.unmount();
-    vi.restoreAllMocks();
-
-    vi.spyOn(axios, 'get').mockResolvedValue({
-      data: makeResponse({
-        online: [makeOffer({ id: 55, titleEn: 'Online flight', channel: 'ONLINE', distanceMetres: null })],
-      }),
-    } as never);
+  it('uses last approved location from localStorage before geolocation fallback', async () => {
+    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify({ lat: 26.2172, lon: 50.1971 }));
+    const geoSpy = installGeolocation(() => undefined);
+    const getSpy = mockApi(() => Promise.resolve({ data: makeResponse({ nearby: [makeOffer()], total: 1, returned: 1 }) }));
 
     renderResults();
-    await waitFor(() => expect(byCy('results-online')).toBeTruthy());
 
-    fireEvent.change(byCy('city-search'), { target: { value: 'arar' } });
-    fireEvent.click(byCy('city-option-arar'));
-
-    await waitFor(() => expect(byCy('results-online').textContent).toContain('Online flight'));
-    expect(document.querySelector('[data-cy="results-nearby"]')).toBeNull();
-    expect(document.querySelector('[data-cy="results-empty"]')).toBeNull();
-    expect(byCy('location-label').textContent).toContain(translate('mfgBrowse.city.arar'));
-  });
-
-  it('loading_empty_and_error_states', async () => {
-    const pending = new Promise(() => undefined);
-    const loadingSpy = vi.spyOn(axios, 'get').mockImplementation(() => pending as never);
-    const loadingView = renderResults();
-    expect(screen.getByText(translate('mfgBrowse.results.loading'))).toBeTruthy();
-    loadingView.unmount();
-    loadingSpy.mockRestore();
-
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
-    const emptyView = renderResults();
-    await waitFor(() => expect(screen.getByText(translate('mfgBrowse.results.empty'))).toBeTruthy());
-    emptyView.unmount();
-    vi.restoreAllMocks();
-
-    const getSpy = vi
-      .spyOn(axios, 'get')
-      .mockRejectedValueOnce(new Error('network down'))
-      .mockResolvedValueOnce({ data: makeResponse({ nearby: [makeOffer({ id: 21 })] }) } as never);
-    renderResults();
-    fireEvent.click(byCy('offer-view-cards'));
-
-    await waitFor(() => expect(screen.getByText(translate('mfgBrowse.results.error'))).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.retry') }));
     await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
+    expect(nearbyParams(getSpy)[0]).toEqual(expect.objectContaining({ lat: 26.2172, lon: 50.1971, radius: 10000 }));
+    expect(geoSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('location-fallback-notice')).toBeNull();
+  });
+
+  it('shows skeleton cards while loading', async () => {
+    const pending = deferred<{ data: NearbySearchResponse }>();
+    mockApi(() => pending.promise);
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getAllByTestId('offer-skeleton').length).toBeGreaterThan(0));
+    expect(screen.queryByRole('button', { name: translate('mfgBrowse.results.loadMore') as string })).toBeNull();
+
+    act(() => {
+      pending.resolve({ data: makeResponse({ nearby: [makeOffer()], total: 1, returned: 1 }) });
+    });
+
+    await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
+    expect(screen.queryByTestId('offer-skeleton')).toBeNull();
+  });
+
+  it('retains previous results on error with retry', async () => {
+    const getSpy = mockApi((_params, callIndex) => {
+      if (callIndex === 1) {
+        return Promise.reject(new Error('network down'));
+      }
+      const offer = callIndex === 0 ? makeOffer({ id: 1, titleEn: 'Old offer' }) : makeOffer({ id: 2, titleEn: 'New offer' });
+      return Promise.resolve({ data: makeResponse({ nearby: [offer], total: 1, returned: 1 }) });
+    });
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Old offer')).toBeTruthy());
+
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '25' } });
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(translate('mfgBrowse.results.error') as string));
+    expect(screen.getByText('Old offer')).toBeTruthy();
+    expect(screen.queryByTestId('offer-skeleton')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.retry') as string }));
+
+    await waitFor(() => expect(screen.getByText('New offer')).toBeTruthy());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(nearbyParams(getSpy).length).toBe(3);
+  });
+
+  it('suggests clearing filters when empty and clear filters requeries', async () => {
+    const getSpy = mockApi(() => Promise.resolve({ data: makeResponse({ total: 0, returned: 0 }) }));
+
+    renderResults('/browse?category=food_drink.grocery');
+
+    await waitFor(() => expect(document.querySelector('[data-cy="results-empty"]')).not.toBeNull());
+    expect(screen.getByText(translate('mfgBrowse.results.widenRadiusHint') as string)).toBeTruthy();
+    expect(screen.getByText(translate('mfgBrowse.results.clearFiltersHint') as string)).toBeTruthy();
+    expect(nearbyParams(getSpy)[0]).toEqual(expect.objectContaining({ category: 'food_drink.grocery' }));
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.clearFilters') as string }));
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1].category).toBeUndefined();
+    await waitFor(() => expect(screen.getByTestId('location-search').textContent).toBe(''));
+  });
+
+  it('mirrors active filters into URL query string and reads them on mount', async () => {
+    const getSpy = mockApi(() =>
+      Promise.resolve({ data: makeResponse({ nearby: [makeOffer({ titleEn: 'Grocery deal' })], total: 1, returned: 1 }) }),
+    );
+
+    const { store } = renderResults('/browse?category=food_drink.grocery&offerTypes=coupon_code');
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
+    expect(nearbyParams(getSpy)[0]).toEqual(expect.objectContaining({ category: 'food_drink.grocery', offerTypes: 'coupon_code' }));
+
+    act(() => {
+      store.dispatch(
+        setFilters({
+          category: ['food_drink.restaurant'],
+          offerTypes: ['coupon_code'],
+          merchantIds: [],
+          issuers: [],
+          brandKeys: [],
+          q: '',
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      const search = decodeURIComponent(screen.getByTestId('location-search').textContent ?? '');
+      expect(search).toContain('category=food_drink.restaurant');
+      expect(search).toContain('offerTypes=coupon_code');
+      expect(search).not.toContain('food_drink.grocery');
+    });
+  });
+
+  it('applies OR within and AND across dimensions in the API request and resets offset on every filter change', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Filtered offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 100,
+      returned: 50,
+      hasMore: true,
+      nextOffset: 50,
+      facets: {
+        domain: [
+          { code: 'food_drink', count: 5 },
+          { code: 'food_drink.grocery', count: 3 },
+          { code: 'food_drink.dining', count: 2 },
+          { code: 'shopping', count: 4 },
+          { code: 'shopping.fashion', count: 4 },
+        ],
+        offerType: [{ code: 'coupon_code', count: 4 }],
+      },
+    });
+    const getSpy = mockApi(
+      (_params, callIndex) =>
+        Promise.resolve({
+          data: {
+            ...response,
+            nearby: [
+              makeOffer({
+                id: callIndex === 4 ? 2 : 1,
+                titleEn: 'Filtered offer',
+                distanceMetres: 800,
+                anchorType: 'BRANCH',
+              }),
+            ],
+          },
+        }),
+      TAXONOMY,
+    );
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Filtered offer')).toBeTruthy());
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Groceries' }) as HTMLInputElement).disabled).toBe(false));
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Groceries' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ category: 'food_drink.grocery' }));
+    expect(nearbyParams(getSpy)[1].offerTypes).toBeUndefined();
+    expect(nearbyParams(getSpy)[1].offset ?? 0).toBe(0);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Fashion' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    expect(nearbyParams(getSpy)[2]).toEqual(expect.objectContaining({ category: 'food_drink.grocery,shopping.fashion' }));
+    expect(nearbyParams(getSpy)[2].offset ?? 0).toBe(0);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Coupon code' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(4));
+    expect(nearbyParams(getSpy)[3]).toEqual(
+      expect.objectContaining({ category: 'food_drink.grocery,shopping.fashion', offerTypes: 'coupon_code' }),
+    );
+    expect(nearbyParams(getSpy)[3].offset ?? 0).toBe(0);
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.loadMore') as string }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(5));
+    expect(nearbyParams(getSpy)[4]).toEqual(
+      expect.objectContaining({ offset: 50, category: 'food_drink.grocery,shopping.fashion', offerTypes: 'coupon_code' }),
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Dining' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(6));
+    expect(nearbyParams(getSpy)[5]).toEqual(
+      expect.objectContaining({
+        category: 'food_drink.grocery,shopping.fashion,food_drink.dining',
+        offerTypes: 'coupon_code',
+      }),
+    );
+    expect(nearbyParams(getSpy)[5].offset ?? 0).toBe(0);
+  });
+
+  it('selects a parent category and all descendants, shows active chips, removes a chip and clears all', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Parent offer', distanceMetres: 700, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+      facets: {
+        domain: [
+          { code: 'food_drink', count: 5 },
+          { code: 'food_drink.grocery', count: 3 },
+          { code: 'food_drink.dining', count: 2 },
+        ],
+        offerType: [{ code: 'coupon_code', count: 4 }],
+      },
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY);
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Parent offer')).toBeTruthy());
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Food & drink' }) as HTMLInputElement).disabled).toBe(false));
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Food & drink' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ category: 'food_drink,food_drink.grocery,food_drink.dining' }));
+    expect((screen.getByRole('checkbox', { name: 'Food & drink' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: 'Groceries' }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: 'Dining' }) as HTMLInputElement).checked).toBe(true);
+
+    const chips = within(screen.getByTestId('browse-active-chips'));
+    expect(chips.getByText('Food & drink')).toBeTruthy();
+    expect(chips.getByText('Groceries')).toBeTruthy();
+    expect(chips.getByText('Dining')).toBeTruthy();
+
+    fireEvent.click(chips.getByRole('button', { name: 'Remove Groceries' }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    expect(nearbyParams(getSpy)[2]).toEqual(expect.objectContaining({ category: 'food_drink,food_drink.dining' }));
+    expect(nearbyParams(getSpy)[2].offset ?? 0).toBe(0);
+    await waitFor(() => expect(within(screen.getByTestId('browse-active-chips')).queryByText('Groceries')).toBeNull());
+
+    fireEvent.click(
+      within(screen.getByTestId('browse-active-chips')).getByRole('button', {
+        name: translate('mfgBrowse.filters.clearAll') as string,
+      }),
+    );
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(4));
+    const cleared = nearbyParams(getSpy)[3];
+    expect(cleared.category).toBeUndefined();
+    expect(cleared.offerTypes).toBeUndefined();
+    expect(cleared.merchantIds).toBeUndefined();
+    expect(cleared.issuers).toBeUndefined();
+    expect(cleared.brandKeys).toBeUndefined();
+    expect(cleared.q).toBeUndefined();
+    await waitFor(() => expect(screen.getByTestId('location-search').textContent).toBe(''));
+  });
+
+  it('opens the facet filters in a mobile dialog drawer and closes it with the close button and Escape', async () => {
+    mockApi(() => Promise.resolve({ data: makeResponse({ nearby: [makeOffer()], total: 1, returned: 1 }) }), TAXONOMY);
+
+    renderResults();
+    await waitFor(() => expect(screen.getByText('Coffee deal')).toBeTruthy());
+
+    const openButton = screen.getByRole('button', { name: translate('mfgBrowse.filters.open') as string });
+    expect(openButton.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(openButton);
+
+    const dialog = await screen.findByRole('dialog', { name: translate('mfgBrowse.filters.title') as string });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(openButton.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelectorAll('[id="domain-food_drink.grocery"]').length).toBe(1);
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.filters.close') as string }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(openButton.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(openButton);
+    const reopened = await screen.findByRole('dialog');
+    fireEvent.keyDown(reopened, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('updates the header summary nearby count when the radius slider moves', async () => {
+    const initial = makeResponse({
+      nearby: [],
+      online: [makeOffer({ id: 9, titleEn: 'Online anchor', channel: 'ONLINE', anchorType: 'NONE' })],
+      total: 8,
+      returned: 1,
+    });
+    const widened = makeResponse({
+      nearby: [1, 2, 3, 4].map(index =>
+        makeOffer({ id: index, titleEn: `Nearby offer ${index}`, distanceMetres: 800 * index, anchorType: 'BRANCH' }),
+      ),
+      online: [makeOffer({ id: 9, titleEn: 'Online anchor', channel: 'ONLINE', anchorType: 'NONE' })],
+      total: 8,
+      returned: 5,
+      radiusMetres: 25000,
+    });
+    const getSpy = mockApi((_params, callIndex) => Promise.resolve({ data: callIndex === 0 ? initial : widened }));
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Online anchor')).toBeTruthy());
+    await waitFor(() => expect(document.querySelector('[data-cy="results-total"]')?.textContent).toBe('0 of 8 offers'));
+
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '25' } });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    await waitFor(() => expect(document.querySelector('[data-cy="results-total"]')?.textContent).toBe('4 of 8 offers'));
+  });
+
+  it('reloads from offset 0 when filters change outside the filter handlers', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'External filter offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 100,
+      returned: 50,
+      hasMore: true,
+      nextOffset: 50,
+      facets: {
+        domain: [{ code: 'food_drink.grocery', count: 3 }],
+        offerType: [{ code: 'coupon_code', count: 4 }],
+      },
+    });
+    const getSpy = mockApi(
+      (_params, callIndex) =>
+        Promise.resolve({
+          data: {
+            ...response,
+            nearby: [
+              makeOffer({
+                id: callIndex === 1 ? 2 : 1,
+                titleEn: 'External filter offer',
+                distanceMetres: 800,
+                anchorType: 'BRANCH',
+              }),
+            ],
+          },
+        }),
+      TAXONOMY,
+    );
+
+    const { store } = renderResults();
+
+    await waitFor(() => expect(screen.getByText('External filter offer')).toBeTruthy());
+    expect(nearbyParams(getSpy).length).toBe(1);
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.loadMore') as string }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1].offset).toBe(50);
+
+    act(() => {
+      store.dispatch(applyInsightFilter('bank', { issuer: 'SAIB' }));
+    });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    expect(nearbyParams(getSpy)[2]).toEqual(expect.objectContaining({ issuers: 'SAIB' }));
+    expect(nearbyParams(getSpy)[2].offset ?? 0).toBe(0);
+    expect(screen.getByText('Issuer: SAIB')).toBeTruthy();
+
+    act(() => {
+      store.dispatch(applyInsightFilter('category', { code: 'food_drink.grocery' }));
+    });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(4));
+    expect(nearbyParams(getSpy)[3]).toEqual(expect.objectContaining({ issuers: 'SAIB', category: 'food_drink.grocery' }));
+    expect(nearbyParams(getSpy)[3].offset ?? 0).toBe(0);
+  });
+
+  it('hydrates filters from browser back/forward URLs without rewriting the URL or double-fetching', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'History offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY);
+
+    const { navigate } = renderResults(
+      ['/browse?category=food_drink.grocery', '/browse?category=shopping.fashion&offerTypes=coupon_code'],
+      1,
+    );
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
+    expect(nearbyParams(getSpy)[0]).toEqual(expect.objectContaining({ category: 'shopping.fashion', offerTypes: 'coupon_code' }));
+    expect(screen.getByTestId('location-search').textContent).toBe('?category=shopping.fashion&offerTypes=coupon_code');
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Fashion' }) as HTMLInputElement).checked).toBe(true));
+
+    act(() => {
+      navigate(-1);
+    });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    expect(nearbyParams(getSpy)[1]).toEqual(expect.objectContaining({ category: 'food_drink.grocery' }));
+    expect(nearbyParams(getSpy)[1].offerTypes).toBeUndefined();
+    expect(nearbyParams(getSpy)[1].offset ?? 0).toBe(0);
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Groceries' }) as HTMLInputElement).checked).toBe(true));
+    expect((screen.getByRole('checkbox', { name: 'Fashion' }) as HTMLInputElement).checked).toBe(false);
+    await waitFor(() => expect(screen.getByTestId('location-search').textContent).toBe('?category=food_drink.grocery'));
+    await new Promise(resolve => setTimeout(resolve, 25));
     expect(nearbyParams(getSpy).length).toBe(2);
+    expect(screen.getByTestId('location-search').textContent).toBe('?category=food_drink.grocery');
+
+    act(() => {
+      navigate(1);
+    });
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    expect(nearbyParams(getSpy)[2]).toEqual(expect.objectContaining({ category: 'shopping.fashion', offerTypes: 'coupon_code' }));
+    expect(nearbyParams(getSpy)[2].offset ?? 0).toBe(0);
+    await waitFor(() =>
+      expect(screen.getByTestId('location-search').textContent).toBe('?category=shopping.fashion&offerTypes=coupon_code'),
+    );
+    await new Promise(resolve => setTimeout(resolve, 25));
+    expect(nearbyParams(getSpy).length).toBe(3);
+    expect(screen.getByTestId('location-search').textContent).toBe('?category=shopping.fashion&offerTypes=coupon_code');
+  });
+
+  it('loads insights once, keeps graph values when filters or pagination change, and renders them above the results count', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Insight offer one', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 342,
+      returned: 50,
+      hasMore: true,
+      nextOffset: 50,
+    });
+    const getSpy = mockApi(
+      (_params, callIndex) =>
+        Promise.resolve({
+          data: {
+            ...response,
+            nearby: [
+              makeOffer({
+                id: callIndex === 0 ? 1 : 100 + callIndex,
+                titleEn: callIndex === 0 ? 'Insight offer one' : `Insight offer ${callIndex + 1}`,
+                distanceMetres: 800,
+                anchorType: 'BRANCH',
+              }),
+            ],
+          },
+        }),
+      TAXONOMY,
+      INSIGHTS,
+    );
+
+    renderResults();
+
+    await waitFor(() => expect(screen.getByText('Insight offer one')).toBeTruthy());
+    const insightsSection = await screen.findByTestId('offer-insights');
+    expect(insightsSection).toBeTruthy();
+    await waitFor(() => expect(document.querySelector('[data-cy="results-total"]')?.textContent).toBe('1 of 120 offers'));
+    expect(screen.getByText('120 offers')).toBeTruthy();
+    expect(screen.getByTestId('offer-insights-scope').textContent).toBe('Across all offers in the catalogue');
+    expect(insightCalls(getSpy)).toBe(1);
+    const resultsCount = document.querySelector('[data-cy="results-count"]');
+    expect(insightsSection.compareDocumentPosition(resultsCount as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const graphValues = screen.getAllByTestId('insight-bar-value').map(node => node.textContent);
+    expect(graphValues).toContain('50');
+
+    fireEvent.click(screen.getByRole('button', { name: translate('mfgBrowse.results.loadMore') as string }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+    await waitFor(() => expect(screen.getByText('Insight offer 2')).toBeTruthy());
+    expect(insightCalls(getSpy)).toBe(1);
+    expect(screen.getByText('120 offers')).toBeTruthy();
+    expect(screen.getAllByTestId('insight-bar-value').map(node => node.textContent)).toEqual(graphValues);
+
+    fireEvent.click(screen.getByRole('button', { name: /Al Rajhi/ }));
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
+    const params = nearbyParams(getSpy);
+    expect(params[2]).toEqual(expect.objectContaining({ issuers: 'Al Rajhi' }));
+    expect(params[2].offset ?? 0).toBe(0);
+    expect(insightCalls(getSpy)).toBe(1);
+    expect(screen.getByText('120 offers')).toBeTruthy();
+    expect(screen.getAllByTestId('insight-bar-value').map(node => node.textContent)).toEqual(graphValues);
+  });
+
+  it('requests insights only after the first nearby response settles', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Deferred offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    const nearbyDeferred = deferred<{ data: NearbySearchResponse }>();
+    const getSpy = mockApi(() => nearbyDeferred.promise, TAXONOMY, INSIGHTS);
+
+    renderResults();
+
+    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(1));
+    await new Promise(resolve => setTimeout(resolve, 25));
+    expect(insightCalls(getSpy)).toBe(0);
+
+    nearbyDeferred.resolve({ data: response });
+
+    await waitFor(() => expect(screen.getByText('Deferred offer')).toBeTruthy());
+    await waitFor(() => expect(insightCalls(getSpy)).toBe(1));
+    expect(await screen.findByTestId('offer-insights')).toBeTruthy();
+    expect(insightCalls(getSpy)).toBe(1);
+  });
+
+  it('hides the insights section when insights fail to load while results still render', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Fallback offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY, new Error('Request failed with status code 404'));
+
+    const { store } = renderResults();
+
+    await waitFor(() => expect(screen.getByText('Fallback offer')).toBeTruthy());
+    await waitFor(() => expect(store.getState().browse.insightsUnavailable).toBe(true));
+    expect(insightCalls(getSpy)).toBe(1);
+    expect(screen.queryByTestId('offer-insights')).toBeNull();
+    expect(screen.queryByText('Offer insights')).toBeNull();
+    expect(screen.getByText('Showing 1 of 1 offers')).toBeTruthy();
+  });
+
+  it('clicking an insight bar applies the corresponding API filter and scrolls to results', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Filterable offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    const getSpy = mockApi(() => Promise.resolve({ data: response }), TAXONOMY, INSIGHTS);
+    const scrollSpy = vi.fn();
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollSpy;
+
+    try {
+      renderResults();
+
+      const bankBar = await screen.findByRole('button', { name: /SAIB/ });
+      fireEvent.click(bankBar);
+
+      await waitFor(() => expect(nearbyParams(getSpy).length).toBe(2));
+      const params = nearbyParams(getSpy);
+      expect(params[1]).toEqual(expect.objectContaining({ issuers: 'SAIB' }));
+      expect(params[1].offset ?? 0).toBe(0);
+      expect(insightCalls(getSpy)).toBe(1);
+
+      expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+      const contexts = scrollSpy.mock.contexts as unknown[];
+      expect(contexts[contexts.length - 1]).toBe(document.getElementById('browse-results'));
+      expect(document.getElementById('browse-results')).not.toBeNull();
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
+
+  it('collapses the offer insights section from its toggle', async () => {
+    const response = makeResponse({
+      nearby: [makeOffer({ id: 1, titleEn: 'Collapsible offer', distanceMetres: 800, anchorType: 'BRANCH' })],
+      total: 1,
+      returned: 1,
+    });
+    mockApi(() => Promise.resolve({ data: response }), TAXONOMY, INSIGHTS);
+
+    renderResults();
+
+    const collapse = await screen.findByRole('button', { name: 'Hide offer insights' });
+    expect(collapse.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('group', { name: 'Banks by offer count' })).toBeTruthy();
+
+    fireEvent.click(collapse);
+
+    expect(screen.getByRole('button', { name: 'Show offer insights' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('group', { name: 'Banks by offer count' })).toBeNull();
   });
 });
-
-const cardsCount = (container: HTMLElement): number => container.querySelectorAll('[data-cy="result-card"]').length;

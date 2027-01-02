@@ -16,7 +16,10 @@ public record OfferLifecycleProperties(
     @DefaultValue("") String dropDirectory,
     @DefaultValue("7") int freshnessTtlDays,
     @DefaultValue("3") int maxAttempts,
-    @DefaultValue("PT30S") Duration retryBackoff
+    @DefaultValue("PT30S") Duration retryBackoff,
+    @DefaultValue("PT2M") Duration sourceTimeout,
+    @DefaultValue("200") int backfillMaxBatches,
+    @DefaultValue("PT2M") Duration backfillTimeout
 ) {
     public OfferLifecycleProperties {
         if (freshnessTtlDays < 1) {
@@ -27,6 +30,15 @@ public record OfferLifecycleProperties(
         }
         if (retryBackoff == null || retryBackoff.isZero() || retryBackoff.isNegative()) {
             throw new IllegalArgumentException("mfg.lifecycle.retry-backoff must be positive");
+        }
+        if (sourceTimeout == null || sourceTimeout.isZero() || sourceTimeout.isNegative()) {
+            throw new IllegalArgumentException("mfg.lifecycle.source-timeout must be positive");
+        }
+        if (backfillMaxBatches < 1) {
+            throw new IllegalArgumentException("mfg.lifecycle.backfill-max-batches must be at least 1");
+        }
+        if (backfillTimeout == null || backfillTimeout.isZero() || backfillTimeout.isNegative()) {
+            throw new IllegalArgumentException("mfg.lifecycle.backfill-timeout must be positive");
         }
         dropDirectory = dropDirectory == null || dropDirectory.isBlank() ? "" : dropDirectory;
     }

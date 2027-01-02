@@ -1,0 +1,71 @@
+{
+  "id": 101,
+  "offerKey": "lulu-coupon-101",
+  "titleEn": "LuLu hypermarket coupon",
+  "titleAr": "كوبون لولو هايبرماركت",
+  "summaryEn": "SAR 25 off groceries",
+  "summaryAr": "خصم 25 ريال على البقالة",
+  "category": "GROCERY",
+  "channel": "BOTH",
+  "condition": "NEW",
+  "price": 0,
+  "originalPrice": 25,
+  "currency": "SAR",
+  "sourceUrl": "https://example.test/offers/lulu-coupon-101",
+  "lastVerifiedAt": "2026-12-29T08:00:00Z",
+  "categoryPaths": [["food_drink", "food_drink.grocery"]],
+  "offerTypes": ["coupon_code"],
+  "brandKey": "lulu",
+  "match": {
+    "method": "BRAND",
+    "reasonCode": "BRAND_NEARBY_BUSINESS",
+    "confidence": 0.92,
+    "restriction": "NONE",
+    "restrictionMatch": null,
+    "anchor": {
+      "type": "BUSINESS",
+      "businessPlaceId": 9001,
+      "nameEn": "LuLu Hypermarket",
+      "nameAr": "لولو هايبرماركت",
+      "latitude": 24.7136,
+      "longitude": 46.6753,
+      "source": "OSM"
+    },
+    "distanceMetres": 820
+  },
+  "anchorType": "BUSINESS",
+  "distanceMetres": 820,
+  "merchantId": 1,
+  "merchantSlug": "lulu",
+  "merchantNameEn": "LuLu Hypermarket",
+  "merchantNameAr": "لولو هايبرماركت",
+  "branchId": 501,
+  "branchCity": "RIYADH",
+  "branchAddressEn": "King Fahd Road, Riyadh",
+  "branchAddressAr": "طريق الملك فهد، الرياض",
+  "branchLatitude": 24.7136,
+  "branchLongitude": 46.6753,
+  "promoCode": "LULU25",
+  "benefitType": "FIXED_AMOUNT",
+  "benefitValue": 25,
+  "countryCode": "SA",
+  "marketScope": "SA",
+  "cityKey": "RIYADH",
+  "sourceName": "LuLu offers",
+  "sourceLicense": "CC BY 4.0",
+  "eligibility": [
+    {
+      "id": 1,
+      "kind": "NONE",
+      "textEn": "No card needed",
+      "textAr": "لا حاجة لبطاقة"
+    }
+  ],
+  "windows": [
+    {
+      "id": 1,
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validTo": "2027-01-31T00:00:00Z"
+    }
+  ]
+}

@@ -54,9 +54,11 @@ public class SecurityConfiguration {
      */
     public static final String[] PUBLIC_GET_PATTERNS = {
         "/api/offers/nearby",
+        "/api/offers/insights",
         "/api/public/offers/{id}",
         "/api/public/offers/{id}/social-proof",
         "/api/public/offers/{id}/timing",
+        "/api/public/offers/taxonomy",
         "/api/public/card-products",
         "/api/public/card-products/{id}",
         "/api/public/sale-seasons",

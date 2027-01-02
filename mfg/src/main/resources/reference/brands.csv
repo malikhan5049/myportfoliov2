@@ -1,0 +1,21 @@
+brand_key,canonical_name_en,canonical_name_ar,category_code,active
+lulu,LuLu,لولو,food_drink.grocery,true
+tamimi,Tamimi Markets,التميمي,food_drink.grocery,true
+carrefour,Carrefour,كارفور,food_drink.grocery,true
+panda,Panda,بنده,food_drink.grocery,true
+othaim,Al Othaim,العثيم,food_drink.grocery,true
+danube,Danube,الدانوب,food_drink.grocery,true
+extra,Extra,إكسترا,shopping.electronics,true
+jarir,Jarir,جرير,shopping.electronics,true
+apple,Apple,أبل,shopping.electronics,true
+samsung,Samsung,سامسونج,shopping.electronics,true
+starbucks,Starbucks,ستاربكس,food_drink.cafe,true
+mcdonalds,McDonald's,ماكدونالدز,food_drink.dining,true
+kfc,KFC,كنتاكي,food_drink.dining,true
+nahdi,Nahdi,النهدي,health_beauty.pharmacy,true
+aldawaa,Al Dawaa,الدواء,health_beauty.pharmacy,true
+ikea,IKEA,ايكيا,shopping.home_goods,true
+noon,noon,نون,shopping.marketplace,true
+shein,SHEIN,شي إن,shopping.fashion,true
+namshi,Namshi,نمشي,shopping.fashion,true
+almarai,Almarai,المراعي,food_drink.grocery,true

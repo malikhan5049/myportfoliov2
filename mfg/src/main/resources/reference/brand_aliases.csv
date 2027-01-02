@@ -1,0 +1,45 @@
+brand_key,alias,locale,match_type,priority
+lulu,LuLu,en,EXACT,10
+lulu,لولو,ar,EXACT,10
+lulu,Lulu Hypermarket,en,EXACT,20
+tamimi,Tamimi Markets,en,EXACT,10
+tamimi,Tamimi,en,EXACT,20
+tamimi,التميمي,ar,EXACT,10
+carrefour,Carrefour,en,EXACT,10
+carrefour,كارفور,ar,EXACT,10
+panda,Panda,en,EXACT,10
+panda,بنده,ar,EXACT,10
+othaim,Al Othaim,en,EXACT,10
+othaim,Othaim,en,EXACT,20
+othaim,العثيم,ar,EXACT,10
+danube,Danube,en,EXACT,10
+danube,الدانوب,ar,EXACT,10
+extra,Extra,en,EXACT,10
+extra,إكسترا,ar,EXACT,10
+jarir,Jarir,en,EXACT,10
+jarir,جرير,ar,EXACT,10
+jarir,مكتبة جرير,ar,EXACT,20
+apple,Apple,en,EXACT,10
+apple,أبل,ar,EXACT,10
+samsung,Samsung,en,EXACT,10
+samsung,سامسونج,ar,EXACT,10
+starbucks,Starbucks,en,EXACT,10
+starbucks,ستاربكس,ar,EXACT,10
+mcdonalds,McDonald's,en,EXACT,10
+mcdonalds,ماكدونالدز,ar,EXACT,10
+kfc,KFC,en,EXACT,10
+kfc,كنتاكي,ar,EXACT,10
+nahdi,Nahdi,en,EXACT,10
+nahdi,النهدي,ar,EXACT,10
+aldawaa,Al Dawaa,en,EXACT,10
+aldawaa,الدواء,ar,EXACT,10
+ikea,IKEA,en,EXACT,10
+ikea,ايكيا,ar,EXACT,10
+noon,noon,en,EXACT,10
+noon,نون,ar,EXACT,10
+shein,SHEIN,en,EXACT,10
+shein,شي إن,ar,EXACT,10
+namshi,Namshi,en,EXACT,10
+namshi,نمشي,ar,EXACT,10
+almarai,Almarai,en,EXACT,10
+almarai,المراعي,ar,EXACT,10

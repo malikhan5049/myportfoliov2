@@ -1,0 +1,34 @@
+{
+  "id": 102,
+  "offerKey": "lulu-branch-bakery",
+  "titleEn": "20% off bakery at LuLu Olaya branch",
+  "titleAr": "خصم 20% على المخبوزات في فرع لولو العليا",
+  "summaryEn": "Valid at the LuLu Olaya branch only.",
+  "channel": "IN_STORE",
+  "merchantSlug": "lulu",
+  "merchantNameEn": "LuLu",
+  "merchantNameAr": "لولو",
+  "countryCode": "SA",
+  "marketScope": "NEARBY",
+  "branchId": 9001,
+  "cityKey": null,
+  "brandKey": "lulu",
+  "match": {
+    "method": "BRANCH",
+    "reasonCode": "EXPLICIT_BRANCH",
+    "confidence": 1.0,
+    "restriction": "BRANCH",
+    "restrictionMatch": null,
+    "anchor": {
+      "type": "BRANCH",
+      "businessPlaceId": null,
+      "nameEn": "LuLu Olaya Branch",
+      "nameAr": "فرع لولو العليا",
+      "latitude": 24.6912,
+      "longitude": 46.6855,
+      "source": "INTERNAL"
+    },
+    "distanceMetres": 615
+  },
+  "anchorType": "BRANCH"
+}

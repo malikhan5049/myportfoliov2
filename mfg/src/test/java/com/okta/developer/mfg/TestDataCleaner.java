@@ -16,9 +16,18 @@ import reactor.core.publisher.Mono;
  * merchant makes every later insert fail, while the importer suites leave reference data and offers behind.
  *
  * <p>The delete order is the foreign-key order, read from the constraint changelogs - a table appears only after
- * every table it points at. There are fifteen foreign keys in {@code src/main/resources/config/liquibase/changelog}:
+ * every table it points at. {@code taxonomy_term} is migration-seeded reference data (the v1 taxonomy catalogue),
+ * not test-created data, so it is deliberately not purged; only the test-created {@code offer_taxonomy_term} rows
+ * are. There are twenty-five foreign keys in {@code src/main/resources/config/liquibase/changelog}:
  *
  * <ul>
+ *   <li>{@code offer_taxonomy_term} -> {@code offer}, {@code taxonomy_term}</li>
+ *   <li>{@code taxonomy_term} -> {@code taxonomy_term} (self, {@code parent_code}) - not purged</li>
+ *   <li>{@code offer_brand} -> {@code offer}, {@code brand_registry}</li>
+ *   <li>{@code offer_match_term} -> {@code offer}</li>
+ *   <li>{@code brand_alias} -> {@code brand_registry}</li>
+ *   <li>{@code business_place} -> {@code branch}, {@code brand_registry}</li>
+ *   <li>{@code merchant} -> {@code brand_registry}</li>
  *   <li>{@code savings_event} -> {@code commitment_item}, {@code offer}</li>
  *   <li>{@code commitment_item} -> {@code commitment}, {@code offer}</li>
  *   <li>{@code offer_status_history} -> {@code offer}</li>
@@ -31,10 +40,11 @@ import reactor.core.publisher.Mono;
  *   <li>{@code import_rejected_row} -> {@code import_run}</li>
  * </ul>
  *
- * <p>{@code commitment}, {@code budget_envelope}, {@code usage_event}, {@code sale_season}, {@code merchant},
- * {@code card_product} and {@code membership_programme} carry no foreign key of their own, so only the referencing
- * tables constrain their position. Nothing outside this list is touched: the application's own {@code jhi_*}
- * tables and any unrelated schema stay as they are.
+ * <p>{@code commitment}, {@code budget_envelope}, {@code usage_event}, {@code sale_season}, {@code card_product},
+ * {@code membership_programme}, {@code nearby_grid_cell} and {@code city_boundary} carry no foreign key of their own,
+ * so only the referencing tables constrain their position. Nothing outside this list is touched: the application's
+ * own {@code jhi_*} tables, the migration-seeded {@code taxonomy_term} catalogue and any unrelated schema stay as
+ * they are.
  */
 @Component
 public class TestDataCleaner {
@@ -50,16 +60,24 @@ public class TestDataCleaner {
         "preference_signal",
         "user_card",
         "offer_status_history",
+        "offer_taxonomy_term",
+        "offer_brand",
+        "offer_match_term",
         "offer",
+        "business_place",
         "branch",
         "merchant",
+        "brand_alias",
+        "brand_registry",
         "card_product",
         "membership_programme",
         "budget_envelope",
         "usage_event",
         "sale_season",
         "import_rejected_row",
-        "import_run"
+        "import_run",
+        "nearby_grid_cell",
+        "city_boundary"
     );
 
     private static final String DELETE = "DELETE FROM ";

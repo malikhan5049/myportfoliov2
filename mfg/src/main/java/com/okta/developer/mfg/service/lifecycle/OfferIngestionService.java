@@ -53,6 +53,14 @@ public class OfferIngestionService {
         this.tx = tx;
     }
 
+    /**
+     * Starts a run for {@code adapter}'s source, naming the run with the adapter's stable source id (the design's
+     * {@code import_run.source_name} contract), and imports up to {@code maxAttempts} times.
+     */
+    public Mono<ImportRunOutcome> ingest(SourceAdapter adapter) {
+        return ingest(adapter, adapter.descriptor().sourceId());
+    }
+
     /** Starts a run, imports up to {@code maxAttempts} times, and records the outcome on the run row. */
     public Mono<ImportRunOutcome> ingest(SourceAdapter adapter, String sourceName) {
         Instant startedAt = Instant.now();

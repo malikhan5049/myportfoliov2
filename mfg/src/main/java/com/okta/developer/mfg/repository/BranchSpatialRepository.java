@@ -1,6 +1,7 @@
 package com.okta.developer.mfg.repository;
 
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
+import com.okta.developer.mfg.domain.enumeration.OfferBenefitType;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
@@ -20,8 +21,10 @@ import reactor.core.publisher.Flux;
 
 /**
  * The spatial side of the offer search: a bounding-box prefilter on {@code branch}, an exact metre radius with
- * {@code ST_DWithin}, then offer resolution through the merchant's branches. Only servable {@code CORE} offers are
- * ever returned; a BACKGROUND row matching every other predicate is still hidden.
+ * {@code ST_DWithin}, then offer resolution through the merchant's branches. These are the legacy group queries used
+ * when matching is off: every active, fresh, unexpired offer with a source URL is servable regardless of dataset tier
+ * or eligibility kind, while channel keeps the group shape (branch-nearby, online, city-scoped non-online) and the
+ * market restriction is applied to every group.
  *
  * <p>Three properties of the SQL are load-bearing and must not be "tidied":
  *
@@ -113,7 +116,8 @@ public class BranchSpatialRepository {
      * started and not yet ended. A window with a future {@code valid_from} is stored but not yet servable, so both
      * bounds are consulted; checking {@code valid_to} alone would serve a 2027 offer today.
      *
-     * <p>Package-private so the offer-detail repository applies character-for-character the same expiry semantics.
+     * <p>Package-private so the offer-detail and candidate repositories apply character-for-character the same
+     * expiry semantics.
      */
     static final String EXPIRY_FILTER = """
           AND (
@@ -127,12 +131,28 @@ public class BranchSpatialRepository {
               )""";
 
     /**
-     * Read-time freshness guard: {@code last_verified_at} is a naive UTC wall clock, so compare against
-     * {@code now() AT TIME ZONE 'UTC'} minus the configured TTL in days. Package-private so the offer-detail
-     * repository applies character-for-character the same freshness semantics as the search.
+     * Read-time freshness guard: the observation time ({@code last_observed_at}, with legacy rows falling back to
+     * {@code last_verified_at}) is a naive UTC wall clock, so compare against
+     * {@code now() AT TIME ZONE 'UTC'} minus the configured TTL in days. Package-private so the offer-detail and
+     * candidate repositories apply character-for-character the same freshness semantics as the search.
      */
     static final String FRESHNESS_FILTER =
-        "AND o.last_verified_at >= (now() AT TIME ZONE 'UTC') - make_interval(days => CAST(:freshness_ttl_days AS integer))";
+        "AND COALESCE(o.last_observed_at, o.last_verified_at) >= (now() AT TIME ZONE 'UTC') - make_interval(days => CAST(:freshness_ttl_days AS integer))";
+
+    /**
+     * Explicit market gate applied to every group: a {@code GLOBAL} (or missing) scope is visible in every market,
+     * a {@code GCC} scope only when the query centre resolved to a GCC country, and a {@code COUNTRY} scope only
+     * when the resolved country matches. An unresolved country (empty string) therefore sees only {@code GLOBAL}
+     * offers.
+     */
+    private static final String MARKET_FILTER = """
+
+          AND (
+                o.market_scope IS NULL
+                OR o.market_scope = 'GLOBAL'
+                OR (o.market_scope = 'GCC' AND :country IN ('SA', 'AE', 'KW', 'QA', 'BH', 'OM'))
+                OR (o.market_scope = 'COUNTRY' AND o.country_code = :country)
+              )""";
 
     private static final String PRIMARY_RULE_JOIN = """
         LEFT JOIN LATERAL (
@@ -175,7 +195,10 @@ public class BranchSpatialRepository {
                    o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
                    o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
                    o.flyer_url, o.flyer_pages,
-                   o.source_url, o.last_verified_at, o.confidence, o.deep_link,
+                   o.source_url, o.last_verified_at, o.last_observed_at, o.confidence, o.deep_link,
+                   o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
+                   o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.source_id,
+                   COALESCE(o.dedupe_key_v2, o.dedupe_key) AS dedupe_key,
                    m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                    nb.branch_id, nb.address_en AS branch_address_en, nb.city AS branch_city,
                    nb.distance_m,
@@ -189,8 +212,9 @@ public class BranchSpatialRepository {
             JOIN merchant m ON m.id = o.merchant_id
             %s
             WHERE o.status = 'ACTIVE'
-              AND o.dataset_tier = 'CORE'
+              AND o.source_url IS NOT NULL
               AND o.channel <> 'ONLINE'
+            %s
             %s
             %s
             %s
@@ -206,7 +230,10 @@ public class BranchSpatialRepository {
                o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
                o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
                o.flyer_url, o.flyer_pages,
-               o.source_url, o.last_verified_at, o.confidence, o.deep_link,
+               o.source_url, o.last_verified_at, o.last_observed_at, o.confidence, o.deep_link,
+               o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
+               o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.source_id,
+               COALESCE(o.dedupe_key_v2, o.dedupe_key) AS dedupe_key,
                m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
                NULL::bigint AS branch_id, NULL::text AS branch_address_en, NULL::text AS branch_city,
                NULL::double precision AS distance_m,
@@ -217,12 +244,49 @@ public class BranchSpatialRepository {
         JOIN merchant m ON m.id = o.merchant_id
         %s
         WHERE o.status = 'ACTIVE'
-          AND o.dataset_tier = 'CORE'
+          AND o.source_url IS NOT NULL
           AND o.channel = 'ONLINE'
         %s
         %s
         %s
+        %s
         ORDER BY o.last_verified_at DESC, o.id
+        LIMIT :limit
+        """;
+
+    /**
+     * City-scoped fallback: a branch-less in-store offer tagged with a {@code city_key} within the query radius is
+     * served to a nearby user even though it has no branch row to measure distance from. Proximity-gated and
+     * market-gated like every other group.
+     */
+    private static final String CITY_SCOPED_SQL = """
+        SELECT
+               o.id, o.offer_key, o.title_en, o.title_ar, o.summary_en, o.summary_ar,
+               o.category, o.channel, o.condition, o.price, o.original_price, o.currency,
+               o.flyer_url, o.flyer_pages,
+               o.source_url, o.last_verified_at, o.last_observed_at, o.confidence, o.deep_link,
+               o.promo_code, o.benefit_type, o.benefit_value, o.country_code, o.market_scope, o.city_key,
+               o.source_name, o.source_license, o.source_attribution_url, o.source_priority, o.source_id,
+               COALESCE(o.dedupe_key_v2, o.dedupe_key) AS dedupe_key,
+               m.slug AS merchant_slug, m.name_en AS merchant_name_en, m.name_ar AS merchant_name_ar,
+               NULL::bigint AS branch_id, NULL::text AS branch_address_en, NULL::text AS branch_city,
+               NULL::double precision AS distance_m,
+               NULL::double precision AS branch_latitude, NULL::double precision AS branch_longitude,
+               pe.kind AS eligibility_kind, pe.text_en AS eligibility_text_en, pe.text_ar AS eligibility_text_ar,
+               wr.valid_from, wr.valid_to
+        FROM offer o
+        JOIN merchant m ON m.id = o.merchant_id
+        %s
+        WHERE o.status = 'ACTIVE'
+          AND o.source_url IS NOT NULL
+          AND o.channel <> 'ONLINE'
+          AND o.branch_id IS NULL
+          AND o.city_key = ANY(string_to_array(:city_keys, ','))
+        %s
+        %s
+        %s
+        %s
+        ORDER BY o.id
         LIMIT :limit
         """;
 
@@ -235,7 +299,15 @@ public class BranchSpatialRepository {
     public Flux<OfferSummary> findNearby(NearbyQuery query, int freshnessTtlDays) {
         GeoBox box = GeoBox.around(query.latitude(), query.longitude(), query.radiusMetres());
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(NEARBY_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query), FRESHNESS_FILTER))
+            .sql(
+                NEARBY_SQL.formatted(
+                    PRIMARY_RULE_JOIN,
+                    EXPIRY_FILTER,
+                    MARKET_FILTER,
+                    filters(query),
+                    FRESHNESS_FILTER
+                )
+            )
             .bind("lat", query.latitude())
             .bind("lon", query.longitude())
             .bind("radius_m", query.radiusMetres())
@@ -243,6 +315,7 @@ public class BranchSpatialRepository {
             .bind("minLat", box.minLat())
             .bind("maxLon", box.maxLon())
             .bind("maxLat", box.maxLat())
+            .bind("country", query.countryCode())
             .bind("freshness_ttl_days", freshnessTtlDays)
             .bind("limit", query.limit());
         spec = bindFilters(spec, query);
@@ -251,7 +324,38 @@ public class BranchSpatialRepository {
 
     public Flux<OfferSummary> findOnline(NearbyQuery query, int freshnessTtlDays) {
         DatabaseClient.GenericExecuteSpec spec = db
-            .sql(ONLINE_SQL.formatted(PRIMARY_RULE_JOIN, EXPIRY_FILTER, filters(query), FRESHNESS_FILTER))
+            .sql(
+                ONLINE_SQL.formatted(
+                    PRIMARY_RULE_JOIN,
+                    EXPIRY_FILTER,
+                    MARKET_FILTER,
+                    filters(query),
+                    FRESHNESS_FILTER
+                )
+            )
+            .bind("country", query.countryCode())
+            .bind("freshness_ttl_days", freshnessTtlDays)
+            .bind("limit", query.limit());
+        spec = bindFilters(spec, query);
+        return spec.map((row, metadata) -> summary(row)).all();
+    }
+
+    public Flux<OfferSummary> findCityScoped(NearbyQuery query, int freshnessTtlDays) {
+        if (query.cityKeys().isEmpty()) {
+            return Flux.empty();
+        }
+        DatabaseClient.GenericExecuteSpec spec = db
+            .sql(
+                CITY_SCOPED_SQL.formatted(
+                    PRIMARY_RULE_JOIN,
+                    EXPIRY_FILTER,
+                    MARKET_FILTER,
+                    filters(query),
+                    FRESHNESS_FILTER
+                )
+            )
+            .bind("city_keys", String.join(",", query.cityKeys()))
+            .bind("country", query.countryCode())
             .bind("freshness_ttl_days", freshnessTtlDays)
             .bind("limit", query.limit());
         spec = bindFilters(spec, query);
@@ -316,7 +420,9 @@ public class BranchSpatialRepository {
         String condition = row.get("condition", String.class);
         String confidence = row.get("confidence", String.class);
         String eligibilityKind = row.get("eligibility_kind", String.class);
+        String benefitType = row.get("benefit_type", String.class);
         LocalDateTime verifiedAt = row.get("last_verified_at", LocalDateTime.class);
+        LocalDateTime observedAt = row.get("last_observed_at", LocalDateTime.class);
         return new OfferSummary(
             row.get("id", Long.class),
             row.get("offer_key", String.class),
@@ -349,7 +455,26 @@ public class BranchSpatialRepository {
             row.get("valid_from", LocalDate.class),
             row.get("valid_to", LocalDate.class),
             row.get("branch_latitude", Double.class),
-            row.get("branch_longitude", Double.class)
+            row.get("branch_longitude", Double.class),
+            row.get("promo_code", String.class),
+            benefitType == null || benefitType.isBlank() ? null : OfferBenefitType.valueOf(benefitType.trim()),
+            row.get("benefit_value", BigDecimal.class),
+            row.get("country_code", String.class),
+            row.get("market_scope", String.class),
+            row.get("city_key", String.class),
+            row.get("source_name", String.class),
+            row.get("source_license", String.class),
+            row.get("source_attribution_url", String.class),
+            row.get("source_priority", Integer.class),
+            row.get("dedupe_key", String.class),
+            observedAt == null ? null : observedAt.toInstant(ZoneOffset.UTC),
+            row.get("source_id", String.class),
+            List.of(),
+            List.of(),
+            List.of(),
+            null,
+            null,
+            "NONE"
         );
     }
 }

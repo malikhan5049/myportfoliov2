@@ -1,21 +1,71 @@
 import { PayloadAction, createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
-import { fetchNearby, fetchOfferDetail, fetchSocialProof } from '../api/browse-api';
-import type { CityKey, Coordinates, NearbySearchResponse, OfferCategory, OfferDetail, OfferSummary, SocialProof } from '../api/types';
+import { fetchInsights, fetchNearby, fetchOfferDetail, fetchSocialProof, fetchTaxonomy } from '../api/browse-api';
+import type {
+  AppliedFilters,
+  Coordinates,
+  FacetCounts,
+  NearbyQueryParams,
+  NearbySearchResponse,
+  OfferDetail,
+  OfferDetailContext,
+  OfferInsights,
+  OfferSummary,
+  SocialProof,
+  TaxonomyTerm,
+} from '../api/types';
+import {
+  applyInsightFilter as applyInsightFilterToFilters,
+  clearAllFilters as clearFilters,
+  emptyFilters,
+  removeFilter,
+  toggleCategory,
+  toggleOfferType,
+} from '../browse-filters';
+import type { BrowseFilters, InsightFilterItem, InsightFilterKind } from '../browse-filters';
 import { categoriesForChips, type IntentChip } from '../intent';
-import { CITY_CENTRES, DEFAULT_CITY, DEFAULT_RADIUS_M, readLastCity, writeLastCity, type LocationSource } from '../location';
+import {
+  CITY_CENTRES,
+  DEFAULT_CITY,
+  DEFAULT_RADIUS_M,
+  MAX_RADIUS_M,
+  MIN_RADIUS_M,
+  getLocalStorage,
+  writeLastLocation,
+  type LocationSource,
+} from '../location';
+
+export const BROWSE_PAGE_SIZE = 50;
 
 export interface BrowseState {
-  city: CityKey;
-  locationSource: LocationSource;
   coords: Coordinates | null;
+  locationSource: LocationSource;
+  approximate: boolean;
   radiusMetres: number;
+  filters: BrowseFilters;
   selectedChips: IntentChip[];
   queryText: string;
+  taxonomyTerms: TaxonomyTerm[];
   nearby: OfferSummary[];
   online: OfferSummary[];
+  unmatched: OfferSummary[];
+  total: number;
+  returned: number;
+  hasMore: boolean;
+  nextOffset: number;
+  facets: FacetCounts;
+  applied: AppliedFilters;
+  marketResolved: boolean;
+  resolvedCountry: string | null;
+  taxonomyVersion: number;
   loading: boolean;
+  loadingMore: boolean;
+  loadingMoreRequestId: string | null;
+  nearbyRequestSeq: number;
+  nearbyRequestId: string | null;
   error: string | null;
+  insights: OfferInsights | null;
+  insightsUnavailable: boolean;
   detail: OfferDetail | null;
   detailNotFound: boolean;
   socialProof?: SocialProof | null;
@@ -26,94 +76,173 @@ export interface OfferDetailRejection {
   status?: number;
 }
 
+export interface LoadOfferDetailArg {
+  id: number;
+  context?: OfferDetailContext;
+}
+
 export interface LoadNearbyOverrides {
   lat?: number;
   lon?: number;
-  city?: CityKey;
   radius?: number;
   limit?: number;
-  categories?: OfferCategory[];
+  category?: string[];
+  offerTypes?: string[];
   q?: string;
   cardProductIds?: number[];
+  merchantIds?: number[];
+  brandKeys?: string[];
+  issuers?: string[];
+  countryCode?: string;
 }
 
 interface BrowseRootState {
   browse: BrowseState;
 }
 
-const initialCity = (): CityKey => {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      return readLastCity(localStorage);
-    }
-  } catch {
-    // storage unavailable — fall back to the default city
-  }
-  return DEFAULT_CITY;
-};
+const emptyFacets = (): FacetCounts => ({ domain: [], offerType: [] });
 
-const persistCity = (city: CityKey): void => {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      writeLastCity(localStorage, city);
-    }
-  } catch {
-    // storage unavailable — keep the city in memory only
-  }
-};
+const emptyApplied = (): AppliedFilters => ({ category: [], offerTypes: [], merchantIds: [], issuers: [] });
 
 const initialState: BrowseState = {
-  city: initialCity(),
-  locationSource: 'default',
   coords: null,
+  locationSource: 'default',
+  approximate: false,
   radiusMetres: DEFAULT_RADIUS_M,
+  filters: emptyFilters(),
   selectedChips: [],
   queryText: '',
+  taxonomyTerms: [],
   nearby: [],
   online: [],
+  unmatched: [],
+  total: 0,
+  returned: 0,
+  hasMore: false,
+  nextOffset: 0,
+  facets: emptyFacets(),
+  applied: emptyApplied(),
+  marketResolved: false,
+  resolvedCountry: null,
+  taxonomyVersion: 0,
   loading: false,
+  loadingMore: false,
+  loadingMoreRequestId: null,
+  nearbyRequestSeq: 0,
+  nearbyRequestId: null,
   error: null,
+  insights: null,
+  insightsUnavailable: false,
   detail: null,
   detailNotFound: false,
   socialProof: null,
 };
 
-export const loadNearby = createAsyncThunk<NearbySearchResponse, LoadNearbyOverrides | undefined, { state: BrowseRootState }>(
-  'browse/loadNearby',
-  async (overrides = {}, { getState }) => {
-    const { browse } = getState();
-    const city = overrides.city ?? browse.city;
-    const centre = CITY_CENTRES[city] ?? CITY_CENTRES[DEFAULT_CITY];
-    const lat = overrides.lat ?? browse.coords?.lat ?? centre.lat;
-    const lon = overrides.lon ?? browse.coords?.lon ?? centre.lon;
-    const categories = overrides.categories ?? categoriesForChips(browse.selectedChips);
-    const q = overrides.q ?? browse.queryText;
-    return fetchNearby({
-      lat,
-      lon,
-      radius: overrides.radius ?? browse.radiusMetres,
-      limit: overrides.limit,
-      categories,
-      q,
-      cardProductIds: overrides.cardProductIds,
-    });
-  },
-);
+const appendUniqueById = (existing: OfferSummary[], incoming?: OfferSummary[] | null): OfferSummary[] => {
+  const seen = new Set(existing.map(offer => offer.id));
+  const merged = [...existing];
+  for (const offer of incoming ?? []) {
+    if (offer && !seen.has(offer.id)) {
+      seen.add(offer.id);
+      merged.push(offer);
+    }
+  }
+  return merged;
+};
 
-export const loadOfferDetail = createAsyncThunk<OfferDetail, number, { state: BrowseRootState; rejectValue: OfferDetailRejection }>(
-  'browse/loadOfferDetail',
-  async (id: number, { rejectWithValue }) => {
+const displayedCount = (state: BrowseState): number => state.nearby.length + state.online.length + state.unmatched.length;
+
+const resetPaging = (state: BrowseState): void => {
+  state.nextOffset = 0;
+  state.nearbyRequestSeq += 1;
+  state.loadingMore = false;
+  state.loadingMoreRequestId = null;
+};
+
+const buildNearbyQuery = (state: BrowseState, overrides: LoadNearbyOverrides = {}, offset = 0): NearbyQueryParams => {
+  const centre = state.coords ?? CITY_CENTRES[DEFAULT_CITY];
+  const q = overrides.q ?? (state.filters.q.trim() || state.queryText.trim());
+  return {
+    lat: overrides.lat ?? centre.lat,
+    lon: overrides.lon ?? centre.lon,
+    radius: overrides.radius ?? state.radiusMetres,
+    limit: overrides.limit ?? BROWSE_PAGE_SIZE,
+    offset,
+    category: overrides.category ?? state.filters.category,
+    offerTypes: overrides.offerTypes ?? state.filters.offerTypes,
+    q,
+    cardProductIds: overrides.cardProductIds,
+    merchantIds: overrides.merchantIds ?? state.filters.merchantIds,
+    brandKeys: overrides.brandKeys ?? state.filters.brandKeys,
+    issuers: overrides.issuers ?? state.filters.issuers,
+    countryCode: overrides.countryCode,
+  };
+};
+
+export const loadTaxonomy = createAsyncThunk<TaxonomyTerm[], void>('browse/loadTaxonomy', async () => {
+  try {
+    return await fetchTaxonomy();
+  } catch {
+    return [];
+  }
+});
+
+export const loadInsights = createAsyncThunk<OfferInsights | null, string | undefined>(
+  'browse/loadInsights',
+  async (countryCode?: string) => {
     try {
-      return await fetchOfferDetail(id);
-    } catch (error) {
-      const errorWithResponse = error as { message?: string; response?: { status?: number }; status?: number };
-      return rejectWithValue({
-        message: errorWithResponse?.message ?? 'Request failed',
-        status: errorWithResponse?.response?.status ?? errorWithResponse?.status,
-      });
+      return await fetchInsights(countryCode);
+    } catch {
+      return null;
     }
   },
 );
+
+export const loadNearby = createAsyncThunk<NearbySearchResponse, LoadNearbyOverrides | undefined, { state: BrowseRootState }>(
+  'browse/loadNearby',
+  async (overrides = {}, { getState }) => fetchNearby(buildNearbyQuery(getState().browse, overrides, 0)),
+);
+
+export interface LoadMoreNearbyResult {
+  response: NearbySearchResponse;
+  requestSeq: number;
+}
+
+export const loadMoreNearby = createAsyncThunk<LoadMoreNearbyResult, void, { state: BrowseRootState }>(
+  'browse/loadMoreNearby',
+  async (_: void, { getState }) => {
+    const { browse } = getState();
+    const requestSeq = browse.nearbyRequestSeq;
+    const response = await fetchNearby(buildNearbyQuery(browse, {}, browse.nextOffset));
+    return { response, requestSeq };
+  },
+  {
+    condition(_: void, { getState }) {
+      const { browse } = getState();
+      return !browse.loadingMore && browse.hasMore;
+    },
+  },
+);
+
+export const loadOfferDetail = createAsyncThunk<
+  OfferDetail,
+  number | LoadOfferDetailArg,
+  { state: BrowseRootState; rejectValue: OfferDetailRejection }
+>('browse/loadOfferDetail', async (arg, { getState, rejectWithValue }) => {
+  const id = typeof arg === 'number' ? arg : arg.id;
+  const explicitContext = typeof arg === 'number' ? undefined : arg.context;
+  const { browse } = getState();
+  const activeContext = browse.coords ? { lat: browse.coords.lat, lon: browse.coords.lon, radius: browse.radiusMetres } : undefined;
+  const context = explicitContext ?? activeContext;
+  try {
+    return context ? await fetchOfferDetail(id, context) : await fetchOfferDetail(id);
+  } catch (error) {
+    const errorWithResponse = error as { message?: string; response?: { status?: number }; status?: number };
+    const message = errorWithResponse?.message ?? 'Request failed';
+    const status = errorWithResponse?.response?.status ?? errorWithResponse?.status ?? (message.trim() === '404' ? 404 : undefined);
+    return rejectWithValue({ message, status });
+  }
+});
 
 export const loadSocialProof = createAsyncThunk<SocialProof | null, number>('browse/loadSocialProof', async (id: number) => {
   try {
@@ -127,51 +256,192 @@ const browseSlice = createSlice({
   name: 'browse',
   initialState,
   reducers: {
-    setCity(state, action: PayloadAction<CityKey>) {
-      state.city = action.payload;
-      state.locationSource = 'manual';
-      state.coords = null;
-      persistCity(action.payload);
-    },
-    setGeolocationCoords(state, action: PayloadAction<Coordinates & { city?: CityKey }>) {
-      const { lat, lon, city } = action.payload;
+    setGeolocationCoords(state, action: PayloadAction<Coordinates>) {
+      const { lat, lon } = action.payload;
       state.coords = { lat, lon };
       state.locationSource = 'geolocation';
-      if (city) {
-        state.city = city;
-        persistCity(city);
+      state.approximate = false;
+      resetPaging(state);
+      try {
+        writeLastLocation(getLocalStorage(), state.coords);
+      } catch {
+        // storage unavailable - keep the location in memory only
       }
     },
-    toggleChip(state, action: PayloadAction<IntentChip>) {
-      const index = state.selectedChips.indexOf(action.payload);
-      if (index >= 0) {
-        state.selectedChips.splice(index, 1);
-      } else {
-        state.selectedChips.push(action.payload);
-      }
+    setFallbackLocation(state) {
+      state.coords = { ...CITY_CENTRES[DEFAULT_CITY] };
+      state.locationSource = 'default';
+      state.approximate = true;
+      resetPaging(state);
+    },
+    setRadiusMetres(state, action: PayloadAction<number>) {
+      const requested = action.payload;
+      state.radiusMetres = Number.isFinite(requested) ? Math.min(MAX_RADIUS_M, Math.max(MIN_RADIUS_M, requested)) : DEFAULT_RADIUS_M;
+      resetPaging(state);
+    },
+    setFilters(state, action: PayloadAction<BrowseFilters>) {
+      state.filters = action.payload;
+      state.queryText = action.payload.q;
+      resetPaging(state);
+    },
+    toggleDomainSelection(state, action: PayloadAction<string>) {
+      state.filters = toggleCategory(state.filters, action.payload, state.taxonomyTerms);
+      resetPaging(state);
+    },
+    toggleOfferTypeSelection(state, action: PayloadAction<string>) {
+      state.filters = toggleOfferType(state.filters, action.payload, state.taxonomyTerms);
+      resetPaging(state);
+    },
+    removeActiveFilter: {
+      reducer(state, action: PayloadAction<{ kind: keyof BrowseFilters; value?: string | number }>) {
+        state.filters = removeFilter(state.filters, action.payload.kind, action.payload.value);
+        state.queryText = state.filters.q;
+        resetPaging(state);
+      },
+      prepare(kind: keyof BrowseFilters, value?: string | number) {
+        return { payload: { kind, value } };
+      },
+    },
+    clearAllFilters(state) {
+      state.filters = clearFilters();
+      state.queryText = '';
+      state.selectedChips = [];
+      resetPaging(state);
     },
     setQueryText(state, action: PayloadAction<string>) {
       state.queryText = action.payload;
+      state.filters = { ...state.filters, q: action.payload };
+      resetPaging(state);
+    },
+    applyInsightFilter: {
+      reducer(state, action: PayloadAction<{ kind: InsightFilterKind; item: InsightFilterItem }>) {
+        state.filters = applyInsightFilterToFilters(state.filters, action.payload.kind, action.payload.item);
+        resetPaging(state);
+      },
+      prepare(kind: InsightFilterKind, item: InsightFilterItem) {
+        return { payload: { kind, item } };
+      },
+    },
+    setIntentChips(state, action: PayloadAction<IntentChip[]>) {
+      state.selectedChips = action.payload;
+      state.filters = { ...state.filters, category: categoriesForChips(action.payload) };
+      resetPaging(state);
     },
     clearIntent(state) {
       state.selectedChips = [];
       state.queryText = '';
+      state.filters = { ...state.filters, category: [], q: '' };
+      resetPaging(state);
     },
   },
   extraReducers(builder) {
     builder
-      .addCase(loadNearby.pending, state => {
+      .addCase(loadTaxonomy.fulfilled, (state, action) => {
+        state.taxonomyTerms = action.payload;
+      })
+      .addCase(loadTaxonomy.rejected, state => {
+        state.taxonomyTerms = [];
+      })
+      .addCase(loadInsights.pending, state => {
+        state.insightsUnavailable = false;
+      })
+      .addCase(loadInsights.fulfilled, (state, action) => {
+        if (action.payload) {
+          state.insights = action.payload;
+          state.insightsUnavailable = false;
+        } else {
+          state.insights = null;
+          state.insightsUnavailable = true;
+        }
+      })
+      .addCase(loadInsights.rejected, state => {
+        state.insights = null;
+        state.insightsUnavailable = true;
+      })
+      .addCase(loadNearby.pending, (state, action) => {
         state.loading = true;
         state.error = null;
+        state.nearbyRequestSeq += 1;
+        state.nearbyRequestId = action.meta.requestId;
+        state.loadingMore = false;
+        state.loadingMoreRequestId = null;
       })
       .addCase(loadNearby.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.nearbyRequestId) {
+          return;
+        }
+        const payload = action.payload;
+        state.nearbyRequestId = null;
         state.loading = false;
+        state.loadingMore = false;
+        state.loadingMoreRequestId = null;
         state.error = null;
-        state.nearby = action.payload.nearby;
-        state.online = action.payload.online;
+        state.nearby = payload.nearby ?? [];
+        state.online = payload.online ?? [];
+        state.unmatched = payload.unmatched ?? [];
+        state.total = payload.total ?? 0;
+        state.returned = displayedCount(state);
+        state.hasMore = payload.hasMore ?? false;
+        state.nextOffset = payload.nextOffset ?? 0;
+        state.facets = payload.facets ?? emptyFacets();
+        state.applied = payload.applied ?? emptyApplied();
+        state.marketResolved = payload.marketResolved ?? false;
+        state.resolvedCountry = payload.resolvedCountry ?? null;
+        state.taxonomyVersion = payload.taxonomyVersion ?? 0;
       })
       .addCase(loadNearby.rejected, (state, action) => {
+        if (action.meta.requestId !== state.nearbyRequestId) {
+          return;
+        }
+        state.nearbyRequestId = null;
         state.loading = false;
+        state.error = action.error.message ?? 'Request failed';
+      })
+      .addCase(loadMoreNearby.pending, (state, action) => {
+        state.loadingMore = true;
+        state.loadingMoreRequestId = action.meta.requestId;
+        state.error = null;
+      })
+      .addCase(loadMoreNearby.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.loadingMoreRequestId) {
+          return;
+        }
+        if (action.payload.requestSeq !== state.nearbyRequestSeq) {
+          return;
+        }
+        const payload = action.payload.response;
+        state.loadingMore = false;
+        state.loadingMoreRequestId = null;
+        state.error = null;
+        state.nearby = appendUniqueById(state.nearby, payload.nearby);
+        state.online = appendUniqueById(state.online, payload.online);
+        state.unmatched = appendUniqueById(state.unmatched, payload.unmatched);
+        state.total = payload.total ?? state.total;
+        state.returned = displayedCount(state);
+        state.hasMore = payload.hasMore ?? false;
+        state.nextOffset = payload.nextOffset ?? state.nextOffset;
+        if (payload.facets) {
+          state.facets = payload.facets;
+        }
+        if (payload.applied) {
+          state.applied = payload.applied;
+        }
+        if (payload.marketResolved !== undefined) {
+          state.marketResolved = payload.marketResolved;
+        }
+        if (payload.resolvedCountry !== undefined) {
+          state.resolvedCountry = payload.resolvedCountry;
+        }
+        if (payload.taxonomyVersion !== undefined) {
+          state.taxonomyVersion = payload.taxonomyVersion;
+        }
+      })
+      .addCase(loadMoreNearby.rejected, (state, action) => {
+        if (action.meta.requestId !== state.loadingMoreRequestId) {
+          return;
+        }
+        state.loadingMore = false;
+        state.loadingMoreRequestId = null;
         state.error = action.error.message ?? 'Request failed';
       })
       .addCase(loadOfferDetail.pending, state => {
@@ -206,10 +476,24 @@ const browseSlice = createSlice({
   },
 });
 
-export const { setCity, setGeolocationCoords, toggleChip, setQueryText, clearIntent } = browseSlice.actions;
+export const {
+  applyInsightFilter,
+  clearAllFilters,
+  clearIntent,
+  removeActiveFilter,
+  setFallbackLocation,
+  setFilters,
+  setGeolocationCoords,
+  setIntentChips,
+  setQueryText,
+  setRadiusMetres,
+  toggleDomainSelection,
+  toggleOfferTypeSelection,
+} = browseSlice.actions;
 
 export const selectNearby = (state: BrowseRootState): OfferSummary[] => state.browse.nearby;
 export const selectOnline = (state: BrowseRootState): OfferSummary[] => state.browse.online;
+export const selectUnmatched = (state: BrowseRootState): OfferSummary[] => state.browse.unmatched;
 export const selectShowSetLocationLabel = (state: BrowseRootState): boolean => state.browse.locationSource === 'default';
 export const selectDetailNotFound = (state: BrowseRootState): boolean => state.browse.detailNotFound;
 

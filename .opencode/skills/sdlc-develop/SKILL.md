@@ -1,13 +1,15 @@
 ---
 name: sdlc-develop
-description: Use when implementing a plan task (or routine work) under the myportfoliov2 agentic SDLC in an isolated feature worktree (substantial work) or feature branch (small tasks) — targeted tests, targeted verification, self-review, compaction handoff and PR-ready completion. Never edits main, JDL or generated layers.
+description: Use when implementing a plan task (or routine work) under the myportfoliov2 agentic SDLC — substantial work in its own worktree with a GitHub Issue, small/non-substantial work on a short-lived feature branch in the main checkout (when starting from main) or the existing non-main branch, with no Issue and no worktree — targeted tests, targeted verification, self-review, compaction handoff and PR-ready completion. Never edits main, JDL or generated layers.
 ---
 
 # SDLC develop (plan execution)
 
 Development executor for an approved Issue, design and plan (when present). It
-edits code and tests only on the current feature branch — in its worktree for
-substantial work, or in the main checkout for small/compact tasks per root
+edits code and tests only on the current feature branch — in its own worktree
+with a GitHub Issue for substantial work, or with no Issue and no worktree for
+small/non-substantial tasks (a short-lived feature branch in the main checkout
+when starting from `main`, or the existing non-`main` branch) per root
 `AGENTS.md` — and follows the plan task by task, adds targeted tests for
 changed behavior when practical, records evidence in a ledger, verifies the
 changed area and prepares the PR. Routine solo-dev work may proceed without
@@ -22,8 +24,10 @@ SDLC docs.
 ## Hard boundaries
 
 - **Never edit `main` or push to `main`.** Work only on the current isolated
-  feature branch (in its worktree for substantial work; in the main checkout
-  for small/compact tasks); do not create another worktree when already in a
+  feature branch: substantial work in its own worktree with a GitHub Issue;
+  small/non-substantial work with no Issue and no worktree — on a short-lived
+  feature branch in the main checkout when starting from `main`, or on the
+  existing non-`main` branch. Do not create another worktree when already in a
   linked worktree. Follow the worktree policy in root `AGENTS.md`.
 - **Never modify `reactive-mf.jdl` or regenerate an existing app.** New entities
   use the JHipster entity sub-generator inside the owning app. Never hand-write
@@ -61,20 +65,20 @@ Keep this gate lightweight; routine work may proceed without SDLC documents.
 3. **Isolated workspace:** check `git rev-parse --git-dir`,
    `git rev-parse --git-common-dir`, `git rev-parse --show-superproject-working-tree`
    and `git status --short --branch`. For substantial work stay in the linked
-   feature worktree on the agreed base/branch; for small/compact tasks create
-   or reuse the feature branch in the main checkout without a worktree. A dirty
-   tree from unrelated work or changes on `main` stop and ask. If a worktree was
-   just created, follow the root `AGENTS.md` conditional bootstrap: run
-   `npm ci` then `npm run build` before work that depends on installed
-   dependencies, workspace build outputs, or application test/build commands;
-   docs-only, plan-only or standalone Node-tooling edits that need neither skip
-   both and record the skip reason.
+   feature worktree on the agreed base/branch, with its GitHub Issue; for
+   small/non-substantial tasks create no worktree and no Issue — on `main`
+   create a short-lived feature branch in the main checkout
+   (`git switch -c <type>/<task>`), on a non-`main` branch make the change in
+   that same branch. A dirty tree from unrelated work or changes on `main` stop
+   and ask. If a worktree was just created, bootstrap with `npm ci` then
+   `npm run build` before anything else.
 
 If a requirement or plan step contradicts repo rules, record the conflict and
 ask the owner instead of guessing.
 
-During the task loop, move the session issue to In progress when implementation
-starts and In review when the PR opens via `node scripts/sdlc/issue.mjs update`;
+When a GitHub Issue exists (substantial work), during the task loop move the
+session issue to In progress when implementation starts and In review when the
+PR opens via `node scripts/sdlc/issue.mjs update`;
 run `node scripts/sdlc/issue.mjs plan-tasks --slice <issue> --plan <path>` when
 a plan with `### Task N:` headings exists. Each PR body closes its own issue
 with Closes #<n>: a task PR closes its task sub-issue, and the final PR of a
@@ -85,7 +89,9 @@ to match. Every issue the branch fixes — including follow-ups absorbed into
 the PR after it opened — must appear in the PR body with Closes #<n>; update
 the PR description when scope grows. CI `verify-pr-closing.mjs` fails when an
 open issue references the PR without a closing keyword (Approve-then-act,
-owner present; see `.opencode/skills/sdlc-intake/SKILL.md`).
+owner present; see `.opencode/skills/sdlc-intake/SKILL.md`). Small/non-substantial
+work has no Issue to update or close, so skip the issue lifecycle and PR
+`Closes #<n>` step.
 
 ## Workflow
 
@@ -169,12 +175,12 @@ Before opening or updating the PR:
 - Open/update the PR following the repo PR conventions/template when present:
   link the Issue/plan if present, summarize scope, risk, verification
   commands/results, rollout/rollback and guardrail checklist as relevant.
-  List every issue the branch fixes — including follow-ups absorbed into the
-  PR after it opened — with plain-text Closes #<n> (outside backticks/code
-  formatting; GitHub ignores code-formatted keywords and the CI guard strips
-  code formatting to match) in the PR body, and update the PR description when
-  scope grows; CI `verify-pr-closing.mjs` fails when an open issue references
-  the PR without a closing keyword.
+  When an Issue exists (substantial work), list every issue the branch fixes —
+  including follow-ups absorbed into the PR after it opened — with plain-text
+  Closes #<n> (outside backticks/code formatting; GitHub ignores code-formatted
+  keywords and the CI guard strips code formatting to match) in the PR body, and
+  update the PR description when scope grows; CI `verify-pr-closing.mjs` fails
+  when an open issue references the PR without a closing keyword.
 - Never merge, push `main`, delete shared branches or rewrite history. Owner
   records approval and merges. Keep the branch/worktree for PR feedback.
 - Record a brief ledger note and handoff so a new session can resume without

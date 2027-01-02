@@ -75,9 +75,11 @@ Templates live in `.github/ISSUE_TEMPLATE/`:
 Session intake lanes:
 
 - **Info-only** (question, explanation, lookup, read-only analysis, status check) → **no issue**; answer directly.
-- **Compact task / bug fix** (small, well-understood change) → compact `task` template.
-- **Substantial change or any risk/security flag** → feature interview (`feature` template) plus Superpowers flow.
-- **Escalation rule:** start in the compact lane; if answers reveal multiple apps, unclear scope, or a risk flag, escalate to the feature interview before implementation.
+- **Small/non-substantial repo change** (bounded single-file or docs-only edit with no design choice and no risk flag) → **no Issue and no worktree**; on `main`, create a short-lived feature branch in the main checkout (`git switch -c <type>/<task>`); on a non-`main` branch, make the change in that same branch (see the worktree policy in `AGENTS.md`).
+- **Substantial repo change** → **creates a GitHub Issue and its own worktree**:
+  - **Compact task / bug fix** (default for bounded substantial tasks) → compact `task` template.
+  - **Planning / feature or any risk/security flag** → feature interview (`feature` template) plus Superpowers flow.
+- **Escalation rule:** small work that grows substantial stops, creates the Issue and worktree, and follows the substantial intake before implementation; start substantial work in the compact lane, and if answers reveal multiple apps, unclear scope, or a risk flag, escalate to the feature interview before implementation.
 
 ## Lifecycle
 

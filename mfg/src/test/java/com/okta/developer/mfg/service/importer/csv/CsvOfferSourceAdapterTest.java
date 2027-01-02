@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.okta.developer.mfg.domain.enumeration.DatasetTier;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
+import com.okta.developer.mfg.domain.enumeration.OfferBenefitType;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.SourceTier;
@@ -76,11 +77,29 @@ class CsvOfferSourceAdapterTest {
         "notes"
     );
 
+    private static final List<String> OPTIONAL_COLUMNS = List.of(
+        "currency",
+        "country_code",
+        "market_scope",
+        "promo_code",
+        "benefit_type",
+        "benefit_value"
+    );
+
     private static final String HEADER = String.join(",", COLUMNS) + "\n";
+
+    private static final String HEADER_WITH_OPTIONAL =
+        String.join(",", COLUMNS) + "," + String.join(",", OPTIONAL_COLUMNS) + "\n";
 
     private List<SourceRow> rowsOf(String content) throws Exception {
         Path file = dir.resolve("offers.csv");
         Files.writeString(file, HEADER + content, StandardCharsets.UTF_8);
+        return new CsvOfferSourceAdapter(file).fetch().collectList().block();
+    }
+
+    private List<SourceRow> rowsOfWithOptionalHeader(String content) throws Exception {
+        Path file = dir.resolve("offers-optional.csv");
+        Files.writeString(file, HEADER_WITH_OPTIONAL + content, StandardCharsets.UTF_8);
         return new CsvOfferSourceAdapter(file).fetch().collectList().block();
     }
 
@@ -412,5 +431,36 @@ class CsvOfferSourceAdapterTest {
             String row = goodRow().with("dataset_tier", "CORE").with("title_en", statement).with("summary_en", "Terms apply").toCsv();
             assertThat(rowsOf(row).getFirst()).as("statement '%s'", statement).isInstanceOf(SourceRow.Valid.class);
         }
+    }
+
+    @Test
+    void parses_optional_source_market_and_benefit_columns_when_present() throws Exception {
+        String row = goodRow().toCsv().trim() + ",SAR,SA,COUNTRY,SAVE25,PERCENT,25.50\n";
+        OfferDraft draft = (OfferDraft) ((SourceRow.Valid) rowsOfWithOptionalHeader(row).getFirst()).draft();
+        assertThat(draft.currency()).isEqualTo("SAR");
+        assertThat(draft.countryCode()).isEqualTo("SA");
+        assertThat(draft.marketScope()).isEqualTo("COUNTRY");
+        assertThat(draft.promoCode()).isEqualTo("SAVE25");
+        assertThat(draft.benefitType()).isEqualTo(OfferBenefitType.PERCENT);
+        assertThat(draft.benefitValue()).isEqualByComparingTo("25.50");
+    }
+
+    @Test
+    void blank_optional_columns_leave_the_new_draft_fields_null() throws Exception {
+        String row = goodRow().toCsv().trim() + ",,,,,,\n";
+        OfferDraft draft = (OfferDraft) ((SourceRow.Valid) rowsOfWithOptionalHeader(row).getFirst()).draft();
+        assertThat(draft.currency()).isNull();
+        assertThat(draft.countryCode()).isNull();
+        assertThat(draft.marketScope()).isNull();
+        assertThat(draft.promoCode()).isNull();
+        assertThat(draft.benefitType()).isNull();
+        assertThat(draft.benefitValue()).isNull();
+    }
+
+    @Test
+    void rejects_an_unknown_benefit_type_in_an_optional_column() throws Exception {
+        String row = goodRow().toCsv().trim() + ",SAR,SA,COUNTRY,SAVE25,NOT_A_BENEFIT,\n";
+        SourceRow.Rejected rejected = (SourceRow.Rejected) rowsOfWithOptionalHeader(row).getFirst();
+        assertThat(rejected.reasons()).containsExactly("unknown benefit_type 'NOT_A_BENEFIT'");
     }
 }

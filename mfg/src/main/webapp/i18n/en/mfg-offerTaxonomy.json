@@ -1,0 +1,96 @@
+{
+  "mfgApp": {
+    "OfferTaxonomy": {
+      "food_drink": {
+        "label": "Food & drink",
+        "dining": "Dining",
+        "cafe": "Cafes",
+        "bakery": "Bakeries",
+        "grocery": "Groceries"
+      },
+      "shopping": {
+        "label": "Shopping",
+        "fashion": "Fashion",
+        "electronics": "Electronics",
+        "marketplace": "Marketplaces",
+        "home_goods": "Home goods",
+        "kids_products": "Kids products",
+        "general": "General shopping"
+      },
+      "education_family": {
+        "label": "Education & family",
+        "schools": "Schools",
+        "classes": "Classes",
+        "kids_activities": "Kids activities",
+        "family_services": "Family services"
+      },
+      "automotive": {
+        "label": "Automotive",
+        "car_deals": "Car offers",
+        "maintenance": "Maintenance",
+        "fuel": "Fuel",
+        "general": "General automotive"
+      },
+      "travel": {
+        "label": "Travel",
+        "flights": "Flights",
+        "hotels": "Hotels",
+        "experiences": "Experiences",
+        "general": "General travel"
+      },
+      "health_beauty": {
+        "label": "Health & beauty",
+        "pharmacy": "Pharmacy",
+        "fitness": "Fitness",
+        "personal_care": "Personal care",
+        "general": "General health"
+      },
+      "entertainment": {
+        "label": "Entertainment",
+        "cinema": "Cinema",
+        "events": "Events",
+        "attractions": "Attractions",
+        "general": "General entertainment"
+      },
+      "telecom": {
+        "label": "Telecom",
+        "mobile": "Mobile",
+        "internet": "Internet",
+        "bundles": "Bundles",
+        "general": "General telecom"
+      },
+      "finance": {
+        "label": "Finance",
+        "banking": "Banking",
+        "cards": "Cards",
+        "payments": "Payments",
+        "general": "General finance"
+      },
+      "home_services": {
+        "label": "Home services",
+        "home": "Home",
+        "maintenance": "Maintenance",
+        "cleaning": "Cleaning",
+        "utilities": "Utilities",
+        "general": "General services"
+      },
+      "other": {
+        "label": "Other",
+        "general": "General"
+      },
+      "card_offer": "Card offer",
+      "membership": "Membership",
+      "coupon_code": "Coupon code",
+      "discount": "Discount",
+      "cashback": "Cashback",
+      "free_delivery": "Free delivery",
+      "bogo": "Buy one get one",
+      "free_item": "Free item",
+      "bundle": "Bundle",
+      "upgrade": "Upgrade",
+      "trial": "Trial",
+      "points": "Points",
+      "other_offer": "Other"
+    }
+  }
+}

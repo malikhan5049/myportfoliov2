@@ -1,0 +1,34 @@
+{
+  "id": 103,
+  "offerKey": "riyadh-weekend-market",
+  "titleEn": "Weekend market discounts across Riyadh",
+  "titleAr": "تخفيضات السوق الأسبوعي في الرياض",
+  "summaryEn": "Valid at participating stores across Riyadh.",
+  "channel": "IN_STORE",
+  "merchantSlug": "riyadh-weekend-market",
+  "merchantNameEn": "Riyadh Weekend Market",
+  "merchantNameAr": "سوق الرياض الأسبوعي",
+  "countryCode": "SA",
+  "marketScope": "CITY",
+  "branchId": null,
+  "cityKey": "RIYADH",
+  "brandKey": null,
+  "match": {
+    "method": "CITY",
+    "reasonCode": "CITY_OFFER",
+    "confidence": 0.95,
+    "restriction": "CITY",
+    "restrictionMatch": "CITY_CENTRE_PROXIMITY",
+    "anchor": {
+      "type": "CITY",
+      "businessPlaceId": null,
+      "nameEn": "Riyadh",
+      "nameAr": "الرياض",
+      "latitude": 24.7136,
+      "longitude": 46.6753,
+      "source": "CITY"
+    },
+    "distanceMetres": 4200
+  },
+  "anchorType": "CITY"
+}

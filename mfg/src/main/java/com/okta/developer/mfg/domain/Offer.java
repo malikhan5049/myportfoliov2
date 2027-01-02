@@ -2,6 +2,7 @@ package com.okta.developer.mfg.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.okta.developer.mfg.domain.enumeration.DatasetTier;
+import com.okta.developer.mfg.domain.enumeration.OfferBenefitType;
 import com.okta.developer.mfg.domain.enumeration.OfferCategory;
 import com.okta.developer.mfg.domain.enumeration.OfferChannel;
 import com.okta.developer.mfg.domain.enumeration.OfferCondition;
@@ -143,6 +144,51 @@ public class Offer implements Serializable {
 
     @Column("last_seen_at")
     private Instant lastSeenAt;
+
+    @NotNull
+    @Column("source_id")
+    private String sourceId = "LEGACY_MANUAL";
+
+    @Column("source_name")
+    private String sourceName;
+
+    @Column("source_license")
+    private String sourceLicense;
+
+    @Column("source_attribution_url")
+    private String sourceAttributionUrl;
+
+    @NotNull
+    @Column("source_priority")
+    private Integer sourcePriority = 100;
+
+    @Column("country_code")
+    private String countryCode;
+
+    @NotNull
+    @Column("market_scope")
+    private String marketScope = "GLOBAL";
+
+    @Column("city_key")
+    private String cityKey;
+
+    @Column("promo_code")
+    private String promoCode;
+
+    @Column("benefit_type")
+    private OfferBenefitType benefitType;
+
+    @Column("benefit_value")
+    private BigDecimal benefitValue;
+
+    @Column("dedupe_key")
+    private String dedupeKey;
+
+    @Column("last_observed_at")
+    private Instant lastObservedAt;
+
+    @Column("dedupe_key_v2")
+    private String dedupeKeyV2;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -639,6 +685,188 @@ public class Offer implements Serializable {
         this.lastSeenAt = lastSeenAt;
     }
 
+    public String getSourceId() {
+        return this.sourceId;
+    }
+
+    public Offer sourceId(String sourceId) {
+        this.setSourceId(sourceId);
+        return this;
+    }
+
+    public void setSourceId(String sourceId) {
+        this.sourceId = sourceId;
+    }
+
+    public String getSourceName() {
+        return this.sourceName;
+    }
+
+    public Offer sourceName(String sourceName) {
+        this.setSourceName(sourceName);
+        return this;
+    }
+
+    public void setSourceName(String sourceName) {
+        this.sourceName = sourceName;
+    }
+
+    public String getSourceLicense() {
+        return this.sourceLicense;
+    }
+
+    public Offer sourceLicense(String sourceLicense) {
+        this.setSourceLicense(sourceLicense);
+        return this;
+    }
+
+    public void setSourceLicense(String sourceLicense) {
+        this.sourceLicense = sourceLicense;
+    }
+
+    public String getSourceAttributionUrl() {
+        return this.sourceAttributionUrl;
+    }
+
+    public Offer sourceAttributionUrl(String sourceAttributionUrl) {
+        this.setSourceAttributionUrl(sourceAttributionUrl);
+        return this;
+    }
+
+    public void setSourceAttributionUrl(String sourceAttributionUrl) {
+        this.sourceAttributionUrl = sourceAttributionUrl;
+    }
+
+    public Integer getSourcePriority() {
+        return this.sourcePriority;
+    }
+
+    public Offer sourcePriority(Integer sourcePriority) {
+        this.setSourcePriority(sourcePriority);
+        return this;
+    }
+
+    public void setSourcePriority(Integer sourcePriority) {
+        this.sourcePriority = sourcePriority;
+    }
+
+    public String getCountryCode() {
+        return this.countryCode;
+    }
+
+    public Offer countryCode(String countryCode) {
+        this.setCountryCode(countryCode);
+        return this;
+    }
+
+    public void setCountryCode(String countryCode) {
+        this.countryCode = countryCode;
+    }
+
+    public String getMarketScope() {
+        return this.marketScope;
+    }
+
+    public Offer marketScope(String marketScope) {
+        this.setMarketScope(marketScope);
+        return this;
+    }
+
+    public void setMarketScope(String marketScope) {
+        this.marketScope = marketScope;
+    }
+
+    public String getCityKey() {
+        return this.cityKey;
+    }
+
+    public Offer cityKey(String cityKey) {
+        this.setCityKey(cityKey);
+        return this;
+    }
+
+    public void setCityKey(String cityKey) {
+        this.cityKey = cityKey;
+    }
+
+    public String getPromoCode() {
+        return this.promoCode;
+    }
+
+    public Offer promoCode(String promoCode) {
+        this.setPromoCode(promoCode);
+        return this;
+    }
+
+    public void setPromoCode(String promoCode) {
+        this.promoCode = promoCode;
+    }
+
+    public OfferBenefitType getBenefitType() {
+        return this.benefitType;
+    }
+
+    public Offer benefitType(OfferBenefitType benefitType) {
+        this.setBenefitType(benefitType);
+        return this;
+    }
+
+    public void setBenefitType(OfferBenefitType benefitType) {
+        this.benefitType = benefitType;
+    }
+
+    public BigDecimal getBenefitValue() {
+        return this.benefitValue;
+    }
+
+    public Offer benefitValue(BigDecimal benefitValue) {
+        this.setBenefitValue(benefitValue);
+        return this;
+    }
+
+    public void setBenefitValue(BigDecimal benefitValue) {
+        this.benefitValue = benefitValue;
+    }
+
+    public String getDedupeKey() {
+        return this.dedupeKey;
+    }
+
+    public Offer dedupeKey(String dedupeKey) {
+        this.setDedupeKey(dedupeKey);
+        return this;
+    }
+
+    public void setDedupeKey(String dedupeKey) {
+        this.dedupeKey = dedupeKey;
+    }
+
+    public Instant getLastObservedAt() {
+        return this.lastObservedAt;
+    }
+
+    public Offer lastObservedAt(Instant lastObservedAt) {
+        this.setLastObservedAt(lastObservedAt);
+        return this;
+    }
+
+    public void setLastObservedAt(Instant lastObservedAt) {
+        this.lastObservedAt = lastObservedAt;
+    }
+
+    public String getDedupeKeyV2() {
+        return this.dedupeKeyV2;
+    }
+
+    public Offer dedupeKeyV2(String dedupeKeyV2) {
+        this.setDedupeKeyV2(dedupeKeyV2);
+        return this;
+    }
+
+    public void setDedupeKeyV2(String dedupeKeyV2) {
+        this.dedupeKeyV2 = dedupeKeyV2;
+    }
+
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here
 
     @Override
@@ -687,6 +915,20 @@ public class Offer implements Serializable {
             ", expiredAt='" + getExpiredAt() + "'" +
             ", withdrawnAt='" + getWithdrawnAt() + "'" +
             ", lastSeenAt='" + getLastSeenAt() + "'" +
+            ", sourceId='" + getSourceId() + "'" +
+            ", sourceName='" + getSourceName() + "'" +
+            ", sourceLicense='" + getSourceLicense() + "'" +
+            ", sourceAttributionUrl='" + getSourceAttributionUrl() + "'" +
+            ", sourcePriority=" + getSourcePriority() +
+            ", countryCode='" + getCountryCode() + "'" +
+            ", marketScope='" + getMarketScope() + "'" +
+            ", cityKey='" + getCityKey() + "'" +
+            ", promoCode='" + getPromoCode() + "'" +
+            ", benefitType='" + getBenefitType() + "'" +
+            ", benefitValue=" + getBenefitValue() +
+            ", dedupeKey='" + getDedupeKey() + "'" +
+            ", lastObservedAt='" + getLastObservedAt() + "'" +
+            ", dedupeKeyV2='" + getDedupeKeyV2() + "'" +
             "}";
     }
 }

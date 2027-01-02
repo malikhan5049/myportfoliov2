@@ -1,6 +1,36 @@
 {
   "mfgBrowse": {
+    "insights": {
+      "title": "Offer insights",
+      "banks": "Banks",
+      "stores": "Stores",
+      "categories": "Categories",
+      "offerTypes": "Offer types",
+      "other": "Other",
+      "totalOffers": "{{count}} offers",
+      "catalogueScope": "Across all offers in the catalogue",
+      "collapse": "Hide offer insights",
+      "expand": "Show offer insights",
+      "chartAria": "{{title}} by offer count",
+      "tableCaption": "{{title}} data table",
+      "columnLabel": "Label",
+      "columnCount": "Offers",
+      "empty": "No offers yet"
+    },
     "title": "Browse offers",
+    "match": {
+      "nearbyBrand": "{{name}} brand match",
+      "nearbyPlace": "Nearby {{name}}",
+      "nearbyProduct": "Product match at nearby store",
+      "keyword": "Possible keyword match",
+      "cityOffer": "{{city}} city offer",
+      "lowerConfidence": "Possible match based on category",
+      "distance": "{{distance}} away",
+      "none": "No match details"
+    },
+    "attribution": {
+      "osm": "© OpenStreetMap contributors"
+    },
     "nearCitySetLocation": "Near {{city}} — set your location",
     "whatDoYouWant": "What do you want to do?",
     "intent": {
@@ -14,6 +44,8 @@
       "close": "Close"
     },
     "location": {
+      "active": "Using your current location",
+      "fallback": "Approximate area — showing offers near Riyadh",
       "geolocationNeeded": "Location access needed",
       "geolocationHint": "Allow location access in your browser to see offers near you.",
       "retry": "Try again",
@@ -49,18 +81,43 @@
       "arar": "Arar"
     },
     "results": {
+      "showing": "Showing {{returned}} of {{total}} offers",
       "noOffersNearby": "No offers nearby",
       "widenRadiusHint": "Try widening the search radius to find more offers.",
+      "clearFiltersHint": "Try clearing your filters to see all offers.",
+      "clearFilters": "Clear filters",
       "nearby": "Nearby offers",
       "online": "Online offers",
+      "nearbyHeading": "Nearby offers",
+      "onlineHeading": "Online offers",
+      "unmatchedHeading": "Other offers",
+      "loadMore": "Load more",
+      "summary": "{{nearby}} of {{total}} offers",
       "loading": "Loading…",
       "empty": "No offers found",
       "nearbyEmpty": "No nearby offers in this city",
       "error": "Could not load offers",
       "retry": "Retry"
     },
+    "filters": {
+      "title": "Filters",
+      "apply": "Apply",
+      "remove": "Remove {{name}}",
+      "active": "Active filters",
+      "disabledHint": "No matching offers",
+      "merchant": "Merchant",
+      "issuer": "Issuer",
+      "brand": "Brand",
+      "query": "Search",
+      "open": "Filters",
+      "close": "Close",
+      "domain": "Category",
+      "offerType": "Offer type",
+      "clearAll": "Clear all"
+    },
     "radius": {
-      "label": "Search radius",
+      "label": "Within {{km}} km",
+      "ariaLabel": "Search radius in kilometres",
       "value": "{{km}} km"
     },
     "view": {
@@ -99,10 +156,39 @@
       "validWindow": "Validity",
       "validFrom": "From {{date}}",
       "validTo": "Until {{date}}",
-      "unbounded": "No expiry"
+      "unbounded": "No expiry",
+      "codeLabel": "Offer code",
+      "copyCode": "Copy code",
+      "copyCodeAria": "Copy offer code {{code}}",
+      "copied": "Copied",
+      "sourceCredit": "Source: {{source}}",
+      "typeBadge": "Offer type: {{type}}"
+    },
+    "benefit": {
+      "PERCENT": "Percentage",
+      "FIXED_AMOUNT": "Fixed amount",
+      "BOGO": "Buy one get one",
+      "FREE_ITEM": "Free item",
+      "FREE_DELIVERY": "Free delivery",
+      "CASHBACK": "Cashback",
+      "POINTS": "Points",
+      "BUNDLE": "Bundle",
+      "UPGRADE": "Upgrade",
+      "TRIAL": "Trial",
+      "PROMO_PRICE": "Promo price",
+      "OTHER": "Other"
     },
     "englishOnly": "This offer is only available in English.",
     "detail": {
+      "promoCode": "Promo code",
+      "copyCode": "Copy code",
+      "copyCodeAria": "Copy promo code {{code}}",
+      "copied": "Copied",
+      "benefit": "Benefit: {{benefit}}",
+      "region": "Region: {{region}}",
+      "sourceName": "Source name: {{name}}",
+      "license": "License: {{license}}",
+      "attribution": "Attribution",
       "address": "Address",
       "hours": "Opening hours",
       "map": "Map",
@@ -135,7 +221,10 @@
       "eligibilityOr": " or ",
       "separator": " · ",
       "socialProof": "{{count}} savers used this offer",
-      "demoBadge": "Demo data"
+      "demoBadge": "Demo data",
+      "categoryPath": "Category path",
+      "offerTypes": "Offer types",
+      "brand": "Brand"
     }
   }
 }

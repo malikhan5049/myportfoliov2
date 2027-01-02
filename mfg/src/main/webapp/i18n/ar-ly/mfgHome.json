@@ -1,0 +1,11 @@
+{
+  "mfgHome": {
+    "matchedOffers": "العروض المطابقة",
+    "moreOffers": "عروض أخرى",
+    "offlineHint": "العروض التي ليس لها موقع قريب مدرج أسفل الخريطة.",
+    "noMatchedTitle": "لا توجد مطابقات قريبة بعد",
+    "noMatchedHint": "جرّب زيادة النطاق أو توسيع الفلاتر.",
+    "clusterPopupMore": "عرض جميع العروض المطابقة",
+    "clusterCount": "{{count}} عرض"
+  }
+}

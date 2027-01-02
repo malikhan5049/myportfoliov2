@@ -1,0 +1,110 @@
+{
+  "nearby": [
+    {
+      "id": 106,
+      "offerKey": "extra-bakery-106",
+      "titleEn": "Extra bakery offer",
+      "titleAr": "عرض مخبز إضافي",
+      "category": "DINING",
+      "channel": "IN_STORE",
+      "merchantNameEn": "Fresh Bakery",
+      "merchantNameAr": "مخبز طازج",
+      "branchId": 506,
+      "branchLatitude": 24.71,
+      "branchLongitude": 46.678,
+      "distanceMetres": 1100,
+      "categoryPaths": [["food_drink", "food_drink.bakery"]],
+      "offerTypes": ["discount"],
+      "brandKey": "fresh-bakery",
+      "match": {
+        "method": "BRANCH",
+        "reasonCode": "BRANCH_NEARBY",
+        "confidence": 0.9,
+        "restriction": "NONE",
+        "restrictionMatch": null,
+        "anchor": {
+          "type": "BRANCH",
+          "businessPlaceId": null,
+          "nameEn": "Fresh Bakery",
+          "nameAr": "مخبز طازج",
+          "latitude": 24.71,
+          "longitude": 46.678,
+          "source": "INTERNAL"
+        },
+        "distanceMetres": 1100
+      },
+      "anchorType": "BRANCH",
+      "sourceUrl": "https://example.test/offers/extra-bakery-106",
+      "lastVerifiedAt": "2026-12-29T08:00:00Z",
+      "eligibilityKind": "NONE"
+    },
+    {
+      "id": 107,
+      "offerKey": "extra-cinema-107",
+      "titleEn": "Extra cinema ticket offer",
+      "titleAr": "عرض تذاكر سينما إضافي",
+      "category": "ENTERTAINMENT",
+      "channel": "IN_STORE",
+      "merchantNameEn": "Cinema House",
+      "merchantNameAr": "دار السينما",
+      "distanceMetres": 2600,
+      "categoryPaths": [["entertainment", "entertainment.cinema"]],
+      "offerTypes": ["coupon_code"],
+      "brandKey": "cinema-house",
+      "match": {
+        "method": "BRAND",
+        "reasonCode": "BRAND_NEARBY_BUSINESS",
+        "confidence": 0.84,
+        "restriction": "NONE",
+        "restrictionMatch": null,
+        "anchor": {
+          "type": "BUSINESS",
+          "businessPlaceId": 9004,
+          "nameEn": "Cinema House",
+          "nameAr": "دار السينما",
+          "latitude": 24.708,
+          "longitude": 46.672,
+          "source": "OSM"
+        },
+        "distanceMetres": 2600
+      },
+      "anchorType": "BUSINESS",
+      "sourceUrl": "https://example.test/offers/extra-cinema-107",
+      "lastVerifiedAt": "2026-12-29T08:00:00Z",
+      "eligibilityKind": "NONE"
+    }
+  ],
+  "online": [],
+  "unmatched": [],
+  "centreLatitude": 24.7136,
+  "centreLongitude": 46.6753,
+  "radiusMetres": 10000,
+  "total": 7,
+  "returned": 7,
+  "hasMore": false,
+  "nextOffset": 7,
+  "marketResolved": true,
+  "resolvedCountry": "SA",
+  "taxonomyVersion": 2,
+  "applied": {
+    "category": [],
+    "offerTypes": [],
+    "merchantIds": [],
+    "issuers": []
+  },
+  "facets": {
+    "domain": [
+      { "code": "food_drink", "count": 4 },
+      { "code": "shopping", "count": 1 },
+      { "code": "entertainment", "count": 2 },
+      { "code": "travel", "count": 0 }
+    ],
+    "offerType": [
+      { "code": "coupon_code", "count": 3 },
+      { "code": "discount", "count": 2 },
+      { "code": "card_offer", "count": 1 },
+      { "code": "membership", "count": 1 },
+      { "code": "cashback", "count": 0 }
+    ]
+  }
+}

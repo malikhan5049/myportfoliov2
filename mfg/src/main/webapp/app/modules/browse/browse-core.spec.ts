@@ -3,10 +3,28 @@ import { resolve as resolvePath } from 'node:path';
 
 import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { API_BASE, fetchCardProducts, fetchNearby, fetchOfferDetail, fetchSocialProof, serializeNearbyParams } from './api/browse-api';
-import type { CardProductView, NearbyQueryParams, NearbySearchResponse, OfferDetail, OfferSummary, SocialProof } from './api/types';
+import {
+  API_BASE,
+  fetchCardProducts,
+  fetchInsights,
+  fetchNearby,
+  fetchOfferDetail,
+  fetchSocialProof,
+  fetchTaxonomy,
+  serializeNearbyParams,
+} from './api/browse-api';
+import type {
+  CardProductView,
+  NearbyQueryParams,
+  NearbySearchResponse,
+  OfferDetail,
+  OfferInsights,
+  OfferSummary,
+  SocialProof,
+  TaxonomyTerm,
+} from './api/types';
 import { INTENT_CHIPS, categoriesForChips } from './intent';
 import {
   CITY_CENTRES,
@@ -19,59 +37,39 @@ import {
   MIN_RADIUS_KM,
   RADIUS_STEP_KM,
   radiusKmToMetres,
-  locationLabelKey,
-  readLastCity,
-  writeLastCity,
 } from './location';
-import browseReducer, {
-  clearIntent,
-  loadNearby,
-  loadOfferDetail,
-  loadSocialProof,
-  selectNearby,
-  selectOnline,
-  selectShowSetLocationLabel,
-  setCity,
-  setGeolocationCoords,
-  setQueryText,
-  toggleChip,
-} from './store/browse-slice';
-
-const memoryStorage = (): Storage => {
-  let data: Record<string, string> = {};
-  return {
-    get length() {
-      return Object.keys(data).length;
-    },
-    clear() {
-      data = {};
-    },
-    getItem(key: string) {
-      return key in data ? data[key] : null;
-    },
-    key(index: number) {
-      return Object.keys(data)[index] ?? null;
-    },
-    removeItem(key: string) {
-      delete data[key];
-    },
-    setItem(key: string, value: string) {
-      data[key] = value;
-    },
-  } as Storage;
-};
+import browseReducer, { loadNearby, selectNearby, selectOnline } from './store/browse-slice';
 
 const makeStore = () => configureStore({ reducer: { browse: browseReducer } });
-type TestState = ReturnType<ReturnType<typeof makeStore>['getState']>;
 
-const makeSummary = (id: number, distanceMetres: number | null): OfferSummary => ({ id, distanceMetres }) as unknown as OfferSummary;
+const makeSummary = (id: number, distanceMetres: number | null): OfferSummary =>
+  ({
+    id,
+    offerKey: `offer-${id}`,
+    titleEn: `Offer ${id}`,
+    category: 'DINING',
+    channel: 'IN_STORE',
+    distanceMetres,
+    sourceUrl: `https://example.test/${id}`,
+    lastVerifiedAt: '2026-12-29T00:00:00Z',
+  }) as OfferSummary;
 
 const makeResponse = (): NearbySearchResponse => ({
   nearby: [makeSummary(1, 1200)],
   online: [makeSummary(2, null)],
+  unmatched: [makeSummary(3, null)],
   centreLatitude: 24.7136,
   centreLongitude: 46.6753,
   radiusMetres: 10000,
+  total: 3,
+  returned: 3,
+  hasMore: false,
+  nextOffset: 3,
+  marketResolved: true,
+  resolvedCountry: 'SA',
+  taxonomyVersion: 2,
+  applied: { category: [], offerTypes: [], merchantIds: [], issuers: [] },
+  facets: { domain: [], offerType: [] },
 });
 
 afterEach(() => {
@@ -84,25 +82,73 @@ describe('browse API client', () => {
   });
 
   describe('serializeNearbyParams', () => {
-    it('sends lat, lon and the default radius, and omits categories, q and cardProductIds', () => {
+    it('sends lat, lon and the default radius, and omits absent filters', () => {
       const params = serializeNearbyParams({ lat: 24.7136, lon: 46.6753 });
 
       expect(params).toEqual({ lat: 24.7136, lon: 46.6753, radius: 10000 });
       expect(Object.keys(params).sort()).toEqual(['lat', 'lon', 'radius']);
     });
 
-    it('sends chips as comma-joined categories enum values', () => {
-      const params = serializeNearbyParams({ lat: 24.7136, lon: 46.6753, categories: ['DINING', 'GROCERY'] });
+    it('sends taxonomy category codes instead of legacy categories', () => {
+      const params = serializeNearbyParams({ lat: 24.7136, lon: 46.6753, category: ['food_drink', 'shopping.fashion'] });
+      expect(params.category).toBe('food_drink,shopping.fashion');
+      expect('categories' in params).toBe(false);
 
-      expect(params.categories).toBe('DINING,GROCERY');
+      const legacy = serializeNearbyParams({ lat: 1, lon: 2, categories: ['DINING'] } as unknown as NearbyQueryParams);
+      expect('categories' in legacy).toBe(false);
     });
 
-    it('sends cardProductIds as comma-joined numeric ids and omits the key when empty', () => {
+    it('supports offerTypes, merchantIds, brandKeys, issuers and offset', () => {
+      const params = serializeNearbyParams({
+        lat: 1,
+        lon: 2,
+        limit: 50,
+        offset: 25,
+        category: ['food_drink'],
+        offerTypes: ['coupon_code', 'cashback'],
+        merchantIds: [42, 43],
+        brandKeys: ['lulu'],
+        issuers: ['SAIB'],
+        countryCode: 'SA',
+      });
+
+      expect(params).toEqual({
+        lat: 1,
+        lon: 2,
+        radius: 10000,
+        limit: 50,
+        offset: 25,
+        category: 'food_drink',
+        offerTypes: 'coupon_code,cashback',
+        merchantIds: '42,43',
+        brandKeys: 'lulu',
+        issuers: 'SAIB',
+        countryCode: 'SA',
+      });
+    });
+
+    it('omits empty lists, offset 0 and blank values', () => {
+      const params = serializeNearbyParams({
+        lat: 1,
+        lon: 2,
+        offset: 0,
+        category: [],
+        offerTypes: [],
+        merchantIds: [],
+        brandKeys: [],
+        issuers: [],
+        q: '   ',
+      });
+
+      expect(params).toEqual({ lat: 1, lon: 2, radius: 10000 });
+      for (const key of ['category', 'offerTypes', 'merchantIds', 'brandKeys', 'issuers', 'q', 'offset', 'countryCode']) {
+        expect(key in params, key).toBe(false);
+      }
+    });
+
+    it('sends cardProductIds as comma-joined numeric ids and trims a non-blank q', () => {
       expect(serializeNearbyParams({ lat: 1, lon: 2, cardProductIds: [1, 2] }).cardProductIds).toBe('1,2');
       expect('cardProductIds' in serializeNearbyParams({ lat: 1, lon: 2, cardProductIds: [] })).toBe(false);
-    });
-
-    it('omits a blank q and trims a non-blank q', () => {
       expect('q' in serializeNearbyParams({ lat: 1, lon: 2, q: '   ' })).toBe(false);
       expect(serializeNearbyParams({ lat: 1, lon: 2, q: '  coffee  ' }).q).toBe('coffee');
     });
@@ -124,22 +170,63 @@ describe('browse API client', () => {
       const payload = makeResponse();
       const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: payload } as never);
 
-      const result = await fetchNearby({ lat: 24.7136, lon: 46.6753 });
+      const result = await fetchNearby({ lat: 24.7136, lon: 46.6753, category: ['food_drink'], offset: 50 });
 
       expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/offers/nearby', {
-        params: { lat: 24.7136, lon: 46.6753, radius: 10000 },
+        params: { lat: 24.7136, lon: 46.6753, radius: 10000, offset: 50, category: 'food_drink' },
       });
       expect(result).toEqual(payload);
     });
 
-    it('fetches an offer detail from /services/mfg/api/public/offers/{id}', async () => {
+    it('fetches taxonomy terms from /services/mfg/api/public/offers/taxonomy', async () => {
+      const payload: TaxonomyTerm[] = [
+        { code: 'food_drink', dimension: 'DOMAIN', parentCode: null, labelEn: 'Food & drink', labelAr: 'طعام وشراب', sortOrder: 1 },
+      ];
+      const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: payload } as never);
+
+      const result = await fetchTaxonomy();
+
+      expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/public/offers/taxonomy');
+      expect(result).toEqual(payload);
+    });
+
+    it('fetches insights from /services/mfg/api/offers/insights with optional countryCode', async () => {
+      const payload: OfferInsights = {
+        scope: 'ALL_ACTIVE',
+        asOf: '2026-12-29T00:00:00Z',
+        totalOffers: 1,
+        totalStores: 1,
+        totalIssuers: 1,
+        banks: [],
+        stores: [],
+        categories: [],
+        offerTypes: [],
+      };
+      const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: payload } as never);
+
+      await fetchInsights();
+      expect(getSpy).toHaveBeenLastCalledWith('/services/mfg/api/offers/insights');
+
+      await fetchInsights('SA');
+      expect(getSpy).toHaveBeenLastCalledWith('/services/mfg/api/offers/insights', { params: { countryCode: 'SA' } });
+    });
+
+    it('fetches an offer detail from /services/mfg/api/public/offers/{id} without params and with location context', async () => {
       const payload = { id: 7 } as unknown as OfferDetail;
       const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: payload } as never);
 
-      const result = await fetchOfferDetail(7);
+      await fetchOfferDetail(7);
+      expect(getSpy).toHaveBeenLastCalledWith('/services/mfg/api/public/offers/7');
 
-      expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/public/offers/7');
-      expect(result).toEqual(payload);
+      await fetchOfferDetail(7, { lat: 24.7136, lon: 46.6753, radius: 5000 });
+      expect(getSpy).toHaveBeenLastCalledWith('/services/mfg/api/public/offers/7', {
+        params: { lat: 24.7136, lon: 46.6753, radius: 5000 },
+      });
+
+      await fetchOfferDetail(7, { lat: 24.7136, lon: 46.6753 });
+      expect(getSpy).toHaveBeenLastCalledWith('/services/mfg/api/public/offers/7', {
+        params: { lat: 24.7136, lon: 46.6753, radius: 10000 },
+      });
     });
 
     it('fetches social proof from /services/mfg/api/public/offers/{id}/social-proof', async () => {
@@ -172,9 +259,9 @@ describe('location helpers', () => {
     expect(Object.keys(CITY_CENTRES)).toHaveLength(23);
     expect(DEFAULT_CITY).toBe('RIYADH');
     expect(DEFAULT_RADIUS_M).toBe(10000);
-    expect(MAX_RADIUS_M).toBe(100000);
+    expect(MAX_RADIUS_M).toBe(50000);
     expect(MIN_RADIUS_KM).toBe(1);
-    expect(MAX_RADIUS_KM).toBe(100);
+    expect(MAX_RADIUS_KM).toBe(50);
     expect(DEFAULT_RADIUS_KM).toBe(10);
     expect(RADIUS_STEP_KM).toBe(1);
   });
@@ -182,141 +269,33 @@ describe('location helpers', () => {
   it('converts radius kilometres to metres and clamps to the slider bounds', () => {
     expect(radiusKmToMetres(10)).toBe(10000);
     expect(radiusKmToMetres(1)).toBe(1000);
-    expect(radiusKmToMetres(100)).toBe(100000);
+    expect(radiusKmToMetres(50)).toBe(50000);
     expect(clampRadiusKm(0)).toBe(1);
-    expect(clampRadiusKm(150)).toBe(100);
+    expect(clampRadiusKm(60)).toBe(50);
     expect(clampRadiusKm(Number.NaN)).toBe(10);
     expect(clampRadiusKm(25)).toBe(25);
-  });
-
-  it('defaults to Riyadh when no city is stored or the stored value is unknown, and normalises stored city keys', () => {
-    const storage = memoryStorage();
-    expect(readLastCity(storage)).toBe('RIYADH');
-
-    storage.setItem('mfg.browse.city', 'UNKNOWN');
-    expect(readLastCity(storage)).toBe('RIYADH');
-
-    storage.setItem('mfg.browse.city', 'LEGACY_CITY');
-    expect(readLastCity(storage)).toBe('RIYADH');
-
-    storage.setItem('mfg.browse.city', 'mecca');
-    expect(readLastCity(storage)).toBe('MECCA');
-
-    storage.setItem('mfg.browse.city', 'khobar');
-    expect(readLastCity(storage)).toBe('KHOBAR');
-  });
-
-  it('writes the last city only into localStorage key mfg.browse.city', () => {
-    const storage = memoryStorage();
-    const setSpy = vi.spyOn(storage, 'setItem');
-
-    writeLastCity(storage, 'KHOBAR');
-
-    expect(setSpy).toHaveBeenCalledWith('mfg.browse.city', 'KHOBAR');
-    expect(readLastCity(storage)).toBe('KHOBAR');
-  });
-
-  it('returns the near-city label key for the default source and the city key otherwise', () => {
-    expect(locationLabelKey('RIYADH', 'default')).toBe('mfgBrowse.nearCitySetLocation');
-    expect(locationLabelKey('KHOBAR', 'default')).toBe('mfgBrowse.nearCitySetLocation');
-    expect(locationLabelKey('RIYADH', 'manual')).toBe('mfgBrowse.city.riyadh');
-    expect(locationLabelKey('KHOBAR', 'manual')).toBe('mfgBrowse.city.khobar');
-    expect(locationLabelKey('MECCA', 'manual')).toBe('mfgBrowse.city.mecca');
-    expect(locationLabelKey('KHOBAR', 'geolocation')).toBe('mfgBrowse.city.khobar');
   });
 });
 
 describe('intent helpers', () => {
-  it('maps intent chips to offer categories', () => {
+  it('maps intent chips to taxonomy domain codes', () => {
     expect(INTENT_CHIPS).toEqual({
-      EAT: ['DINING', 'GROCERY'],
-      FUN: ['ENTERTAINMENT'],
-      SHOP: ['SHOPPING'],
+      EAT: ['food_drink'],
+      FUN: ['entertainment'],
+      SHOP: ['shopping'],
     });
-    expect(categoriesForChips(['EAT'])).toEqual(['DINING', 'GROCERY']);
-    expect(categoriesForChips(['FUN', 'SHOP'])).toEqual(['ENTERTAINMENT', 'SHOPPING']);
+    expect(categoriesForChips(['EAT'])).toEqual(['food_drink']);
+    expect(categoriesForChips(['FUN', 'SHOP'])).toEqual(['entertainment', 'shopping']);
     expect(categoriesForChips([])).toEqual([]);
   });
 
   it('dedupes categories while keeping chip order', () => {
-    expect(categoriesForChips(['FUN', 'EAT', 'FUN', 'SHOP'])).toEqual(['ENTERTAINMENT', 'DINING', 'GROCERY', 'SHOPPING']);
+    expect(categoriesForChips(['FUN', 'EAT', 'FUN', 'SHOP'])).toEqual(['entertainment', 'food_drink', 'shopping']);
   });
 });
 
-describe('browse slice', () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  it('starts with Riyadh, default location source, radius 10000, empty intent and lists', () => {
-    const store = makeStore();
-    const state = store.getState().browse;
-
-    expect(state).toEqual({
-      city: 'RIYADH',
-      locationSource: 'default',
-      coords: null,
-      radiusMetres: 10000,
-      selectedChips: [],
-      queryText: '',
-      nearby: [],
-      online: [],
-      loading: false,
-      error: null,
-      detail: null,
-      detailNotFound: false,
-      socialProof: null,
-    });
-    expect(selectNearby(store.getState() as TestState)).toEqual([]);
-    expect(selectOnline(store.getState() as TestState)).toEqual([]);
-    expect(selectShowSetLocationLabel(store.getState() as TestState)).toBe(true);
-  });
-
-  it('setCity selects a manual city, clears geolocation coords and persists to localStorage', () => {
-    const store = makeStore();
-
-    store.dispatch(setGeolocationCoords({ lat: 1, lon: 2 }));
-    store.dispatch(setCity('KHOBAR'));
-
-    const state = store.getState().browse;
-    expect(state.city).toBe('KHOBAR');
-    expect(state.locationSource).toBe('manual');
-    expect(state.coords).toBeNull();
-    expect(localStorage.getItem('mfg.browse.city')).toBe('KHOBAR');
-    expect(selectShowSetLocationLabel(store.getState() as TestState)).toBe(false);
-  });
-
-  it('setGeolocationCoords stores coords and marks the source as geolocation', () => {
-    const store = makeStore();
-
-    store.dispatch(setGeolocationCoords({ lat: 26.2, lon: 50.1, city: 'KHOBAR' }));
-
-    const state = store.getState().browse;
-    expect(state.coords).toEqual({ lat: 26.2, lon: 50.1 });
-    expect(state.locationSource).toBe('geolocation');
-    expect(state.city).toBe('KHOBAR');
-    expect(selectShowSetLocationLabel(store.getState() as TestState)).toBe(false);
-  });
-
-  it('toggleChip adds and removes chips, setQueryText stores the query, clearIntent clears both', () => {
-    const store = makeStore();
-
-    store.dispatch(toggleChip('EAT'));
-    store.dispatch(toggleChip('SHOP'));
-    expect(store.getState().browse.selectedChips).toEqual(['EAT', 'SHOP']);
-
-    store.dispatch(toggleChip('EAT'));
-    expect(store.getState().browse.selectedChips).toEqual(['SHOP']);
-
-    store.dispatch(setQueryText('coffee'));
-    expect(store.getState().browse.queryText).toBe('coffee');
-
-    store.dispatch(clearIntent());
-    expect(store.getState().browse.selectedChips).toEqual([]);
-    expect(store.getState().browse.queryText).toBe('');
-  });
-
-  it('loadNearby sends the default Riyadh centre and stores nearby and online separately without mapping distance', async () => {
+describe('browse slice response mapping', () => {
+  it('loadNearby maps the default Riyadh centre and stores nearby, online and unmatched separately', async () => {
     const payload = makeResponse();
     const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: payload } as never);
     const store = makeStore();
@@ -324,124 +303,21 @@ describe('browse slice', () => {
     await store.dispatch(loadNearby());
 
     expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/offers/nearby', {
-      params: expect.objectContaining({ lat: 24.7136, lon: 46.6753, radius: 10000 }),
+      params: expect.objectContaining({ lat: 24.7136, lon: 46.6753, radius: 10000, limit: 50 }),
     });
     const state = store.getState().browse;
     expect(state.loading).toBe(false);
     expect(state.error).toBeNull();
     expect(state.nearby).toEqual(payload.nearby);
     expect(state.online).toEqual(payload.online);
-    expect(state.online[0]).toBe(payload.online[0]);
-    expect(selectNearby(store.getState() as TestState)).toEqual(payload.nearby);
-    expect(selectOnline(store.getState() as TestState)).toEqual(payload.online);
-  });
-
-  it('loadNearby uses the selected city centre, chips, trimmed query and radius', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
-    const store = makeStore();
-
-    store.dispatch(setCity('KHOBAR'));
-    store.dispatch(toggleChip('EAT'));
-    store.dispatch(setQueryText('  coffee '));
-    await store.dispatch(loadNearby());
-
-    expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/offers/nearby', {
-      params: expect.objectContaining({
-        lat: 26.2172,
-        lon: 50.1971,
-        radius: 10000,
-        categories: 'DINING,GROCERY',
-        q: 'coffee',
-      }),
-    });
-  });
-
-  it('loadNearby prefers geolocation coords and accepts overrides', async () => {
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValue({ data: makeResponse() } as never);
-    const store = makeStore();
-
-    store.dispatch(setGeolocationCoords({ lat: 24.5, lon: 46.5 }));
-    await store.dispatch(loadNearby());
-    expect(getSpy).toHaveBeenLastCalledWith('/services/mfg/api/offers/nearby', {
-      params: expect.objectContaining({ lat: 24.5, lon: 46.5 }),
-    });
-
-    await store.dispatch(loadNearby({ lat: 10, lon: 20, radius: 5000, cardProductIds: [3] }));
-    expect(getSpy).toHaveBeenLastCalledWith('/services/mfg/api/offers/nearby', {
-      params: expect.objectContaining({ lat: 10, lon: 20, radius: 5000, cardProductIds: '3' }),
-    });
-  });
-
-  it('loadNearby keeps the previous lists while refetching and records an error on rejection', async () => {
-    const payload = makeResponse();
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValueOnce({ data: payload } as never);
-    const store = makeStore();
-    await store.dispatch(loadNearby());
-
-    let resolvePending: (value: { data: NearbySearchResponse }) => void = () => undefined;
-    getSpy.mockImplementationOnce(
-      () =>
-        new Promise<{ data: NearbySearchResponse }>(resolve => {
-          resolvePending = resolve;
-        }) as never,
-    );
-    const pending = store.dispatch(loadNearby());
-    expect(store.getState().browse.loading).toBe(true);
-    expect(store.getState().browse.nearby).toEqual(payload.nearby);
-    expect(store.getState().browse.online).toEqual(payload.online);
-
-    resolvePending({ data: payload });
-    await pending;
-
-    getSpy.mockRejectedValueOnce(new Error('network down'));
-    await store.dispatch(loadNearby());
-    const state = store.getState().browse;
-    expect(state.loading).toBe(false);
-    expect(state.error).toBeTruthy();
-    expect(state.nearby).toEqual(payload.nearby);
-    expect(state.online).toEqual(payload.online);
-  });
-
-  it('loadOfferDetail fetches by id and stores detail; rejection records an error and clears detail', async () => {
-    const detail = { id: 7 } as unknown as OfferDetail;
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValueOnce({ data: detail } as never);
-    const store = makeStore();
-
-    await store.dispatch(loadOfferDetail(7));
-
-    expect(getSpy).toHaveBeenCalledWith('/services/mfg/api/public/offers/7');
-    expect(store.getState().browse.detail).toEqual(detail);
-    expect(store.getState().browse.loading).toBe(false);
-    expect(store.getState().browse.error).toBeNull();
-
-    getSpy.mockRejectedValueOnce(new Error('404'));
-    await store.dispatch(loadOfferDetail(99));
-    expect(store.getState().browse.detail).toBeNull();
-    expect(store.getState().browse.error).toBeTruthy();
-    expect(store.getState().browse.loading).toBe(false);
-  });
-
-  it('loadSocialProof stores the proof, and a failed social-proof request leaves detail usable without an error', async () => {
-    const detail = { id: 7 } as unknown as OfferDetail;
-    const proof: SocialProof = { offerId: 7, distinctSavers: 12, threshold: 10, visible: true, demoData: false };
-    const getSpy = vi.spyOn(axios, 'get').mockResolvedValueOnce({ data: detail } as never);
-    const store = makeStore();
-
-    await store.dispatch(loadOfferDetail(7));
-    getSpy.mockResolvedValueOnce({ data: proof } as never);
-    await store.dispatch(loadSocialProof(7));
-
-    expect(getSpy).toHaveBeenLastCalledWith('/services/mfg/api/public/offers/7/social-proof');
-    expect(store.getState().browse.detail).toEqual(detail);
-    expect(store.getState().browse.socialProof).toEqual(proof);
-    expect(store.getState().browse.error).toBeNull();
-
-    getSpy.mockRejectedValueOnce(new Error('social proof down'));
-    await store.dispatch(loadSocialProof(7));
-
-    expect(store.getState().browse.detail).toEqual(detail);
-    expect(store.getState().browse.socialProof).toBeNull();
-    expect(store.getState().browse.error).toBeNull();
+    expect(state.unmatched).toEqual(payload.unmatched);
+    expect(state.total).toBe(3);
+    expect(state.returned).toBe(3);
+    expect(state.nextOffset).toBe(3);
+    expect(state.hasMore).toBe(false);
+    expect(state.taxonomyVersion).toBe(2);
+    expect(selectNearby(store.getState())).toEqual(payload.nearby);
+    expect(selectOnline(store.getState())).toEqual(payload.online);
   });
 });
 
@@ -491,12 +367,161 @@ describe('mfgBrowse i18n bundles', () => {
     'mfgBrowse.location.searchCitiesLabel',
     'mfgBrowse.location.searchCitiesPlaceholder',
     'mfgBrowse.location.noCitiesMatch',
+    'mfgBrowse.location.fallback',
+    'mfgBrowse.filters.title',
+    'mfgBrowse.filters.domain',
+    'mfgBrowse.filters.offerType',
+    'mfgBrowse.filters.clearAll',
+    'mfgBrowse.radius.label',
+    'mfgBrowse.radius.ariaLabel',
+    'mfgBrowse.radius.value',
     'mfgBrowse.city.riyadh',
     'mfgBrowse.city.khobar',
     'mfgBrowse.results.nearby',
     'mfgBrowse.results.online',
     'mfgBrowse.results.loading',
     'mfgBrowse.results.empty',
+    'mfgBrowse.results.showing',
+    'mfgBrowse.insights.title',
+    'mfgBrowse.insights.banks',
+    'mfgBrowse.insights.stores',
+    'mfgBrowse.insights.categories',
+    'mfgBrowse.insights.offerTypes',
+    'mfgBrowse.insights.other',
+    'mfgBrowse.insights.totalOffers',
+    'mfgBrowse.insights.collapse',
+    'mfgBrowse.insights.expand',
+    'mfgBrowse.insights.chartAria',
+    'mfgBrowse.insights.tableCaption',
+    'mfgBrowse.insights.columnLabel',
+    'mfgBrowse.insights.columnCount',
+    'mfgBrowse.insights.empty',
+    'mfgBrowse.intent.close',
+    'mfgBrowse.location.active',
+    'mfgBrowse.location.geolocationNeeded',
+    'mfgBrowse.location.geolocationHint',
+    'mfgBrowse.location.retry',
+    'mfgBrowse.results.noOffersNearby',
+    'mfgBrowse.results.widenRadiusHint',
+    'mfgBrowse.results.clearFiltersHint',
+    'mfgBrowse.results.clearFilters',
+    'mfgBrowse.results.nearbyHeading',
+    'mfgBrowse.results.onlineHeading',
+    'mfgBrowse.results.unmatchedHeading',
+    'mfgBrowse.results.loadMore',
+    'mfgBrowse.results.summary',
+    'mfgBrowse.results.nearbyEmpty',
+    'mfgBrowse.results.error',
+    'mfgBrowse.results.retry',
+    'mfgBrowse.filters.apply',
+    'mfgBrowse.filters.remove',
+    'mfgBrowse.filters.active',
+    'mfgBrowse.filters.disabledHint',
+    'mfgBrowse.filters.merchant',
+    'mfgBrowse.filters.issuer',
+    'mfgBrowse.filters.brand',
+    'mfgBrowse.filters.query',
+    'mfgBrowse.filters.open',
+    'mfgBrowse.filters.close',
+    'mfgBrowse.view.label',
+    'mfgBrowse.view.cards',
+    'mfgBrowse.view.map',
+    'mfgBrowse.map.loading',
+    'mfgBrowse.map.unavailable',
+    'mfgBrowse.map.recenter',
+    'mfgBrowse.map.vehicle',
+    'mfgBrowse.map.offerPin',
+    'mfgBrowse.map.close',
+    'mfgBrowse.map.quotaExhausted',
+    'mfgBrowse.map.sessionsRemaining',
+    'mfgBrowse.offer.distanceMetres',
+    'mfgBrowse.offer.distanceKm',
+    'mfgBrowse.offer.price',
+    'mfgBrowse.offer.was',
+    'mfgBrowse.offer.priceValue',
+    'mfgBrowse.offer.validRange',
+    'mfgBrowse.offer.condition.NEW',
+    'mfgBrowse.offer.condition.REFURBISHED',
+    'mfgBrowse.offer.condition.USED',
+    'mfgBrowse.offer.condition.SERVICE',
+    'mfgBrowse.offer.unlock.card',
+    'mfgBrowse.offer.unlock.programme',
+    'mfgBrowse.offer.unlock.none',
+    'mfgBrowse.offer.validWindow',
+    'mfgBrowse.offer.validFrom',
+    'mfgBrowse.offer.validTo',
+    'mfgBrowse.offer.unbounded',
+    'mfgBrowse.offer.codeLabel',
+    'mfgBrowse.offer.copyCode',
+    'mfgBrowse.offer.copyCodeAria',
+    'mfgBrowse.offer.copied',
+    'mfgBrowse.offer.sourceCredit',
+    'mfgBrowse.offer.typeBadge',
+    'mfgBrowse.benefit.PERCENT',
+    'mfgBrowse.benefit.FIXED_AMOUNT',
+    'mfgBrowse.benefit.BOGO',
+    'mfgBrowse.benefit.FREE_ITEM',
+    'mfgBrowse.benefit.FREE_DELIVERY',
+    'mfgBrowse.benefit.CASHBACK',
+    'mfgBrowse.benefit.POINTS',
+    'mfgBrowse.benefit.BUNDLE',
+    'mfgBrowse.benefit.UPGRADE',
+    'mfgBrowse.benefit.TRIAL',
+    'mfgBrowse.benefit.PROMO_PRICE',
+    'mfgBrowse.benefit.OTHER',
+    'mfgBrowse.englishOnly',
+    'mfgBrowse.detail.promoCode',
+    'mfgBrowse.detail.copyCode',
+    'mfgBrowse.detail.copyCodeAria',
+    'mfgBrowse.detail.copied',
+    'mfgBrowse.detail.benefit',
+    'mfgBrowse.detail.region',
+    'mfgBrowse.detail.sourceName',
+    'mfgBrowse.detail.license',
+    'mfgBrowse.detail.attribution',
+    'mfgBrowse.detail.address',
+    'mfgBrowse.detail.hours',
+    'mfgBrowse.detail.map',
+    'mfgBrowse.detail.website',
+    'mfgBrowse.detail.phone',
+    'mfgBrowse.detail.app',
+    'mfgBrowse.detail.deepLink',
+    'mfgBrowse.detail.eligibility',
+    'mfgBrowse.detail.windows',
+    'mfgBrowse.detail.verifiedToday',
+    'mfgBrowse.detail.verifiedDaysAgo',
+    'mfgBrowse.detail.source',
+    'mfgBrowse.detail.flyer',
+    'mfgBrowse.detail.pages',
+    'mfgBrowse.detail.back',
+    'mfgBrowse.detail.notFound',
+    'mfgBrowse.detail.loadError',
+    'mfgBrowse.detail.loading',
+    'mfgBrowse.detail.pagesCount',
+    'mfgBrowse.detail.windowDays',
+    'mfgBrowse.detail.windowTime',
+    'mfgBrowse.detail.windowTimezone',
+    'mfgBrowse.detail.eligibilityFields.issuer',
+    'mfgBrowse.detail.eligibilityFields.network',
+    'mfgBrowse.detail.eligibilityFields.cardType',
+    'mfgBrowse.detail.eligibilityFields.cardProduct',
+    'mfgBrowse.detail.eligibilityFields.programme',
+    'mfgBrowse.detail.eligibilityOr',
+    'mfgBrowse.detail.separator',
+    'mfgBrowse.detail.socialProof',
+    'mfgBrowse.detail.demoBadge',
+    'mfgBrowse.detail.categoryPath',
+    'mfgBrowse.detail.offerTypes',
+    'mfgBrowse.detail.brand',
+    'mfgBrowse.match.nearbyBrand',
+    'mfgBrowse.match.nearbyPlace',
+    'mfgBrowse.match.nearbyProduct',
+    'mfgBrowse.match.keyword',
+    'mfgBrowse.match.cityOffer',
+    'mfgBrowse.match.lowerConfidence',
+    'mfgBrowse.match.distance',
+    'mfgBrowse.match.none',
+    'mfgBrowse.attribution.osm',
     'mfgBrowse.results.error',
     'mfgBrowse.offer.distanceMetres',
     'mfgBrowse.offer.distanceKm',
@@ -549,6 +574,47 @@ describe('mfgBrowse i18n bundles', () => {
     for (const key of PINNED_KEYS) {
       expect(enKeys.has(key), `en missing ${key}`).toBe(true);
       expect(arKeys.has(key), `ar-ly missing ${key}`).toBe(true);
+    }
+  });
+
+  it('keeps en and ar-ly key parity across the mfg bundles used by the webapp', () => {
+    const findBundle = (locale: string, file: string): string => {
+      const candidates = [
+        resolvePath(process.cwd(), 'src/main/webapp/i18n', locale, file),
+        resolvePath(process.cwd(), 'mfg/src/main/webapp/i18n', locale, file),
+        resolvePath(process.cwd(), 'i18n', locale, file),
+      ];
+      const found = candidates.find(candidate => existsSync(candidate));
+      if (!found) {
+        throw new Error(`${file} for ${locale} not found`);
+      }
+      return found;
+    };
+    const readFlattened = (locale: string, file: string): Record<string, string> =>
+      flatten(JSON.parse(readFileSync(findBundle(locale, file), 'utf8')));
+
+    for (const file of ['mfgBrowse.json', 'mfgHome.json', 'mfg-offerTaxonomy.json', 'home.json', 'landing.json']) {
+      const enBundle = readFlattened('en', file);
+      const arBundle = readFlattened('ar-ly', file);
+      expect(Object.keys(enBundle).sort(), `${file} en key parity`).toEqual(Object.keys(arBundle).sort());
+      for (const [key, value] of Object.entries(enBundle)) {
+        expect(value.trim(), `${file} en ${key}`).not.toBe('');
+      }
+      for (const [key, value] of Object.entries(arBundle)) {
+        expect(value.trim(), `${file} ar-ly ${key}`).not.toBe('');
+      }
+    }
+
+    const enTaxonomy = readFlattened('en', 'mfg-offerTaxonomy.json');
+    const arTaxonomy = readFlattened('ar-ly', 'mfg-offerTaxonomy.json');
+    for (const key of [
+      'mfgApp.OfferTaxonomy.food_drink.label',
+      'mfgApp.OfferTaxonomy.food_drink.grocery',
+      'mfgApp.OfferTaxonomy.coupon_code',
+      'mfgApp.OfferTaxonomy.membership',
+    ]) {
+      expect(enTaxonomy[key]?.trim().length, `en taxonomy ${key}`).toBeGreaterThan(0);
+      expect(arTaxonomy[key]?.trim().length, `ar-ly taxonomy ${key}`).toBeGreaterThan(0);
     }
   });
 

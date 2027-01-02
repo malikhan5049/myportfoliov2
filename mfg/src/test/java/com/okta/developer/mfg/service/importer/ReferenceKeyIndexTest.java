@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.okta.developer.mfg.config.MfgFeatureProperties;
 import com.okta.developer.mfg.domain.enumeration.EligibilityKind;
 import com.okta.developer.mfg.repository.EligibilityRuleRepository;
 import com.okta.developer.mfg.repository.LifecycleLockRepository;
@@ -13,6 +14,7 @@ import com.okta.developer.mfg.repository.OfferLifecycleRepository;
 import com.okta.developer.mfg.repository.OfferRepository;
 import com.okta.developer.mfg.repository.ReferenceDataRepository;
 import com.okta.developer.mfg.service.importer.csv.CsvOfferSourceAdapter;
+import com.okta.developer.mfg.service.taxonomy.OfferTaxonomyService;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -81,11 +83,15 @@ class ReferenceKeyIndexTest {
     private static OfferImportService serviceWithMissingDirectory(ReferenceDataRepository reference) {
         return new OfferImportService(
             mock(BranchRegistryService.class),
+            CityRegistry.load(),
             reference,
             mock(OfferRepository.class),
             mock(EligibilityRuleRepository.class),
             mock(LifecycleLockRepository.class),
             mock(OfferLifecycleRepository.class),
+            mock(OfferTaxonomyService.class),
+            mock(com.okta.developer.mfg.service.matching.OfferMatchTermService.class),
+            new MfgFeatureProperties(null, null, null),
             mock(R2dbcEntityTemplate.class),
             mock(TransactionalOperator.class),
             "does-not-exist"

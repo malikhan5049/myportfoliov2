@@ -53,15 +53,16 @@ class SocialProofResourceIT {
         return db
             .sql(
                 "INSERT INTO offer (offer_key, title_en, title_ar, summary_en, summary_ar, channel, category, " +
-                    "condition, price, original_price, currency, status, source_tier, dataset_tier, source_url, " +
+                    "condition, price, original_price, currency, status, source_tier, source_id, dataset_tier, source_url, " +
                     "last_verified_at, confidence, deep_link, flyer_url, flyer_pages, merchant_id, branch_id) " +
                     "VALUES (:offerKey, 'Social Proof Offer', 'عرض', 'Summary', 'ملخص', 'ONLINE', 'GROCERY', " +
-                    "'NEW', 10.00, 15.00, 'SAR', 'ACTIVE', :sourceTier, 'CORE', :sourceUrl, " +
+                    "'NEW', 10.00, 15.00, 'SAR', 'ACTIVE', :sourceTier, :sourceId, 'CORE', :sourceUrl, " +
                     ":lastVerifiedAt, 'HIGH', 'https://example.test/deep', 'https://example.test/flyer', 4, " +
                     ":merchantId, NULL) RETURNING id"
             )
             .bind("offerKey", offerKey)
             .bind("sourceTier", sourceTier)
+            .bind("sourceId", "LEGACY_" + sourceTier)
             .bind("sourceUrl", "https://example.test/offers/" + offerKey)
             .bind("lastVerifiedAt", LocalDateTime.now(ZoneOffset.UTC))
             .bind("merchantId", merchantId)
