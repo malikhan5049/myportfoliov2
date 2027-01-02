@@ -124,7 +124,7 @@ const ResultCardTaxonomy = ({ offer, locale }: { offer: OfferSummary; locale: st
   );
 };
 
-export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
+const ResultCardBase = ({ offer, locale, onOpen }: ResultCardProps) => {
   const [copied, setCopied] = React.useState(false);
   const title = displayLocalized(offer.titleEn, offer.titleAr, locale);
   const merchant = displayLocalized(offer.merchantNameEn, offer.merchantNameAr, locale);
@@ -280,5 +280,8 @@ export const ResultCard = ({ offer, locale, onOpen }: ResultCardProps) => {
     </article>
   );
 };
+
+export const ResultCard = React.memo(ResultCardBase);
+ResultCard.displayName = 'ResultCard';
 
 export default ResultCard;

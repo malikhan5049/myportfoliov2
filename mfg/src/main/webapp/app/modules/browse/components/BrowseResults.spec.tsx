@@ -615,15 +615,11 @@ describe('BrowseResults', () => {
         name: translate('mfgBrowse.filters.clearAll') as string,
       }),
     );
-    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(4));
-    const cleared = nearbyParams(getSpy)[3];
-    expect(cleared.category).toBeUndefined();
-    expect(cleared.offerTypes).toBeUndefined();
-    expect(cleared.merchantIds).toBeUndefined();
-    expect(cleared.issuers).toBeUndefined();
-    expect(cleared.brandKeys).toBeUndefined();
-    expect(cleared.q).toBeUndefined();
+    // Clearing returns to the initial query, which is still in the nearby cache.
     await waitFor(() => expect(screen.getByTestId('location-search').textContent).toBe(''));
+    expect(nearbyParams(getSpy).length).toBe(3);
+    await waitFor(() => expect(screen.getByText('Parent offer')).toBeTruthy());
+    expect(within(screen.getByTestId('browse-active-chips')).queryByText('Food & drink')).toBeNull();
   });
 
   it('opens the facet filters in a mobile dialog drawer and closes it with the close button and Escape', async () => {
@@ -774,14 +770,15 @@ describe('BrowseResults', () => {
       navigate(1);
     });
 
-    await waitFor(() => expect(nearbyParams(getSpy).length).toBe(3));
-    expect(nearbyParams(getSpy)[2]).toEqual(expect.objectContaining({ category: 'shopping.fashion', offerTypes: 'coupon_code' }));
-    expect(nearbyParams(getSpy)[2].offset ?? 0).toBe(0);
     await waitFor(() =>
       expect(screen.getByTestId('location-search').textContent).toBe('?category=shopping.fashion&offerTypes=coupon_code'),
     );
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Fashion' }) as HTMLInputElement).checked).toBe(true));
+    await waitFor(() => expect(screen.getByText('History offer')).toBeTruthy());
+    // Revisiting the earlier URL within the cache TTL reuses the cached response instead of refetching.
+    expect(nearbyParams(getSpy).length).toBe(2);
     await new Promise(resolve => setTimeout(resolve, 25));
-    expect(nearbyParams(getSpy).length).toBe(3);
+    expect(nearbyParams(getSpy).length).toBe(2);
     expect(screen.getByTestId('location-search').textContent).toBe('?category=shopping.fashion&offerTypes=coupon_code');
   });
 

@@ -234,6 +234,7 @@ describe('browse slice', () => {
         offset: 0,
         category: ['food_drink'],
       }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     let state = store.getState().browse;
     expect(state.nearby).toEqual([a]);
@@ -260,7 +261,10 @@ describe('browse slice', () => {
     );
     await store.dispatch(loadMoreNearby());
 
-    expect(mockedFetchNearby).toHaveBeenLastCalledWith(expect.objectContaining({ limit: 50, offset: 3, category: ['food_drink'] }));
+    expect(mockedFetchNearby).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: 50, offset: 3, category: ['food_drink'] }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
     state = store.getState().browse;
     expect(state.nearby.map(offer => offer.id)).toEqual([1, 4]);
     expect(state.online.map(offer => offer.id)).toEqual([2]);
@@ -413,6 +417,7 @@ describe('browse slice', () => {
         category: ['food_drink', 'food_drink.grocery'],
         offerTypes: ['coupon_code'],
       }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
 

@@ -1,6 +1,6 @@
 import { PayloadAction, createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
-import { fetchInsights, fetchNearby, fetchOfferDetail, fetchSocialProof, fetchTaxonomy } from '../api/browse-api';
+import { fetchInsights, fetchNearby, fetchOfferDetail, fetchSocialProof, fetchTaxonomy, serializeNearbyParams } from '../api/browse-api';
 import type {
   AppliedFilters,
   Coordinates,
@@ -36,6 +36,13 @@ import {
 } from '../location';
 
 export const BROWSE_PAGE_SIZE = 50;
+export const NEARBY_CACHE_TTL_MS = 60_000;
+export const NEARBY_CACHE_MAX_ENTRIES = 12;
+
+export interface NearbyCacheEntry {
+  response: NearbySearchResponse;
+  cachedAt: number;
+}
 
 export interface BrowseState {
   coords: Coordinates | null;
@@ -63,6 +70,7 @@ export interface BrowseState {
   loadingMoreRequestId: string | null;
   nearbyRequestSeq: number;
   nearbyRequestId: string | null;
+  nearbyCache: Record<string, NearbyCacheEntry>;
   error: string | null;
   insights: OfferInsights | null;
   insightsUnavailable: boolean;
@@ -130,6 +138,7 @@ const initialState: BrowseState = {
   loadingMoreRequestId: null,
   nearbyRequestSeq: 0,
   nearbyRequestId: null,
+  nearbyCache: {},
   error: null,
   insights: null,
   insightsUnavailable: false,
@@ -179,6 +188,38 @@ const buildNearbyQuery = (state: BrowseState, overrides: LoadNearbyOverrides = {
   };
 };
 
+let activeNearbyAbort: AbortController | null = null;
+
+const beginNearbyAbort = (): AbortController => {
+  activeNearbyAbort?.abort();
+  const controller = new AbortController();
+  activeNearbyAbort = controller;
+  return controller;
+};
+
+const clearNearbyAbort = (controller: AbortController): void => {
+  if (activeNearbyAbort === controller) {
+    activeNearbyAbort = null;
+  }
+};
+
+const nearbyCacheKey = (query: NearbyQueryParams): string => JSON.stringify(serializeNearbyParams(query));
+
+const pruneNearbyCache = (cache: Record<string, NearbyCacheEntry>, now: number): void => {
+  for (const [key, entry] of Object.entries(cache)) {
+    if (now - entry.cachedAt >= NEARBY_CACHE_TTL_MS) {
+      delete cache[key];
+    }
+  }
+  const keys = Object.keys(cache);
+  if (keys.length > NEARBY_CACHE_MAX_ENTRIES) {
+    keys.sort((a, b) => cache[a].cachedAt - cache[b].cachedAt);
+    for (const key of keys.slice(0, keys.length - NEARBY_CACHE_MAX_ENTRIES)) {
+      delete cache[key];
+    }
+  }
+};
+
 export const loadTaxonomy = createAsyncThunk<TaxonomyTerm[], void>('browse/loadTaxonomy', async () => {
   try {
     return await fetchTaxonomy();
@@ -198,9 +239,32 @@ export const loadInsights = createAsyncThunk<OfferInsights | null, string | unde
   },
 );
 
-export const loadNearby = createAsyncThunk<NearbySearchResponse, LoadNearbyOverrides | undefined, { state: BrowseRootState }>(
+export interface LoadNearbyResult {
+  response: NearbySearchResponse;
+  cacheKey: string;
+  cacheable: boolean;
+  cachedAt: number;
+}
+
+export const loadNearby = createAsyncThunk<LoadNearbyResult, LoadNearbyOverrides | undefined, { state: BrowseRootState }>(
   'browse/loadNearby',
-  async (overrides = {}, { getState }) => fetchNearby(buildNearbyQuery(getState().browse, overrides, 0)),
+  async (overrides = {}, { getState }) => {
+    const state = getState();
+    const query = buildNearbyQuery(state.browse, overrides, 0);
+    const cacheKey = nearbyCacheKey(query);
+    const controller = beginNearbyAbort();
+    try {
+      const cached = state.browse.nearbyCache[cacheKey];
+      const now = Date.now();
+      if (cached && now - cached.cachedAt < NEARBY_CACHE_TTL_MS) {
+        return { response: cached.response, cacheKey, cacheable: true, cachedAt: cached.cachedAt };
+      }
+      const response = await fetchNearby(query, { signal: controller.signal });
+      return { response, cacheKey, cacheable: true, cachedAt: Date.now() };
+    } finally {
+      clearNearbyAbort(controller);
+    }
+  },
 );
 
 export interface LoadMoreNearbyResult {
@@ -213,13 +277,18 @@ export const loadMoreNearby = createAsyncThunk<LoadMoreNearbyResult, void, { sta
   async (_: void, { getState }) => {
     const { browse } = getState();
     const requestSeq = browse.nearbyRequestSeq;
-    const response = await fetchNearby(buildNearbyQuery(browse, {}, browse.nextOffset));
-    return { response, requestSeq };
+    const controller = beginNearbyAbort();
+    try {
+      const response = await fetchNearby(buildNearbyQuery(browse, {}, browse.nextOffset), { signal: controller.signal });
+      return { response, requestSeq };
+    } finally {
+      clearNearbyAbort(controller);
+    }
   },
   {
     condition(_: void, { getState }) {
       const { browse } = getState();
-      return !browse.loadingMore && browse.hasMore;
+      return !browse.loadingMore && !browse.loading && browse.hasMore;
     },
   },
 );
@@ -370,7 +439,7 @@ const browseSlice = createSlice({
         if (action.meta.requestId !== state.nearbyRequestId) {
           return;
         }
-        const payload = action.payload;
+        const { response: payload, cacheKey, cacheable, cachedAt } = action.payload;
         state.nearbyRequestId = null;
         state.loading = false;
         state.loadingMore = false;
@@ -388,6 +457,10 @@ const browseSlice = createSlice({
         state.marketResolved = payload.marketResolved ?? false;
         state.resolvedCountry = payload.resolvedCountry ?? null;
         state.taxonomyVersion = payload.taxonomyVersion ?? 0;
+        if (cacheable) {
+          state.nearbyCache[cacheKey] = { response: payload, cachedAt };
+          pruneNearbyCache(state.nearbyCache, Date.now());
+        }
       })
       .addCase(loadNearby.rejected, (state, action) => {
         if (action.meta.requestId !== state.nearbyRequestId) {
