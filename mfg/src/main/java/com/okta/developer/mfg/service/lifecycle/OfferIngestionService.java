@@ -6,10 +6,17 @@ import com.okta.developer.mfg.repository.ImportRunRepository;
 import com.okta.developer.mfg.service.importer.ImportReport;
 import com.okta.developer.mfg.service.importer.OfferImportService;
 import com.okta.developer.mfg.service.importer.SourceAdapter;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
+import reactor.core.Exceptions;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -34,7 +41,10 @@ import reactor.core.scheduler.Schedulers;
 @Service
 public class OfferIngestionService {
 
+    private static final Logger LOG = LoggerFactory.getLogger(OfferIngestionService.class);
     private static final int MAX_ERROR_MESSAGE_LENGTH = 1024;
+    private static final String ABANDONED_CANCELLED_MESSAGE = "Abandoned cancelled import run";
+    private static final String ABANDONED_STALE_MESSAGE = "Abandoned stale RUNNING import run";
 
     private final OfferImportService imports;
     private final ImportRunRepository runs;
@@ -61,31 +71,95 @@ public class OfferIngestionService {
         return ingest(adapter, adapter.descriptor().sourceId());
     }
 
-    /** Starts a run, imports up to {@code maxAttempts} times, and records the outcome on the run row. */
+    /**
+     * Starts a run, imports up to {@code maxAttempts} times, and records the outcome on the run row.
+     *
+     * <p>The import attempt is bounded by {@code mfg.lifecycle.source-timeout}; a timed-out attempt is recorded as a
+     * terminal {@code FAILED} run immediately without retrying. If an outer subscriber cancels the ingestion
+     * subscription (for example an outer safety timeout or shutdown), the active run is best-effort marked
+     * {@code ABANDONED} while still {@code RUNNING} so the row cannot stay {@code RUNNING} forever.
+     */
     public Mono<ImportRunOutcome> ingest(SourceAdapter adapter, String sourceName) {
         Instant startedAt = Instant.now();
-        return runs.startRun(sourceName, startedAt).flatMap(runId -> attempt(adapter, runId, 1));
+        return Mono.defer(() -> {
+            AtomicLong activeRunId = new AtomicLong(-1L);
+            AtomicInteger activeAttempts = new AtomicInteger(1);
+            return runs
+                .startRun(sourceName, startedAt)
+                .flatMap(runId -> {
+                    activeRunId.set(runId);
+                    return attempt(adapter, runId, 1, activeAttempts);
+                })
+                .doOnCancel(() -> abandonCancelledRun(activeRunId.get(), activeAttempts.get()));
+        });
     }
 
-    private Mono<ImportRunOutcome> attempt(SourceAdapter adapter, long runId, int attemptNumber) {
+    /**
+     * Marks stale {@code RUNNING} import runs older than {@code mfg.lifecycle.stale-run-threshold} as
+     * {@code ABANDONED} and returns how many rows were recovered.
+     */
+    public Mono<Integer> recoverStaleRuns(Instant now) {
+        Duration threshold = properties.staleRunThreshold();
+        return runs
+            .abandonStaleRuns(now.minus(threshold), now, ABANDONED_STALE_MESSAGE)
+            .doOnNext(count -> {
+                if (count != null && count > 0) {
+                    LOG.info("offer ingestion: abandoned {} stale RUNNING import run(s) older than {}", count, threshold);
+                }
+            });
+    }
+
+    private void abandonCancelledRun(long runId, int attempts) {
+        if (runId < 0) {
+            return;
+        }
+        runs
+            .abandonRunIfRunning(runId, attempts, Instant.now(), ABANDONED_CANCELLED_MESSAGE)
+            .subscribeOn(Schedulers.boundedElastic())
+            .subscribe(
+                updated -> {},
+                error -> LOG.warn("offer ingestion: could not abandon cancelled import run {}", runId, error)
+            );
+    }
+
+    private Mono<ImportRunOutcome> attempt(SourceAdapter adapter, long runId, int attemptNumber, AtomicInteger activeAttempts) {
+        activeAttempts.set(attemptNumber);
         return Mono
             .defer(() -> imports.importOffers(adapter))
             // CsvOfferSourceAdapter parses the file synchronously during subscription, so keep the import attempt off
             // the caller's thread and off the R2DBC event loop.
             .subscribeOn(Schedulers.boundedElastic())
+            .timeout(properties.sourceTimeout())
             .map(Attempt::succeeded)
             .onErrorResume(error -> Mono.just(Attempt.failed(error)))
             .flatMap(result -> {
                 if (result.report() != null) {
                     return succeed(runId, result.report(), attemptNumber);
                 }
+                if (isTimeout(result.error())) {
+                    // A hung source already consumed the whole source timeout; fail terminally instead of retrying.
+                    return fail(runId, attemptNumber, result.error());
+                }
                 if (attemptNumber < properties.maxAttempts()) {
                     return Mono
                         .delay(properties.retryBackoff())
-                        .then(Mono.defer(() -> attempt(adapter, runId, attemptNumber + 1)));
+                        .then(Mono.defer(() -> attempt(adapter, runId, attemptNumber + 1, activeAttempts)));
                 }
                 return fail(runId, attemptNumber, result.error());
             });
+    }
+
+    private static boolean isTimeout(Throwable error) {
+        Throwable unwrapped = Exceptions.unwrap(error);
+        if (unwrapped instanceof TimeoutException) {
+            return true;
+        }
+        for (Throwable cause = unwrapped.getCause(); cause != null && cause != cause.getCause(); cause = cause.getCause()) {
+            if (cause instanceof TimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Mono<ImportRunOutcome> succeed(long runId, ImportReport report, int attempts) {

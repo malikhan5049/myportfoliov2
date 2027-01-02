@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 class OfferLifecyclePropertiesTest {
 
     private static final Duration SOURCE_TIMEOUT = Duration.ofMinutes(2);
+    private static final Duration STALE_RUN_THRESHOLD = Duration.ofMinutes(10);
     private static final Duration BACKFILL_TIMEOUT = Duration.ofMinutes(2);
 
     private static OfferLifecycleProperties valid(
@@ -27,6 +28,7 @@ class OfferLifecyclePropertiesTest {
             maxAttempts,
             retryBackoff,
             SOURCE_TIMEOUT,
+            STALE_RUN_THRESHOLD,
             200,
             BACKFILL_TIMEOUT
         );
@@ -42,6 +44,7 @@ class OfferLifecyclePropertiesTest {
             3,
             Duration.ofSeconds(30),
             Duration.ofMinutes(2),
+            Duration.ofMinutes(10),
             200,
             Duration.ofMinutes(2)
         );
@@ -53,6 +56,7 @@ class OfferLifecyclePropertiesTest {
         assertThat(properties.maxAttempts()).isEqualTo(3);
         assertThat(properties.retryBackoff()).isEqualTo(Duration.ofSeconds(30));
         assertThat(properties.sourceTimeout()).isEqualTo(Duration.ofMinutes(2));
+        assertThat(properties.staleRunThreshold()).isEqualTo(Duration.ofMinutes(10));
         assertThat(properties.backfillMaxBatches()).isEqualTo(200);
         assertThat(properties.backfillTimeout()).isEqualTo(Duration.ofMinutes(2));
     }
@@ -87,7 +91,18 @@ class OfferLifecyclePropertiesTest {
     @Test
     void source_timeout_must_be_positive() {
         assertThatThrownBy(() ->
-            new OfferLifecycleProperties(true, "0 0 * * * *", "", 7, 3, Duration.ofSeconds(30), Duration.ZERO, 200, BACKFILL_TIMEOUT)
+            new OfferLifecycleProperties(
+                true,
+                "0 0 * * * *",
+                "",
+                7,
+                3,
+                Duration.ofSeconds(30),
+                Duration.ZERO,
+                STALE_RUN_THRESHOLD,
+                200,
+                BACKFILL_TIMEOUT
+            )
         )
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("source-timeout");
@@ -100,6 +115,7 @@ class OfferLifecyclePropertiesTest {
                 3,
                 Duration.ofSeconds(30),
                 Duration.ofSeconds(-1),
+                STALE_RUN_THRESHOLD,
                 200,
                 BACKFILL_TIMEOUT
             )
@@ -107,16 +123,90 @@ class OfferLifecyclePropertiesTest {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("source-timeout");
         assertThatThrownBy(() ->
-            new OfferLifecycleProperties(true, "0 0 * * * *", "", 7, 3, Duration.ofSeconds(30), null, 200, BACKFILL_TIMEOUT)
+            new OfferLifecycleProperties(
+                true,
+                "0 0 * * * *",
+                "",
+                7,
+                3,
+                Duration.ofSeconds(30),
+                null,
+                STALE_RUN_THRESHOLD,
+                200,
+                BACKFILL_TIMEOUT
+            )
         )
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("source-timeout");
     }
 
     @Test
+    void stale_run_threshold_must_be_positive() {
+        assertThatThrownBy(() ->
+            new OfferLifecycleProperties(
+                true,
+                "0 0 * * * *",
+                "",
+                7,
+                3,
+                Duration.ofSeconds(30),
+                SOURCE_TIMEOUT,
+                Duration.ZERO,
+                200,
+                BACKFILL_TIMEOUT
+            )
+        )
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("stale-run-threshold");
+        assertThatThrownBy(() ->
+            new OfferLifecycleProperties(
+                true,
+                "0 0 * * * *",
+                "",
+                7,
+                3,
+                Duration.ofSeconds(30),
+                SOURCE_TIMEOUT,
+                Duration.ofSeconds(-1),
+                200,
+                BACKFILL_TIMEOUT
+            )
+        )
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("stale-run-threshold");
+        assertThatThrownBy(() ->
+            new OfferLifecycleProperties(
+                true,
+                "0 0 * * * *",
+                "",
+                7,
+                3,
+                Duration.ofSeconds(30),
+                SOURCE_TIMEOUT,
+                null,
+                200,
+                BACKFILL_TIMEOUT
+            )
+        )
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("stale-run-threshold");
+    }
+
+    @Test
     void backfill_max_batches_must_be_at_least_one() {
         assertThatThrownBy(() ->
-            new OfferLifecycleProperties(true, "0 0 * * * *", "", 7, 3, Duration.ofSeconds(30), SOURCE_TIMEOUT, 0, BACKFILL_TIMEOUT)
+            new OfferLifecycleProperties(
+                true,
+                "0 0 * * * *",
+                "",
+                7,
+                3,
+                Duration.ofSeconds(30),
+                SOURCE_TIMEOUT,
+                STALE_RUN_THRESHOLD,
+                0,
+                BACKFILL_TIMEOUT
+            )
         )
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("backfill-max-batches");
@@ -125,17 +215,50 @@ class OfferLifecyclePropertiesTest {
     @Test
     void backfill_timeout_must_be_positive() {
         assertThatThrownBy(() ->
-            new OfferLifecycleProperties(true, "0 0 * * * *", "", 7, 3, Duration.ofSeconds(30), SOURCE_TIMEOUT, 200, Duration.ZERO)
+            new OfferLifecycleProperties(
+                true,
+                "0 0 * * * *",
+                "",
+                7,
+                3,
+                Duration.ofSeconds(30),
+                SOURCE_TIMEOUT,
+                STALE_RUN_THRESHOLD,
+                200,
+                Duration.ZERO
+            )
         )
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("backfill-timeout");
         assertThatThrownBy(() ->
-            new OfferLifecycleProperties(true, "0 0 * * * *", "", 7, 3, Duration.ofSeconds(30), SOURCE_TIMEOUT, 200, Duration.ofSeconds(-1))
+            new OfferLifecycleProperties(
+                true,
+                "0 0 * * * *",
+                "",
+                7,
+                3,
+                Duration.ofSeconds(30),
+                SOURCE_TIMEOUT,
+                STALE_RUN_THRESHOLD,
+                200,
+                Duration.ofSeconds(-1)
+            )
         )
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("backfill-timeout");
         assertThatThrownBy(() ->
-            new OfferLifecycleProperties(true, "0 0 * * * *", "", 7, 3, Duration.ofSeconds(30), SOURCE_TIMEOUT, 200, null)
+            new OfferLifecycleProperties(
+                true,
+                "0 0 * * * *",
+                "",
+                7,
+                3,
+                Duration.ofSeconds(30),
+                SOURCE_TIMEOUT,
+                STALE_RUN_THRESHOLD,
+                200,
+                null
+            )
         )
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("backfill-timeout");

@@ -36,7 +36,9 @@ import reactor.core.scheduler.Schedulers;
  * deletes the ready marker (keeping {@code offers.csv}) so the same file is not imported hourly, while a
  * {@code FAILED} outcome or an ingestion error keeps the marker in place for the next retry.
  *
- * <p>Before ingestion each locked pass refreshes the bundled reference data through
+ * <p>At the start of each locked pass stale {@code RUNNING} import runs are recovered through
+ * {@link OfferIngestionService#recoverStaleRuns(Instant)}; a recovery failure is logged and never blocks the pass.
+ * Before ingestion the pass refreshes the bundled reference data through
  * {@link ReferenceDataMaintenanceService}; a refresh failure is logged and never blocks ingestion or reconciliation.
  */
 @Service
@@ -44,6 +46,7 @@ public class OfferLifecycleService {
 
     private static final Logger LOG = LoggerFactory.getLogger(OfferLifecycleService.class);
     static final Duration SLOW_RUN_THRESHOLD = Duration.ofSeconds(60);
+    private static final long SAFETY_TIMEOUT_MARGIN_MILLIS = 500;
 
     private final OfferLifecycleProperties properties;
     private final LifecycleLockRepository locks;
@@ -105,7 +108,8 @@ public class OfferLifecycleService {
 
     private Mono<LifecycleRunSummary> runLocked(Instant now) {
         long startNanos = System.nanoTime();
-        return refreshReferenceData()
+        return recoverStaleRuns(now)
+            .then(refreshReferenceData())
             .then(Mono.defer(this::ingestIfPresent))
             .onErrorResume(error -> {
                 metrics.recordIngestion("FAILED", null);
@@ -117,6 +121,16 @@ public class OfferLifecycleService {
                 return Mono.just(summary);
             })
             .doOnError(error -> recordRunDuration(startNanos));
+    }
+
+    /** Recovers stale RUNNING import runs first; any error is logged and never blocks the rest of the pass. */
+    private Mono<Void> recoverStaleRuns(Instant now) {
+        return Mono.defer(() -> ingestion.recoverStaleRuns(now))
+            .onErrorResume(error -> {
+                LOG.warn("offer lifecycle: stale import run recovery failed", error);
+                return Mono.empty();
+            })
+            .then();
     }
 
     /** Records the whole locked pass duration and warns when it exceeds the slow-run threshold. */
@@ -152,12 +166,15 @@ public class OfferLifecycleService {
 
     private Mono<Void> ingestConfiguredSource(SourceAdapter adapter) {
         Duration sourceTimeout = properties.sourceTimeout();
+        // Give ingestion's own source timeout priority so it finalizes the run row; this outer timeout is only a
+        // safety net for an ingestion that never settles, and cancellation marks the active run ABANDONED.
+        Duration safetyTimeout = sourceTimeout.plusMillis(SAFETY_TIMEOUT_MARGIN_MILLIS);
         return Mono.defer(() -> ingestion.ingest(adapter))
-            .timeout(sourceTimeout)
+            .timeout(safetyTimeout)
             .doOnNext(outcome -> metrics.recordIngestion(outcome.status().name(), outcome.report()))
             .onErrorResume(error -> {
                 if (isTimeout(error)) {
-                    LOG.warn("offer lifecycle: configured source {} timed out after {}", adapter.descriptor().sourceId(), sourceTimeout);
+                    LOG.warn("offer lifecycle: configured source {} timed out after {}", adapter.descriptor().sourceId(), safetyTimeout);
                 } else {
                     LOG.warn("offer lifecycle: configured source {} failed", adapter.descriptor().sourceId(), error);
                 }
