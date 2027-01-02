@@ -12,8 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import localeReducer, { updateLocale } from 'app/shared/reducers/locale';
 
 import arBrowse from '../../../../i18n/ar-ly/mfgBrowse.json';
+import arFavourites from '../../../../i18n/ar-ly/mfgFavourites.json';
 import arPlan from '../../../../i18n/ar-ly/mfgPlan.json';
 import enBrowse from '../../../../i18n/en/mfgBrowse.json';
+import enFavourites from '../../../../i18n/en/mfgFavourites.json';
 import enPlan from '../../../../i18n/en/mfgPlan.json';
 import type { OfferDetail as OfferDetailModel, SocialProof } from '../api/types';
 import browseReducer, { setGeolocationCoords, setRadiusMetres } from '../store/browse-slice';
@@ -142,6 +144,8 @@ beforeEach(() => {
   TranslatorContext.registerTranslations('ar-ly', arBrowse);
   TranslatorContext.registerTranslations('en', enPlan);
   TranslatorContext.registerTranslations('ar-ly', arPlan);
+  TranslatorContext.registerTranslations('en', enFavourites);
+  TranslatorContext.registerTranslations('ar-ly', arFavourites);
   TranslatorContext.setLocale('en');
 });
 
@@ -703,6 +707,62 @@ describe('OfferDetail', () => {
     expect(byCy('offer-title').textContent).toBe('Coffee deal');
     expect(byCy('offer-plan-button').hasAttribute('disabled')).toBe(false);
     expect(document.querySelector('[data-cy="plan-page-stub"]')).toBeNull();
+  });
+
+  it('authenticated favourite action posts the offer id and shows the saved state', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({
+      data: { id: 9, offerId: 42, createdAt: '2027-01-01T10:00:00Z', offer: { id: 42 }, suggestion: {} },
+    } as never);
+
+    renderDetailForPlan(true);
+
+    await waitFor(() => expect(byCy('offer-favourite-button')).toBeTruthy());
+    expect(byCy('offer-favourite-button').textContent).toBe(translate('mfgFavourites.offer.addButton'));
+    fireEvent.click(byCy('offer-favourite-button'));
+
+    await waitFor(() => expect(byCy('offer-favourite-button').textContent).toBe(translate('mfgFavourites.offer.saved')));
+    expect(postSpy).toHaveBeenCalledWith('/services/mfg/api/me/favourites/42');
+    expect(byCy('offer-favourite-button').hasAttribute('disabled')).toBe(true);
+  });
+
+  it('authenticated favourite failure shows the translated error and keeps the button actionable', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+    vi.spyOn(axios, 'post').mockRejectedValue(new Error('network down'));
+
+    renderDetailForPlan(true);
+
+    await waitFor(() => expect(byCy('offer-favourite-button')).toBeTruthy());
+    fireEvent.click(byCy('offer-favourite-button'));
+
+    await waitFor(() => expect(byCy('favourite-error')).toBeTruthy());
+    expect(byCy('favourite-error').textContent).toContain(translate('mfgFavourites.offer.saveError'));
+    expect(byCy('offer-favourite-button').textContent).toBe(translate('mfgFavourites.offer.addButton'));
+    expect(byCy('offer-favourite-button').hasAttribute('disabled')).toBe(false);
+  });
+
+  it('unauthenticated offer shows the translated sign-in hint instead of the favourite button', async () => {
+    const postSpy = vi.spyOn(axios, 'post');
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+
+    renderDetail(42);
+
+    await waitFor(() => expect(byCy('offer-favourite-sign-in')).toBeTruthy());
+    expect(byCy('offer-favourite-sign-in').textContent).toContain(translate('mfgFavourites.offer.signInHint'));
+    const signInLink = byCy('offer-favourite-sign-in-link');
+    expect(signInLink.textContent).toBe(translate('mfgFavourites.offer.signInLink'));
+    expect(signInLink.getAttribute('href')).toBe('/favourites');
+    expect(document.querySelector('[data-cy="offer-favourite-button"]')).toBeNull();
+    expect(postSpy).not.toHaveBeenCalled();
+  });
+
+  it('unauthenticated sign-in hint under /mfg links to /mfg/favourites', async () => {
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: makeDetail() } as never);
+
+    renderDetailForPlan(false);
+
+    await waitFor(() => expect(byCy('offer-favourite-sign-in-link')).toBeTruthy());
+    expect(byCy('offer-favourite-sign-in-link').getAttribute('href')).toBe('/mfg/favourites');
   });
 
   it('renders taxonomy breadcrumb, offer types, brand, match reason, distance and OSM attribution', async () => {

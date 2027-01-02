@@ -99,6 +99,20 @@ describe('microfrontend wiring', () => {
     expect(routesSource).toContain('<Route path="mfg/calendar/*" element={<MfgCalendar />} />');
   });
 
+  it('exposes the mfg favourites remote', () => {
+    expect(readRemoteFederationConfig('mfg')).toContain(`'./favourites': './app/modules/favourites/favourites'`);
+    expect(routesSource).toContain(`loadRemote<any>('mfg/favourites')`);
+  });
+
+  it('mounts /mfg/favourites/* unguarded and strictly before /mfg/*', () => {
+    const favouritesRoute = 'path="mfg/favourites/*"';
+    const mfgSplatRoute = 'path="mfg/*"';
+    expect(routesSource).toContain(favouritesRoute);
+    expect(routesSource.indexOf(favouritesRoute)).toBeGreaterThan(-1);
+    expect(routesSource.indexOf(favouritesRoute)).toBeLessThan(routesSource.indexOf(mfgSplatRoute));
+    expect(routesSource).toContain('<Route path="mfg/favourites/*" element={<MfgFavourites />} />');
+  });
+
   remotes.forEach(remote => {
     it(`routes "${remote}" through a dedicated route`, () => {
       expect(routesSource).toContain(`path="${remote}/*"`);
