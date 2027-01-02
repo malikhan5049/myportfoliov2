@@ -36,6 +36,7 @@ class OfferBackfillServiceTest {
             3,
             Duration.ofSeconds(30),
             Duration.ofMinutes(2),
+            Duration.ofMinutes(10),
             maxBatches,
             timeout
         );

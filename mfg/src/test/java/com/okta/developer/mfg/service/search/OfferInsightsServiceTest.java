@@ -356,6 +356,7 @@ class OfferInsightsServiceTest {
             3,
             Duration.ofSeconds(30),
             Duration.ofMinutes(2),
+            Duration.ofMinutes(10),
             200,
             Duration.ofMinutes(2)
         );
